@@ -19,6 +19,10 @@ npm install
 npm run dev
 ```
 
+## Deployment
+
+The `main` branch deploys automatically through GitHub Actions to GitHub Pages. The Vite base path is applied only in GitHub Actions so local development continues to run from `/`.
+
 ## Product principles
 
 1. The show starts before asking the visitor to register.
