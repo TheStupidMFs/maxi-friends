@@ -13,7 +13,6 @@ import {
   UsersRound,
   X,
 } from 'lucide-react'
-import maxiMask from './assets/maxi-friends-mask.png'
 
 const upcoming = [
   { day: 'FRI', date: '11', type: 'DJ SET', name: 'Rooftop Radio', artist: 'with DJ Nova', time: '9:00 PM PST', venue: 'THE ROOFTOP', tone: 'violet' },
@@ -29,7 +28,7 @@ function App() {
     <main>
       <nav className="nav shell">
         <a className="brand" href="#top" aria-label="Maxi Friends home">
-          <img className="brand-mask" src={maxiMask} alt="" />
+          <span className="brand-dot" />
           <span>MAXI<br />FRIENDS</span>
         </a>
         <div className={`nav-links ${menuOpen ? 'open' : ''}`}>
@@ -120,7 +119,7 @@ function App() {
         </div>
       </section>
 
-      <footer className="footer shell"><div className="brand"><img className="brand-mask" src={maxiMask} alt="" /><span>MAXI<br />FRIENDS</span></div><p>Go out online.</p><span>© 2026 MAXI FRIENDS</span></footer>
+      <footer className="footer shell"><div className="brand"><span className="brand-dot" /><span>MAXI<br />FRIENDS</span></div><p>Go out online.</p><span>© 2026 MAXI FRIENDS</span></footer>
     </main>
   )
 }
