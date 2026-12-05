@@ -13,11 +13,18 @@ import {
   UsersRound,
   X,
 } from 'lucide-react'
+import maxiFriendsLogo from './assets/maxi-friends-logo.png'
 
 const upcoming = [
   { day: 'FRI', date: '11', type: 'DJ SET', name: 'Rooftop Radio', artist: 'with DJ Nova', time: '9:00 PM PST', venue: 'THE ROOFTOP', tone: 'violet' },
   { day: 'SAT', date: '12', type: 'LIVE STREAM', name: 'After Hours', artist: 'with IcyEuro', time: '8:30 PM PST', venue: 'MAXI ARCADE', tone: 'green' },
   { day: 'SUN', date: '13', type: 'ARTIST SHOWCASE', name: 'First Listen', artist: 'four emerging artists', time: '7:00 PM PST', venue: 'THE LOUNGE', tone: 'orange' },
+]
+
+const venues = [
+  { name: 'The Rooftop', kind: 'DJ sets · release nights', className: 'rooftop', status: 'OPEN FRIDAYS' },
+  { name: 'Maxi Arcade', kind: 'Streamers · watch parties', className: 'arcade', status: 'OPEN SATURDAYS' },
+  { name: 'The Lounge', kind: 'Live artists · first listens', className: 'lounge', status: 'OPEN SUNDAYS' },
 ]
 
 function App() {
@@ -27,10 +34,7 @@ function App() {
   return (
     <main>
       <nav className="nav shell">
-        <a className="brand" href="#top" aria-label="Maxi Friends home">
-          <span className="brand-dot" />
-          <span>MAXI<br />FRIENDS</span>
-        </a>
+        <a className="brand" href="#top" aria-label="Maxi Friends home"><img src={maxiFriendsLogo} alt="Maxi Friends" /></a>
         <div className={`nav-links ${menuOpen ? 'open' : ''}`}>
           <a href="#live">Live</a><a href="#events">Events</a><a href="#venues">Venues</a><a href="#creators">For Creators</a>
         </div>
@@ -91,9 +95,21 @@ function App() {
         </div>
       </section>
 
+      <section className="venues shell" id="venues">
+        <div className="section-heading"><div><span className="section-number">02</span><h2>THREE ROOMS.<br />ONE GOOD NIGHT.</h2></div><p>We keep the venue list small on purpose.<br />A packed room beats an empty world.</p></div>
+        <div className="venue-grid">
+          {venues.map((venue, index) => (
+            <article className={`venue-card ${venue.className}`} key={venue.name}>
+              <div className="venue-art"><span className="venue-index">0{index + 1}</span><span className="venue-status"><i />{venue.status}</span><div className="venue-light" /></div>
+              <div className="venue-copy"><div><h3>{venue.name}</h3><p>{venue.kind}</p></div><ArrowUpRight /></div>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section className="choice-section" id="creators">
         <div className="shell choice-inner">
-          <div className="choice-copy"><span className="section-number">02</span><h2>HOW ARE YOU<br />SHOWING UP?</h2><p>Come for the entertainment. Stay for the room. Your profile changes based on what you’re here to do.</p></div>
+          <div className="choice-copy"><span className="section-number">03</span><h2>HOW ARE YOU<br />SHOWING UP?</h2><p>Come for the entertainment. Stay for the room. Your profile changes based on what you’re here to do.</p></div>
           <div className="role-picker">
             {[
               ['Member', UsersRound, 'Watch, meet people, and be part of the night.'],
@@ -109,7 +125,7 @@ function App() {
         </div>
       </section>
 
-      <section className="promise shell" id="venues">
+      <section className="promise shell">
         <div className="promise-tag">NO METAVERSE HOMEWORK</div>
         <h2>CLICK THE LINK.<br />HEAR THE MUSIC.<br /><em>ENTER THE ROOM.</em></h2>
         <div className="promise-grid">
@@ -119,7 +135,7 @@ function App() {
         </div>
       </section>
 
-      <footer className="footer shell"><div className="brand"><span className="brand-dot" /><span>MAXI<br />FRIENDS</span></div><p>Go out online.</p><span>© 2026 MAXI FRIENDS</span></footer>
+      <footer className="footer shell"><div className="brand"><img src={maxiFriendsLogo} alt="Maxi Friends" /></div><p>Go out online.</p><span>© 2026 MAXI FRIENDS</span></footer>
     </main>
   )
 }
