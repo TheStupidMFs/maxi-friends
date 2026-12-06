@@ -57,3 +57,5 @@
 .brand .brand-logo{position:static;width:154px;height:auto;transform:none;object-fit:contain;filter:drop-shadow(0 2px 5px #000)}
 .brand-logo-frame{width:112px;height:68px;display:block;overflow:hidden;position:relative}
 .brand .brand-logo{position:absolute;width:154px;height:103px;max-width:none;left:-21px;top:-19px;object-fit:fill;filter:drop-shadow(0 2px 5px #000)}
+.brand-logo-frame::after{content:"MAXI FRIENDS";position:absolute;left:7px;right:7px;bottom:7px;height:18px;display:flex;align-items:center;justify-content:center;border-radius:0 0 7px 7px;background:#ffd21c;color:#090909;font-family:Arial Black,Arial,sans-serif;font-size:10px;font-weight:900;letter-spacing:-.4px;line-height:1;box-shadow:0 2px 8px #0008}
+.brand .brand-logo{top:-25px}
