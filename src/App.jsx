@@ -4,7 +4,7 @@ import {
   BriefcaseBusiness, CircleUserRound, Gamepad2, Heart, Home, LogIn, Menu, MessageCircle,
   Mic2, Radio, Search, Send, Sparkles, UserPlus, UsersRound, Video, Volume2, X
 } from 'lucide-react'
-import logo from './assets/maxi-friends-logo.png'
+import logo from './assets/maxi-friends-mask.png'
 
 const shows = [
   { id:'rooftop', title:'Rooftop Radio', headline:'Friday Night Frequency', creator:'DJ Nova', meta:'Dance / Electronic', viewers:'128', tone:'purple', tag:'DJ SET', venue:'The Rooftop', date:'Friday, December 11', time:'9:00 PM PST' },
