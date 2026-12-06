@@ -49,3 +49,5 @@
 .room-layout{padding-top:74px}
 .chat-panel{top:74px;height:calc(100vh - 74px)}
 @media(max-width:760px){.content,.collapsed+.content{padding-left:0;padding-top:74px}.topbar nav.open{top:74px}.featured{margin-top:0}}
+.brand-logo-frame{width:108px;height:66px;display:block;overflow:hidden;position:relative;flex:none}
+.brand .brand-logo{position:absolute;width:108px;height:72px;left:0;top:-3px;transform:scale(1.38);object-fit:contain;filter:drop-shadow(0 2px 5px #000)}
