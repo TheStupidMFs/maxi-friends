@@ -4,10 +4,7 @@ import {
   BriefcaseBusiness, CircleUserRound, Gamepad2, Heart, Home, LogIn, Menu, MessageCircle,
   Mic2, Radio, Search, Send, Sparkles, UserPlus, UsersRound, Video, Volume2, X
 } from 'lucide-react'
-
-function Brand(){
-  return <span className="brand-lockup"><span className="brand-symbol" aria-hidden="true"><i/><i/></span><strong>MAXI FRIENDS</strong></span>
-}
+import logo from './assets/maxi-friends-logo.png'
 
 const shows = [
   { id:'rooftop', title:'Rooftop Radio', headline:'Friday Night Frequency', creator:'DJ Nova', meta:'Dance / Electronic', viewers:'128', tone:'purple', tag:'DJ SET', venue:'The Rooftop', date:'Friday, December 11', time:'9:00 PM PST' },
@@ -106,7 +103,7 @@ export default function App(){
   }
 
   if(view==='room') return <div className="room-page">
-    <header className="topbar room-topbar"><button className="back-button" onClick={()=>setView('home')}><ArrowLeft/> Browse</button><a className="brand" href="#top"><Brand/></a><div className="room-status"><i/> LIVE</div></header>
+    <header className="topbar room-topbar"><button className="back-button" onClick={()=>setView('home')}><ArrowLeft/> Browse</button><a className="brand" href="#top"><span className="brand-logo-frame"><img className="brand-logo" src={logo} alt="Maxi Friends"/></span></a><div className="room-status"><i/> LIVE</div></header>
     <main className="room-layout">
       <section className="room-main">
         <div className="room-player"><Venue tone={selected.tone} active/><div className="player-top"><span>{mode==='venue'?'INSIDE THE VENUE':'WATCHING LIVE'}</span><span><UsersRound/> {selected.viewers} inside</span></div><div className="player-controls"><button><Volume2/></button><span>LIVE</span><button onClick={()=>setMode(mode==='venue'?'watch':'venue')}>{mode==='venue'?'Watch mode':'Enter venue'}</button></div></div>
@@ -124,7 +121,7 @@ export default function App(){
 
   return <div className="app-shell" id="top">
     <header className="topbar">
-      <a className="brand" href="#top"><Brand/></a>
+      <a className="brand" href="#top"><span className="brand-logo-frame"><img className="brand-logo" src={logo} alt="Maxi Friends"/></span></a>
       <nav className={menu?'open':''}><a href="#browse">Browse</a><a href="#scene">The Scene</a><a href="#network">Network</a><a href="#schedule">Schedule</a></nav>
       <label className="search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search shows, creators, and venues"/></label>
       <div className="top-actions"><button className="broadcast" onClick={()=>setModal('creator')}><Video/> Broadcast</button><button className={`join account-button ${account?'signed-in':''}`} onClick={()=>setModal('account')}>{account?<><span>{account.initials}</span>{account.name}</>:<><LogIn/> Join Maxi Friends</>}</button><button className="menu" onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div>
@@ -149,7 +146,7 @@ export default function App(){
       <section className="section" id="schedule"><div className="section-head"><div><span>YOUR WEEK</span><h2>Coming up</h2></div><a href="#schedule">View full schedule <ArrowUpRight/></a></div><div className="schedule">{shows.slice(0,3).map((s,i)=><article key={s.id}><div className="date"><strong>{['11','12','13'][i]}</strong><span>{['FRI','SAT','SUN'][i]}</span></div><div><span>{s.venue.toUpperCase()}</span><h3>{s.title}</h3></div><time>{s.time}</time><button className={reminders.has(s.id)?'set':''} onClick={()=>toggleReminder(s.id)}>{reminders.has(s.id)?<><Check/> Reminder set</>:<><Bell/> Set reminder</>}</button></article>)}</div></section>
       <section className="creator" id="creators"><div><span>FOR MUSICIANS & STREAMERS</span><h2>Your audience shouldn’t just watch.<br/>Give them somewhere to go.</h2><p>Broadcast normally, then invite your community into a venue built around your show.</p></div><button onClick={()=>setModal('creator')}>Bring your show here <ArrowUpRight/></button></section>
       <section className="why"><span>WHY MAXI FRIENDS</span><h2>The stream is only the front door.</h2><div><article><b>01</b><Radio/><h3>Watch instantly</h3><p>No account, download, or headset required.</p></article><article><b>02</b><Gamepad2/><h3>Enter optionally</h3><p>Move through the venue when you want more than video.</p></article><article><b>03</b><UsersRound/><h3>Meet naturally</h3><p>Connect around a shared live moment.</p></article></div></section>
-      <footer><div className="brand"><Brand/></div><p>Go out online.</p><span>© 2026 MAXI FRIENDS</span></footer>
+      <footer><div className="brand"><span className="brand-logo-frame"><img className="brand-logo" src={logo} alt="Maxi Friends"/></span></div><p>Go out online.</p><span>© 2026 MAXI FRIENDS</span></footer>
     </main>
 
     {modal==='details'&&<Modal title={selected.title} onClose={()=>setModal(null)}><div className="event-detail"><div className="detail-art"><Venue compact tone={selected.tone}/></div><span>{selected.tag} · {selected.venue.toUpperCase()}</span><h3>{selected.headline}</h3><p>{selected.creator} · {selected.meta}</p><div className="detail-meta"><span><CalendarDays/>{selected.date}</span><span><UsersRound/>{selected.viewers} inside</span></div><div className="modal-actions"><button onClick={()=>toggleReminder(selected.id)}>{reminders.has(selected.id)?<><Check/>Reminder set</>:<><Bell/>Set reminder</>}</button><button onClick={()=>enterRoom(selected,'watch')}>Watch now</button><button onClick={()=>enterRoom(selected,'venue')}>Enter venue</button></div></div></Modal>}
