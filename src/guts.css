@@ -41,3 +41,11 @@
 .brand img{width:34px;height:34px;object-fit:contain;display:block}
 .brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;background:#ffd21c;color:#0c0c0c;font-size:12px;font-weight:900;letter-spacing:-1px;box-shadow:inset 0 -3px 0 #d9ad00}
 .brand .brand-logo{width:72px;height:48px;object-fit:contain;display:block;filter:drop-shadow(0 2px 5px #000)}
+.topbar{height:74px}
+.rail{top:74px}
+.content{padding-top:74px}
+.collapsed+.content{padding-left:58px;padding-top:74px}
+.brand .brand-logo{width:102px;height:68px}
+.room-layout{padding-top:74px}
+.chat-panel{top:74px;height:calc(100vh - 74px)}
+@media(max-width:760px){.content,.collapsed+.content{padding-left:0;padding-top:74px}.topbar nav.open{top:74px}.featured{margin-top:0}}
