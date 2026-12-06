@@ -53,3 +53,5 @@
 .brand .brand-logo{position:absolute;width:108px;height:72px;left:0;top:-3px;transform:scale(1.38);object-fit:contain;filter:drop-shadow(0 2px 5px #000)}
 .brand-logo-frame{width:145px;height:70px}
 .brand .brand-logo{width:145px;height:97px;left:0;top:-14px;transform:none}
+.brand-logo-frame{width:154px;height:61px;display:flex;align-items:center;overflow:visible}
+.brand .brand-logo{position:static;width:154px;height:auto;transform:none;object-fit:contain;filter:drop-shadow(0 2px 5px #000)}
