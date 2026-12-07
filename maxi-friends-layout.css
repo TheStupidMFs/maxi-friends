@@ -1,0 +1,20 @@
+/* Root-domain branding adjustments. The Maxi Friends mark is square while the
+   former entrance wordmark was 3:1, so it needs its own intrinsic footprint. */
+.entrance-logo-wrap {
+  min-height: 0;
+}
+
+.entrance-logo {
+  width: clamp(150px, 17vw, 220px) !important;
+  height: auto !important;
+  max-height: 220px !important;
+  object-fit: contain !important;
+  object-position: left center !important;
+}
+
+@media (max-width: 700px) {
+  .entrance-logo {
+    width: clamp(128px, 42vw, 180px) !important;
+    max-height: 180px !important;
+  }
+}
