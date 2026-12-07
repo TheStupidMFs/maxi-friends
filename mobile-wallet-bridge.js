@@ -60,12 +60,12 @@
         <button class="mm-wallet-close" type="button" aria-label="Close">×</button>
         <p class="mm-wallet-kicker">EMPLOYEE ENTRANCE</p>
         <h2 id="mm-wallet-title">OPEN IN YOUR WALLET</h2>
-        <p class="mm-wallet-copy">Safari cannot connect directly to most Solana wallets. Choose one to reopen Maxi Mart inside its secure wallet browser.</p>
+        <p class="mm-wallet-copy">Safari cannot connect directly to most Solana wallets. Choose one to reopen Maxi Friends inside its secure wallet browser.</p>
         <a class="mm-wallet-option mm-wallet-option--phantom" href="${phantom}">
-          <span class="mm-wallet-logo">👻</span><span><strong>PHANTOM</strong><small>Open Maxi Mart</small></span><b>→</b>
+          <span class="mm-wallet-logo">👻</span><span><strong>PHANTOM</strong><small>Open Maxi Friends</small></span><b>→</b>
         </a>
         <a class="mm-wallet-option mm-wallet-option--solflare" href="${solflare}">
-          <span class="mm-wallet-logo">☀</span><span><strong>SOLFLARE</strong><small>Open Maxi Mart</small></span><b>→</b>
+          <span class="mm-wallet-logo">☀</span><span><strong>SOLFLARE</strong><small>Open Maxi Friends</small></span><b>→</b>
         </a>
         <button class="mm-wallet-copy-link" type="button">COPY LINK FOR ANOTHER WALLET</button>
         <p class="mm-wallet-safe">Signing in is free and never moves funds.</p>

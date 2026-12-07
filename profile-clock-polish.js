@@ -1,5 +1,5 @@
 (() => {
-  const API = "/maxi-api";
+  const API = "https://maxi-friends-beta.foolyonsol.workers.dev";
   const TOKEN_KEY = "maxi.employee.session.v1";
   const state = { mode: "posts", loading: false };
 
@@ -19,8 +19,8 @@
     return [];
   };
 
-  const avatar = (item) => item.avatarUrl || item.authorAvatarUrl || item.nftImage || "/assets/maxi-mart-entrance-logo.png";
-  const name = (item) => item.displayName || item.author || item.authorName || "Maxi Mart employee";
+  const avatar = (item) => item.avatarUrl || item.authorAvatarUrl || item.nftImage || "/assets/maxi-friends-icon.png";
+  const name = (item) => item.displayName || item.author || item.authorName || "Maxi Friends employee";
   const username = (item) => item.username || item.authorUsername || "";
   const when = (value) => {
     if (!value) return "";
@@ -33,7 +33,7 @@
     const el = document.createElement("div");
     el.className = "profile-activity-empty";
     const stamp = document.createElement("span");
-    stamp.textContent = "MAXI MART • ACTIVITY FILE";
+    stamp.textContent = "MAXI FRIENDS • ACTIVITY FILE";
     const p = document.createElement("p");
     p.textContent = message;
     el.append(stamp, p);
@@ -228,17 +228,17 @@
     const slot = document.createElement("div");
     slot.className = "time-card-slot";
     slot.setAttribute("aria-hidden", "true");
-    slot.innerHTML = "<span>EMPLOYEE TIME CARD</span><b>MAXI MART</b>";
+    slot.innerHTML = "<span>EMPLOYEE TIME CARD</span><b>MAXI FRIENDS</b>";
     card.prepend(slot);
   }
 
 
-  /* Contextual back navigation for secondary Maxi Mart screens. */
+  /* Contextual back navigation for secondary Maxi Friends screens. */
   const backRoutes = [
-    { test: /^\\/work\/.+/, parent: "/work", label: "Back to Work Services" },
-    { test: /^\\/teams\/.+/, parent: "/teams", label: "Back to Teams" },
-    { test: /^\\/inbox\/.+/, parent: "/inbox", label: "Back to Inbox" },
-    { test: /^\\/people\/.+/, parent: "/quick-find", label: "Back to Quick Find" }
+    { test: /^\/work\/.+/, parent: "/work", label: "Back to Work Services" },
+    { test: /^\/teams\/.+/, parent: "/teams", label: "Back to Teams" },
+    { test: /^\/inbox\/.+/, parent: "/inbox", label: "Back to Inbox" },
+    { test: /^\/people\/.+/, parent: "/quick-find", label: "Back to Quick Find" }
   ];
 
   function currentBackRoute() {

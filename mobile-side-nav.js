@@ -158,18 +158,18 @@
     const root = document.createElement("div");
     root.className = "maxi-mobile-nav";
     root.innerHTML = `
-      <button class="maxi-mobile-nav-trigger" type="button" aria-label="Open all Maxi Mart features" aria-expanded="false">
+      <button class="maxi-mobile-nav-trigger" type="button" aria-label="Open all Maxi Friends features" aria-expanded="false">
         <i></i><i></i><i></i>
       </button>
       <button class="maxi-mobile-nav-backdrop" type="button" aria-label="Close feature menu"></button>
       <aside class="maxi-mobile-nav-drawer" role="dialog" aria-modal="true" aria-labelledby="maxi-mobile-nav-title">
         <header class="maxi-mobile-nav-head">
           <img src="/assets/app-icon.png" alt="">
-          <div><small>MAXI MART</small><strong id="maxi-mobile-nav-title">ALL FEATURES</strong></div>
+          <div><small>MAXI FRIENDS</small><strong id="maxi-mobile-nav-title">ALL FEATURES</strong></div>
           <button class="maxi-mobile-nav-close" type="button" aria-label="Close feature menu">×</button>
         </header>
         <div class="maxi-mobile-nav-status"><b></b><span>EMPLOYEE SYSTEM ONLINE</span></div>
-        <nav aria-label="Maxi Mart features">
+        <nav aria-label="Maxi Friends features">
           ${featureGroups.map((group) => `
             <section>
               <h2>${group.label}</h2>
@@ -181,7 +181,7 @@
                 </button>`).join("")}
             </section>`).join("")}
         </nav>
-        <footer>MAXI MART · POWERED BY THE STUPID MFs</footer>
+        <footer>MAXI FRIENDS · POWERED BY THE STUPID MFs</footer>
       </aside>`;
     root.querySelector(".maxi-mobile-nav-trigger").addEventListener("click", open);
     root.querySelector(".maxi-mobile-nav-backdrop").addEventListener("click", close);

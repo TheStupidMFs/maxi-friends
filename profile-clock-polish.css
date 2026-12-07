@@ -1,4 +1,4 @@
-/* Maxi Mart profile activity menu */
+/* Maxi Friends profile activity menu */
 .profile-tabs{position:relative}
 .profile-tabs .profile-posts-original{display:block!important}
 .profile-activity-menu{
@@ -99,7 +99,7 @@ button[title*="repost" i]{filter:none!important;text-shadow:none!important}
 .profile-activity-empty span{display:block;margin-bottom:12px;color:#ed241c;font-size:8px;font-weight:950;letter-spacing:.12em}
 .profile-activity-empty p{margin:0;font-size:14px}
 
-/* Vintage Maxi Mart employee time recorder */
+/* Vintage Maxi Friends employee time recorder */
 .clock-card[data-vintage-clock]{
   position:relative;
   width:min(570px,calc(100% - 32px));
@@ -120,7 +120,7 @@ button[title*="repost" i]{filter:none!important;text-shadow:none!important}
     0 18px 40px #30261b35;
 }
 .clock-card[data-vintage-clock]:before{
-  content:"PROPERTY OF MAXI MART • EMPLOYEE TIME RECORDER No. 001";
+  content:"PROPERTY OF MAXI FRIENDS • EMPLOYEE TIME RECORDER No. 001";
   position:absolute;
   right:30px;
   bottom:23px;

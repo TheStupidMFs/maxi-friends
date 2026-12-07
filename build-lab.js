@@ -61,7 +61,7 @@
             <div class="maxi-build-hero">
               <span>TRY THE WORK BEFORE YOU CHASE THE TITLE</span>
               <h2>FIND OUT WHAT YOU ACTUALLY LIKE DOING.</h2>
-              <p>Career samplers combine lessons, quizzes and real assignments. The work you finish can become proof across your Maxi Mart profile.</p>
+              <p>Career samplers combine lessons, quizzes and real assignments. The work you finish can become proof across your Maxi Friends profile.</p>
             </div>
             <div class="maxi-build-careers">${careerMarkup()}</div>
             <aside class="maxi-build-mentor">

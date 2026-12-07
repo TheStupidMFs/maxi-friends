@@ -57,7 +57,7 @@
       <div class="maxi-manual-backdrop" data-manual-close></div>
       <section class="maxi-manual-window" role="dialog" aria-modal="true" aria-labelledby="maxi-manual-title">
         <header class="maxi-manual-head">
-          <div><small>MAXI MART KNOWLEDGE SHOP</small><h1 id="maxi-manual-title">MAXI MANUALS</h1></div>
+          <div><small>MAXI FRIENDS KNOWLEDGE SHOP</small><h1 id="maxi-manual-title">MAXI MANUALS</h1></div>
           <span>WHAT ARE YOU A MAXI OF?</span>
           <button type="button" data-manual-close aria-label="Close Maxi Manuals">×</button>
         </header>
@@ -97,7 +97,7 @@
     return `
       <article class="maxi-manual-card" data-manual-id="${escapeHtml(item.id)}">
         <div class="maxi-manual-cover"><span>${escapeHtml(item.expertise.slice(0, 2).toUpperCase())}</span><small>${escapeHtml(item.format)}</small></div>
-        <div><header><span>${escapeHtml(item.kind)}</span><b>${item.kind === "FREE INSIGHT" ? "FREE" : `$${escapeHtml(item.price || "0")}`}</b></header><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.summary)}</p><small>BY ${escapeHtml(item.creator || "MAXI MART BUILDER")} · UPDATED ${formatDate(item.createdAt)}</small><button type="button" data-read-manual="${escapeHtml(item.id)}">${item.kind === "FREE INSIGHT" ? "READ INSIGHT" : "VIEW MANUAL"}</button></div>
+        <div><header><span>${escapeHtml(item.kind)}</span><b>${item.kind === "FREE INSIGHT" ? "FREE" : `$${escapeHtml(item.price || "0")}`}</b></header><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.summary)}</p><small>BY ${escapeHtml(item.creator || "MAXI FRIENDS BUILDER")} · UPDATED ${formatDate(item.createdAt)}</small><button type="button" data-read-manual="${escapeHtml(item.id)}">${item.kind === "FREE INSIGHT" ? "READ INSIGHT" : "VIEW MANUAL"}</button></div>
       </article>`;
   }
 
@@ -147,7 +147,7 @@
     const root = modal.querySelector("[data-manual-body]");
     const items = manuals();
     root.innerHTML = `
-      <section class="maxi-manual-publish-head"><span>YOUR KNOWLEDGE SHOP</span><h2>MY MANUALS</h2><p>Every published insight becomes proof of expertise on your Maxi Mart profile.</p></section>
+      <section class="maxi-manual-publish-head"><span>YOUR KNOWLEDGE SHOP</span><h2>MY MANUALS</h2><p>Every published insight becomes proof of expertise on your Maxi Friends profile.</p></section>
       <section class="maxi-manual-section"><div class="maxi-manual-grid">${items.length ? items.map(card).join("") : `<div class="maxi-manual-empty"><strong>YOU HAVE NOT PUBLISHED YET.</strong><p>Begin with one problem you can help somebody solve today.</p><button type="button" data-start-manual>CREATE MY FIRST MANUAL</button></div>`}</div></section>`;
     root.querySelector("[data-start-manual]")?.addEventListener("click", () => setView("publish"));
     root.querySelectorAll("[data-read-manual]").forEach((button) => button.addEventListener("click", () => renderDetail(button.dataset.readManual)));

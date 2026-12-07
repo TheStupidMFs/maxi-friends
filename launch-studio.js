@@ -85,7 +85,7 @@
         <header class="maxi-studio-header">
           <div class="maxi-studio-brand">
             <img src="/assets/app-icon.png" alt="">
-            <span><small>MAXI MART</small><strong id="maxi-studio-title">BUILDER STUDIO</strong></span>
+            <span><small>MAXI FRIENDS</small><strong id="maxi-studio-title">BUILDER STUDIO</strong></span>
           </div>
           <div class="maxi-studio-header-copy"><b>IDEA → WORK → PROOF → REVENUE</b><span>Build before you launch.</span></div>
           <button type="button" class="maxi-studio-close" data-studio-close aria-label="Close Builder Studio">×</button>
@@ -152,7 +152,7 @@
   }
 
   function roomText(project) {
-    return `${project.title}\n\n${project.summary}\n\nGOAL\n${project.goal}\n\nHELP NEEDED\n${project.needs}\n\nCONTRIBUTOR TERMS\n${project.terms}\n\nBuilt in Maxi Mart.`;
+    return `${project.title}\n\n${project.summary}\n\nGOAL\n${project.goal}\n\nHELP NEEDED\n${project.needs}\n\nCONTRIBUTOR TERMS\n${project.terms}\n\nBuilt in Maxi Friends.`;
   }
 
   function renderLaunch(root) {
@@ -260,7 +260,7 @@
     const skills = String(data.skills || "").split(",").map((item) => item.trim()).filter(Boolean);
     return `
       <article class="maxi-resume-card">
-        <header><div class="maxi-resume-avatar">${escapeHtml((data.name || "BU").slice(0, 2).toUpperCase())}</div><div><small>MAXI MART BUILDER</small><h2>${escapeHtml(data.name || "YOUR NAME")}</h2><p>${escapeHtml(data.headline || "Add a role and the kind of work you want to be known for.")}</p></div><b>${escapeHtml(data.availability || "AVAILABLE")}</b></header>
+        <header><div class="maxi-resume-avatar">${escapeHtml((data.name || "BU").slice(0, 2).toUpperCase())}</div><div><small>MAXI FRIENDS BUILDER</small><h2>${escapeHtml(data.name || "YOUR NAME")}</h2><p>${escapeHtml(data.headline || "Add a role and the kind of work you want to be known for.")}</p></div><b>${escapeHtml(data.availability || "AVAILABLE")}</b></header>
         <div class="maxi-resume-stats"><span><strong>${stats.rooms}</strong><small>IDEAS STARTED</small></span><span><strong>${stats.designs}</strong><small>DESIGNS SENT</small></span><span><strong>${stats.updates}</strong><small>WORK UPDATES</small></span><span><strong>${stats.accepted}</strong><small>ACCEPTED</small></span></div>
         <section><small>ABOUT THE BUILDER</small><p>${escapeHtml(data.about || "Your story, working style and the value you bring will live here.")}</p></section>
         <section><small>SKILLS</small><div class="maxi-resume-skills">${skills.length ? skills.map((skill) => `<span>${escapeHtml(skill)}</span>`).join("") : "<span>ADD YOUR FIRST SKILL</span>"}</div></section>
@@ -271,7 +271,7 @@
 
   function resumeText(data) {
     const stats = profileStats();
-    return `${data.name || "Builder"}\n${data.headline || "Maxi Mart Builder"}\n\n${data.about || ""}\n\nSKILLS\n${data.skills || ""}\n\nFEATURED WORK\n${data.featured || ""}\n\nPROOF\n${stats.rooms} ideas started · ${stats.designs} designs submitted · ${stats.updates} build updates`;
+    return `${data.name || "Builder"}\n${data.headline || "Maxi Friends Builder"}\n\n${data.about || ""}\n\nSKILLS\n${data.skills || ""}\n\nFEATURED WORK\n${data.featured || ""}\n\nPROOF\n${stats.rooms} ideas started · ${stats.designs} designs submitted · ${stats.updates} build updates`;
   }
 
   function renderResume(root) {
@@ -295,7 +295,7 @@
       event.preventDefault();
       const values = Object.fromEntries(new FormData(event.currentTarget));
       write(KEYS.profile, values);
-      recordActivity("PROFILE", "Updated living resume", "Added new information to a portable Maxi Mart work profile.");
+      recordActivity("PROFILE", "Updated living resume", "Added new information to a portable Maxi Friends work profile.");
       root.querySelector("[data-resume-preview]").innerHTML = resumeMarkup(values);
       feedback("LIVING RESUME SAVED");
     });

@@ -1,4 +1,4 @@
-/* Maxi Mart desktop visual system — additive only, app behavior remains owned by React. */
+/* Maxi Friends desktop visual system — additive only, app behavior remains owned by React. */
 @media (min-width: 901px) {
   :root {
     --mm-ink: #13100d;
@@ -37,7 +37,7 @@
   }
 
   .app-shell .sidebar::before {
-    content: "MAXI MART • OPEN 24 HOURS • MAXI MART • OPEN 24 HOURS";
+    content: "MAXI FRIENDS • OPEN 24 HOURS • MAXI FRIENDS • OPEN 24 HOURS";
     position: absolute;
     inset: 0 0 auto;
     height: 8px;

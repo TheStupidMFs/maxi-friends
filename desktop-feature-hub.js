@@ -93,7 +93,7 @@
 
     var hub = document.createElement("div");
     hub.className = "maxi-desktop-tools";
-    hub.setAttribute("aria-label", "Maxi Mart feature shortcuts");
+    hub.setAttribute("aria-label", "Maxi Friends feature shortcuts");
 
     tools.forEach(function (tool) {
       var button = document.createElement("button");

@@ -1,4 +1,4 @@
-/* Keep building inside Maxi Mart instead of opening a second dashboard. */
+/* Keep building inside Maxi Friends instead of opening a second dashboard. */
 .maxi-studio-backdrop{background:rgba(23,19,15,.22)!important;backdrop-filter:none!important}
 .maxi-studio-window{inset:0 0 0 auto!important;width:min(560px,100vw)!important;border:0!important;border-left:1px solid #d8d0c4!important;border-radius:0!important;box-shadow:-18px 0 55px rgba(35,27,18,.18)!important}
 .maxi-studio-header{grid-template-columns:1fr auto!important;min-height:70px!important;padding:10px 16px!important;background:#fff!important;color:#17130f!important;border-bottom:1px solid #e2d8c8!important}
