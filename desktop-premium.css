@@ -1,0 +1,325 @@
+/* Maxi Mart desktop visual system — additive only, app behavior remains owned by React. */
+@media (min-width: 901px) {
+  :root {
+    --mm-ink: #13100d;
+    --mm-paper: #fffaf0;
+    --mm-cream: #f2ead3;
+    --mm-yellow: #ffd51c;
+    --mm-red: #ed241c;
+    --mm-blue: #236bb2;
+    --mm-line: #2a241d;
+  }
+
+  body {
+    background: #171511;
+  }
+
+  .app-shell {
+    grid-template-columns: 270px minmax(620px, 1fr) 330px;
+    color: var(--mm-ink);
+    background-color: var(--mm-cream);
+    background-image:
+      linear-gradient(90deg, rgba(19,16,13,.045) 1px, transparent 1px),
+      linear-gradient(rgba(19,16,13,.045) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  .app-shell .sidebar {
+    border: 0;
+    border-right: 1px solid #3c352d;
+    border-top: 0;
+    padding: 28px 20px 22px;
+    color: var(--mm-paper);
+    background:
+      linear-gradient(180deg, rgba(255,213,28,.08), transparent 180px),
+      #16130f;
+    box-shadow: 12px 0 35px rgba(0,0,0,.18);
+  }
+
+  .app-shell .sidebar::before {
+    content: "MAXI MART • OPEN 24 HOURS • MAXI MART • OPEN 24 HOURS";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 8px;
+    overflow: hidden;
+    color: transparent;
+    background: linear-gradient(90deg, var(--mm-red) 0 33%, var(--mm-yellow) 33% 67%, var(--mm-blue) 67%);
+  }
+
+  .app-shell .brand {
+    margin: 4px 0 20px;
+    padding: 11px 10px 22px;
+    color: var(--mm-paper);
+    border-bottom: 1px solid #3b342c;
+  }
+
+  .app-shell .brand img {
+    width: 52px;
+    height: 52px;
+    border: 2px solid var(--mm-paper);
+    border-radius: 9px;
+    box-shadow: 4px 4px 0 var(--mm-red);
+  }
+
+  .app-shell .brand b {
+    letter-spacing: -.04em;
+    font-size: 22px;
+  }
+
+  .app-shell .brand small {
+    color: var(--mm-yellow);
+    letter-spacing: .18em;
+  }
+
+  .app-shell nav {
+    gap: 7px;
+  }
+
+  .app-shell nav a,
+  .app-shell .manager-link {
+    min-height: 46px;
+    padding: 0 14px;
+    color: #d8d0c3;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 13px;
+    letter-spacing: .01em;
+  }
+
+  .app-shell nav a:hover,
+  .app-shell .manager-link:hover {
+    color: var(--mm-paper);
+    background: #28231d;
+    border-color: #4e4439;
+  }
+
+  .app-shell nav a.active,
+  .app-shell .manager-link.active {
+    color: var(--mm-ink);
+    background: var(--mm-yellow);
+    border-color: var(--mm-yellow);
+    box-shadow: 5px 5px 0 var(--mm-red);
+    transform: translate(-2px,-2px);
+  }
+
+  .app-shell .clock-button {
+    min-height: 50px;
+    margin-top: 20px;
+    color: #fff;
+    background: var(--mm-red);
+    border: 1px solid #ff716a;
+    border-radius: 6px;
+    box-shadow: 5px 5px 0 #070605;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+
+  .app-shell .profile-chip {
+    color: var(--mm-paper);
+    background: #211d18;
+    border: 1px solid #4c4338;
+    border-radius: 7px;
+    box-shadow: none;
+  }
+
+  .app-shell .profile-chip small { color: var(--mm-yellow); }
+  .app-shell .signout { color: #aba295; }
+
+  .app-shell .main-column {
+    border-right: 1px solid #b9ae98;
+    background: rgba(255,250,240,.84);
+  }
+
+  .app-shell .topbar {
+    height: 82px;
+    padding: 0 28px;
+    background: rgba(255,250,240,.94);
+    border-bottom: 1px solid var(--mm-line);
+    box-shadow: 0 8px 24px rgba(40,30,18,.08);
+  }
+
+  .app-shell .topbar::after {
+    content: "NETWORK ONLINE";
+    position: absolute;
+    right: 24px;
+    bottom: -18px;
+    padding: 5px 9px;
+    color: #fff;
+    background: var(--mm-blue);
+    border: 1px solid var(--mm-line);
+    font: 900 8px/1 Arial,sans-serif;
+    letter-spacing: .13em;
+  }
+
+  .app-shell .search {
+    max-width: 600px;
+    min-height: 44px;
+    color: #6c645b;
+    background: #fff;
+    border: 1px solid #b9ae98;
+    border-radius: 5px;
+    box-shadow: 4px 4px 0 #ded4bd;
+  }
+
+  .app-shell .search:focus-within {
+    border-color: var(--mm-blue);
+    box-shadow: 4px 4px 0 #b9ddff;
+  }
+
+  .app-shell .page {
+    max-width: 1060px;
+    padding: 38px 34px 90px;
+  }
+
+  .app-shell .page-head {
+    padding: 25px 28px;
+    border: 1px solid var(--mm-line);
+    border-top: 8px solid var(--mm-red);
+    background: var(--mm-paper);
+    box-shadow: 7px 7px 0 #d7ccb5;
+  }
+
+  .app-shell .page h1 {
+    color: var(--mm-ink);
+    letter-spacing: -.055em;
+    font-size: clamp(40px,4vw,58px);
+  }
+
+  .app-shell .post,
+  .app-shell .job-card,
+  .app-shell .team-card,
+  .app-shell .panel,
+  .app-shell .stat,
+  .app-shell .state-card,
+  .app-shell .connect-card,
+  .app-shell .clock-card,
+  .app-shell .discover-card,
+  .app-shell .media-card,
+  .app-shell .search-results section,
+  .app-shell .editor,
+  .app-shell .review-form {
+    color: var(--mm-ink);
+    background: var(--mm-paper);
+    border: 1px solid #b9ae98;
+    border-radius: 4px;
+    box-shadow: 5px 5px 0 #ded4bd;
+  }
+
+  .app-shell .post {
+    margin-bottom: 4px;
+    padding: 21px;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  }
+
+  .app-shell .post:hover,
+  .app-shell .job-card:hover,
+  .app-shell .team-card:hover {
+    border-color: var(--mm-blue);
+    box-shadow: 7px 7px 0 #b9ddff;
+    transform: translate(-2px,-2px);
+  }
+
+  .app-shell .composer {
+    margin-bottom: 20px;
+    padding: 20px;
+    background: var(--mm-paper);
+    border: 1px solid var(--mm-line);
+    border-radius: 4px;
+    box-shadow: 6px 6px 0 var(--mm-yellow);
+  }
+
+  .app-shell .composer textarea {
+    min-height: 74px;
+    color: var(--mm-ink);
+  }
+
+  .app-shell .primary {
+    color: var(--mm-ink);
+    background: var(--mm-yellow);
+    border: 1px solid var(--mm-line);
+    border-radius: 5px;
+    box-shadow: 4px 4px 0 var(--mm-line);
+  }
+
+  .app-shell .right-rail {
+    padding: 106px 22px 28px;
+    background: #1a1713;
+    border-left: 0;
+  }
+
+  .app-shell .right-rail::before {
+    content: "SHIFT INTELLIGENCE";
+    position: absolute;
+    top: 43px;
+    color: var(--mm-yellow);
+    font: 900 10px/1 Arial,sans-serif;
+    letter-spacing: .16em;
+  }
+
+  .app-shell .rail-card {
+    color: var(--mm-paper);
+    background: #24201a;
+    border: 1px solid #4d4439;
+    border-radius: 5px;
+    box-shadow: 5px 5px 0 #080706;
+  }
+
+  .app-shell .rail-card.hero {
+    border-top: 6px solid var(--mm-yellow);
+    background: linear-gradient(145deg,#30291f,#1d1a16);
+  }
+
+  .app-shell .rail-card p,
+  .app-shell .legal-note,
+  .app-shell .rail-stat span { color: #b9b0a4; }
+  .app-shell .rail-card small { color: var(--mm-yellow); }
+
+  .maxi-build-entry {
+    right: 26px;
+    bottom: 28px;
+    min-width: 190px;
+    padding: 13px 15px;
+    border-radius: 4px;
+    box-shadow: 7px 7px 0 rgba(0,0,0,.45);
+  }
+}
+
+/* Build Lab: independent premium workspace on desktop and mobile. */
+.maxi-build-window {
+  background:
+    linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px),
+    linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+    #17140f;
+  background-size: 28px 28px;
+  border: 1px solid #5d5142;
+  border-radius: 6px;
+}
+
+.maxi-build-top {
+  color: var(--build-paper);
+  background: #17140f;
+  border-bottom-color: #4d4337;
+}
+.maxi-build-brand small { color: var(--build-yellow); }
+.maxi-build-brand img { border: 1px solid #fff4d6; box-shadow: 3px 3px 0 var(--build-red); }
+.maxi-build-close { color: #fff; background: #2b251e; border-color: #6c5e4d; }
+.maxi-build-tabs { padding: 13px 18px; background: #211d17; border-bottom-color: #4d4337; }
+.maxi-build-tabs button { color: #d8d0c2; background: #2a251e; border-color: #5a5044; border-radius: 4px; }
+.maxi-build-tabs button.active { color: #16120e; background: var(--build-yellow); border-color: var(--build-yellow); box-shadow: 4px 4px 0 var(--build-red); }
+.maxi-build-body { padding: 26px; }
+.maxi-build-hero { padding: clamp(26px,4vw,50px); border: 1px solid #b7a98e; border-radius: 4px; box-shadow: 8px 8px 0 #0a0907; }
+.maxi-build-hero h2 { font-size: clamp(40px,5vw,72px); max-width: 900px; }
+.maxi-build-careers { gap: 14px; margin-top: 20px; }
+.build-career-card { min-height: 240px; padding: 22px; border-radius: 4px; box-shadow: 6px 6px 0 #0a0907; }
+.build-career-card:nth-child(3n+2) .build-career-mark { background: var(--build-blue); }
+.build-career-card:nth-child(3n) .build-career-mark { color: var(--build-black); background: var(--build-yellow); }
+.build-career-card:hover { border-color: var(--build-yellow); box-shadow: 8px 8px 0 var(--build-yellow); transform: translate(-3px,-3px); }
+.maxi-build-foot { color: #d6cdbc; background: #17140f; border-top-color: #4d4337; }
+
+@media (max-width: 900px) {
+  .maxi-build-window { inset: 0; border: 0; border-radius: 0; }
+  .maxi-build-body { padding: 15px; }
+  .maxi-build-hero { box-shadow: 5px 5px 0 #0a0907; }
+  .maxi-build-careers { grid-template-columns: 1fr; }
+  .build-career-card { min-height: 190px; }
+}
