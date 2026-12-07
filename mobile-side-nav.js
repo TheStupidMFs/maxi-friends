@@ -164,7 +164,7 @@
       <button class="maxi-mobile-nav-backdrop" type="button" aria-label="Close feature menu"></button>
       <aside class="maxi-mobile-nav-drawer" role="dialog" aria-modal="true" aria-labelledby="maxi-mobile-nav-title">
         <header class="maxi-mobile-nav-head">
-          <img src="/maximart/assets/app-icon.png" alt="">
+          <img src="/assets/app-icon.png" alt="">
           <div><small>MAXI MART</small><strong id="maxi-mobile-nav-title">ALL FEATURES</strong></div>
           <button class="maxi-mobile-nav-close" type="button" aria-label="Close feature menu">×</button>
         </header>

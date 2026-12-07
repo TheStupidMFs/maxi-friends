@@ -46,7 +46,7 @@
       <section class="maxi-build-window" role="dialog" aria-modal="true" aria-labelledby="maxi-build-title">
         <header class="maxi-build-top">
           <div class="maxi-build-brand">
-            <img src="/maximart/assets/app-icon.png" alt="">
+            <img src="/assets/app-icon.png" alt="">
             <span><small>MAXI UNIVERSITY</small><strong id="maxi-build-title">BUILD LAB</strong></span>
           </div>
           <button type="button" class="maxi-build-close" data-build-close aria-label="Close Build Lab">×</button>
@@ -171,7 +171,7 @@ Create: (1) a one-sentence positioning statement, (2) the real user problem, (3)
         <section><span>YOUR ONE BUILD PROMPT</span><pre data-blueprint-prompt></pre></section>
         <div class="maxi-blueprint-actions">
           <button type="button" data-copy-prompt>COPY PROMPT</button>
-          <a href="/maximart/work">FIND HELP IN WORK →</a>
+          <a href="/work">FIND HELP IN WORK →</a>
         </div>
         <a class="maxi-blueprint-mentor" href="mailto:student@thecommuniti.com?subject=Maxi%20University%20project%20review">REQUEST A MENTOR OR PROJECT REVIEW →</a>
         <small class="maxi-blueprint-reset">THE INVENTION DESK RESETS 24 HOURS AFTER THIS BLUEPRINT WAS CREATED.</small>

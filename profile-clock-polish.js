@@ -19,7 +19,7 @@
     return [];
   };
 
-  const avatar = (item) => item.avatarUrl || item.authorAvatarUrl || item.nftImage || "/maximart/assets/maxi-mart-entrance-logo.png";
+  const avatar = (item) => item.avatarUrl || item.authorAvatarUrl || item.nftImage || "/assets/maxi-mart-entrance-logo.png";
   const name = (item) => item.displayName || item.author || item.authorName || "Maxi Mart employee";
   const username = (item) => item.username || item.authorUsername || "";
   const when = (value) => {
@@ -235,10 +235,10 @@
 
   /* Contextual back navigation for secondary Maxi Mart screens. */
   const backRoutes = [
-    { test: /^\/maximart\/work\/.+/, parent: "/maximart/work", label: "Back to Work Services" },
-    { test: /^\/maximart\/teams\/.+/, parent: "/maximart/teams", label: "Back to Teams" },
-    { test: /^\/maximart\/inbox\/.+/, parent: "/maximart/inbox", label: "Back to Inbox" },
-    { test: /^\/maximart\/people\/.+/, parent: "/maximart/quick-find", label: "Back to Quick Find" }
+    { test: /^\\/work\/.+/, parent: "/work", label: "Back to Work Services" },
+    { test: /^\\/teams\/.+/, parent: "/teams", label: "Back to Teams" },
+    { test: /^\\/inbox\/.+/, parent: "/inbox", label: "Back to Inbox" },
+    { test: /^\\/people\/.+/, parent: "/quick-find", label: "Back to Quick Find" }
   ];
 
   function currentBackRoute() {
@@ -268,7 +268,7 @@
       button.addEventListener("click", () => {
         const target = button.dataset.parent;
         const referrer = document.referrer;
-        const sameAppReferrer = referrer && new URL(referrer, location.href).origin === location.origin && new URL(referrer, location.href).pathname.startsWith("/maximart/");
+        const sameAppReferrer = referrer && new URL(referrer, location.href).origin === location.origin && new URL(referrer, location.href).pathname.startsWith("/");
         if (sameAppReferrer && history.length > 1) history.back();
         else location.assign(target);
       });

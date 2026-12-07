@@ -84,7 +84,7 @@
       <section class="maxi-studio-window" role="dialog" aria-modal="true" aria-labelledby="maxi-studio-title">
         <header class="maxi-studio-header">
           <div class="maxi-studio-brand">
-            <img src="/maximart/assets/app-icon.png" alt="">
+            <img src="/assets/app-icon.png" alt="">
             <span><small>MAXI MART</small><strong id="maxi-studio-title">BUILDER STUDIO</strong></span>
           </div>
           <div class="maxi-studio-header-copy"><b>IDEA → WORK → PROOF → REVENUE</b><span>Build before you launch.</span></div>
