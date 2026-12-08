@@ -1,16 +1,20 @@
 (() => {
   const SESSION_KEY = 'maxi.employee.session.v1';
   const SIGNIN_KEY = 'maxi.guest.signin';
+  const RETURN_KEY = 'maxi.auth.return';
   const isGuest = () => !localStorage.getItem(SESSION_KEY);
 
   function openSignIn() {
+    sessionStorage.setItem(RETURN_KEY, location.pathname + location.search + location.hash);
     sessionStorage.setItem(SIGNIN_KEY, '1');
     window.location.assign('/');
   }
 
   function continueAsGuest() {
     sessionStorage.removeItem(SIGNIN_KEY);
-    window.location.assign('/');
+    const destination = sessionStorage.getItem(RETURN_KEY) || '/';
+    sessionStorage.removeItem(RETURN_KEY);
+    window.location.assign(destination);
   }
 
   function ensureModal() {
@@ -26,7 +30,8 @@
         <small>JOIN THE NETWORK</small>
         <h2 id="guest-auth-title">Sign in to participate.</h2>
         <p>Browsing is open. Connect your wallet when you want to post, follow, message, apply, stream or build your reputation.</p>
-        <button class="guest-auth-primary" type="button">CONNECT WALLET →</button>
+        <button class="guest-auth-primary" type="button">SIGN IN WITH WALLET →</button>
+        <button class="guest-auth-secondary" type="button">KEEP BROWSING</button>
         <span>Free sign-in · No transaction · Never share your seed phrase</span>
       </section>`;
     document.body.appendChild(modal);
@@ -34,6 +39,7 @@
     modal.querySelector('.guest-auth-backdrop').addEventListener('click', close);
     modal.querySelector('.guest-auth-close').addEventListener('click', close);
     modal.querySelector('.guest-auth-primary').addEventListener('click', openSignIn);
+    modal.querySelector('.guest-auth-secondary').addEventListener('click', close);
     return modal;
   }
 
@@ -46,6 +52,12 @@
   function decorateApp() {
     if (!isGuest()) {
       document.body.classList.remove('maxi-guest');
+      sessionStorage.removeItem(SIGNIN_KEY);
+      const destination = sessionStorage.getItem(RETURN_KEY);
+      if (destination && destination !== '/' && location.pathname === '/') {
+        sessionStorage.removeItem(RETURN_KEY);
+        window.location.replace(destination);
+      }
       return;
     }
     document.body.classList.add('maxi-guest');
