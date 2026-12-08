@@ -21,14 +21,8 @@
 
   function watch(el) {
     const stream = streams[selected];
-    const player = el.querySelector('.maxi-live-player');
-    if (!stream.channel) {
-      player.classList.add('maxi-live-waiting');
-      player.innerHTML = '<div class="maxi-live-waiting-copy"><b>CHANNEL PREVIEW</b><span>This creator is preparing their Maxi Friends broadcast.</span></div>';
-      return;
-    }
-    player.classList.add('maxi-live-embedded');
-    player.innerHTML = `<iframe src="https://player.twitch.tv/?channel=${encodeURIComponent(stream.channel)}&parent=maxifriends.com&autoplay=true&muted=false" title="${escapeHtml(stream.name)} live stream" allowfullscreen allow="autoplay; fullscreen" loading="eager"></iframe>`;
+    const suffix = stream.id === 'icy' ? '' : `?channel=${encodeURIComponent(stream.id)}`;
+    window.location.assign(`/live/${suffix}`);
   }
 
   function render(el) {
@@ -69,11 +63,10 @@
     const floor = [...document.querySelectorAll('a,button,span,div')].find(element => !element.children.length && element.textContent.trim() === 'Floor');
     const item = floor && floor.closest('a,button');
     if (!item || !item.parentElement) return;
-    const live = document.createElement('button');
-    live.type = 'button';
+    const live = document.createElement('a');
+    live.href = '/live/';
     live.className = 'maxi-live-nav';
     live.innerHTML = '<span>◉</span><strong>Live</strong><em>BETA</em>';
-    live.onclick = () => document.querySelector('#maxi-live')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     item.insertAdjacentElement('afterend', live);
   }
 
