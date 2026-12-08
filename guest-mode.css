@@ -28,10 +28,11 @@ body.maxi-wallet-signin .welcome-card:after{display:none!important}
 .wallet-signin-brand{display:grid;justify-items:center;gap:12px;margin-bottom:24px}
 .wallet-signin-brand img{display:block;width:88px;height:88px;object-fit:cover;border-radius:20px;box-shadow:0 9px 0 #ffd51b,0 16px 28px rgba(22,38,126,.18)}
 .wallet-signin-brand span{color:#17130f;font:950 10px/1 Arial,sans-serif;letter-spacing:.22em}
-body.maxi-wallet-signin .welcome-card h2{max-width:none!important;margin:0 0 12px!important;font-size:32px!important;line-height:1!important;letter-spacing:-.035em!important}
-body.maxi-wallet-signin .welcome-card>p{max-width:350px!important;margin:0 auto!important;color:#69625a!important;font-size:13px!important;line-height:1.55!important}
+.wallet-signin-brand h1{max-width:none;margin:6px 0 0;font:950 32px/1 Arial,sans-serif;letter-spacing:-.035em}
+.wallet-signin-brand p{max-width:350px;margin:0;color:#69625a;font:600 13px/1.55 Arial,sans-serif}
+body.maxi-wallet-signin .welcome-card>h2,body.maxi-wallet-signin .welcome-card>p{display:none!important}
 body.maxi-wallet-signin .welcome-card .primary.wide{min-height:52px!important;margin-top:25px!important;border:1px solid #17130f!important;border-radius:10px!important;background:#17130f!important;color:#fff!important;box-shadow:none!important;transform:none!important}
 body.maxi-wallet-signin .welcome-card .primary.wide:hover{background:#292521!important;transform:none!important;box-shadow:none!important}
 body.maxi-wallet-signin .guest-browse-button{min-height:44px;margin-top:10px;border:0;background:transparent;color:#625c54;text-decoration:underline;text-underline-offset:3px}
 body.maxi-wallet-signin .guest-browse-button:hover{color:#17130f}
-@media(max-width:540px){body.maxi-wallet-signin .welcome{padding:16px!important}body.maxi-wallet-signin .welcome-card{padding:30px 22px 24px!important}.wallet-signin-brand img{width:78px;height:78px}body.maxi-wallet-signin .welcome-card h2{font-size:28px!important}}
+@media(max-width:540px){body.maxi-wallet-signin .welcome{padding:16px!important}body.maxi-wallet-signin .welcome-card{padding:30px 22px 24px!important}.wallet-signin-brand img{width:78px;height:78px}.wallet-signin-brand h1{font-size:28px}}
