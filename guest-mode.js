@@ -50,6 +50,9 @@
   }
 
   function decorateApp() {
+    const signinMode = isGuest() && sessionStorage.getItem(SIGNIN_KEY) && location.pathname === '/';
+    document.body.classList.toggle('maxi-wallet-signin', Boolean(signinMode));
+
     if (!isGuest()) {
       document.body.classList.remove('maxi-guest');
       sessionStorage.removeItem(SIGNIN_KEY);
@@ -77,7 +80,21 @@
     }
 
     const card = document.querySelector('.welcome-card');
-    if (card && sessionStorage.getItem(SIGNIN_KEY) && !card.querySelector('.guest-browse-button')) {
+    if (card && signinMode) {
+      if (!card.querySelector('.wallet-signin-brand')) {
+        const brand = document.createElement('div');
+        brand.className = 'wallet-signin-brand';
+        brand.innerHTML = '<img src="/assets/maxi-mart-social-icon.png" alt="Maxi Friends"><span>MAXI FRIENDS</span>';
+        card.prepend(brand);
+      }
+      const heading = card.querySelector('h2');
+      const copy = card.querySelector(':scope > p');
+      if (heading) heading.textContent = 'Sign in to Maxi Friends';
+      if (copy) copy.textContent = 'Connect your Solana wallet to create, follow, message and stream. Signing in is free and never moves funds.';
+      const primary = card.querySelector('.primary.wide');
+      if (primary) primary.textContent = 'CONNECT SOLANA WALLET →';
+    }
+    if (card && signinMode && !card.querySelector('.guest-browse-button')) {
       const browse = document.createElement('button');
       browse.type = 'button';
       browse.className = 'guest-browse-button';
