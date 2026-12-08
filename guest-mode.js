@@ -1,0 +1,57 @@
+(() => {
+  const SESSION_KEY = 'maxi.employee.session.v1';
+  const SIGNIN_KEY = 'maxi.guest.signin';
+  const isGuest = () => !localStorage.getItem(SESSION_KEY);
+  function openSignIn() { sessionStorage.setItem(SIGNIN_KEY, '1'); window.location.assign('/'); }
+  function continueAsGuest() { sessionStorage.removeItem(SIGNIN_KEY); window.location.assign('/'); }
+  function ensureModal() {
+    let modal = document.querySelector('.guest-auth-modal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.className = 'guest-auth-modal';
+    modal.hidden = true;
+    modal.innerHTML = `<button class="guest-auth-backdrop" type="button" aria-label="Close sign-in"></button><section role="dialog" aria-modal="true" aria-labelledby="guest-auth-title"><button class="guest-auth-close" type="button" aria-label="Close">×</button><small>JOIN THE NETWORK</small><h2 id="guest-auth-title">Sign in to participate.</h2><p>Browsing is open. Connect your wallet when you want to post, follow, message, apply, stream or build your reputation.</p><button class="guest-auth-primary" type="button">CONNECT WALLET →</button><span>Free sign-in · No transaction · Never share your seed phrase</span></section>`;
+    document.body.appendChild(modal);
+    const close = () => { modal.hidden = true; document.body.classList.remove('guest-modal-open'); };
+    modal.querySelector('.guest-auth-backdrop').addEventListener('click', close);
+    modal.querySelector('.guest-auth-close').addEventListener('click', close);
+    modal.querySelector('.guest-auth-primary').addEventListener('click', openSignIn);
+    return modal;
+  }
+  function showPrompt() { const modal = ensureModal(); modal.hidden = false; document.body.classList.add('guest-modal-open'); }
+  function decorateApp() {
+    if (!isGuest()) { document.body.classList.remove('maxi-guest'); return; }
+    document.body.classList.add('maxi-guest');
+    const topbar = document.querySelector('.topbar');
+    if (topbar && !topbar.querySelector('.guest-top-actions')) {
+      const actions = document.createElement('div');
+      actions.className = 'guest-top-actions';
+      actions.innerHTML = '<button type="button" data-guest-signin>SIGN IN</button><button type="button" class="guest-create" data-guest-signin>START CREATING</button>';
+      actions.querySelectorAll('[data-guest-signin]').forEach(button => button.addEventListener('click', showPrompt));
+      topbar.appendChild(actions);
+    }
+    const card = document.querySelector('.welcome-card');
+    if (card && sessionStorage.getItem(SIGNIN_KEY) && !card.querySelector('.guest-browse-button')) {
+      const browse = document.createElement('button');
+      browse.type = 'button'; browse.className = 'guest-browse-button'; browse.textContent = 'CONTINUE AS GUEST';
+      browse.addEventListener('click', continueAsGuest); card.appendChild(browse);
+    }
+  }
+  const protectedRoutes = /^\/(inbox|holder-chat|profile|connections|career|wallet|alerts|clock-in|manager)(\/|$)/;
+  const protectedAction = /^(post|apply|join|follow|message|inquire|clock in|start creating|create|publish|fund|hire|book|save|send|connect wallet)/i;
+  document.addEventListener('click', event => {
+    if (!isGuest()) return;
+    const target = event.target.closest('a,button');
+    if (!target || target.closest('.guest-auth-modal') || target.matches('[data-guest-signin],.guest-browse-button')) return;
+    const href = target.getAttribute('href') || '';
+    const label = (target.textContent || '').trim().replace(/\s+/g, ' ');
+    const protectedSelector = target.matches('.clock-button,.top-icon,.top-profile,.profile-chip,.signout,.composer button,.follow-back,.send-button');
+    if (protectedRoutes.test(href) || protectedSelector || protectedAction.test(label)) {
+      event.preventDefault(); event.stopPropagation(); showPrompt();
+    }
+  }, true);
+  const observer = new MutationObserver(decorateApp);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', decorateApp);
+  decorateApp();
+})();
