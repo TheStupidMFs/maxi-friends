@@ -217,6 +217,25 @@
     tabs.append(activity);
   }
 
+  function ensureSignOut() {
+    if (!localStorage.getItem(TOKEN_KEY)) return;
+    const profile = document.querySelector(".own-profile");
+    if (!profile || profile.querySelector(".maxi-signout-button")) return;
+    const host = profile.querySelector(".profile-actions") || profile.querySelector(".profile-identity");
+    if (!host) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "maxi-signout-button";
+    button.textContent = "Sign out";
+    button.addEventListener("click", () => {
+      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem("maxi.guest.signin");
+      sessionStorage.removeItem("maxi.auth.return");
+      location.replace("/");
+    });
+    host.append(button);
+  }
+
   function markClock() {
     const card = document.querySelector(".clock-card");
     if (!card || card.dataset.vintageClock) return;
@@ -290,12 +309,14 @@
     enhancementFrame = requestAnimationFrame(() => {
       enhancementFrame = 0;
       enhanceProfile();
+      ensureSignOut();
       markClock();
       enhanceBackNavigation();
     });
   });
   observer.observe(document.documentElement, { childList: true, subtree: true });
   enhanceProfile();
+  ensureSignOut();
   markClock();
   enhanceBackNavigation();
 })();
