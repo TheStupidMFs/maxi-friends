@@ -277,3 +277,15 @@ button[title*="repost" i]{filter:none!important;text-shadow:none!important}
   .maxi-context-back{width:32px;height:32px;margin-bottom:8px}
   .profile-activity-more{flex-basis:30px;min-width:30px;margin-left:-10px}
 }
+.maxi-signout-button {
+  min-height: 38px;
+  padding: 0 16px !important;
+  border: 1px solid #d9d3ca !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  color: #5f5a53 !important;
+  font: 800 12px/1 Arial, Helvetica, sans-serif !important;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+.maxi-signout-button:hover { border-color: #ef2b24 !important; color: #ef2b24 !important; }
