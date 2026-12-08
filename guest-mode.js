@@ -89,10 +89,10 @@
       }
       const heading = card.querySelector('h2');
       const copy = card.querySelector(':scope > p');
-      if (heading) heading.textContent = 'Sign in to Maxi Friends';
-      if (copy) copy.textContent = 'Connect your Solana wallet to create, follow, message and stream. Signing in is free and never moves funds.';
+      if (heading && heading.textContent !== 'Sign in to Maxi Friends') heading.textContent = 'Sign in to Maxi Friends';
+      if (copy && copy.textContent !== 'Connect your Solana wallet to create, follow, message and stream. Signing in is free and never moves funds.') copy.textContent = 'Connect your Solana wallet to create, follow, message and stream. Signing in is free and never moves funds.';
       const primary = card.querySelector('.primary.wide');
-      if (primary) primary.textContent = 'CONNECT SOLANA WALLET →';
+      if (primary && primary.textContent !== 'CONNECT SOLANA WALLET →') primary.textContent = 'CONNECT SOLANA WALLET →';
     }
     if (card && signinMode && !card.querySelector('.guest-browse-button')) {
       const browse = document.createElement('button');
