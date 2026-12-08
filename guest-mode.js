@@ -53,6 +53,13 @@
     const signinMode = isGuest() && sessionStorage.getItem(SIGNIN_KEY) && location.pathname === '/';
     document.body.classList.toggle('maxi-wallet-signin', Boolean(signinMode));
 
+    if (isGuest() && protectedRoutes.test(location.pathname)) {
+      sessionStorage.setItem(RETURN_KEY, location.pathname + location.search + location.hash);
+      sessionStorage.setItem(SIGNIN_KEY, '1');
+      window.location.replace('/');
+      return;
+    }
+
     if (!isGuest()) {
       document.body.classList.remove('maxi-guest');
       sessionStorage.removeItem(SIGNIN_KEY);
@@ -98,7 +105,7 @@
     }
   }
 
-  const protectedRoutes = /^\/(inbox|holder-chat|profile|connections|career|wallet|alerts|clock-in|manager)(\/|$)/;
+  const protectedRoutes = /^\/(inbox|holder-chat|profile|connections|career|wallet|alerts|clock-in|manager|creator-studio)(\/|$)/;
   const protectedAction = /^(post|reply|comment|like|repost|apply|join|follow|unfollow|interested|skip|pass|message|inquire|clock in|start creating|create|publish|fund|hire|book|save|bookmark|send|connect wallet|notify me)/i;
 
   document.addEventListener('click', event => {
