@@ -7,3 +7,31 @@
 .maxi-guest .manager-link {
   display: none !important;
 }
+
+/* Focused wallet entrance: one decision, no duplicate homepage underneath. */
+body.maxi-wallet-signin{background:#f7f4ed;overflow:hidden}
+body.maxi-wallet-signin #root{min-height:100vh}
+body.maxi-wallet-signin .welcome{box-sizing:border-box;display:grid!important;place-items:center;grid-template-columns:1fr!important;min-height:100vh!important;padding:24px!important;background:#f7f4ed!important;overflow:hidden}
+body.maxi-wallet-signin .welcome:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(31,101,168,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(31,101,168,.045) 1px,transparent 1px);background-size:46px 46px;opacity:1}
+body.maxi-wallet-signin .welcome:after{content:"";position:absolute;top:0;right:0;bottom:auto;left:0;width:auto;height:7px;background:linear-gradient(90deg,#ed241c 0 38%,#ffd51b 38% 62%,#236bb2 62% 100%)}
+body.maxi-wallet-signin .welcome-copy,
+body.maxi-wallet-signin .welcome-fx,
+body.maxi-wallet-signin .welcome-ticker,
+body.maxi-wallet-signin .entry-kicker,
+body.maxi-wallet-signin .entry-benefits,
+body.maxi-wallet-signin .lofi-player,
+body.maxi-wallet-signin [class*="lofi"]{display:none!important}
+body.maxi-wallet-signin .welcome-entry{z-index:2;width:min(440px,100%);margin:0!important}
+body.maxi-wallet-signin .welcome-card{box-sizing:border-box;width:100%;padding:34px 32px 28px!important;border:1px solid #d7d0c5!important;border-top:0!important;border-radius:18px!important;background:#fff!important;box-shadow:0 30px 90px rgba(43,34,20,.17)!important;transform:none!important;text-align:center}
+body.maxi-wallet-signin .welcome-card:before{height:6px!important;background:linear-gradient(90deg,#ed241c 0 35%,#ffd51b 35% 65%,#236bb2 65%)!important}
+body.maxi-wallet-signin .welcome-card:after{display:none!important}
+.wallet-signin-brand{display:grid;justify-items:center;gap:12px;margin-bottom:24px}
+.wallet-signin-brand img{display:block;width:88px;height:88px;object-fit:cover;border-radius:20px;box-shadow:0 9px 0 #ffd51b,0 16px 28px rgba(22,38,126,.18)}
+.wallet-signin-brand span{color:#17130f;font:950 10px/1 Arial,sans-serif;letter-spacing:.22em}
+body.maxi-wallet-signin .welcome-card h2{max-width:none!important;margin:0 0 12px!important;font-size:32px!important;line-height:1!important;letter-spacing:-.035em!important}
+body.maxi-wallet-signin .welcome-card>p{max-width:350px!important;margin:0 auto!important;color:#69625a!important;font-size:13px!important;line-height:1.55!important}
+body.maxi-wallet-signin .welcome-card .primary.wide{min-height:52px!important;margin-top:25px!important;border:1px solid #17130f!important;border-radius:10px!important;background:#17130f!important;color:#fff!important;box-shadow:none!important;transform:none!important}
+body.maxi-wallet-signin .welcome-card .primary.wide:hover{background:#292521!important;transform:none!important;box-shadow:none!important}
+body.maxi-wallet-signin .guest-browse-button{min-height:44px;margin-top:10px;border:0;background:transparent;color:#625c54;text-decoration:underline;text-underline-offset:3px}
+body.maxi-wallet-signin .guest-browse-button:hover{color:#17130f}
+@media(max-width:540px){body.maxi-wallet-signin .welcome{padding:16px!important}body.maxi-wallet-signin .welcome-card{padding:30px 22px 24px!important}.wallet-signin-brand img{width:78px;height:78px}body.maxi-wallet-signin .welcome-card h2{font-size:28px!important}}
