@@ -1,0 +1,15 @@
+{
+  "name": "maxi-friends-beta",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-14",
+  "observability": { "enabled": true, "logs": { "enabled": true } },
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "maxi-friends-beta",
+    "database_id": "7e225e03-8c3c-4a4f-80e8-e2421694411b"
+  }],
+  "vars": {
+    "CLOUDFLARE_ACCOUNT_ID": "b5ec79870768d72a41b9c987191ea09e"
+  }
+}
