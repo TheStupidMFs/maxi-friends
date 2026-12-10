@@ -1,0 +1,10 @@
+{
+  "name": "maxi-friends-backend",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler deploy --keep-vars"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
