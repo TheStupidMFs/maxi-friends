@@ -103,7 +103,9 @@ function candle(x,y,z,w,h,d,color,fragile){
 
 function createPlayer(){
   player=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.47,.82,5,10),new THREE.MeshStandardMaterial({color:0x154eff,roughness:.5})); body.castShadow=true; body.position.y=.85; player.add(body);
+  const bodyMaterial=new THREE.MeshStandardMaterial({color:0x154eff,roughness:.5});
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(.82,.9,.64),bodyMaterial); torso.castShadow=true; torso.position.y=.83; player.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.47,18,14),bodyMaterial); head.castShadow=true; head.position.y=1.48; player.add(head);
   const texture=new THREE.TextureLoader().load(state.character.image, t=>{t.colorSpace=THREE.SRGBColorSpace});
   const face=new THREE.Mesh(new THREE.PlaneGeometry(.88,.88),new THREE.MeshBasicMaterial({map:texture,transparent:true})); face.position.set(0,1.52,.43); player.add(face);
   const glow=new THREE.PointLight(0x154eff,2,5); glow.position.y=1; player.add(glow); scene.add(player);
