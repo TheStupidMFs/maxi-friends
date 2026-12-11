@@ -5,7 +5,7 @@ const SESSION = 'maxi.employee.session.v1';
 const screens = [...document.querySelectorAll('.screen')];
 const show = id => screens.forEach(screen => screen.classList.toggle('active', screen.id === id));
 const state = { character: { name: 'Guest Climber', image: '/assets/maxi-mart-social-icon.png', mint: 'guest' }, running: false, lives: 3, peak: 0 };
-let scene, camera, renderer, player, platforms = [], keys = {}, velocity = new THREE.Vector3(), grounded = false, last = 0, finishY = 76, eventTimer = 0, orbit = 0.65, pointerDown = false, lastPointerX = 0;
+let scene, camera, renderer, player, platforms = [], keys = {}, velocity = new THREE.Vector3(), grounded = false, last = 0, finishY = 62, eventTimer = 0, orbit = 0.65, pointerDown = false, lastPointerX = 0;
 
 document.querySelector('#choose-button').onclick = () => { show('chooser'); loadNfts(); };
 document.querySelector('#guest-button').onclick = () => startGame(state.character);
@@ -93,7 +93,7 @@ function createCourse() {
     const angle=i*.79; const radius=4.5+Math.sin(i*.55)*3.2;
     x=Math.cos(angle)*radius; z=Math.sin(angle)*radius;
     const red=i%7===0 || i%11===0; const width=3.3+(i%3)*.55; const depth=3.2+((i+1)%3)*.45;
-    const p=candle(x,i*2.15,z,width,.65,depth,red?0xef2b2d:0x16d984,red); p.userData.level=i; platforms.push(p);
+    const p=candle(x,i*1.72,z,width+.35,.65,depth+.35,red?0xef2b2d:0x16d984,red); p.userData.level=i; platforms.push(p);
   }
   const summit=candle(0,finishY,-1,12,1.2,12,0xffd400,false); summit.userData.finish=true; platforms.push(summit);
 }
@@ -133,10 +133,10 @@ function update(dt){
   for(const p of platforms){
     if(p.userData.falling){p.position.y-=10*dt;continue;}
     const top=p.position.y+p.userData.h/2; const within=Math.abs(player.position.x-p.position.x)<p.userData.w/2+.25&&Math.abs(player.position.z-p.position.z)<p.userData.d/2+.25;
-    if(within&&velocity.y<=0&&previousY>=top+.05&&player.position.y<=top+.18){player.position.y=top+.05;velocity.y=0;grounded=true;if(p.userData.finish)return win();if(p.userData.fragile&&!p.userData.landedAt)p.userData.landedAt=performance.now();}
+    if(within&&velocity.y<=0&&previousY>=top-.12&&player.position.y<=top+.28){player.position.y=top+.06;velocity.y=0;grounded=true;if(p.userData.finish)return win();if(p.userData.fragile&&!p.userData.landedAt)p.userData.landedAt=performance.now();}
     if(p.userData.fragile&&p.userData.landedAt&&performance.now()-p.userData.landedAt>1150){p.userData.falling=true;toast('RUG PULL!');}
   }
-  if((keys.Space||keys.KeyE)&&grounded){velocity.y=8.6;grounded=false;keys.Space=false;keys.KeyE=false;}
+  if((keys.Space||keys.KeyE)&&grounded){velocity.y=9.8;grounded=false;keys.Space=false;keys.KeyE=false;}
   if(player.position.y<-10) loseLife();
   state.peak=Math.max(state.peak,Math.max(0,player.position.y)); const percent=Math.min(100,Math.round(state.peak/finishY*100)); document.querySelector('#height-value').textContent=`${percent}%`;document.querySelector('#height-fill').style.width=`${percent}%`;
   eventTimer-=dt;if(eventTimer<=0){marketEvent();eventTimer=9+Math.random()*7;}
