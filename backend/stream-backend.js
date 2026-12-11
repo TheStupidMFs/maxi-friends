@@ -8,14 +8,19 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     await ensureTables(env.DB)
     const rows = await env.DB.prepare(
       `SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,
-              e.display_name,e.primary_nft_image
+              e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message
        FROM creator_stream_channels c
        JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
        JOIN employees e ON e.id=c.employee_id
+       LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id
        WHERE c.status <> 'disabled'
        ORDER BY c.updated_at DESC LIMIT 100`,
     ).all()
-    return json({ success: true, channels: (rows.results || []).map(publicChannel) }, 200, cors)
+    const channels = await Promise.all((rows.results || []).map(async row => {
+      const input = await cloudflare(env, `/stream/live_inputs/${row.live_input_uid}`, {}, httpError).catch(() => null)
+      return publicChannel(row, input)
+    }))
+    return json({ success: true, channels }, 200, cors)
   }
 
   if (path === '/stream/creator/channel' && request.method === 'GET') {
@@ -24,6 +29,24 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     const access = await accessFor(env.DB, session, portalRole)
     const channel = await channelFor(env.DB, session.employee_id)
     return json({ success: true, access, channel: channel ? publicChannel(channel) : null }, 200, cors)
+  }
+
+  if (path === '/stream/creator/channel' && request.method === 'PATCH') {
+    const session = await requireSession(request, env)
+    await ensureTables(env.DB)
+    await requireApproved(env.DB, session, portalRole, httpError)
+    const body = await readJson(request)
+    const title = clean(body.title, 100)
+    const category = clean(body.category, 40) || 'Live'
+    const audience = clean(body.audience, 30) || 'Everyone'
+    const notification = clean(body.notificationMessage, 180)
+    await env.DB.prepare(`INSERT INTO creator_stream_profiles(employee_id,title,category,audience,notification_message,updated_at)
+      VALUES(?,?,?,?,?,CURRENT_TIMESTAMP)
+      ON CONFLICT(employee_id) DO UPDATE SET title=excluded.title,category=excluded.category,audience=excluded.audience,
+      notification_message=excluded.notification_message,updated_at=CURRENT_TIMESTAMP`)
+      .bind(session.employee_id, title, category, audience, notification).run()
+    const channel = await channelFor(env.DB, session.employee_id)
+    return json({ success: true, channel: channel ? publicChannel(channel) : { title, category, audience, notificationMessage: notification } }, 200, cors)
   }
 
   if (path === '/stream/creator/channel/provision' && request.method === 'POST') {
@@ -127,6 +150,10 @@ async function ensureTables(db) {
       employee_id INTEGER PRIMARY KEY,live_input_uid TEXT NOT NULL UNIQUE,playback_hls TEXT NOT NULL DEFAULT '',
       playback_dash TEXT NOT NULL DEFAULT '',rtmps_url TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'ready',
       keys_rotated_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS creator_stream_profiles (
+      employee_id INTEGER PRIMARY KEY,title TEXT NOT NULL DEFAULT '',category TEXT NOT NULL DEFAULT 'Live',
+      audience TEXT NOT NULL DEFAULT 'Everyone',notification_message TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`),
   ])
 }
 
@@ -153,7 +180,9 @@ async function requireApproved(db, session, portalRole, httpError) {
 }
 
 async function channelFor(db, employeeId) {
-  return db.prepare('SELECT * FROM creator_stream_channels WHERE employee_id=?').bind(employeeId).first()
+  return db.prepare(`SELECT c.*,e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message
+    FROM creator_stream_channels c JOIN employees e ON e.id=c.employee_id
+    LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id WHERE c.employee_id=?`).bind(employeeId).first()
 }
 
 async function cloudflare(env, path, init, httpError) {
@@ -191,10 +220,19 @@ function credentials(input) {
   }
 }
 
-function publicChannel(row) {
+function clean(value, max) {
+  return String(value || '').replace(/[<>]/g, '').trim().slice(0, max)
+}
+
+function publicChannel(row, input = null) {
+  const state = String(input?.status?.current?.state || '').toLowerCase()
   return {
     employeeId: Number(row.employee_id), uid: row.live_input_uid, displayName: row.display_name || '',
     avatarUrl: row.primary_nft_image || '', playbackHls: row.playback_hls || '', playbackDash: row.playback_dash || '',
-    status: row.status || 'ready', keysRotatedAt: row.keys_rotated_at || null,
+    status: row.status || 'ready', inputState: state || 'disconnected',
+    isLive: ['connected', 'live', 'active'].includes(state),
+    customerCode: 'ko2dihwrdhm1mxrf', title: row.title || '', category: row.category || 'Live',
+    audience: row.audience || 'Everyone', notificationMessage: row.notification_message || '',
+    keysRotatedAt: row.keys_rotated_at || null,
   }
 }

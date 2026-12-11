@@ -44,6 +44,13 @@
   }
   function applyChannel(channel) {
     if (!channel) return;
+    if (channel.title) byId('studio-title').value = channel.title;
+    if (channel.category) byId('studio-category').value = channel.category;
+    if (channel.audience) byId('studio-audience').value = channel.audience;
+    if (channel.notificationMessage) byId('studio-message').value = channel.notificationMessage;
+    byId('preview-title').textContent = channel.title || byId('studio-title').value || 'Your channel';
+    const previewAvatar = document.querySelector('.preview-meta img');
+    if (previewAvatar && channel.avatarUrl) previewAvatar.src = channel.avatarUrl;
     byId('provision-channel').hidden = true;
     byId('reveal-key').hidden = false;
     byId('rotate-key').hidden = false;
@@ -112,12 +119,17 @@
     byId('stream-key').type = showing ? 'password' : 'text';
     event.currentTarget.textContent = showing ? 'Show' : 'Hide';
   });
-  byId('save-details').addEventListener('click', () => {
-    const details = { title: byId('studio-title').value.trim(), category: byId('studio-category').value, audience: byId('studio-audience').value, message: byId('studio-message').value.trim() };
-    localStorage.setItem(DETAILS, JSON.stringify(details));
-    byId('preview-title').textContent = details.title || 'Untitled stream';
-    byId('save-status').textContent = 'Saved';
-    setTimeout(() => { byId('save-status').textContent = ''; }, 1600);
+  byId('save-details').addEventListener('click', async event => {
+    const details = { title: byId('studio-title').value.trim(), category: byId('studio-category').value, audience: byId('studio-audience').value, notificationMessage: byId('studio-message').value.trim() };
+    event.currentTarget.disabled = true;
+    byId('save-status').textContent = 'Saving…';
+    try {
+      const data = await api('/stream/creator/channel', { method: 'PATCH', body: JSON.stringify(details) });
+      localStorage.setItem(DETAILS, JSON.stringify({ ...details, message: details.notificationMessage }));
+      byId('preview-title').textContent = data.channel?.title || details.title || 'Your channel';
+      byId('save-status').textContent = 'Saved';
+    } catch (error) { byId('save-status').textContent = error.message; }
+    finally { event.currentTarget.disabled = false; setTimeout(() => { byId('save-status').textContent = ''; }, 2200); }
   });
   window.addEventListener('pagehide', () => { if (credentialsLoaded) setCredentials(); });
   loadChannel();
