@@ -53,7 +53,11 @@ function startGame(character) {
   document.querySelector('#lives').textContent = '◆ ◆ ◆';
   document.querySelector('#height-fill').style.width = '0%';
   document.querySelector('#height-value').textContent = '0%';
-  initWorld();
+  try { initWorld(); }
+  catch (error) {
+    console.error(error);
+    document.querySelector('#event-copy').textContent = `LOAD ERROR: ${error?.message || 'UNKNOWN'}`;
+  }
 }
 
 function initWorld() {
