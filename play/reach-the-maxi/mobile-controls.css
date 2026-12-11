@@ -1,0 +1,88 @@
+.game-screen,
+#game-canvas {
+  touch-action: none;
+}
+
+.mobile-controls {
+  display: none;
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .mobile-controls {
+    position: absolute;
+    z-index: 20;
+    inset: auto 16px 18px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .move-pad {
+    position: relative;
+    width: 146px;
+    height: 146px;
+  }
+
+  .move-pad button,
+  .jump-button {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    border: 2px solid rgba(255,255,255,.72);
+    background: rgba(7,16,40,.78);
+    box-shadow: 0 8px 30px rgba(0,0,0,.3);
+    color: white;
+    font-weight: 950;
+    pointer-events: auto;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .move-pad button {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    font-size: 17px;
+  }
+
+  .move-pad button:active,
+  .move-pad button.is-held,
+  .jump-button:active,
+  .jump-button.is-held {
+    border-color: #ffd400;
+    background: #ffd400;
+    color: #071028;
+    transform: scale(.94);
+  }
+
+  .move-up { top: 0; left: 48px; }
+  .move-left { top: 48px; left: 0; }
+  .move-right { top: 48px; right: 0; }
+  .move-down { bottom: 0; left: 48px; }
+
+  .jump-button {
+    position: relative;
+    width: 92px;
+    height: 92px;
+    margin: 0 4px 10px 0;
+    border-color: #ffd400;
+    border-radius: 50%;
+    background: rgba(255,212,0,.94);
+    color: #071028;
+    font-size: 13px;
+  }
+
+  .controls { display: none !important; }
+  .exit-game { top: 74px; right: 10px; bottom: auto; }
+  .hud { top: 72px; }
+}
+
+@media (max-width: 430px) {
+  .mobile-controls { inset: auto 10px 10px; }
+  .move-pad { transform: scale(.88); transform-origin: bottom left; }
+  .jump-button { width: 82px; height: 82px; }
+  .hud-brand b { font-size: .65rem; }
+  .lives { padding: 11px 8px; }
+}
