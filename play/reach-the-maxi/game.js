@@ -160,3 +160,23 @@ function toast(copy){const el=document.querySelector('#toast');el.textContent=co
 addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()}); addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('pointerdown',e=>{if(e.target.id==='game-canvas'){pointerDown=true;lastPointerX=e.clientX}});addEventListener('pointermove',e=>{if(pointerDown){orbit-=(e.clientX-lastPointerX)*.006;lastPointerX=e.clientX}});addEventListener('pointerup',()=>pointerDown=false);
 addEventListener('resize',()=>{if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+
+document.querySelectorAll('[data-game-key]').forEach(button => {
+  const code = button.dataset.gameKey;
+  const hold = event => {
+    event.preventDefault();
+    keys[code] = true;
+    button.classList.add('is-held');
+    button.setPointerCapture?.(event.pointerId);
+  };
+  const release = event => {
+    event.preventDefault();
+    keys[code] = false;
+    button.classList.remove('is-held');
+  };
+  button.addEventListener('pointerdown', hold);
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('lostpointercapture', release);
+  button.addEventListener('contextmenu', event => event.preventDefault());
+});
