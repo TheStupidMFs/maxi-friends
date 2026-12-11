@@ -7,8 +7,8 @@
 
   function emptyMarkup() {
     return `<section class="maxi-live-stage maxi-live-stage--empty" id="maxi-live" aria-labelledby="maxi-live-title">
-      <header class="maxi-live-head"><div><p class="maxi-live-kicker"><i></i>LIVE ON MAXI FRIENDS</p><h2 id="maxi-live-title">The stage is quiet.</h2></div><a class="maxi-live-browse" href="/live/">Open Live</a></header>
-      <div class="maxi-live-empty"><div class="maxi-live-empty-mark">MF</div><div><h3>No one is live right now.</h3><p>When an approved creator connects OBS, their broadcast will appear here automatically.</p></div><a href="/creator-studio/">Start a stream</a></div>
+      <header class="maxi-live-head"><div><p class="maxi-live-kicker"><i></i>MAXI FRIENDS LIVE</p><h2 id="maxi-live-title">Nothing live yet.</h2></div><a class="maxi-live-browse" href="/live/">Browse Live →</a></header>
+      <div class="maxi-live-empty"><img src="/assets/maxi-mart-social-icon.png" alt=""><div><h3>The next show starts here.</h3><p>Streams appear automatically when a creator connects OBS.</p></div><a href="/creator-studio/"><span>CREATOR STUDIO</span><b>Go live →</b></a></div>
     </section>`;
   }
 
@@ -23,11 +23,10 @@
   }
 
   function findTabs() {
-    const label = [...document.querySelectorAll('button,div,span')].find(el => !el.children.length && el.textContent.trim().toUpperCase() === 'FOR YOU');
-    if (!label) return null;
-    let tabs = label;
-    for (let i = 0; i < 5 && tabs.parentElement; i += 1) { if (tabs.textContent.toUpperCase().includes('FOLLOWING')) return tabs; tabs = tabs.parentElement; }
-    return null;
+    const button = [...document.querySelectorAll('button')].find(el => el.textContent.trim().toUpperCase() === 'FOR YOU');
+    if (!button) return null;
+    const row = button.parentElement;
+    return row?.textContent.toUpperCase().includes('FOLLOWING') ? row : null;
   }
 
   function ensureNav() {
@@ -43,14 +42,13 @@
   function place(el) {
     const tabs = findTabs();
     el.classList.toggle('maxi-live-stage--feed', Boolean(tabs));
-    if (tabs) tabs.parentElement.insertBefore(el, tabs); else document.querySelector('#root')?.append(el);
+    if (tabs?.parentElement) tabs.parentElement.insertBefore(el, tabs); else document.querySelector('#root')?.append(el);
   }
 
   function render() {
     const current = document.querySelector('.maxi-live-stage');
     const next = document.createRange().createContextualFragment(channels.length ? liveMarkup() : emptyMarkup()).firstElementChild;
     if (current) current.replaceWith(next); else place(next);
-    place(next);
     next.querySelectorAll('[data-live-index]').forEach(button => button.addEventListener('click', () => { selected = Number(button.dataset.liveIndex); render(); }));
   }
 
