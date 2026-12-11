@@ -4,7 +4,7 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
   <meta name="theme-color" content="#071028"><title>Reach the Maxi — Maxi Friends</title>
   <meta name="description" content="Climb the chart together. Don't get rugged.">
-  <link rel="icon" href="/assets/favicon-32.png"><link rel="stylesheet" href="./game.css?v=1">
+  <link rel="icon" href="/assets/favicon-32.png"><link rel="stylesheet" href="./game.css?v=1"><link rel="stylesheet" href="./mobile-controls.css?v=1">
 </head>
 <body>
   <div id="game-root">
@@ -14,8 +14,8 @@
       <section class="chart-art" aria-hidden="true"><div class="moon">MAXI</div><div class="candle c1"></div><div class="candle c2 red"></div><div class="candle c3"></div><div class="candle c4"></div><div class="climber">▲</div></section>
     </main>
     <section id="chooser" class="screen"><div class="chooser-panel"><button class="back" data-back>← BACK</button><p class="eyebrow">YOUR WALLET. YOUR CAST.</p><h2>Choose Your MF</h2><p>Select the character representing you on this run. Each MF will eventually build its own history.</p><div id="nft-status" class="nft-status">Checking your Maxi Friends session…</div><div id="nft-grid" class="nft-grid"></div></div></section>
-    <section id="play-screen" class="screen game-screen"><canvas id="game-canvas"></canvas><div class="hud"><div class="hud-brand"><b>REACH THE MAXI</b><span id="event-copy">MARKET OPEN</span></div><div class="height"><span>HEIGHT</span><b id="height-value">0%</b><i><em id="height-fill"></em></i></div><div class="lives" id="lives">◆ ◆ ◆</div></div><div class="controls"><b>MOVE</b> WASD / ARROWS <b>JUMP</b> SPACE <b>CAMERA</b> DRAG</div><div id="toast" class="toast"></div><button id="exit-game" class="exit-game">EXIT</button></section>
+    <section id="play-screen" class="screen game-screen"><canvas id="game-canvas"></canvas><div class="hud"><div class="hud-brand"><b>REACH THE MAXI</b><span id="event-copy">MARKET OPEN</span></div><div class="height"><span>HEIGHT</span><b id="height-value">0%</b><i><em id="height-fill"></em></i></div><div class="lives" id="lives">◆ ◆ ◆</div></div><div class="controls"><b>MOVE</b> WASD / ARROWS <b>JUMP</b> SPACE <b>CAMERA</b> DRAG</div><div class="mobile-controls" aria-label="Mobile game controls"><div class="move-pad"><button class="move-up" data-game-key="KeyW" aria-label="Move forward">▲</button><button class="move-left" data-game-key="KeyA" aria-label="Move left">◀</button><button class="move-right" data-game-key="KeyD" aria-label="Move right">▶</button><button class="move-down" data-game-key="KeyS" aria-label="Move backward">▼</button></div><button class="jump-button" data-game-key="Space" aria-label="Jump">JUMP</button></div><div id="toast" class="toast"></div><button id="exit-game" class="exit-game">EXIT</button></section>
     <section id="results" class="screen"><div class="results-card"><p class="eyebrow">RUN COMPLETE</p><h2 id="result-title">YOU REACHED THE MAXI.</h2><div class="result-character"><img id="result-avatar" src="/assets/maxi-mart-social-icon.png" alt=""><div><b id="result-name">Guest Climber</b><span id="result-stat">Peak reached: 100%</span></div></div><div class="result-actions"><button id="retry">RUN IT BACK</button><a href="/">RETURN TO THE FLOOR</a></div></div></section>
   </div>
-  <script type="module" src="./game.js?v=4"></script>
+  <script type="module" src="./game.js?v=5"></script>
 </body></html>
