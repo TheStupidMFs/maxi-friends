@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <meta name="theme-color" content="#071028"><title>Reach the Maxi — Maxi Friends</title>
+  <meta name="description" content="Climb the chart together. Don't get rugged.">
+  <link rel="icon" href="/assets/favicon-32.png"><link rel="stylesheet" href="./game.css?v=1">
+</head>
+<body>
+  <div id="game-root">
+    <header class="game-nav"><a href="/" class="brand"><img src="/assets/maxi-mart-social-icon.png" alt=""><span><b>MAXI FRIENDS</b><small>PLAY</small></span></a><div class="game-nav-links"><a href="/">Floor</a><a href="/live/">Live</a><a class="active" href="/play/reach-the-maxi/">Play</a></div><span class="prototype-tag">FIRST PLAYABLE</span></header>
+    <main id="menu" class="screen active">
+      <section class="hero-copy"><p class="eyebrow">A MAXI FRIENDS ORIGINAL</p><h1>REACH<br>THE <em>MAXI.</em></h1><p class="tagline">Climb the chart. Save your crew.<br>Try not to get rugged.</p><div class="hero-actions"><button id="choose-button">CHOOSE YOUR MF</button><button id="guest-button" class="secondary">PLAY AS GUEST</button></div><p class="build-note">Solo vertical slice · Online co-op is next</p></section>
+      <section class="chart-art" aria-hidden="true"><div class="moon">MAXI</div><div class="candle c1"></div><div class="candle c2 red"></div><div class="candle c3"></div><div class="candle c4"></div><div class="climber">▲</div></section>
+    </main>
+    <section id="chooser" class="screen"><div class="chooser-panel"><button class="back" data-back>← BACK</button><p class="eyebrow">YOUR WALLET. YOUR CAST.</p><h2>Choose Your MF</h2><p>Select the character representing you on this run. Each MF will eventually build its own history.</p><div id="nft-status" class="nft-status">Checking your Maxi Friends session…</div><div id="nft-grid" class="nft-grid"></div></div></section>
+    <section id="play-screen" class="screen game-screen"><canvas id="game-canvas"></canvas><div class="hud"><div class="hud-brand"><b>REACH THE MAXI</b><span id="event-copy">MARKET OPEN</span></div><div class="height"><span>HEIGHT</span><b id="height-value">0%</b><i><em id="height-fill"></em></i></div><div class="lives" id="lives">◆ ◆ ◆</div></div><div class="controls"><b>MOVE</b> WASD / ARROWS <b>JUMP</b> SPACE <b>CAMERA</b> DRAG</div><div id="toast" class="toast"></div><button id="exit-game" class="exit-game">EXIT</button></section>
+    <section id="results" class="screen"><div class="results-card"><p class="eyebrow">RUN COMPLETE</p><h2 id="result-title">YOU REACHED THE MAXI.</h2><div class="result-character"><img id="result-avatar" src="/assets/maxi-mart-social-icon.png" alt=""><div><b id="result-name">Guest Climber</b><span id="result-stat">Peak reached: 100%</span></div></div><div class="result-actions"><button id="retry">RUN IT BACK</button><a href="/">RETURN TO THE FLOOR</a></div></div></section>
+  </div>
+  <script type="module" src="./game.js?v=1"></script>
+</body></html>

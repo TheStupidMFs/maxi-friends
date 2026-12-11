@@ -183,6 +183,7 @@ async function routeRequest(request, env, cors) {
 
     if (!env.HELIUS_API_KEY) return json({ success: false, error: 'Helius API secret is not configured.' }, 500, cors)
 
+    if (url.pathname === '/identity/nfts' && request.method === 'GET') return listPlayableNfts(request, env, cors)
     if (url.pathname === '/auth/session' && request.method === 'POST') return createSession(request, env, cors)
     if (url.pathname === '/auth/me' && request.method === 'GET') return getSessionProfile(request, env, cors)
     if (url.pathname === '/builder/profile' && request.method === 'POST')
@@ -1539,6 +1540,12 @@ async function consumeChallenge(db, walletAddress) {
 }
 async function ownedNfts(wallet, key) {
   return (await getAllAssetsByOwner(wallet, key)).filter(belongsToCollection).map(formatNft)
+}
+
+async function listPlayableNfts(request, env, cors) {
+  const session = await requireSession(request, env)
+  const nfts = await ownedNfts(session.wallet_address, env.HELIUS_API_KEY)
+  return json({ success: true, nfts }, 200, cors)
 }
 
 async function getAllAssetsByOwner(walletAddress, apiKey) {

@@ -29,13 +29,14 @@
   }
 
   function ensureNav() {
-    if (document.querySelector('.maxi-live-nav')) return;
+    if (document.querySelector('.maxi-play-nav')) return;
     const floor = [...document.querySelectorAll('a,button,span,div')].find(el => !el.children.length && el.textContent.trim() === 'Floor');
     const item = floor && floor.closest('a,button');
     if (!item || !item.parentElement) return;
-    const live = document.createElement('a');
-    live.href = '/live/'; live.className = 'maxi-live-nav'; live.innerHTML = '<span>●</span><strong>Live</strong>';
-    item.insertAdjacentElement('afterend', live);
+    let live = document.querySelector('.maxi-live-nav');
+    if (!live) { live = document.createElement('a'); live.href = '/live/'; live.className = 'maxi-live-nav'; live.innerHTML = '<span>●</span><strong>Live</strong>'; item.insertAdjacentElement('afterend', live); }
+    const play = document.createElement('a'); play.href = '/play/reach-the-maxi/'; play.className = 'maxi-live-nav maxi-play-nav'; play.innerHTML = '<span>▲</span><strong>Play</strong>';
+    live.insertAdjacentElement('afterend', play);
   }
 
   function place(el) {
