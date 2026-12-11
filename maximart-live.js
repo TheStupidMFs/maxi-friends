@@ -14,10 +14,9 @@
   function liveMarkup() {
     const channel = channels[selected];
     return `<section class="maxi-live-stage" id="maxi-live" aria-labelledby="maxi-live-title">
-      <header class="maxi-live-head"><div><p class="maxi-live-kicker"><i></i>LIVE ON MAXI FRIENDS</p><h2 id="maxi-live-title">Live now</h2></div><span>${channels.length} creator${channels.length === 1 ? '' : 's'} on air</span></header>
+      <header class="maxi-live-head"><div><p class="maxi-live-kicker"><i></i>FEATURED LIVE</p><h2 id="maxi-live-title">On air now</h2></div><a href="/live/">See all ${channels.length} live →</a></header>
       <article class="maxi-live-player"><iframe title="${escapeHtml(channel.displayName)} live" src="https://customer-${escapeHtml(channel.customerCode || '')}.cloudflarestream.com/${escapeHtml(channel.uid)}/iframe?autoplay=true&muted=true" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="maxi-live-topline"><b>LIVE</b></div></article>
-      <div class="maxi-live-meta"><img src="${escapeHtml(channel.avatarUrl || FALLBACK_AVATAR)}" alt=""><div><small>MAXI VERIFIED · ${escapeHtml(channel.category || 'LIVE')}</small><h3>${escapeHtml(channel.title || `${channel.displayName} is live`)}</h3><p>Live with <strong>${escapeHtml(channel.displayName)}</strong></p></div><div class="maxi-live-actions"><a href="/live/?channel=${encodeURIComponent(channel.uid)}">Watch live</a><a href="/search?q=${encodeURIComponent(channel.displayName)}">Profile</a></div></div>
-      <div class="maxi-live-channels" aria-label="Live channels">${channels.map((item, i) => `<button type="button" data-live-index="${i}" aria-selected="${i === selected}"><img src="${escapeHtml(item.avatarUrl || FALLBACK_AVATAR)}" alt=""><span><strong>${escapeHtml(item.displayName)}</strong><small>${escapeHtml(item.category || 'Live')}</small></span><b>LIVE</b></button>`).join('')}</div>
+      <div class="maxi-live-meta"><img src="${escapeHtml(channel.avatarUrl || FALLBACK_AVATAR)}" alt=""><div><small>MAXI VERIFIED · ${escapeHtml(channel.category || 'LIVE')}</small><h3>${escapeHtml(channel.title || `${channel.displayName} is live`)}</h3><p>Live with <strong>${escapeHtml(channel.displayName)}</strong></p></div><div class="maxi-live-actions"><a href="/live/?channel=${encodeURIComponent(channel.uid)}">Watch live</a><a href="/live/">Live directory</a></div></div>
     </section>`;
   }
 
