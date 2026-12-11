@@ -162,13 +162,19 @@ async function accessFor(db, session, portalRole) {
   if (role === 'manager') return { status: 'approved', source: 'manager' }
   const row = await db.prepare('SELECT status,approved_at,updated_at FROM creator_stream_access WHERE employee_id=?')
     .bind(session.employee_id).first()
-  return row || { status: 'not_requested' }
+  if (row) return row
+  const employee = await db.prepare('SELECT primary_nft_mint,status FROM employees WHERE id=?')
+    .bind(session.employee_id).first()
+  if (employee?.status === 'ACTIVE' && String(employee?.primary_nft_mint || '').trim()) {
+    return { status: 'approved', source: 'verified_holder' }
+  }
+  return { status: 'not_requested' }
 }
 
 async function requireApproved(db, session, portalRole, httpError) {
   const access = await accessFor(db, session, portalRole)
   if (access.status !== 'approved') throw httpError(403, 'Creator streaming access must be approved first.')
-  if (access.source === 'manager') {
+  if (['manager', 'verified_holder'].includes(access.source)) {
     await db.prepare(
       `INSERT INTO creator_stream_access(employee_id,status,approved_by,approved_at,updated_at)
        VALUES(?,'approved',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)

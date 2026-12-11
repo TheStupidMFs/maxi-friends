@@ -1687,7 +1687,7 @@ function corsHeaders(origin) {
   const normalized = String(origin || '').replace(/\/$/, '')
   const allowed = ALLOWED_ORIGINS.includes(normalized)
   const headers = {
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, PAYMENT-SIGNATURE, X-PAYMENT',
     'Access-Control-Expose-Headers': 'PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-PAYMENT-RESPONSE',
     'Access-Control-Max-Age': '86400',
