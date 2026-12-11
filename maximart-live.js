@@ -6,9 +6,8 @@
   const escapeHtml = value => String(value || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   function emptyMarkup() {
-    return `<section class="maxi-live-stage maxi-live-stage--empty" id="maxi-live" aria-labelledby="maxi-live-title">
-      <header class="maxi-live-head"><div><p class="maxi-live-kicker"><i></i>MAXI FRIENDS LIVE</p><h2 id="maxi-live-title">Nothing live yet.</h2></div><a class="maxi-live-browse" href="/live/">Browse Live →</a></header>
-      <div class="maxi-live-empty"><img src="/assets/maxi-mart-social-icon.png" alt=""><div><h3>The next show starts here.</h3><p>Streams appear automatically when a creator connects OBS.</p></div><a href="/creator-studio/"><span>CREATOR STUDIO</span><b>Go live →</b></a></div>
+    return `<section class="maxi-live-stage maxi-live-stage--empty" id="maxi-live" aria-label="Maxi Friends Live status">
+      <div class="maxi-live-empty"><span class="maxi-live-empty-dot"></span><b>No one is live right now.</b><span>Streams appear automatically when OBS connects.</span><a href="/live/">Live</a><a href="/creator-studio/">Go live →</a></div>
     </section>`;
   }
 
@@ -42,7 +41,9 @@
   function place(el) {
     const tabs = findTabs();
     el.classList.toggle('maxi-live-stage--feed', Boolean(tabs));
-    if (tabs?.parentElement) tabs.parentElement.insertBefore(el, tabs); else document.querySelector('#root')?.append(el);
+    if (tabs?.parentElement && el.classList.contains('maxi-live-stage--empty')) tabs.insertAdjacentElement('afterend', el);
+    else if (tabs?.parentElement) tabs.parentElement.insertBefore(el, tabs);
+    else document.querySelector('#root')?.append(el);
   }
 
   function render() {
