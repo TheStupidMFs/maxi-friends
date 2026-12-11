@@ -56,7 +56,7 @@ function startGame(character) {
   try { initWorld(); }
   catch (error) {
     console.error(error);
-    document.querySelector('#event-copy').textContent = `LOAD ERROR: ${error?.message || 'UNKNOWN'}`;
+    document.querySelector('#event-copy').textContent = '3D UNAVAILABLE — ENABLE HARDWARE ACCELERATION';
   }
 }
 
