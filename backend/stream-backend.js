@@ -1,7 +1,11 @@
+import { handleMarketDataRoute } from './market-data.js'
+
 const CF_API = 'https://api.cloudflare.com/client/v4'
 
 export async function handleCreatorStreamRoute(request, url, env, cors, helpers) {
   const { requireSession, requireModerator, json, httpError, readJson, portalRole } = helpers
+  const marketResponse = await handleMarketDataRoute(request, url, env, cors, { json })
+  if (marketResponse) return marketResponse
   const path = url.pathname
 
   if (path === '/stream/channels' && request.method === 'GET') {
