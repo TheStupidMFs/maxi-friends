@@ -119,6 +119,17 @@
     topbar.insertAdjacentHTML('afterend', tapeMarkup())
   }
 
+  function ensureMarketsNav() {
+    document.querySelectorAll('a[href="/live/"],a[href="/live"]').forEach((liveLink) => {
+      const nav = liveLink.parentElement
+      if (!nav || nav.querySelector('a[href="/markets/"],a[href="/markets"]')) return
+      const link = document.createElement('a')
+      link.href = '/markets/'
+      link.textContent = 'Markets'
+      liveLink.insertAdjacentElement('afterend', link)
+    })
+  }
+
   function ensureRail() {
     const rail = document.querySelector('.discovery-rail')
     if (!rail || rail.querySelector('.maxi-market-rail')) return
@@ -184,6 +195,7 @@
   }
 
   function mount() {
+    ensureMarketsNav()
     if (!document.querySelector('.app-shell,.parity-shell')) return
     ensureTape()
     ensureRail()

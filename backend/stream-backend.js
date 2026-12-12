@@ -8,6 +8,79 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   if (marketResponse) return marketResponse
   const path = url.pathname
 
+  if (path === '/market/trends' && request.method === 'GET') {
+    await ensureMarketSocialTables(env.DB)
+    const trends = await Promise.all([...MARKET_SYMBOLS].map(async (symbol) => {
+      const [watchers, posts] = await Promise.all([
+        env.DB.prepare(`SELECT COUNT(*) count FROM maxi_market_watchlists WHERE symbol=? AND created_at>=datetime('now','-30 days')`).bind(symbol).first(),
+        env.DB.prepare(`SELECT COUNT(DISTINCT employee_id) users,COUNT(*) count FROM maxi_floor_posts WHERE status='active' AND created_at>=datetime('now','-7 days') AND UPPER(body) LIKE ?`).bind(`%$${symbol}%`).first(),
+      ])
+      const watcherCount = Number(watchers?.count || 0)
+      const postCount = Number(posts?.count || 0)
+      const uniquePosters = Number(posts?.users || 0)
+      return { symbol, watcherCount, postCount, uniquePosters, score: watcherCount * 3 + uniquePosters * 4 + postCount }
+    }))
+    return json({ success: true, updatedAt: new Date().toISOString(), trends: trends.filter((item) => item.score > 0).sort((a, b) => b.score - a.score) }, 200, cors)
+  }
+
+  if (path === '/market/community' && request.method === 'GET') {
+    await ensureMarketSocialTables(env.DB)
+    const symbol = marketSymbol(url.searchParams.get('asset'), httpError)
+    const tag = `%$${symbol}%`
+    const [posts, watchCount, streams] = await Promise.all([
+      env.DB.prepare(`SELECT p.id,p.body,p.media_url,p.created_at,e.display_name,e.app_username,e.primary_nft_image
+        FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id
+        WHERE p.status='active' AND UPPER(p.body) LIKE ? ORDER BY p.created_at DESC LIMIT 24`).bind(tag).all(),
+      env.DB.prepare(`SELECT COUNT(*) count FROM maxi_market_watchlists WHERE symbol=?`).bind(symbol).first(),
+      env.DB.prepare(`SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,
+        e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message
+        FROM creator_stream_channels c
+        JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
+        JOIN employees e ON e.id=c.employee_id
+        LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id
+        WHERE c.status <> 'disabled' AND (UPPER(COALESCE(p.title,'')) LIKE ? OR UPPER(COALESCE(p.category,'')) LIKE ?)
+        ORDER BY c.updated_at DESC LIMIT 12`).bind(`%${symbol}%`, '%MARKET%').all(),
+    ])
+    const live = await Promise.all((streams.results || []).map(async row => {
+      const input = await cloudflare(env, `/stream/live_inputs/${row.live_input_uid}`, {}, httpError).catch(() => null)
+      return publicChannel(row, input)
+    }))
+    return json({
+      success: true,
+      symbol,
+      watchCount: Number(watchCount?.count || 0),
+      posts: (posts.results || []).map((row) => ({
+        id: Number(row.id), body: row.body, mediaUrl: row.media_url || '', createdAt: row.created_at,
+        author: row.display_name || 'Maxi', username: row.app_username || '', avatarUrl: row.primary_nft_image || '',
+      })),
+      live: live.filter((channel) => channel.isLive),
+    }, 200, cors)
+  }
+
+  if (path === '/market/watchlist' && request.method === 'GET') {
+    const session = await requireSession(request, env)
+    await ensureMarketSocialTables(env.DB)
+    const rows = await env.DB.prepare(`SELECT symbol,created_at FROM maxi_market_watchlists WHERE employee_id=? ORDER BY created_at DESC`)
+      .bind(session.employee_id).all()
+    return json({ success: true, symbols: (rows.results || []).map((row) => row.symbol) }, 200, cors)
+  }
+
+  if (path === '/market/watchlist' && request.method === 'POST') {
+    const session = await requireSession(request, env)
+    await ensureMarketSocialTables(env.DB)
+    const body = await readJson(request)
+    const symbol = marketSymbol(body.symbol, httpError)
+    const watching = Boolean(body.watching)
+    if (watching) {
+      await env.DB.prepare(`INSERT OR IGNORE INTO maxi_market_watchlists(employee_id,symbol,created_at) VALUES(?,?,CURRENT_TIMESTAMP)`)
+        .bind(session.employee_id, symbol).run()
+    } else {
+      await env.DB.prepare(`DELETE FROM maxi_market_watchlists WHERE employee_id=? AND symbol=?`)
+        .bind(session.employee_id, symbol).run()
+    }
+    return json({ success: true, symbol, watching }, 200, cors)
+  }
+
   if (path === '/stream/channels' && request.method === 'GET') {
     await ensureTables(env.DB)
     const rows = await env.DB.prepare(
@@ -142,6 +215,23 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   }
 
   return null
+}
+
+const MARKET_SYMBOLS = new Set(['BTC','ETH','SOL','USDT','USDC','XRP','BNB','DOGE','ADA','AVAX','LINK','DOT'])
+function marketSymbol(value, httpError) {
+  const symbol = String(value || '').trim().replace(/^\$/, '').toUpperCase()
+  if (!MARKET_SYMBOLS.has(symbol)) throw httpError(400, 'Choose a supported market asset.')
+  return symbol
+}
+
+async function ensureMarketSocialTables(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS maxi_market_watchlists(
+    employee_id INTEGER NOT NULL,
+    symbol TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(employee_id,symbol)
+  )`).run()
+  await db.prepare(`CREATE INDEX IF NOT EXISTS idx_market_watchlists_symbol ON maxi_market_watchlists(symbol,created_at)`).run()
 }
 
 async function ensureTables(db) {

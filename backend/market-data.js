@@ -3,10 +3,26 @@ const COINPAPRIKA_API = 'https://api.coinpaprika.com/v1'
 const COINBASE_API = 'https://api.exchange.coinbase.com'
 const FEAR_GREED_API = 'https://api.alternative.me/fng/?limit=1&format=json'
 const CACHE_KEY = 'market-overview-v1'
+const ASSETS_CACHE_KEY = 'market-assets-v1'
 const FRESH_SECONDS = 90
+const ASSETS_FRESH_SECONDS = 180
+const CURATED_ASSETS = [
+  ['bitcoin', 'btc-bitcoin', 'BTC', 'Bitcoin'],
+  ['ethereum', 'eth-ethereum', 'ETH', 'Ethereum'],
+  ['solana', 'sol-solana', 'SOL', 'Solana'],
+  ['tether', 'usdt-tether', 'USDT', 'Tether'],
+  ['usd-coin', 'usdc-usd-coin', 'USDC', 'USDC'],
+  ['ripple', 'xrp-xrp', 'XRP', 'XRP'],
+  ['binancecoin', 'bnb-binance-coin', 'BNB', 'BNB'],
+  ['dogecoin', 'doge-dogecoin', 'DOGE', 'Dogecoin'],
+  ['cardano', 'ada-cardano', 'ADA', 'Cardano'],
+  ['avalanche-2', 'avax-avalanche', 'AVAX', 'Avalanche'],
+  ['chainlink', 'link-chainlink', 'LINK', 'Chainlink'],
+  ['polkadot', 'dot-polkadot', 'DOT', 'Polkadot'],
+]
 
 export async function handleMarketDataRoute(request, url, env, cors, helpers) {
-  if (url.pathname !== '/market/overview' || request.method !== 'GET') return null
+  if (!['/market/overview', '/market/assets'].includes(url.pathname) || request.method !== 'GET') return null
   const { json } = helpers
 
   if (!env.DB) {
@@ -14,15 +30,18 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
   }
 
   await ensureMarketCache(env.DB)
-  const cached = await readCache(env.DB)
+  const assetsRequest = url.pathname === '/market/assets'
+  const cacheKey = assetsRequest ? ASSETS_CACHE_KEY : CACHE_KEY
+  const freshness = assetsRequest ? ASSETS_FRESH_SECONDS : FRESH_SECONDS
+  const cached = await readCache(env.DB, cacheKey)
   const ageSeconds = cached ? Math.max(0, (Date.now() - Date.parse(cached.updated_at)) / 1000) : Infinity
 
-  if (cached && ageSeconds <= FRESH_SECONDS) {
+  if (cached && ageSeconds <= freshness) {
     return json({ ...JSON.parse(cached.payload_json), cached: true, stale: false }, 200, cors)
   }
 
   try {
-    const payload = await fetchMarketOverview()
+    const payload = assetsRequest ? await fetchMarketAssets() : await fetchMarketOverview()
     await env.DB
       .prepare(
         `INSERT INTO maxi_market_cache(cache_key,payload_json,updated_at)
@@ -31,7 +50,7 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
            payload_json=excluded.payload_json,
            updated_at=CURRENT_TIMESTAMP`,
       )
-      .bind(CACHE_KEY, JSON.stringify(payload))
+      .bind(cacheKey, JSON.stringify(payload))
       .run()
     return json({ ...payload, cached: false, stale: false }, 200, cors)
   } catch (error) {
@@ -65,8 +84,93 @@ async function ensureMarketCache(db) {
     .run()
 }
 
-async function readCache(db) {
-  return db.prepare(`SELECT payload_json,updated_at FROM maxi_market_cache WHERE cache_key=?`).bind(CACHE_KEY).first()
+async function readCache(db, cacheKey = CACHE_KEY) {
+  return db.prepare(`SELECT payload_json,updated_at FROM maxi_market_cache WHERE cache_key=?`).bind(cacheKey).first()
+}
+
+async function fetchMarketAssets() {
+  const headers = { Accept: 'application/json', 'User-Agent': 'MaxiFriends/1.0 (maxifriends.com)' }
+  try {
+    return await fetchCoinGeckoAssets(headers)
+  } catch (coinGeckoError) {
+    console.warn('CoinGecko asset directory failed; trying CoinPaprika', coinGeckoError)
+    return fetchCoinPaprikaAssets(headers)
+  }
+}
+
+async function fetchCoinGeckoAssets(headers) {
+  const ids = CURATED_ASSETS.map(([id]) => id).join(',')
+  const url = `${COINGECKO_API}/coins/markets?vs_currency=usd&ids=${ids}&order=market_cap_desc&per_page=${CURATED_ASSETS.length}&page=1&sparkline=true&price_change_percentage=1h,24h,7d`
+  const response = await fetch(url, { headers, cf: { cacheEverything: true, cacheTtl: ASSETS_FRESH_SECONDS } })
+  if (!response.ok) throw new Error(`CoinGecko assets returned ${response.status}`)
+  const rows = await response.json()
+  if (!Array.isArray(rows) || rows.length < 3) throw new Error('CoinGecko assets were incomplete')
+  return {
+    success: true,
+    source: 'CoinGecko',
+    sourceUrl: 'https://www.coingecko.com/',
+    updatedAt: new Date().toISOString(),
+    assets: rows.map((item) => ({
+      id: String(item.id),
+      symbol: String(item.symbol || '').toUpperCase(),
+      name: String(item.name || item.symbol || ''),
+      image: safeHttps(item.image),
+      priceUsd: finiteOrNull(item.current_price),
+      change1h: finiteOrNull(item.price_change_percentage_1h_in_currency),
+      change24h: finiteOrNull(item.price_change_percentage_24h_in_currency),
+      change7d: finiteOrNull(item.price_change_percentage_7d_in_currency),
+      marketCapUsd: finiteOrNull(item.market_cap),
+      volume24hUsd: finiteOrNull(item.total_volume),
+      rank: finiteOrNull(item.market_cap_rank),
+      high24h: finiteOrNull(item.high_24h),
+      low24h: finiteOrNull(item.low_24h),
+      sparkline: Array.isArray(item.sparkline_in_7d?.price) ? item.sparkline_in_7d.price.map(finiteOrNull).filter((x) => x !== null).slice(-168) : [],
+    })),
+  }
+}
+
+async function fetchCoinPaprikaAssets(headers) {
+  const responses = await Promise.all(
+    CURATED_ASSETS.map(([, paprikaId]) =>
+      fetch(`${COINPAPRIKA_API}/tickers/${paprikaId}?quotes=USD`, {
+        headers,
+        cf: { cacheEverything: true, cacheTtl: ASSETS_FRESH_SECONDS },
+      }),
+    ),
+  )
+  const assets = []
+  for (let index = 0; index < responses.length; index += 1) {
+    const response = responses[index]
+    if (!response.ok) continue
+    const item = await response.json()
+    const quote = item?.quotes?.USD || {}
+    if (!Number.isFinite(Number(quote.price))) continue
+    const [id, , symbol, name] = CURATED_ASSETS[index]
+    assets.push({
+      id,
+      symbol,
+      name,
+      image: '',
+      priceUsd: finiteOrNull(quote.price),
+      change1h: finiteOrNull(quote.percent_change_1h),
+      change24h: finiteOrNull(quote.percent_change_24h),
+      change7d: finiteOrNull(quote.percent_change_7d),
+      marketCapUsd: finiteOrNull(quote.market_cap),
+      volume24hUsd: finiteOrNull(quote.volume_24h),
+      rank: finiteOrNull(item.rank),
+      high24h: null,
+      low24h: null,
+      sparkline: [],
+    })
+  }
+  if (assets.length < 3) throw new Error('CoinPaprika asset directory was incomplete')
+  return {
+    success: true,
+    source: 'CoinPaprika',
+    sourceUrl: 'https://coinpaprika.com/',
+    updatedAt: new Date().toISOString(),
+    assets: assets.sort((a, b) => (a.rank || 9999) - (b.rank || 9999)),
+  }
 }
 
 async function fetchMarketOverview() {
@@ -239,6 +343,11 @@ async function fetchCoinbase(headers) {
 function finiteOrNull(value) {
   const number = Number(value)
   return Number.isFinite(number) ? number : null
+}
+
+function safeHttps(value) {
+  const url = String(value || '')
+  return /^https:\/\//i.test(url) ? url : ''
 }
 
 function normalizeSentiment(payload) {

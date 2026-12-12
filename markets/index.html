@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#1026b8">
+    <meta name="description" content="The crypto market, according to the Maxis. Live prices, watchlists, conversations and creators.">
+    <link rel="icon" href="/assets/favicon-32.png">
+    <link rel="stylesheet" href="/markets/markets.css?v=1">
+    <title>Markets — Maxi Friends</title>
+  </head>
+  <body>
+    <header class="market-topbar">
+      <a class="market-brand" href="/" aria-label="Maxi Friends Floor">
+        <img src="/assets/maxi-mart-social-icon.png" alt="">
+        <span><b>MAXI<br>FRIENDS</b><small>MARKET SOCIAL</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="/">Floor</a><a href="/live/">Live</a><a class="active" href="/markets/">Markets</a><a href="/work">Work</a><a href="/quick-find">Quick Find</a><a href="/teams">Teams</a><a href="/play/reach-the-maxi/">Play</a>
+      </nav>
+      <button id="account-action" class="account-action" type="button">SIGN IN</button>
+    </header>
+
+    <div id="market-tape" class="market-tape" aria-label="Live market prices"><span>CHECKING THE MARKET…</span></div>
+
+    <main class="markets-shell">
+      <section id="markets-home">
+        <header class="markets-hero">
+          <div><small>MAXI FRIENDS · LIVE MARKET</small><h1>The market,<br>according to the Maxis.</h1><p>Follow the market, share what you’re watching and see what the community is talking about.</p></div>
+          <div class="market-search-wrap"><label for="market-search">FIND AN ASSET</label><input id="market-search" type="search" placeholder="Search Bitcoin, SOL, ETH…" autocomplete="off"><span id="freshness">Loading live data…</span></div>
+        </header>
+
+        <section id="overview-panel" class="overview-panel" aria-live="polite"><div class="loading-line">Opening the market…</div></section>
+
+        <div class="market-layout">
+          <section class="asset-section">
+            <header class="section-head"><div><small>ESTABLISHED ASSETS</small><h2>Market board</h2></div><div class="board-tools"><select id="asset-sort" aria-label="Sort assets"><option value="rank">Market cap</option><option value="change24h">24h movers</option><option value="change7d">7d movers</option><option value="volume">Volume</option></select><button id="watchlist-filter" type="button" aria-pressed="false">My watchlist</button></div></header>
+            <div class="asset-table-wrap"><table class="asset-table"><thead><tr><th>Asset</th><th>Price</th><th>1H</th><th>24H</th><th>7D</th><th>Market cap</th><th>7-day shape</th><th><span class="sr-only">Watch</span></th></tr></thead><tbody id="asset-list"><tr><td colspan="8"><div class="loading-line">Loading established assets…</div></td></tr></tbody></table></div>
+            <div id="asset-empty" class="empty-state" hidden>No assets match that search.</div>
+          </section>
+
+          <aside class="market-rail">
+            <section><header><small>TOP MOVERS</small><div class="timeframe"><button class="active" data-mover="change24h">24H</button><button data-mover="change7d">7D</button></div></header><div id="movers-list" class="movers-list"><div class="loading-line">Calculating movers…</div></div></section>
+            <section><header><small>MAXI WATCH</small></header><h3>What the Floor is watching.</h3><p>Built from private watch actions and real Maxi Friends activity—not a recommendation.</p><div id="maxi-watch" class="maxi-watch"><div class="loading-line">Checking community interest…</div></div></section>
+            <section class="news-hold"><header><small>MARKET HEADLINES</small></header><h3>Verified sources only.</h3><p>Headlines will appear when a vetted news provider is connected. We won’t fill this space with rumors.</p></section>
+          </aside>
+        </div>
+      </section>
+
+      <section id="asset-detail" class="asset-detail" hidden aria-live="polite"></section>
+    </main>
+
+    <footer class="market-footer"><b>MAXI FRIENDS</b><p>Market information may be delayed and is provided for informational purposes only. Nothing on Maxi Friends is financial advice.</p><a href="/">BACK TO THE FLOOR →</a></footer>
+    <nav class="market-mobile-nav" aria-label="Mobile navigation"><a href="/">Floor</a><a href="/live/">Live</a><a class="active" href="/markets/">Markets</a><a href="/quick-find">Quick</a><a href="/teams">Teams</a></nav>
+    <div id="market-toast" class="market-toast" role="status" aria-live="polite"></div>
+    <script src="/markets/markets.js?v=1"></script>
+  </body>
+</html>
