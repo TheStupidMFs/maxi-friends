@@ -11,6 +11,7 @@
     String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
 
   function money(value, compact = false) {
+    if (value === null || value === undefined || value === '') return '—'
     const number = Number(value)
     if (!Number.isFinite(number)) return '—'
     if (compact) {
@@ -93,7 +94,7 @@
       <dl class="market-global">
         <div><dt>Total market</dt><dd>${money(global.marketCapUsd, true)}</dd></div>
         <div><dt>24h volume</dt><dd>${money(global.volume24hUsd, true)}</dd></div>
-        <div><dt>BTC dominance</dt><dd>${Number.isFinite(Number(global.btcDominance)) ? `${Number(global.btcDominance).toFixed(1)}%` : '—'}</dd></div>
+        <div><dt>BTC dominance</dt><dd>${global.btcDominance !== null && global.btcDominance !== undefined && global.btcDominance !== '' && Number.isFinite(Number(global.btcDominance)) ? `${Number(global.btcDominance).toFixed(1)}%` : '—'}</dd></div>
         ${market.sentiment ? `<div><dt>Sentiment</dt><dd>${escapeHtml(market.sentiment.label)} · ${Math.round(Number(market.sentiment.value))}</dd></div>` : ''}
       </dl>
       <footer>
