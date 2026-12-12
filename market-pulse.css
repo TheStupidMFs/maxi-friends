@@ -197,7 +197,6 @@
 }
 .maxi-nav-symbol svg { width: 20px; height: 20px; }
 .maxi-nav-symbol path { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.maxi-play-nav-icon { color: var(--market-blue); }
 .market-refresh-note { color: #9c6511; margin: 10px 0 0; font-size: 8px; line-height: 1.4; }
 
 .market-state {
