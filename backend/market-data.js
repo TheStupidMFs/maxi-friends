@@ -94,7 +94,12 @@ async function fetchMarketAssets() {
     return await fetchCoinGeckoAssets(headers)
   } catch (coinGeckoError) {
     console.warn('CoinGecko asset directory failed; trying CoinPaprika', coinGeckoError)
-    return fetchCoinPaprikaAssets(headers)
+    try {
+      return await fetchCoinPaprikaAssets(headers)
+    } catch (coinPaprikaError) {
+      console.warn('CoinPaprika asset directory failed; trying Coinbase', coinPaprikaError)
+      return fetchCoinbaseAssets(headers)
+    }
   }
 }
 
@@ -171,6 +176,40 @@ async function fetchCoinPaprikaAssets(headers) {
     updatedAt: new Date().toISOString(),
     assets: assets.sort((a, b) => (a.rank || 9999) - (b.rank || 9999)),
   }
+}
+
+async function fetchCoinbaseAssets(headers) {
+  const products = [
+    ['BTC-USD', 'bitcoin', 'BTC', 'Bitcoin'],
+    ['ETH-USD', 'ethereum', 'ETH', 'Ethereum'],
+    ['SOL-USD', 'solana', 'SOL', 'Solana'],
+    ['XRP-USD', 'ripple', 'XRP', 'XRP'],
+    ['DOGE-USD', 'dogecoin', 'DOGE', 'Dogecoin'],
+    ['ADA-USD', 'cardano', 'ADA', 'Cardano'],
+    ['AVAX-USD', 'avalanche-2', 'AVAX', 'Avalanche'],
+    ['LINK-USD', 'chainlink', 'LINK', 'Chainlink'],
+    ['DOT-USD', 'polkadot', 'DOT', 'Polkadot'],
+  ]
+  const results = await Promise.all(products.map(async ([product, id, symbol, name], index) => {
+    const response = await fetch(`${COINBASE_API}/products/${product}/stats`, {
+      headers,
+      cf: { cacheEverything: true, cacheTtl: ASSETS_FRESH_SECONDS },
+    })
+    if (!response.ok) return null
+    const item = await response.json()
+    const price = Number(item?.last), open = Number(item?.open), baseVolume = Number(item?.volume)
+    if (!Number.isFinite(price)) return null
+    return {
+      id, symbol, name, image: '', priceUsd: price, change1h: null,
+      change24h: Number.isFinite(open) && open > 0 ? ((price - open) / open) * 100 : null,
+      change7d: null, marketCapUsd: null,
+      volume24hUsd: Number.isFinite(baseVolume) ? baseVolume * price : null,
+      rank: index + 1, high24h: finiteOrNull(item?.high), low24h: finiteOrNull(item?.low), sparkline: [],
+    }
+  }))
+  const assets = results.filter(Boolean)
+  if (assets.length < 3) throw new Error('Coinbase asset directory was incomplete')
+  return { success: true, source: 'Coinbase Exchange', sourceUrl: 'https://www.coinbase.com/', updatedAt: new Date().toISOString(), assets }
 }
 
 async function fetchMarketOverview() {

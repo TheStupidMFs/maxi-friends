@@ -18,7 +18,8 @@
     const minutes = Math.max(0, Math.floor((Date.now() - date) / 60000))
     return minutes < 1 ? 'Updated just now' : minutes < 60 ? `Updated ${minutes}m ago` : `Updated ${Math.floor(minutes / 60)}h ago`
   }
-  const slug = () => decodeURIComponent(location.pathname.replace(/^\/markets\/?/, '').split('/')[0] || '').toLowerCase()
+  const slug = () => decodeURIComponent(new URLSearchParams(location.search).get('asset') || location.pathname.replace(/^\/markets\/?/, '').split('/')[0] || '').toLowerCase()
+  const assetHref = (asset) => `/markets/?asset=${encodeURIComponent(asset.id)}`
   const token = () => localStorage.getItem(TOKEN_KEY) || ''
   const authHeaders = () => token() ? { Authorization: `Bearer ${token()}` } : {}
 
@@ -59,7 +60,7 @@
   function renderTape() {
     const preferred = ['BTC', 'ETH', 'SOL']
     const assets = preferred.map((symbol) => state.assets.find((asset) => asset.symbol === symbol)).filter(Boolean)
-    $('#market-tape').innerHTML = assets.length ? assets.map((asset) => `<a href="/markets/${asset.id}"><b>${asset.symbol}</b> ${money(asset.priceUsd)} <i class="${direction(asset.change24h)}">${percent(asset.change24h)}</i></a>`).join('') + `<span>${relative(state.overview?.updatedAt || state.assetsUpdatedAt)}</span>` : '<span>Market data temporarily unavailable · The Floor is still open.</span>'
+    $('#market-tape').innerHTML = assets.length ? assets.map((asset) => `<a href="${assetHref(asset)}"><b>${asset.symbol}</b> ${money(asset.priceUsd)} <i class="${direction(asset.change24h)}">${percent(asset.change24h)}</i></a>`).join('') + `<span>${relative(state.overview?.updatedAt || state.assetsUpdatedAt)}</span>` : '<span>Market data temporarily unavailable · The Floor is still open.</span>'
   }
 
   function renderOverview() {
@@ -84,13 +85,13 @@
   function renderAssets() {
     const assets = filteredAssets()
     $('#asset-empty').hidden = assets.length > 0
-    $('#asset-list').innerHTML = assets.map((asset) => `<tr><td><a class="asset-name" href="/markets/${asset.id}">${logo(asset)}<span><b>${escapeHtml(asset.name)}</b><small>${escapeHtml(asset.symbol)}</small></span></a></td><td><b>${money(asset.priceUsd)}</b></td><td class="${direction(asset.change1h)}">${percent(asset.change1h)}</td><td class="${direction(asset.change24h)}">${percent(asset.change24h)}</td><td class="${direction(asset.change7d)}">${percent(asset.change7d)}</td><td>${money(asset.marketCapUsd, true)}</td><td>${sparkline(asset.sparkline, `${asset.name} seven-day price shape`)}</td><td><button type="button" class="watch-button ${state.watchlist.has(asset.symbol) ? 'active' : ''}" data-watch="${asset.symbol}" aria-label="${state.watchlist.has(asset.symbol) ? 'Remove' : 'Add'} ${asset.name} ${state.watchlist.has(asset.symbol) ? 'from' : 'to'} watchlist" aria-pressed="${state.watchlist.has(asset.symbol)}">${state.watchlist.has(asset.symbol) ? '★' : '☆'}</button></td></tr>`).join('')
+    $('#asset-list').innerHTML = assets.map((asset) => `<tr><td><a class="asset-name" href="${assetHref(asset)}">${logo(asset)}<span><b>${escapeHtml(asset.name)}</b><small>${escapeHtml(asset.symbol)}</small></span></a></td><td><b>${money(asset.priceUsd)}</b></td><td class="${direction(asset.change1h)}">${percent(asset.change1h)}</td><td class="${direction(asset.change24h)}">${percent(asset.change24h)}</td><td class="${direction(asset.change7d)}">${percent(asset.change7d)}</td><td>${money(asset.marketCapUsd, true)}</td><td>${sparkline(asset.sparkline, `${asset.name} seven-day price shape`)}</td><td><button type="button" class="watch-button ${state.watchlist.has(asset.symbol) ? 'active' : ''}" data-watch="${asset.symbol}" aria-label="${state.watchlist.has(asset.symbol) ? 'Remove' : 'Add'} ${asset.name} ${state.watchlist.has(asset.symbol) ? 'from' : 'to'} watchlist" aria-pressed="${state.watchlist.has(asset.symbol)}">${state.watchlist.has(asset.symbol) ? '★' : '☆'}</button></td></tr>`).join('')
   }
 
   function renderMovers() {
     const assets = [...state.assets].filter((asset) => finite(asset[state.mover])).sort((a, b) => Number(b[state.mover]) - Number(a[state.mover]))
     const rows = [...assets.slice(0, 3), ...assets.slice(-3).reverse()]
-    $('#movers-list').innerHTML = rows.length ? rows.map((asset) => `<a class="mover-row" href="/markets/${asset.id}"><b>${asset.symbol}<span> · ${asset.name}</span></b><strong class="${direction(asset[state.mover])}">${percent(asset[state.mover])}</strong></a>`).join('') : '<p class="empty-copy">Mover data is temporarily unavailable.</p>'
+    $('#movers-list').innerHTML = rows.length ? rows.map((asset) => `<a class="mover-row" href="${assetHref(asset)}"><b>${asset.symbol}<span> · ${asset.name}</span></b><strong class="${direction(asset[state.mover])}">${percent(asset[state.mover])}</strong></a>`).join('') : '<p class="empty-copy">Mover data is temporarily unavailable.</p>'
   }
 
   function renderTrends() {
@@ -101,7 +102,7 @@
     }
     node.innerHTML = state.trends.slice(0, 5).map((trend) => {
       const asset = state.assets.find((item) => item.symbol === trend.symbol)
-      return `<a class="watch-row" href="/markets/${asset?.id || trend.symbol.toLowerCase()}"><b>$${trend.symbol}<span> · ${trend.watcherCount} watching · ${trend.postCount} posts</span></b><strong>${trend.score}</strong></a>`
+      return `<a class="watch-row" href="${asset ? assetHref(asset) : `/markets/?asset=${trend.symbol.toLowerCase()}`}"><b>$${trend.symbol}<span> · ${trend.watcherCount} watching · ${trend.postCount} posts</span></b><strong>${trend.score}</strong></a>`
     }).join('') + '<div class="maxi-watch-note">Score weighs unique Maxis more than repeated activity.</div>'
   }
 
@@ -142,7 +143,7 @@
     return clean.map((value, index) => `${(index / Math.max(1,clean.length - 1)) * width},${height - ((value - min) / range) * (height - 12)}`).join(' ')
   }
   function formatDate(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(undefined,{month:'short',day:'numeric'}) }
-  function linkTags(value) { return escapeHtml(value).replace(/\$(BTC|ETH|SOL|USDT|USDC|XRP|BNB|DOGE|ADA|AVAX|LINK|DOT)\b/gi, (match, symbol) => `<a href="/markets/${assetId(symbol)}">$${symbol.toUpperCase()}</a>`) }
+  function linkTags(value) { return escapeHtml(value).replace(/\$(BTC|ETH|SOL|USDT|USDC|XRP|BNB|DOGE|ADA|AVAX|LINK|DOT)\b/gi, (match, symbol) => `<a href="/markets/?asset=${encodeURIComponent(assetId(symbol))}">$${symbol.toUpperCase()}</a>`) }
   function assetId(symbol) { return state.assets.find((asset) => asset.symbol === String(symbol).toUpperCase())?.id || String(symbol).toLowerCase() }
 
   async function openDetail() {
