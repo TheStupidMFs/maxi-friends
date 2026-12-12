@@ -187,7 +187,7 @@
 .market-rail-link { letter-spacing: .15px; font-size: 8px; font-weight: 900; }
 .market-rail-link span { margin-left: 2px; }
 
-.maxi-markets-nav-link .maxi-markets-nav-icon {
+.maxi-nav-symbol {
   color: #17130f;
   flex: 0 0 auto;
   place-items: center;
@@ -195,8 +195,9 @@
   height: 22px;
   display: grid;
 }
-.maxi-markets-nav-icon svg { width: 20px; height: 20px; }
-.maxi-markets-nav-icon path { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.maxi-nav-symbol svg { width: 20px; height: 20px; }
+.maxi-nav-symbol path { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.maxi-play-nav-icon { color: var(--market-blue); }
 .market-refresh-note { color: #9c6511; margin: 10px 0 0; font-size: 8px; line-height: 1.4; }
 
 .market-state {

@@ -124,14 +124,26 @@
   function ensureMarketsNav() {
     document.querySelectorAll('a[href="/live/"],a[href="/live"]').forEach((liveLink) => {
       const nav = liveLink.parentElement
-      if (!nav || nav.querySelector('a[href="/markets/"],a[href="/markets"]')) return
-      const link = document.createElement('a')
-      link.href = '/markets/'
-      link.className = 'maxi-markets-nav-link'
-      link.innerHTML = `<span class="maxi-markets-nav-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M4 17.5 9 12l3.3 3.1L20 6.5"/><path d="M15.5 6.5H20V11"/></svg>
-      </span><span>Markets</span>`
-      liveLink.insertAdjacentElement('afterend', link)
+      if (!nav) return
+      let link = nav.querySelector('a[href="/markets/"],a[href="/markets"]')
+      if (!link) {
+        link = document.createElement('a')
+        link.href = '/markets/'
+        liveLink.insertAdjacentElement('afterend', link)
+      }
+      if (!link.classList.contains('maxi-markets-nav-link')) {
+        link.classList.add('maxi-markets-nav-link')
+        link.innerHTML = `<span class="maxi-nav-symbol maxi-markets-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 17.5 9 12l3.3 3.1L20 6.5"/><path d="M15.5 6.5H20V11"/></svg>
+        </span><span>Markets</span>`
+      }
+      const playLink = nav.querySelector('a[href*="/play/"]')
+      if (playLink && !playLink.classList.contains('maxi-play-nav-link')) {
+        playLink.classList.add('maxi-play-nav-link')
+        playLink.innerHTML = `<span class="maxi-nav-symbol maxi-play-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M7 5.5 18 12 7 18.5Z"/></svg>
+        </span><span>Play</span>`
+      }
     })
   }
 

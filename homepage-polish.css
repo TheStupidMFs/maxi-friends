@@ -52,7 +52,7 @@
   .floor-page .topbar { min-height: 58px; }
   .floor-page .floor-tabs { height: 48px; }
   .maxi-live-empty { min-height: 42px; }
-  .maxi-markets-nav-link .maxi-markets-nav-icon { width: 20px; height: 20px; }
+  .maxi-nav-symbol { width: 20px; height: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
