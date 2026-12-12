@@ -91,7 +91,7 @@
         ${stale ? '<b class="market-stale">STALE DATA</b>' : '<span class="market-live-dot">LIVE DATA</span>'}
       </header>
       <div class="market-assets">${marketItemsMarkup()}</div>
-      <dl class="market-global">
+      <dl class="market-global${full ? '' : ' market-global--rail'}">
         <div><dt>Total market</dt><dd>${money(global.marketCapUsd, true)}</dd></div>
         <div><dt>24h volume</dt><dd>${money(global.volume24hUsd, true)}</dd></div>
         <div><dt>BTC dominance</dt><dd>${global.btcDominance !== null && global.btcDominance !== undefined && global.btcDominance !== '' && Number.isFinite(Number(global.btcDominance)) ? `${Number(global.btcDominance).toFixed(1)}%` : '—'}</dd></div>
@@ -99,7 +99,9 @@
       </dl>
       <footer>
         <span>${relativeTime(market.updatedAt)}${stale ? ' · showing the last available snapshot' : ''}</span>
-        <a href="${escapeHtml(market.sourceUrl || 'https://www.coingecko.com/')}" target="_blank" rel="noopener noreferrer">Data: ${escapeHtml(market.source || 'CoinGecko')}</a>
+        ${full
+          ? `<a href="${escapeHtml(market.sourceUrl || 'https://www.coingecko.com/')}" target="_blank" rel="noopener noreferrer">Data: ${escapeHtml(market.source || 'CoinGecko')}</a>`
+          : '<a class="market-rail-link" href="/markets/">View markets <span aria-hidden="true">→</span></a>'}
       </footer>
       ${error ? `<p class="market-refresh-note">Live refresh unavailable. Showing the last saved snapshot.</p>` : ''}
     </div>`
@@ -125,7 +127,10 @@
       if (!nav || nav.querySelector('a[href="/markets/"],a[href="/markets"]')) return
       const link = document.createElement('a')
       link.href = '/markets/'
-      link.textContent = 'Markets'
+      link.className = 'maxi-markets-nav-link'
+      link.innerHTML = `<span class="maxi-markets-nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 17.5 9 12l3.3 3.1L20 6.5"/><path d="M15.5 6.5H20V11"/></svg>
+      </span><span>Markets</span>`
       liveLink.insertAdjacentElement('afterend', link)
     })
   }

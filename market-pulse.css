@@ -15,7 +15,7 @@
   background: #fffdf8;
   border-bottom: 1px solid var(--market-line);
   align-items: stretch;
-  min-height: 42px;
+  min-height: 38px;
   display: flex;
   overflow: hidden;
 }
@@ -66,7 +66,7 @@
   border-right: 1px solid #eee9e2;
   align-items: center;
   gap: 8px;
-  min-width: 155px;
+  min-width: 148px;
   padding: 0 14px;
   display: flex;
 }
@@ -96,8 +96,10 @@
 .market-tape-loading { color: #777169; align-self: center; padding: 0 16px; font-size: 10px; }
 
 .maxi-market-rail {
-  border-top: 4px solid var(--market-yellow) !important;
-  padding: 16px !important;
+  border: 1px solid #e5dfd6 !important;
+  border-top: 3px solid var(--market-yellow) !important;
+  padding: 15px !important;
+  box-shadow: 0 8px 24px #2f26150a;
 }
 
 .market-overview header {
@@ -117,7 +119,7 @@
 .market-overview header h2 {
   color: var(--market-ink);
   margin: 5px 0 0;
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1.05;
 }
 
@@ -146,7 +148,7 @@
   align-items: center;
   gap: 7px;
   width: 100%;
-  padding: 10px 0;
+  padding: 9px 0;
   display: grid;
 }
 
@@ -164,6 +166,8 @@
   overflow: hidden;
 }
 
+.market-global--rail { display: none; }
+
 .market-global div { background: #faf8f4; padding: 10px; }
 .market-global dt { color: #7c756c; font-size: 7px; }
 .market-global dd { color: var(--market-ink); margin: 4px 0 0; font-size: 10px; font-weight: 850; }
@@ -172,13 +176,27 @@
   color: #827b73;
   justify-content: space-between;
   gap: 9px;
-  margin-top: 12px;
+  align-items: center;
+  margin-top: 11px;
   font-size: 7px;
   line-height: 1.35;
   display: flex;
 }
 
 .market-overview footer a { color: var(--market-blue); text-decoration: none; }
+.market-rail-link { letter-spacing: .15px; font-size: 8px; font-weight: 900; }
+.market-rail-link span { margin-left: 2px; }
+
+.maxi-markets-nav-link .maxi-markets-nav-icon {
+  color: #17130f;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  display: grid;
+}
+.maxi-markets-nav-icon svg { width: 20px; height: 20px; }
+.maxi-markets-nav-icon path { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .market-refresh-note { color: #9c6511; margin: 10px 0 0; font-size: 8px; line-height: 1.4; }
 
 .market-state {
@@ -246,7 +264,7 @@
 }
 
 @media (max-width: 760px) {
-  .maxi-market-tape { min-height: 39px; }
+  .maxi-market-tape { min-height: 37px; }
   .market-tape-label { padding: 0 11px; }
   .market-tape-label span { display: none; }
   .market-tape-quotes { overflow-x: auto; scrollbar-width: none; }

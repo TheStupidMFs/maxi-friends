@@ -1,0 +1,60 @@
+/* Final homepage balance pass. Keep the Floor dominant and supporting
+   information quiet, compact, and consistent. */
+.parity-shell .discovery-rail {
+  gap: 14px;
+  padding-top: 18px;
+}
+
+.parity-shell .discovery-rail .rail-section {
+  border-radius: 15px;
+  margin-bottom: 0;
+}
+
+.floor-page .topbar {
+  min-height: 68px;
+}
+
+.floor-page .floor-tabs {
+  height: 51px;
+}
+
+.floor-page .floor-composer {
+  min-height: 108px;
+  padding-top: 14px;
+}
+
+.floor-page .floor-post {
+  padding-top: 16px;
+  padding-bottom: 12px;
+}
+
+.parity-shell .sidebar nav > a {
+  min-height: 44px;
+}
+
+.parity-shell .sidebar nav > a:hover {
+  background: #f7f3ec;
+}
+
+.parity-shell .sidebar nav > a.active {
+  background: #fff2b7;
+}
+
+.parity-shell .sidebar .maxi-markets-nav-link > span:last-child {
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .parity-shell .discovery-rail { display: none; }
+}
+
+@media (max-width: 680px) {
+  .floor-page .topbar { min-height: 58px; }
+  .floor-page .floor-tabs { height: 48px; }
+  .maxi-live-empty { min-height: 42px; }
+  .maxi-markets-nav-link .maxi-markets-nav-icon { width: 20px; height: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parity-shell *, .maxi-market-tape * { scroll-behavior: auto !important; }
+}
