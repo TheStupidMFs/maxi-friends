@@ -38,16 +38,18 @@
 
   function place(el) {
     const tabs = findTabs();
+    if (!tabs?.parentElement) return false;
     el.classList.toggle('maxi-live-stage--feed', Boolean(tabs));
-    if (tabs?.parentElement && el.classList.contains('maxi-live-stage--empty')) tabs.insertAdjacentElement('afterend', el);
-    else if (tabs?.parentElement) tabs.parentElement.insertBefore(el, tabs);
-    else document.querySelector('#root')?.append(el);
+    if (el.classList.contains('maxi-live-stage--empty')) tabs.insertAdjacentElement('afterend', el);
+    else tabs.parentElement.insertBefore(el, tabs);
+    return true;
   }
 
   function render() {
     const current = document.querySelector('.maxi-live-stage');
     const next = document.createRange().createContextualFragment(channels.length ? liveMarkup() : emptyMarkup()).firstElementChild;
-    if (current) current.replaceWith(next); else place(next);
+    if (current && findTabs()?.parentElement) current.replaceWith(next);
+    else if (!place(next)) return;
     next.querySelectorAll('[data-live-index]').forEach(button => button.addEventListener('click', () => { selected = Number(button.dataset.liveIndex); render(); }));
   }
 

@@ -1,0 +1,47 @@
+/* Premium market-board layer. Kept separate from the base page so the data
+   interface can evolve without destabilizing the public Markets shell. */
+.asset-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 1120px;
+}
+
+.asset-table thead {
+  position: sticky;
+  top: 114px;
+  z-index: 5;
+}
+
+.asset-table th {
+  background: #f9f6ef;
+  white-space: nowrap;
+}
+
+.asset-table th:first-child,
+.asset-table td:first-child {
+  text-align: center;
+  padding-left: 16px;
+}
+
+.asset-table th:nth-child(2),
+.asset-table td:nth-child(2) { text-align: left; }
+.asset-table td { white-space: nowrap; }
+.asset-rank { color: var(--muted); font-weight: 800; }
+
+.attention-pill {
+  color: var(--muted);
+  background: #f0ede7;
+  border-radius: 999px;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 9px;
+  font-weight: 900;
+  display: inline-flex;
+}
+
+.attention-pill.active { color: var(--blue); background: #e9f0ff; }
+
+@media (max-width: 900px) {
+  .asset-table thead { top: 100px; }
+}
