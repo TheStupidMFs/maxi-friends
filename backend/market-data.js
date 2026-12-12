@@ -1,4 +1,5 @@
 const COINGECKO_API = 'https://api.coingecko.com/api/v3'
+const COINPAPRIKA_API = 'https://api.coinpaprika.com/v1'
 const FEAR_GREED_API = 'https://api.alternative.me/fng/?limit=1&format=json'
 const CACHE_KEY = 'market-overview-v1'
 const FRESH_SECONDS = 90
@@ -69,16 +70,28 @@ async function readCache(db) {
 
 async function fetchMarketOverview() {
   const headers = { Accept: 'application/json', 'User-Agent': 'MaxiFriends/1.0 (maxifriends.com)' }
+  const sentimentPromise = fetch(FEAR_GREED_API, { headers, cf: { cacheEverything: true, cacheTtl: 600 } })
+    .then(async (response) => (response.ok ? response.json() : null))
+    .catch(() => null)
+  let core
+  try {
+    core = await fetchCoinGecko(headers)
+  } catch (error) {
+    console.warn('CoinGecko market refresh failed; trying CoinPaprika', error)
+    core = await fetchCoinPaprika(headers)
+  }
+  const sentiment = normalizeSentiment(await sentimentPromise)
+  return { ...core, sentiment }
+}
+
+async function fetchCoinGecko(headers) {
   const priceUrl =
     `${COINGECKO_API}/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd` +
     '&include_market_cap=true&include_24hr_vol=true&include_24hr_change=true&include_last_updated_at=true'
 
-  const [pricesResponse, globalResponse, sentimentResult] = await Promise.all([
+  const [pricesResponse, globalResponse] = await Promise.all([
     fetch(priceUrl, { headers, cf: { cacheEverything: true, cacheTtl: FRESH_SECONDS } }),
     fetch(`${COINGECKO_API}/global`, { headers, cf: { cacheEverything: true, cacheTtl: FRESH_SECONDS } }),
-    fetch(FEAR_GREED_API, { headers, cf: { cacheEverything: true, cacheTtl: 600 } })
-      .then(async (response) => (response.ok ? response.json() : null))
-      .catch(() => null),
   ])
 
   if (!pricesResponse.ok || !globalResponse.ok) {
@@ -107,7 +120,6 @@ async function fetchMarketOverview() {
     }
   })
 
-  const sentiment = normalizeSentiment(sentimentResult)
   return {
     success: true,
     source: 'CoinGecko',
@@ -120,7 +132,51 @@ async function fetchMarketOverview() {
       btcDominance: finiteOrNull(global.market_cap_percentage?.btc),
       marketCapChange24h: finiteOrNull(global.market_cap_change_percentage_24h_usd),
     },
-    sentiment,
+  }
+}
+
+async function fetchCoinPaprika(headers) {
+  const tickerIds = ['btc-bitcoin', 'eth-ethereum', 'sol-solana']
+  const responses = await Promise.all([
+    ...tickerIds.map((id) =>
+      fetch(`${COINPAPRIKA_API}/tickers/${id}?quotes=USD`, {
+        headers,
+        cf: { cacheEverything: true, cacheTtl: FRESH_SECONDS },
+      }),
+    ),
+    fetch(`${COINPAPRIKA_API}/global`, { headers, cf: { cacheEverything: true, cacheTtl: FRESH_SECONDS } }),
+  ])
+  if (responses.some((response) => !response.ok)) {
+    throw new Error(`CoinPaprika returned ${responses.map((response) => response.status).join('/')}`)
+  }
+  const payloads = await Promise.all(responses.map((response) => response.json()))
+  const global = payloads.pop() || {}
+  const assets = payloads.map((item) => {
+    const quote = item?.quotes?.USD || {}
+    if (!item?.symbol || !Number.isFinite(Number(quote.price))) throw new Error('CoinPaprika returned incomplete data')
+    return {
+      id: item.id,
+      symbol: String(item.symbol),
+      name: String(item.name || item.symbol),
+      priceUsd: Number(quote.price),
+      change24h: finiteOrNull(quote.percent_change_24h),
+      marketCapUsd: finiteOrNull(quote.market_cap),
+      volume24hUsd: finiteOrNull(quote.volume_24h),
+      providerUpdatedAt: item.last_updated || null,
+    }
+  })
+  return {
+    success: true,
+    source: 'CoinPaprika',
+    sourceUrl: 'https://coinpaprika.com/',
+    updatedAt: new Date().toISOString(),
+    assets,
+    global: {
+      marketCapUsd: finiteOrNull(global.market_cap_usd),
+      volume24hUsd: finiteOrNull(global.volume_24h_usd),
+      btcDominance: finiteOrNull(global.bitcoin_dominance_percentage),
+      marketCapChange24h: finiteOrNull(global.market_cap_change_24h),
+    },
   }
 }
 
