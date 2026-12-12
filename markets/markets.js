@@ -1,7 +1,7 @@
 (() => {
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
   const TOKEN_KEY = 'maxi.employee.session.v1'
-  const state = { assets: [], overview: null, trends: [], watchlist: new Set(), query: '', sort: 'rank', watchOnly: false, mover: 'change24h' }
+  const state = { assets: [], overview: null, trends: [], watchlist: new Set(), history: new Map(), activeAsset: null, activeRange: '7d', query: '', sort: 'rank', watchOnly: false, mover: 'change24h' }
   const $ = (selector) => document.querySelector(selector)
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
   const finite = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
@@ -136,13 +136,40 @@
   }
 
   function renderAssetDetail(asset, community = null) {
+    state.activeAsset = asset
     document.title = `${asset.name} (${asset.symbol}) — Maxi Friends Markets`
     $('#markets-home').hidden = true
     const node = $('#asset-detail')
     node.hidden = false
     const posts = community?.posts || []
     const live = community?.live || []
-    node.innerHTML = `<header class="asset-detail-header"><div><a href="/markets/">← ALL MARKETS</a><div class="asset-title">${logo(asset)}<div><span class="asset-eyebrow">MAXI FRIENDS ASSET PAGE</span><h1>${escapeHtml(asset.name)}</h1><p>$${escapeHtml(asset.symbol)} · Rank ${finite(asset.rank) ? `#${asset.rank}` : 'unavailable'}</p></div></div></div><div class="asset-price"><b>${money(asset.priceUsd)}</b><span class="${direction(asset.change24h)}">${percent(asset.change24h)} today</span></div></header><div class="asset-detail-grid"><div><section class="asset-panel"><span class="asset-eyebrow">7-DAY MARKET SHAPE</span>${asset.sparkline?.length ? `<svg class="asset-chart" viewBox="0 0 700 240" role="img" aria-label="${escapeHtml(asset.name)} seven-day price chart"><polyline points="${chartPoints(asset.sparkline,700,220)}"></polyline></svg>` : '<p class="empty-copy">Historical chart data is unavailable from the active provider. Current pricing remains live.</p>'}<div class="asset-metrics"><div><span>1 hour</span><b class="${direction(asset.change1h)}">${percent(asset.change1h)}</b></div><div><span>24 hours</span><b class="${direction(asset.change24h)}">${percent(asset.change24h)}</b></div><div><span>7 days</span><b class="${direction(asset.change7d)}">${percent(asset.change7d)}</b></div><div><span>Market cap</span><b>${money(asset.marketCapUsd,true)}</b></div></div></section><section class="asset-panel conversation"><span class="asset-eyebrow">MARKET CONVERSATION</span><h2>Maxis talking about $${escapeHtml(asset.symbol)}</h2>${posts.length ? posts.map((post) => `<article>${post.avatarUrl ? `<img src="${escapeHtml(post.avatarUrl)}" alt="">` : '<span class="asset-mark">MF</span>'}<div><b>${escapeHtml(post.author)}</b><time>${formatDate(post.createdAt)}</time><p>${linkTags(post.body)}</p></div></article>`).join('') : `<p class="empty-copy">No Maxis are talking about this asset yet. Start the conversation on the Floor with $${escapeHtml(asset.symbol)}.</p>`}</section></div><aside class="detail-side"><section class="asset-panel"><button type="button" class="watch-large ${state.watchlist.has(asset.symbol) ? 'active' : ''}" data-watch-large data-watch="${asset.symbol}">${state.watchlist.has(asset.symbol) ? '★ WATCHING' : '☆ ADD TO WATCHLIST'}</button><p class="empty-copy">Private by default. Maxi Friends never publishes your watchlist automatically.</p></section><section class="asset-panel"><span class="asset-eyebrow">MAXI WATCH</span><h2>${Number(community?.watchCount || 0)} Maxis watching</h2><p class="empty-copy">Community interest is not a prediction or trading recommendation.</p></section><section class="asset-panel"><span class="asset-eyebrow">LIVE MARKET CREATORS</span><h2>${live.length ? `${live.length} live now` : 'No one is live.'}</h2>${live.length ? live.map((channel) => `<a class="mover-row" href="/live/"><b>${escapeHtml(channel.displayName)}<span> · ${escapeHtml(channel.title || channel.category)}</span></b><strong class="down">LIVE</strong></a>`).join('') : '<p class="empty-copy">No one is live on this market right now.</p>'}</section><section class="asset-panel"><span class="asset-eyebrow">DATA SOURCE</span><p class="empty-copy">${escapeHtml(state.assetsSource || 'Market provider')} · ${relative(state.assetsUpdatedAt)}. Values may be delayed.</p></section></aside></div>`
+    node.innerHTML = `<header class="asset-detail-header"><div><a href="/markets/">← ALL MARKETS</a><div class="asset-title">${logo(asset)}<div><span class="asset-eyebrow">MAXI FRIENDS ASSET PAGE</span><h1>${escapeHtml(asset.name)}</h1><p>$${escapeHtml(asset.symbol)} · Rank ${finite(asset.rank) ? `#${asset.rank}` : 'unavailable'}</p></div></div></div><div class="asset-price"><b>${money(asset.priceUsd)}</b><span class="${direction(asset.change24h)}">${percent(asset.change24h)} today</span></div></header><div class="asset-detail-grid"><div><section class="asset-panel premium-chart-panel"><div class="chart-heading"><div><span class="asset-eyebrow">MARKET HISTORY</span><h2>${escapeHtml(asset.name)} price</h2></div><div class="chart-ranges" role="group" aria-label="Chart timeframe">${['1d','7d','30d','1y'].map((range) => `<button type="button" data-chart-range="${range}" class="${range === state.activeRange ? 'active' : ''}">${range.toUpperCase()}</button>`).join('')}</div></div><div id="history-chart" class="history-chart" aria-live="polite"><div class="chart-loading">Loading ${state.activeRange.toUpperCase()} market history…</div></div></section><section class="asset-panel conversation"><span class="asset-eyebrow">MARKET CONVERSATION</span><h2>Maxis talking about $${escapeHtml(asset.symbol)}</h2>${posts.length ? posts.map((post) => `<article>${post.avatarUrl ? `<img src="${escapeHtml(post.avatarUrl)}" alt="">` : '<span class="asset-mark">MF</span>'}<div><b>${escapeHtml(post.author)}</b><time>${formatDate(post.createdAt)}</time><p>${linkTags(post.body)}</p></div></article>`).join('') : `<p class="empty-copy">No Maxis are talking about this asset yet. Start the conversation on the Floor with $${escapeHtml(asset.symbol)}.</p>`}</section></div><aside class="detail-side"><section class="asset-panel"><button type="button" class="watch-large ${state.watchlist.has(asset.symbol) ? 'active' : ''}" data-watch-large data-watch="${asset.symbol}">${state.watchlist.has(asset.symbol) ? '★ WATCHING' : '☆ ADD TO WATCHLIST'}</button><p class="empty-copy">Private by default. Maxi Friends never publishes your watchlist automatically.</p></section><section class="asset-panel"><span class="asset-eyebrow">MAXI WATCH</span><h2>${Number(community?.watchCount || 0)} Maxis watching</h2><p class="empty-copy">Community interest is not a prediction or trading recommendation.</p></section><section class="asset-panel"><span class="asset-eyebrow">LIVE MARKET CREATORS</span><h2>${live.length ? `${live.length} live now` : 'No one is live.'}</h2>${live.length ? live.map((channel) => `<a class="mover-row" href="/live/"><b>${escapeHtml(channel.displayName)}<span> · ${escapeHtml(channel.title || channel.category)}</span></b><strong class="down">LIVE</strong></a>`).join('') : '<p class="empty-copy">No one is live on this market right now.</p>'}</section><section class="asset-panel"><span class="asset-eyebrow">DATA SOURCE</span><p class="empty-copy">${escapeHtml(state.assetsSource || 'Market provider')} · ${relative(state.assetsUpdatedAt)}. Values may be delayed.</p></section></aside></div>`
+  }
+
+  function renderHistory(data) {
+    const node = $('#history-chart')
+    if (!node || !data?.points?.length) return
+    const prices = data.points.map((point) => point.price).filter(finite).map(Number)
+    const points = chartPoints(prices, 760, 250)
+    const stats = data.stats || {}
+    const fill = `0,250 ${points} 760,250`
+    node.innerHTML = `<div class="chart-summary"><strong class="${direction(stats.changePercent)}">${percent(stats.changePercent)}</strong><span>${escapeHtml(data.range.toUpperCase())} change</span><small>${relative(data.updatedAt)} · ${escapeHtml(data.source)}</small></div><svg class="asset-chart premium-chart" viewBox="0 0 760 260" role="img" aria-label="${escapeHtml(data.asset.name)} ${escapeHtml(data.range)} price history"><defs><linearGradient id="market-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1539d1" stop-opacity=".22"/><stop offset="1" stop-color="#1539d1" stop-opacity="0"/></linearGradient></defs><polygon points="${fill}" fill="url(#market-fill)"></polygon><polyline points="${points}"></polyline></svg><div class="history-stats"><div><span>OPEN</span><b>${money(stats.openUsd)}</b></div><div><span>HIGH</span><b>${money(stats.highUsd)}</b></div><div><span>LOW</span><b>${money(stats.lowUsd)}</b></div><div><span>CURRENT</span><b>${money(stats.currentUsd)}</b></div></div>`
+  }
+
+  async function loadHistory(asset, range = state.activeRange) {
+    state.activeRange = range
+    document.querySelectorAll('[data-chart-range]').forEach((button) => button.classList.toggle('active', button.dataset.chartRange === range))
+    const key = `${asset.id}:${range}`
+    const node = $('#history-chart')
+    if (state.history.has(key)) return renderHistory(state.history.get(key))
+    if (node) node.innerHTML = `<div class="chart-loading">Loading ${range.toUpperCase()} market history…</div>`
+    try {
+      const data = await api(`/market/history?asset=${encodeURIComponent(asset.id)}&range=${encodeURIComponent(range)}`)
+      state.history.set(key, data)
+      if (state.activeAsset?.id === asset.id && state.activeRange === range) renderHistory(data)
+    } catch (error) {
+      if (node) node.innerHTML = `<div class="chart-unavailable"><b>Chart temporarily unavailable.</b><span>${escapeHtml(error.message)}</span></div>`
+    }
   }
 
   function chartPoints(values, width, height) {
@@ -164,14 +191,15 @@
       return
     }
     renderAssetDetail(asset)
-    try { renderAssetDetail(asset, await api(`/market/community?asset=${encodeURIComponent(asset.symbol)}`)) } catch { renderAssetDetail(asset, { posts: [], live: [], watchCount: 0 }) }
+    loadHistory(asset)
+    try { renderAssetDetail(asset, await api(`/market/community?asset=${encodeURIComponent(asset.symbol)}`)); loadHistory(asset) } catch { renderAssetDetail(asset, { posts: [], live: [], watchCount: 0 }); loadHistory(asset) }
   }
 
   function bind() {
     $('#market-search')?.addEventListener('input', (event) => { state.query = event.target.value; renderAssets() })
     $('#asset-sort')?.addEventListener('change', (event) => { state.sort = event.target.value; renderAssets() })
     $('#watchlist-filter')?.addEventListener('click', (event) => { if (!token()) return signIn('/markets/'); state.watchOnly = !state.watchOnly; event.currentTarget.setAttribute('aria-pressed', String(state.watchOnly)); renderAssets() })
-    document.addEventListener('click', (event) => { const watch = event.target.closest('[data-watch]'); if (watch) { event.preventDefault(); toggleWatch(watch.dataset.watch) } const mover = event.target.closest('[data-mover]'); if (mover) { document.querySelectorAll('[data-mover]').forEach((button) => button.classList.toggle('active', button === mover)); state.mover = mover.dataset.mover; renderMovers() } })
+    document.addEventListener('click', (event) => { const watch = event.target.closest('[data-watch]'); if (watch) { event.preventDefault(); toggleWatch(watch.dataset.watch) } const mover = event.target.closest('[data-mover]'); if (mover) { document.querySelectorAll('[data-mover]').forEach((button) => button.classList.toggle('active', button === mover)); state.mover = mover.dataset.mover; renderMovers() } const range = event.target.closest('[data-chart-range]'); if (range && state.activeAsset) loadHistory(state.activeAsset, range.dataset.chartRange) })
     $('#account-action').addEventListener('click', () => token() ? location.assign('/profile') : signIn(location.pathname))
   }
 

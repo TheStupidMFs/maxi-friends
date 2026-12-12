@@ -4,8 +4,10 @@ const COINBASE_API = 'https://api.exchange.coinbase.com'
 const FEAR_GREED_API = 'https://api.alternative.me/fng/?limit=1&format=json'
 const CACHE_KEY = 'market-overview-v1'
 const ASSETS_CACHE_KEY = 'market-assets-v1'
+const HISTORY_CACHE_PREFIX = 'market-history-v1'
 const FRESH_SECONDS = 90
 const ASSETS_FRESH_SECONDS = 180
+const HISTORY_FRESH_SECONDS = 300
 const CURATED_ASSETS = [
   ['bitcoin', 'btc-bitcoin', 'BTC', 'Bitcoin'],
   ['ethereum', 'eth-ethereum', 'ETH', 'Ethereum'],
@@ -22,7 +24,7 @@ const CURATED_ASSETS = [
 ]
 
 export async function handleMarketDataRoute(request, url, env, cors, helpers) {
-  if (!['/market/overview', '/market/assets'].includes(url.pathname) || request.method !== 'GET') return null
+  if (!['/market/overview', '/market/assets', '/market/history'].includes(url.pathname) || request.method !== 'GET') return null
   const { json } = helpers
 
   if (!env.DB) {
@@ -31,8 +33,11 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
 
   await ensureMarketCache(env.DB)
   const assetsRequest = url.pathname === '/market/assets'
-  const cacheKey = assetsRequest ? ASSETS_CACHE_KEY : CACHE_KEY
-  const freshness = assetsRequest ? ASSETS_FRESH_SECONDS : FRESH_SECONDS
+  const historyRequest = url.pathname === '/market/history'
+  const history = historyRequest ? historyRequestConfig(url) : null
+  if (historyRequest && !history) return json({ success: false, error: 'Unsupported asset or chart range.' }, 400, cors)
+  const cacheKey = historyRequest ? `${HISTORY_CACHE_PREFIX}:${history.asset.id}:${history.range}` : assetsRequest ? ASSETS_CACHE_KEY : CACHE_KEY
+  const freshness = historyRequest ? HISTORY_FRESH_SECONDS : assetsRequest ? ASSETS_FRESH_SECONDS : FRESH_SECONDS
   const cached = await readCache(env.DB, cacheKey)
   const ageSeconds = cached ? Math.max(0, (Date.now() - Date.parse(cached.updated_at)) / 1000) : Infinity
 
@@ -41,7 +46,7 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
   }
 
   try {
-    const payload = assetsRequest ? await fetchMarketAssets() : await fetchMarketOverview()
+    const payload = historyRequest ? await fetchMarketHistory(history) : assetsRequest ? await fetchMarketAssets() : await fetchMarketOverview()
     await env.DB
       .prepare(
         `INSERT INTO maxi_market_cache(cache_key,payload_json,updated_at)
@@ -70,6 +75,83 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
     }
     return json({ success: false, error: 'Market data is temporarily unavailable.' }, 503, cors)
   }
+}
+
+function historyRequestConfig(url) {
+  const requested = String(url.searchParams.get('asset') || '').toLowerCase().trim()
+  const asset = CURATED_ASSETS.find(([id, , symbol]) => id === requested || symbol.toLowerCase() === requested)
+  const range = String(url.searchParams.get('range') || '7d').toLowerCase()
+  if (!asset || !['1d', '7d', '30d', '1y'].includes(range)) return null
+  return { asset: { id: asset[0], symbol: asset[2], name: asset[3] }, range }
+}
+
+async function fetchMarketHistory({ asset, range }) {
+  const headers = { Accept: 'application/json', 'User-Agent': 'MaxiFriends/1.0 (maxifriends.com)' }
+  try {
+    return await fetchCoinGeckoHistory(asset, range, headers)
+  } catch (coinGeckoError) {
+    console.warn('CoinGecko history failed; trying Coinbase', coinGeckoError)
+    return fetchCoinbaseHistory(asset, range, headers)
+  }
+}
+
+async function fetchCoinGeckoHistory(asset, range, headers) {
+  const days = { '1d': 1, '7d': 7, '30d': 30, '1y': 365 }[range]
+  const response = await fetch(`${COINGECKO_API}/coins/${encodeURIComponent(asset.id)}/market_chart?vs_currency=usd&days=${days}`, {
+    headers,
+    cf: { cacheEverything: true, cacheTtl: HISTORY_FRESH_SECONDS },
+  })
+  if (!response.ok) throw new Error(`CoinGecko history returned ${response.status}`)
+  const payload = await response.json()
+  const raw = Array.isArray(payload?.prices) ? payload.prices : []
+  const points = sampleHistory(raw.map(([timestamp, price]) => ({ timestamp: Number(timestamp), price: finiteOrNull(price) })).filter((point) => Number.isFinite(point.timestamp) && point.price !== null), 180)
+  if (points.length < 2) throw new Error('CoinGecko history was incomplete')
+  return historyPayload(asset, range, points, 'CoinGecko', 'https://www.coingecko.com/')
+}
+
+async function fetchCoinbaseHistory(asset, range, headers) {
+  const product = `${asset.symbol}-USD`
+  const granularity = { '1d': 300, '7d': 3600, '30d': 21600, '1y': 86400 }[range]
+  const response = await fetch(`${COINBASE_API}/products/${encodeURIComponent(product)}/candles?granularity=${granularity}`, {
+    headers,
+    cf: { cacheEverything: true, cacheTtl: HISTORY_FRESH_SECONDS },
+  })
+  if (!response.ok) throw new Error(`Coinbase history returned ${response.status}`)
+  const rows = await response.json()
+  const points = (Array.isArray(rows) ? rows : [])
+    .map((row) => ({ timestamp: Number(row?.[0]) * 1000, price: finiteOrNull(row?.[4]) }))
+    .filter((point) => Number.isFinite(point.timestamp) && point.price !== null)
+    .sort((a, b) => a.timestamp - b.timestamp)
+  if (points.length < 2) throw new Error('Coinbase history was incomplete')
+  return historyPayload(asset, range, points, 'Coinbase Exchange', 'https://www.coinbase.com/')
+}
+
+function historyPayload(asset, range, points, source, sourceUrl) {
+  const prices = points.map((point) => point.price)
+  const first = prices[0]
+  const last = prices[prices.length - 1]
+  return {
+    success: true,
+    source,
+    sourceUrl,
+    updatedAt: new Date().toISOString(),
+    asset,
+    range,
+    points,
+    stats: {
+      openUsd: first,
+      currentUsd: last,
+      highUsd: Math.max(...prices),
+      lowUsd: Math.min(...prices),
+      changePercent: first > 0 ? ((last - first) / first) * 100 : null,
+    },
+  }
+}
+
+function sampleHistory(points, target) {
+  if (points.length <= target) return points
+  const step = (points.length - 1) / (target - 1)
+  return Array.from({ length: target }, (_, index) => points[Math.round(index * step)])
 }
 
 async function ensureMarketCache(db) {

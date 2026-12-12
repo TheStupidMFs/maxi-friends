@@ -42,6 +42,38 @@
 
 .attention-pill.active { color: var(--blue); background: #e9f0ff; }
 
+.premium-chart-panel { padding: 0; overflow: hidden; }
+.chart-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 22px 24px 16px; border-bottom: 1px solid var(--line); }
+.chart-heading h2 { margin: 5px 0 0; font-size: 25px; }
+.chart-ranges { display: flex; gap: 4px; background: #f0ede7; padding: 3px; }
+.chart-ranges button { min-width: 46px; border: 0; background: transparent; color: var(--muted); padding: 8px; font-size: 10px; font-weight: 950; cursor: pointer; }
+.chart-ranges button.active { background: var(--ink); color: #fff; }
+.history-chart { min-height: 390px; padding: 18px 24px 0; }
+.chart-summary { display: grid; grid-template-columns: auto 1fr auto; gap: 9px; align-items: baseline; }
+.chart-summary strong { font-size: 24px; }
+.chart-summary span { color: var(--muted); font-size: 11px; font-weight: 800; }
+.chart-summary small { color: var(--muted); font-size: 10px; }
+.premium-chart { height: 260px; margin: 10px 0 0; overflow: visible; }
+.premium-chart polyline { vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.history-stats { display: grid; grid-template-columns: repeat(4,1fr); border-top: 1px solid var(--line); }
+.history-stats div { padding: 13px 12px; border-right: 1px solid var(--line); }
+.history-stats div:last-child { border-right: 0; }
+.history-stats span { display: block; color: var(--muted); font-size: 9px; font-weight: 900; letter-spacing: .08em; }
+.history-stats b { display: block; margin-top: 5px; font-size: 13px; }
+.chart-loading,.chart-unavailable { min-height: 330px; display: grid; place-content: center; text-align: center; color: var(--muted); font-size: 12px; }
+.chart-unavailable b,.chart-unavailable span { display: block; }
+.chart-unavailable b { color: var(--ink); margin-bottom: 6px; }
+
 @media (max-width: 900px) {
   .asset-table thead { top: 100px; }
+  .chart-heading { align-items: flex-start; flex-direction: column; }
+  .chart-ranges { width: 100%; }
+  .chart-ranges button { flex: 1; }
+  .history-chart { min-height: 330px; padding: 15px 14px 0; }
+  .premium-chart { height: 210px; }
+  .chart-summary { grid-template-columns: auto 1fr; }
+  .chart-summary small { grid-column: 1/-1; }
+  .history-stats { grid-template-columns: 1fr 1fr; }
+  .history-stats div:nth-child(2) { border-right: 0; }
+  .history-stats div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
 }
