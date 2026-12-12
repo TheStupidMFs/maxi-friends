@@ -6,8 +6,9 @@
   async function mount() {
     const match = location.pathname.match(/^\/people\/(\d+)\/?$/)
     if (!match || mountedFor === match[1] || document.querySelector('.public-market-watchlist')) return
-    const anchor = document.querySelector('.profile-page .profile-hero, .profile-page>header, .profile-page .profile-header')
-    if (!anchor) return
+    const page = document.querySelector('.profile-page')
+    const anchor = page?.querySelector('.profile-identity, .profile-hero, .public-profile-hero, .profile-header') || page?.firstElementChild
+    if (!page || !anchor) return
     mountedFor = match[1]
     try {
       const response = await fetch(`${API}/market/profile-watchlist?employeeId=${encodeURIComponent(match[1])}`, { cache: 'no-store' })
