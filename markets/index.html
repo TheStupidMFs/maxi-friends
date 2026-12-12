@@ -8,6 +8,7 @@
     <link rel="icon" href="/assets/favicon-32.png">
     <link rel="stylesheet" href="/markets/markets.css?v=2">
     <link rel="stylesheet" href="/markets/premium.css?v=2">
+    <link rel="stylesheet" href="/markets/watchlist.css?v=1">
     <title>Markets — Maxi Friends</title>
   </head>
   <body>
@@ -28,7 +29,7 @@
       <section id="markets-home">
         <header class="markets-hero">
           <div><small>MAXI FRIENDS · LIVE MARKET</small><h1>The market,<br>according to the Maxis.</h1><p>Follow the market, share what you’re watching and see what the community is talking about.</p></div>
-          <div class="market-search-wrap"><label for="market-search">FIND AN ASSET</label><input id="market-search" type="search" placeholder="Search Bitcoin, SOL, ETH…" autocomplete="off"><span id="freshness">Loading live data…</span></div>
+          <div class="market-search-wrap"><label for="market-search">FIND ANY COIN</label><input id="market-search" type="search" placeholder="Search ticker, name or contract address…" autocomplete="off"><span id="freshness">Loading live data…</span><div id="dex-results" class="dex-results" hidden></div></div>
         </header>
 
         <section id="overview-panel" class="overview-panel" aria-live="polite"><div class="loading-line">Opening the market…</div></section>
@@ -54,6 +55,6 @@
     <footer class="market-footer"><b>MAXI FRIENDS</b><p>Market information may be delayed and is provided for informational purposes only. Nothing on Maxi Friends is financial advice.</p><a href="/">BACK TO THE FLOOR →</a></footer>
     <nav class="market-mobile-nav" aria-label="Mobile navigation"><a href="/">Floor</a><a href="/live/">Live</a><a class="active" href="/markets/">Markets</a><a href="/quick-find">Quick</a><a href="/teams">Teams</a></nav>
     <div id="market-toast" class="market-toast" role="status" aria-live="polite"></div>
-    <script src="/markets/markets.js?v=4"></script>
+    <script src="/markets/markets.js?v=5"></script>
   </body>
 </html>

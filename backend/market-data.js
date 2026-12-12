@@ -2,6 +2,7 @@ const COINGECKO_API = 'https://api.coingecko.com/api/v3'
 const COINPAPRIKA_API = 'https://api.coinpaprika.com/v1'
 const COINBASE_API = 'https://api.exchange.coinbase.com'
 const FEAR_GREED_API = 'https://api.alternative.me/fng/?limit=1&format=json'
+const DEXSCREENER_API = 'https://api.dexscreener.com/latest/dex'
 const CACHE_KEY = 'market-overview-v1'
 const ASSETS_CACHE_KEY = 'market-assets-v1'
 const HISTORY_CACHE_PREFIX = 'market-history-v1'
@@ -24,8 +25,19 @@ const CURATED_ASSETS = [
 ]
 
 export async function handleMarketDataRoute(request, url, env, cors, helpers) {
-  if (!['/market/overview', '/market/assets', '/market/history'].includes(url.pathname) || request.method !== 'GET') return null
+  if (!['/market/overview', '/market/assets', '/market/history', '/market/search'].includes(url.pathname) || request.method !== 'GET') return null
   const { json } = helpers
+
+  if (url.pathname === '/market/search') {
+    const query = String(url.searchParams.get('q') || '').trim().slice(0, 80)
+    if (query.length < 2) return json({ success: true, source: 'DEX Screener', updatedAt: new Date().toISOString(), assets: [] }, 200, cors)
+    try {
+      return json(await searchDexAssets(query), 200, cors)
+    } catch (error) {
+      console.error('DEX Screener search failed', error)
+      return json({ success: false, error: 'Memecoin search is temporarily unavailable.' }, 503, cors)
+    }
+  }
 
   if (!env.DB) {
     return json({ success: false, error: 'Market data is temporarily unavailable.' }, 503, cors)
@@ -75,6 +87,53 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
     }
     return json({ success: false, error: 'Market data is temporarily unavailable.' }, 503, cors)
   }
+}
+
+async function searchDexAssets(query) {
+  const response = await fetch(`${DEXSCREENER_API}/search?q=${encodeURIComponent(query)}`, {
+    headers: { Accept: 'application/json', 'User-Agent': 'MaxiFriends/1.0 (maxifriends.com)' },
+    cf: { cacheEverything: true, cacheTtl: 60 },
+  })
+  if (!response.ok) throw new Error(`DEX Screener returned ${response.status}`)
+  const payload = await response.json()
+  const pairs = Array.isArray(payload?.pairs) ? payload.pairs : []
+  const byToken = new Map()
+  for (const pair of pairs) {
+    const token = pair?.baseToken
+    const address = String(token?.address || '').trim()
+    const chainId = String(pair?.chainId || '').trim().toLowerCase()
+    const liquidityUsd = finiteOrNull(pair?.liquidity?.usd)
+    const priceUsd = finiteOrNull(pair?.priceUsd)
+    if (!address || !chainId || priceUsd === null || (liquidityUsd || 0) < 5000) continue
+    const key = `${chainId}:${address}`
+    const normalized = {
+      id: key,
+      assetKey: key,
+      chainId,
+      tokenAddress: address,
+      pairAddress: String(pair?.pairAddress || ''),
+      dexId: String(pair?.dexId || ''),
+      symbol: String(token?.symbol || '').trim().toUpperCase().slice(0, 24),
+      name: String(token?.name || token?.symbol || 'Unknown token').trim().slice(0, 80),
+      image: safeHttps(pair?.info?.imageUrl),
+      priceUsd,
+      change1h: finiteOrNull(pair?.priceChange?.h1),
+      change24h: finiteOrNull(pair?.priceChange?.h24),
+      change7d: null,
+      marketCapUsd: finiteOrNull(pair?.marketCap ?? pair?.fdv),
+      volume24hUsd: finiteOrNull(pair?.volume?.h24),
+      liquidityUsd,
+      url: safeHttps(pair?.url),
+      source: 'DEX Screener',
+      unverified: true,
+    }
+    const current = byToken.get(key)
+    if (!current || Number(normalized.liquidityUsd || 0) > Number(current.liquidityUsd || 0)) byToken.set(key, normalized)
+  }
+  const assets = [...byToken.values()]
+    .sort((a, b) => Number(b.liquidityUsd || 0) - Number(a.liquidityUsd || 0))
+    .slice(0, 20)
+  return { success: true, source: 'DEX Screener', sourceUrl: 'https://dexscreener.com/', updatedAt: new Date().toISOString(), assets }
 }
 
 function historyRequestConfig(url) {

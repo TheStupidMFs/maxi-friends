@@ -1,7 +1,7 @@
 (() => {
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
   const TOKEN_KEY = 'maxi.employee.session.v1'
-  const state = { assets: [], overview: null, trends: [], watchlist: new Set(), history: new Map(), activeAsset: null, activeRange: '7d', query: '', sort: 'rank', watchOnly: false, mover: 'change24h' }
+  const state = { assets: [], overview: null, trends: [], watchlist: new Set(), publicWatchlist: new Set(), watchItems: new Map(), dexAssets: [], history: new Map(), activeAsset: null, activeRange: '7d', query: '', sort: 'rank', watchOnly: false, mover: 'change24h' }
   const $ = (selector) => document.querySelector(selector)
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
   const finite = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
@@ -23,6 +23,7 @@
   // production Worker serves known static directories before SPA fallbacks,
   // so query-backed detail URLs are reliable on every Cloudflare route.
   const assetHref = (asset) => `/markets/?asset=${encodeURIComponent(asset.id)}`
+  const assetKey = (asset) => String(asset.assetKey || (asset.chainId && asset.tokenAddress ? `${asset.chainId}:${asset.tokenAddress}` : asset.symbol || asset.id)).trim()
   const token = () => localStorage.getItem(TOKEN_KEY) || ''
   const authHeaders = () => token() ? { Authorization: `Bearer ${token()}` } : {}
 
@@ -92,7 +93,8 @@
     $('#asset-list').innerHTML = assets.map((asset) => {
       const trend = trendBySymbol.get(asset.symbol)
       const attention = trend ? `${Number(trend.watcherCount || 0)} watching` : 'Quiet'
-      return `<tr><td class="asset-rank">${finite(asset.rank) ? asset.rank : '—'}</td><td><a class="asset-name" href="${assetHref(asset)}">${logo(asset)}<span><b>${escapeHtml(asset.name)}</b><small>${escapeHtml(asset.symbol)}</small></span></a></td><td><b>${money(asset.priceUsd)}</b></td><td class="${direction(asset.change1h)}">${percent(asset.change1h)}</td><td class="${direction(asset.change24h)}">${percent(asset.change24h)}</td><td class="${direction(asset.change7d)}">${percent(asset.change7d)}</td><td>${money(asset.marketCapUsd, true)}</td><td>${money(asset.volume24hUsd, true)}</td><td>${sparkline(asset.sparkline, `${asset.name} seven-day price shape`)}</td><td><span class="attention-pill${trend ? ' active' : ''}">${attention}</span></td><td><button type="button" class="watch-button ${state.watchlist.has(asset.symbol) ? 'active' : ''}" data-watch="${asset.symbol}" aria-label="${state.watchlist.has(asset.symbol) ? 'Remove' : 'Add'} ${asset.name} ${state.watchlist.has(asset.symbol) ? 'from' : 'to'} watchlist" aria-pressed="${state.watchlist.has(asset.symbol)}">${state.watchlist.has(asset.symbol) ? '★' : '☆'}</button></td></tr>`
+      const key = assetKey(asset), watching = state.watchlist.has(key), isPublic = state.publicWatchlist.has(key)
+      return `<tr><td class="asset-rank">${finite(asset.rank) ? asset.rank : '—'}</td><td><a class="asset-name" href="${assetHref(asset)}">${logo(asset)}<span><b>${escapeHtml(asset.name)}</b><small>${escapeHtml(asset.symbol)}</small></span></a></td><td><b>${money(asset.priceUsd)}</b></td><td class="${direction(asset.change1h)}">${percent(asset.change1h)}</td><td class="${direction(asset.change24h)}">${percent(asset.change24h)}</td><td class="${direction(asset.change7d)}">${percent(asset.change7d)}</td><td>${money(asset.marketCapUsd, true)}</td><td>${money(asset.volume24hUsd, true)}</td><td>${sparkline(asset.sparkline, `${asset.name} seven-day price shape`)}</td><td><span class="attention-pill${trend ? ' active' : ''}">${attention}</span></td><td><div class="watch-actions"><button type="button" class="watch-button ${watching ? 'active' : ''}" data-watch="${escapeHtml(key)}" aria-label="${watching ? 'Remove' : 'Add'} ${escapeHtml(asset.name)} ${watching ? 'from' : 'to'} watchlist" aria-pressed="${watching}">${watching ? '★' : '☆'}</button>${watching ? `<button type="button" class="visibility-button ${isPublic ? 'active' : ''}" data-visibility="${escapeHtml(key)}" aria-label="${isPublic ? 'Hide' : 'Show'} ${escapeHtml(asset.name)} on your public profile" title="${isPublic ? 'Visible on your profile' : 'Private · click to show on profile'}">${isPublic ? '●' : '○'}</button>` : ''}</div></td></tr>`
     }).join('')
   }
 
@@ -114,16 +116,29 @@
     }).join('') + '<div class="maxi-watch-note">Score weighs unique Maxis more than repeated activity.</div>'
   }
 
-  async function toggleWatch(symbol) {
+  async function toggleWatch(key) {
     if (!token()) return signIn(location.pathname)
-    const watching = !state.watchlist.has(symbol)
+    const asset = [...state.assets, ...state.dexAssets].find((item) => assetKey(item) === key) || state.watchItems.get(key) || { assetKey: key, symbol: key, name: key }
+    const watching = !state.watchlist.has(key)
     try {
-      await api('/market/watchlist', { method: 'POST', body: JSON.stringify({ symbol, watching }) })
-      watching ? state.watchlist.add(symbol) : state.watchlist.delete(symbol)
+      await api('/market/watchlist', { method: 'POST', body: JSON.stringify({ assetKey: key, symbol: asset.symbol, name: asset.name, chainId: asset.chainId, tokenAddress: asset.tokenAddress, image: asset.image, watching, isPublic: false }) })
+      watching ? state.watchlist.add(key) : state.watchlist.delete(key)
+      if (watching) state.watchItems.set(key, asset); else { state.watchItems.delete(key); state.publicWatchlist.delete(key) }
       renderAssets()
       const large = document.querySelector('[data-watch-large]')
       if (large) { large.classList.toggle('active', watching); large.textContent = watching ? '★ WATCHING' : '☆ ADD TO WATCHLIST' }
-      toast(watching ? `$${symbol} added to your private watchlist.` : `$${symbol} removed from your watchlist.`)
+      renderDexResults()
+      toast(watching ? `$${asset.symbol} added privately. Use the circle to show it on your profile.` : `$${asset.symbol} removed from your watchlist.`)
+    } catch (error) { toast(error.message) }
+  }
+
+  async function toggleVisibility(key) {
+    const isPublic = !state.publicWatchlist.has(key)
+    try {
+      await api('/market/watchlist/visibility', { method: 'POST', body: JSON.stringify({ assetKey: key, isPublic }) })
+      isPublic ? state.publicWatchlist.add(key) : state.publicWatchlist.delete(key)
+      renderAssets(); renderDexResults()
+      toast(isPublic ? 'Now visible on your public profile.' : 'Watchlist item is private again.')
     } catch (error) { toast(error.message) }
   }
 
@@ -132,7 +147,34 @@
     try {
       const data = await api('/market/watchlist')
       state.watchlist = new Set(data.symbols || [])
+      state.publicWatchlist = new Set(data.publicSymbols || [])
+      state.watchItems = new Map((data.items || []).map((item) => [item.assetKey, item]))
     } catch {}
+  }
+
+  function renderDexResults() {
+    const node = $('#dex-results')
+    if (!node) return
+    if (!state.query.trim() || !state.dexAssets.length) { node.hidden = true; node.innerHTML = ''; return }
+    node.hidden = false
+    node.innerHTML = `<header><b>MEMECOINS & DEX ASSETS</b><span>Via DEX Screener · minimum $5K liquidity</span></header>${state.dexAssets.map((asset) => {
+      const key = assetKey(asset), watching = state.watchlist.has(key), isPublic = state.publicWatchlist.has(key)
+      return `<article>${logo(asset)}<div><b>${escapeHtml(asset.name)} <small>$${escapeHtml(asset.symbol)}</small></b><span>${escapeHtml(asset.chainId)} · ${money(asset.priceUsd)} · ${money(asset.liquidityUsd, true)} liquidity</span></div><i class="${direction(asset.change24h)}">${percent(asset.change24h)}</i><button type="button" class="watch-button ${watching ? 'active' : ''}" data-watch="${escapeHtml(key)}" aria-label="${watching ? 'Remove from' : 'Add to'} watchlist">${watching ? '★' : '☆'}</button>${watching ? `<button type="button" class="visibility-button ${isPublic ? 'active' : ''}" data-visibility="${escapeHtml(key)}" title="${isPublic ? 'Visible on your profile' : 'Private · click to show on profile'}">${isPublic ? '●' : '○'}</button>` : ''}</article>`
+    }).join('')}<p>DEX assets are unverified. Confirm the contract address before relying on a listing.</p>`
+  }
+
+  let searchTimer = 0
+  function searchDex(query) {
+    clearTimeout(searchTimer)
+    if (query.trim().length < 2) { state.dexAssets = []; renderDexResults(); return }
+    searchTimer = setTimeout(async () => {
+      try {
+        const data = await api(`/market/search?q=${encodeURIComponent(query.trim())}`)
+        if (state.query.trim() === query.trim()) { state.dexAssets = data.assets || []; renderDexResults() }
+      } catch (error) {
+        if (state.query.trim() === query.trim()) { state.dexAssets = []; renderDexResults(); toast(error.message) }
+      }
+    }, 350)
   }
 
   function renderAssetDetail(asset, community = null) {
@@ -143,7 +185,7 @@
     node.hidden = false
     const posts = community?.posts || []
     const live = community?.live || []
-    node.innerHTML = `<header class="asset-detail-header"><div><a href="/markets/">← ALL MARKETS</a><div class="asset-title">${logo(asset)}<div><span class="asset-eyebrow">MAXI FRIENDS ASSET PAGE</span><h1>${escapeHtml(asset.name)}</h1><p>$${escapeHtml(asset.symbol)} · Rank ${finite(asset.rank) ? `#${asset.rank}` : 'unavailable'}</p></div></div></div><div class="asset-price"><b>${money(asset.priceUsd)}</b><span class="${direction(asset.change24h)}">${percent(asset.change24h)} today</span></div></header><div class="asset-detail-grid"><div><section class="asset-panel premium-chart-panel"><div class="chart-heading"><div><span class="asset-eyebrow">MARKET HISTORY</span><h2>${escapeHtml(asset.name)} price</h2></div><div class="chart-ranges" role="group" aria-label="Chart timeframe">${['1d','7d','30d','1y'].map((range) => `<button type="button" data-chart-range="${range}" class="${range === state.activeRange ? 'active' : ''}">${range.toUpperCase()}</button>`).join('')}</div></div><div id="history-chart" class="history-chart" aria-live="polite"><div class="chart-loading">Loading ${state.activeRange.toUpperCase()} market history…</div></div></section><section class="asset-panel conversation"><span class="asset-eyebrow">MARKET CONVERSATION</span><h2>Maxis talking about $${escapeHtml(asset.symbol)}</h2>${posts.length ? posts.map((post) => `<article>${post.avatarUrl ? `<img src="${escapeHtml(post.avatarUrl)}" alt="">` : '<span class="asset-mark">MF</span>'}<div><b>${escapeHtml(post.author)}</b><time>${formatDate(post.createdAt)}</time><p>${linkTags(post.body)}</p></div></article>`).join('') : `<p class="empty-copy">No Maxis are talking about this asset yet. Start the conversation on the Floor with $${escapeHtml(asset.symbol)}.</p>`}</section></div><aside class="detail-side"><section class="asset-panel"><button type="button" class="watch-large ${state.watchlist.has(asset.symbol) ? 'active' : ''}" data-watch-large data-watch="${asset.symbol}">${state.watchlist.has(asset.symbol) ? '★ WATCHING' : '☆ ADD TO WATCHLIST'}</button><p class="empty-copy">Private by default. Maxi Friends never publishes your watchlist automatically.</p></section><section class="asset-panel"><span class="asset-eyebrow">MAXI WATCH</span><h2>${Number(community?.watchCount || 0)} Maxis watching</h2><p class="empty-copy">Community interest is not a prediction or trading recommendation.</p></section><section class="asset-panel"><span class="asset-eyebrow">LIVE MARKET CREATORS</span><h2>${live.length ? `${live.length} live now` : 'No one is live.'}</h2>${live.length ? live.map((channel) => `<a class="mover-row" href="/live/"><b>${escapeHtml(channel.displayName)}<span> · ${escapeHtml(channel.title || channel.category)}</span></b><strong class="down">LIVE</strong></a>`).join('') : '<p class="empty-copy">No one is live on this market right now.</p>'}</section><section class="asset-panel"><span class="asset-eyebrow">DATA SOURCE</span><p class="empty-copy">${escapeHtml(state.assetsSource || 'Market provider')} · ${relative(state.assetsUpdatedAt)}. Values may be delayed.</p></section></aside></div>`
+    node.innerHTML = `<header class="asset-detail-header"><div><a href="/markets/">← ALL MARKETS</a><div class="asset-title">${logo(asset)}<div><span class="asset-eyebrow">MAXI FRIENDS ASSET PAGE</span><h1>${escapeHtml(asset.name)}</h1><p>$${escapeHtml(asset.symbol)} · Rank ${finite(asset.rank) ? `#${asset.rank}` : 'unavailable'}</p></div></div></div><div class="asset-price"><b>${money(asset.priceUsd)}</b><span class="${direction(asset.change24h)}">${percent(asset.change24h)} today</span></div></header><div class="asset-detail-grid"><div><section class="asset-panel premium-chart-panel"><div class="chart-heading"><div><span class="asset-eyebrow">MARKET HISTORY</span><h2>${escapeHtml(asset.name)} price</h2></div><div class="chart-ranges" role="group" aria-label="Chart timeframe">${['1d','7d','30d','1y'].map((range) => `<button type="button" data-chart-range="${range}" class="${range === state.activeRange ? 'active' : ''}">${range.toUpperCase()}</button>`).join('')}</div></div><div id="history-chart" class="history-chart" aria-live="polite"><div class="chart-loading">Loading ${state.activeRange.toUpperCase()} market history…</div></div></section><section class="asset-panel conversation"><span class="asset-eyebrow">MARKET CONVERSATION</span><h2>Maxis talking about $${escapeHtml(asset.symbol)}</h2>${posts.length ? posts.map((post) => `<article>${post.avatarUrl ? `<a href="${post.employeeId ? `/people/${Number(post.employeeId)}` : '/search'}"><img src="${escapeHtml(post.avatarUrl)}" alt="${escapeHtml(post.author)} profile"></a>` : '<span class="asset-mark">MF</span>'}<div><a href="${post.employeeId ? `/people/${Number(post.employeeId)}` : '/search'}"><b>${escapeHtml(post.author)}</b></a><time>${formatDate(post.createdAt)}</time><p>${linkTags(post.body)}</p></div></article>`).join('') : `<p class="empty-copy">No Maxis are talking about this asset yet. Start the conversation on the Floor with $${escapeHtml(asset.symbol)}.</p>`}</section></div><aside class="detail-side"><section class="asset-panel"><button type="button" class="watch-large ${state.watchlist.has(asset.symbol) ? 'active' : ''}" data-watch-large data-watch="${asset.symbol}">${state.watchlist.has(asset.symbol) ? '★ WATCHING' : '☆ ADD TO WATCHLIST'}</button><p class="empty-copy">Private by default. Maxi Friends never publishes your watchlist automatically.</p></section><section class="asset-panel"><span class="asset-eyebrow">MAXI WATCH</span><h2>${Number(community?.watchCount || 0)} Maxis watching</h2><p class="empty-copy">Community interest is not a prediction or trading recommendation.</p></section><section class="asset-panel"><span class="asset-eyebrow">LIVE MARKET CREATORS</span><h2>${live.length ? `${live.length} live now` : 'No one is live.'}</h2>${live.length ? live.map((channel) => `<a class="mover-row" href="/live/"><b>${escapeHtml(channel.displayName)}<span> · ${escapeHtml(channel.title || channel.category)}</span></b><strong class="down">LIVE</strong></a>`).join('') : '<p class="empty-copy">No one is live on this market right now.</p>'}</section><section class="asset-panel"><span class="asset-eyebrow">DATA SOURCE</span><p class="empty-copy">${escapeHtml(state.assetsSource || 'Market provider')} · ${relative(state.assetsUpdatedAt)}. Values may be delayed.</p></section></aside></div>`
   }
 
   function renderHistory(data) {
@@ -196,15 +238,17 @@
   }
 
   function bind() {
-    $('#market-search')?.addEventListener('input', (event) => { state.query = event.target.value; renderAssets() })
+    $('#market-search')?.addEventListener('input', (event) => { state.query = event.target.value; renderAssets(); searchDex(state.query) })
     $('#asset-sort')?.addEventListener('change', (event) => { state.sort = event.target.value; renderAssets() })
     $('#watchlist-filter')?.addEventListener('click', (event) => { if (!token()) return signIn('/markets/'); state.watchOnly = !state.watchOnly; event.currentTarget.setAttribute('aria-pressed', String(state.watchOnly)); renderAssets() })
-    document.addEventListener('click', (event) => { const watch = event.target.closest('[data-watch]'); if (watch) { event.preventDefault(); toggleWatch(watch.dataset.watch) } const mover = event.target.closest('[data-mover]'); if (mover) { document.querySelectorAll('[data-mover]').forEach((button) => button.classList.toggle('active', button === mover)); state.mover = mover.dataset.mover; renderMovers() } const range = event.target.closest('[data-chart-range]'); if (range && state.activeAsset) loadHistory(state.activeAsset, range.dataset.chartRange) })
+    document.addEventListener('click', (event) => { const visibility = event.target.closest('[data-visibility]'); if (visibility) { event.preventDefault(); toggleVisibility(visibility.dataset.visibility); return } const watch = event.target.closest('[data-watch]'); if (watch) { event.preventDefault(); toggleWatch(watch.dataset.watch) } const mover = event.target.closest('[data-mover]'); if (mover) { document.querySelectorAll('[data-mover]').forEach((button) => button.classList.toggle('active', button === mover)); state.mover = mover.dataset.mover; renderMovers() } const range = event.target.closest('[data-chart-range]'); if (range && state.activeAsset) loadHistory(state.activeAsset, range.dataset.chartRange) })
     $('#account-action').addEventListener('click', () => token() ? location.assign('/profile') : signIn(location.pathname))
   }
 
   async function start() {
     bind()
+    const initialSearch = new URLSearchParams(location.search).get('search') || ''
+    if (initialSearch) { state.query = initialSearch; $('#market-search').value = initialSearch; searchDex(initialSearch) }
     if (token()) $('#account-action').textContent = 'MY PROFILE'
     const results = await Promise.allSettled([api('/market/assets'), api('/market/overview'), api('/market/trends'), loadWatchlist()])
     const assetsResult = results[0].status === 'fulfilled' ? results[0].value : null

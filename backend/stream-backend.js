@@ -28,7 +28,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     const symbol = marketSymbol(url.searchParams.get('asset'), httpError)
     const tag = `%$${symbol}%`
     const [posts, watchCount, streams] = await Promise.all([
-      env.DB.prepare(`SELECT p.id,p.body,p.media_url,p.created_at,e.display_name,e.app_username,e.primary_nft_image
+      env.DB.prepare(`SELECT p.id,p.employee_id,p.body,p.media_url,p.created_at,e.display_name,e.app_username,e.primary_nft_image
         FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id
         WHERE p.status='active' AND UPPER(p.body) LIKE ? ORDER BY p.created_at DESC LIMIT 24`).bind(tag).all(),
       env.DB.prepare(`SELECT COUNT(*) count FROM maxi_market_watchlists WHERE symbol=?`).bind(symbol).first(),
@@ -51,7 +51,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
       watchCount: Number(watchCount?.count || 0),
       posts: (posts.results || []).map((row) => ({
         id: Number(row.id), body: row.body, mediaUrl: row.media_url || '', createdAt: row.created_at,
-        author: row.display_name || 'Maxi', username: row.app_username || '', avatarUrl: row.primary_nft_image || '',
+        author: row.display_name || 'Maxi', username: row.app_username || '', employeeId: Number(row.employee_id), avatarUrl: row.primary_nft_image || '',
       })),
       live: live.filter((channel) => channel.isLive),
     }, 200, cors)
@@ -60,25 +60,53 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   if (path === '/market/watchlist' && request.method === 'GET') {
     const session = await requireSession(request, env)
     await ensureMarketSocialTables(env.DB)
-    const rows = await env.DB.prepare(`SELECT symbol,created_at FROM maxi_market_watchlists WHERE employee_id=? ORDER BY created_at DESC`)
+    const rows = await env.DB.prepare(`SELECT symbol,asset_symbol,asset_name,chain_id,token_address,image_url,is_public,created_at FROM maxi_market_watchlists WHERE employee_id=? ORDER BY created_at DESC`)
       .bind(session.employee_id).all()
-    return json({ success: true, symbols: (rows.results || []).map((row) => row.symbol) }, 200, cors)
+    const items = (rows.results || []).map(watchlistRow)
+    return json({ success: true, symbols: items.map((item) => item.assetKey), publicSymbols: items.filter((item) => item.isPublic).map((item) => item.assetKey), items }, 200, cors)
   }
 
   if (path === '/market/watchlist' && request.method === 'POST') {
     const session = await requireSession(request, env)
     await ensureMarketSocialTables(env.DB)
     const body = await readJson(request)
-    const symbol = marketSymbol(body.symbol, httpError)
+    const asset = watchlistAsset(body, httpError)
     const watching = Boolean(body.watching)
     if (watching) {
-      await env.DB.prepare(`INSERT OR IGNORE INTO maxi_market_watchlists(employee_id,symbol,created_at) VALUES(?,?,CURRENT_TIMESTAMP)`)
-        .bind(session.employee_id, symbol).run()
+      await env.DB.prepare(`INSERT INTO maxi_market_watchlists(employee_id,symbol,asset_symbol,asset_name,chain_id,token_address,image_url,is_public,created_at)
+        VALUES(?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+        ON CONFLICT(employee_id,symbol) DO UPDATE SET asset_symbol=excluded.asset_symbol,asset_name=excluded.asset_name,chain_id=excluded.chain_id,token_address=excluded.token_address,image_url=excluded.image_url,is_public=excluded.is_public`)
+        .bind(session.employee_id, asset.assetKey, asset.symbol, asset.name, asset.chainId, asset.tokenAddress, asset.image, body.isPublic ? 1 : 0).run()
     } else {
       await env.DB.prepare(`DELETE FROM maxi_market_watchlists WHERE employee_id=? AND symbol=?`)
-        .bind(session.employee_id, symbol).run()
+        .bind(session.employee_id, asset.assetKey).run()
     }
-    return json({ success: true, symbol, watching }, 200, cors)
+    return json({ success: true, assetKey: asset.assetKey, symbol: asset.symbol, watching, isPublic: watching && Boolean(body.isPublic) }, 200, cors)
+  }
+
+  if (path === '/market/watchlist/visibility' && request.method === 'POST') {
+    const session = await requireSession(request, env)
+    await ensureMarketSocialTables(env.DB)
+    const body = await readJson(request)
+    const assetKey = cleanAssetKey(body.assetKey, httpError)
+    const result = await env.DB.prepare(`UPDATE maxi_market_watchlists SET is_public=? WHERE employee_id=? AND symbol=?`)
+      .bind(body.isPublic ? 1 : 0, session.employee_id, assetKey).run()
+    if (!Number(result?.meta?.changes || 0)) throw httpError(404, 'Add this asset to your watchlist first.')
+    return json({ success: true, assetKey, isPublic: Boolean(body.isPublic) }, 200, cors)
+  }
+
+  if (path === '/market/profile-watchlist' && request.method === 'GET') {
+    await ensureMarketSocialTables(env.DB)
+    const employeeId = Math.max(0, Number(url.searchParams.get('employeeId') || 0))
+    const username = String(url.searchParams.get('username') || '').trim().replace(/^@/, '').toLowerCase().slice(0, 32)
+    if (!employeeId && !username) throw httpError(400, 'Choose a Maxi profile.')
+    const employee = employeeId
+      ? await env.DB.prepare(`SELECT id,display_name,app_username FROM employees WHERE id=? AND status='ACTIVE'`).bind(employeeId).first()
+      : await env.DB.prepare(`SELECT id,display_name,app_username FROM employees WHERE lower(app_username)=? AND status='ACTIVE'`).bind(username).first()
+    if (!employee) throw httpError(404, 'Maxi profile not found.')
+    const rows = await env.DB.prepare(`SELECT symbol,asset_symbol,asset_name,chain_id,token_address,image_url,is_public,created_at FROM maxi_market_watchlists WHERE employee_id=? AND is_public=1 ORDER BY created_at DESC LIMIT 30`)
+      .bind(employee.id).all()
+    return json({ success: true, employeeId: Number(employee.id), displayName: employee.display_name, items: (rows.results || []).map(watchlistRow) }, 200, cors)
   }
 
   if (path === '/stream/channels' && request.method === 'GET') {
@@ -231,7 +259,48 @@ async function ensureMarketSocialTables(db) {
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY(employee_id,symbol)
   )`).run()
+  for (const statement of [
+    `ALTER TABLE maxi_market_watchlists ADD COLUMN asset_symbol TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE maxi_market_watchlists ADD COLUMN asset_name TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE maxi_market_watchlists ADD COLUMN chain_id TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE maxi_market_watchlists ADD COLUMN token_address TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE maxi_market_watchlists ADD COLUMN image_url TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE maxi_market_watchlists ADD COLUMN is_public INTEGER NOT NULL DEFAULT 0`,
+  ]) {
+    try { await db.prepare(statement).run() } catch (error) { if (!/duplicate column/i.test(String(error?.message || error))) throw error }
+  }
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_market_watchlists_symbol ON maxi_market_watchlists(symbol,created_at)`).run()
+}
+
+function cleanAssetKey(value, httpError) {
+  const key = String(value || '').trim().slice(0, 180)
+  if (!/^[a-z0-9._:-]{2,180}$/i.test(key)) throw httpError(400, 'Choose a valid market asset.')
+  return key
+}
+
+function watchlistAsset(body, httpError) {
+  const symbol = String(body.symbol || '').trim().replace(/^\$/, '').toUpperCase().slice(0, 24)
+  const chainId = String(body.chainId || '').trim().toLowerCase().slice(0, 32)
+  const tokenAddress = String(body.tokenAddress || '').trim().slice(0, 120)
+  const assetKey = cleanAssetKey(body.assetKey || (chainId && tokenAddress ? `${chainId}:${tokenAddress}` : symbol), httpError)
+  if (!symbol || !/^[A-Z0-9._-]{1,24}$/.test(symbol)) throw httpError(400, 'Choose a valid market asset.')
+  return {
+    assetKey, symbol,
+    name: String(body.name || symbol).trim().slice(0, 80),
+    chainId, tokenAddress,
+    image: /^https:\/\//i.test(String(body.image || '')) ? String(body.image).slice(0, 500) : '',
+  }
+}
+
+function watchlistRow(row) {
+  const assetKey = String(row.symbol || '')
+  return {
+    assetKey,
+    symbol: String(row.asset_symbol || (assetKey.includes(':') ? '' : assetKey)).toUpperCase(),
+    name: String(row.asset_name || row.asset_symbol || assetKey),
+    chainId: String(row.chain_id || ''), tokenAddress: String(row.token_address || ''),
+    image: String(row.image_url || ''), isPublic: Boolean(row.is_public), createdAt: row.created_at,
+  }
 }
 
 async function ensureTables(db) {
