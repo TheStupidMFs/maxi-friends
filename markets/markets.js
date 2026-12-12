@@ -19,7 +19,10 @@
     return minutes < 1 ? 'Updated just now' : minutes < 60 ? `Updated ${minutes}m ago` : `Updated ${Math.floor(minutes / 60)}h ago`
   }
   const slug = () => decodeURIComponent(new URLSearchParams(location.search).get('asset') || location.pathname.replace(/^\/markets\/?/, '').split('/')[0] || '').toLowerCase()
-  const assetHref = (asset) => `/markets/${encodeURIComponent(asset.id)}/`
+  // Keep asset detail routing inside the deployed Markets entry point. The
+  // production Worker serves known static directories before SPA fallbacks,
+  // so query-backed detail URLs are reliable on every Cloudflare route.
+  const assetHref = (asset) => `/markets/?asset=${encodeURIComponent(asset.id)}`
   const token = () => localStorage.getItem(TOKEN_KEY) || ''
   const authHeaders = () => token() ? { Authorization: `Bearer ${token()}` } : {}
 
@@ -107,7 +110,7 @@
     }
     node.innerHTML = state.trends.slice(0, 5).map((trend) => {
       const asset = state.assets.find((item) => item.symbol === trend.symbol)
-      return `<a class="watch-row" href="${asset ? assetHref(asset) : `/markets/${trend.symbol.toLowerCase()}/`}"><b>$${trend.symbol}<span> · ${trend.watcherCount} watching · ${trend.postCount} posts</span></b><strong>${trend.score}</strong></a>`
+      return `<a class="watch-row" href="${asset ? assetHref(asset) : `/markets/?asset=${encodeURIComponent(trend.symbol.toLowerCase())}`}"><b>$${trend.symbol}<span> · ${trend.watcherCount} watching · ${trend.postCount} posts</span></b><strong>${trend.score}</strong></a>`
     }).join('') + '<div class="maxi-watch-note">Score weighs unique Maxis more than repeated activity.</div>'
   }
 
@@ -148,7 +151,7 @@
     return clean.map((value, index) => `${(index / Math.max(1,clean.length - 1)) * width},${height - ((value - min) / range) * (height - 12)}`).join(' ')
   }
   function formatDate(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(undefined,{month:'short',day:'numeric'}) }
-  function linkTags(value) { return escapeHtml(value).replace(/\$(BTC|ETH|SOL|USDT|USDC|XRP|BNB|DOGE|ADA|AVAX|LINK|DOT)\b/gi, (match, symbol) => `<a href="/markets/${encodeURIComponent(assetId(symbol))}/">$${symbol.toUpperCase()}</a>`) }
+  function linkTags(value) { return escapeHtml(value).replace(/\$(BTC|ETH|SOL|USDT|USDC|XRP|BNB|DOGE|ADA|AVAX|LINK|DOT)\b/gi, (match, symbol) => `<a href="/markets/?asset=${encodeURIComponent(assetId(symbol))}">$${symbol.toUpperCase()}</a>`) }
   function assetId(symbol) { return state.assets.find((asset) => asset.symbol === String(symbol).toUpperCase())?.id || String(symbol).toLowerCase() }
 
   async function openDetail() {
