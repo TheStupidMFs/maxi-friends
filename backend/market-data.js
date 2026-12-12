@@ -1,5 +1,6 @@
 const COINGECKO_API = 'https://api.coingecko.com/api/v3'
 const COINPAPRIKA_API = 'https://api.coinpaprika.com/v1'
+const COINBASE_API = 'https://api.exchange.coinbase.com'
 const FEAR_GREED_API = 'https://api.alternative.me/fng/?limit=1&format=json'
 const CACHE_KEY = 'market-overview-v1'
 const FRESH_SECONDS = 90
@@ -76,9 +77,14 @@ async function fetchMarketOverview() {
   let core
   try {
     core = await fetchCoinGecko(headers)
-  } catch (error) {
-    console.warn('CoinGecko market refresh failed; trying CoinPaprika', error)
-    core = await fetchCoinPaprika(headers)
+  } catch (coinGeckoError) {
+    console.warn('CoinGecko market refresh failed; trying CoinPaprika', coinGeckoError)
+    try {
+      core = await fetchCoinPaprika(headers)
+    } catch (coinPaprikaError) {
+      console.warn('CoinPaprika market refresh failed; trying Coinbase', coinPaprikaError)
+      core = await fetchCoinbase(headers)
+    }
   }
   const sentiment = normalizeSentiment(await sentimentPromise)
   return { ...core, sentiment }
@@ -176,6 +182,56 @@ async function fetchCoinPaprika(headers) {
       volume24hUsd: finiteOrNull(global.volume_24h_usd),
       btcDominance: finiteOrNull(global.bitcoin_dominance_percentage),
       marketCapChange24h: finiteOrNull(global.market_cap_change_24h),
+    },
+  }
+}
+
+async function fetchCoinbase(headers) {
+  const products = [
+    ['BTC-USD', 'bitcoin', 'BTC', 'Bitcoin'],
+    ['ETH-USD', 'ethereum', 'ETH', 'Ethereum'],
+    ['SOL-USD', 'solana', 'SOL', 'Solana'],
+  ]
+  const responses = await Promise.all(
+    products.map(([product]) =>
+      fetch(`${COINBASE_API}/products/${product}/stats`, {
+        headers,
+        cf: { cacheEverything: true, cacheTtl: FRESH_SECONDS },
+      }),
+    ),
+  )
+  if (responses.some((response) => !response.ok)) {
+    throw new Error(`Coinbase returned ${responses.map((response) => response.status).join('/')}`)
+  }
+  const payloads = await Promise.all(responses.map((response) => response.json()))
+  const assets = payloads.map((item, index) => {
+    const [, id, symbol, name] = products[index]
+    const price = Number(item?.last)
+    const open = Number(item?.open)
+    const baseVolume = Number(item?.volume)
+    if (!Number.isFinite(price)) throw new Error(`Coinbase returned incomplete ${symbol} data`)
+    return {
+      id,
+      symbol,
+      name,
+      priceUsd: price,
+      change24h: Number.isFinite(open) && open > 0 ? ((price - open) / open) * 100 : null,
+      marketCapUsd: null,
+      volume24hUsd: Number.isFinite(baseVolume) ? baseVolume * price : null,
+      providerUpdatedAt: new Date().toISOString(),
+    }
+  })
+  return {
+    success: true,
+    source: 'Coinbase Exchange',
+    sourceUrl: 'https://www.coinbase.com/',
+    updatedAt: new Date().toISOString(),
+    assets,
+    global: {
+      marketCapUsd: null,
+      volume24hUsd: null,
+      btcDominance: null,
+      marketCapChange24h: null,
     },
   }
 }
