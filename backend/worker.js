@@ -293,6 +293,8 @@ async function routeRequest(request, env, cors) {
     if (url.pathname === '/floor/posts' && request.method === 'GET') return listFloorPosts(request, env, cors)
     if (url.pathname === '/floor/posts' && request.method === 'POST') return createFloorPost(request, env, cors)
     if (url.pathname === '/floor/posts/delete' && request.method === 'POST') return deleteFloorPost(request, env, cors)
+    if (url.pathname === '/floor/like' && request.method === 'POST') return toggleFloorLike(request, env, cors)
+    if (url.pathname === '/floor/repost' && request.method === 'POST') return toggleFloorRepost(request, env, cors)
     if (url.pathname === '/floor/bookmark' && request.method === 'POST') return toggleFloorBookmark(request, env, cors)
     if (url.pathname === '/discovery' && request.method === 'GET') return listDiscovery(request, url, env, cors)
     if (url.pathname === '/discovery/quick' && request.method === 'GET') return quickDiscovery(request, env, cors)
@@ -3934,6 +3936,10 @@ async function ensureV23Tables(db) {
     `CREATE TABLE IF NOT EXISTS maxi_team_verification_orders(id TEXT PRIMARY KEY,team_id INTEGER NOT NULL,owner_employee_id INTEGER NOT NULL,route TEXT NOT NULL,amount_usdc TEXT NOT NULL DEFAULT '49',payment_reference TEXT NOT NULL UNIQUE,payment_signature TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending_payment',review_note TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
     `CREATE TABLE IF NOT EXISTS maxi_floor_posts(id INTEGER PRIMARY KEY AUTOINCREMENT,employee_id INTEGER NOT NULL,team_id INTEGER,body TEXT NOT NULL,media_url TEXT NOT NULL DEFAULT '',post_type TEXT NOT NULL DEFAULT 'update',status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
     `CREATE INDEX IF NOT EXISTS idx_floor_posts_live ON maxi_floor_posts(status,created_at)`,
+    `CREATE TABLE IF NOT EXISTS maxi_floor_likes(employee_id INTEGER NOT NULL,post_id INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(employee_id,post_id))`,
+    `CREATE INDEX IF NOT EXISTS idx_floor_likes_post ON maxi_floor_likes(post_id,created_at)`,
+    `CREATE TABLE IF NOT EXISTS maxi_floor_reposts(employee_id INTEGER NOT NULL,post_id INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(employee_id,post_id))`,
+    `CREATE INDEX IF NOT EXISTS idx_floor_reposts_post ON maxi_floor_reposts(post_id,created_at)`,
     `CREATE TABLE IF NOT EXISTS maxi_floor_bookmarks(employee_id INTEGER NOT NULL,post_id INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(employee_id,post_id))`,
     `CREATE TABLE IF NOT EXISTS maxi_job_moderation_actions(id INTEGER PRIMARY KEY AUTOINCREMENT,job_id INTEGER NOT NULL,actor_employee_id INTEGER NOT NULL,action TEXT NOT NULL,reason TEXT NOT NULL,previous_status TEXT NOT NULL DEFAULT '',resulting_status TEXT NOT NULL DEFAULT '',refund_requested INTEGER NOT NULL DEFAULT 0,refund_signature TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
   ]
@@ -4025,9 +4031,9 @@ async function verifyTeamVerificationPayment(request,env,cors){
 async function listFloorPosts(request,env,cors){
   const s=await optionalSession(request,env),viewerId=Number(s?.employee_id||0),params=new URL(request.url).searchParams,followingOnly=params.get('following')==='1';await ensureV23Tables(env.DB);await ensurePeopleFollowTable(env.DB);await ensureProfileAvatarTable(env.DB)
   const followingFilter=followingOnly?` AND (p.employee_id=? OR EXISTS(SELECT 1 FROM maxi_people_follows f2 WHERE f2.follower_employee_id=? AND f2.target_employee_id=p.employee_id))`:``
-  const statement=env.DB.prepare(`SELECT p.*,e.display_name,e.app_username,e.primary_nft_image,e.account_type,a.mime_type avatar_mime,a.data_base64 avatar_data,t.name team_name,t.ticker,(SELECT 1 FROM maxi_floor_bookmarks b WHERE b.employee_id=? AND b.post_id=p.id) bookmarked,(SELECT 1 FROM maxi_people_follows f WHERE f.follower_employee_id=? AND f.target_employee_id=p.employee_id) following FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_teams t ON t.id=p.team_id WHERE p.status='active'${followingFilter} ORDER BY p.created_at DESC,p.id DESC LIMIT 80`)
-  const r=followingOnly?await statement.bind(viewerId,viewerId,viewerId,viewerId).all():await statement.bind(viewerId,viewerId).all()
-  return json({success:true,items:(r.results||[]).map(x=>({id:Number(x.id),body:x.body,mediaUrl:x.media_url||'',type:x.post_type,author:x.display_name,username:x.app_username||'',authorEmployeeId:Number(x.employee_id),employeeId:Number(x.employee_id),avatarUrl:x.avatar_data?`data:${x.avatar_mime};base64,${x.avatar_data}`:(x.primary_nft_image||''),isHolder:x.account_type!=='builder',mine:Number(x.employee_id)===Number(viewerId),following:Boolean(x.following),teamId:x.team_id?Number(x.team_id):null,teamName:x.team_name||'',ticker:x.ticker||'',bookmarked:Boolean(x.bookmarked),createdAt:x.created_at}))},200,cors)
+  const statement=env.DB.prepare(`SELECT p.*,e.display_name,e.app_username,e.primary_nft_image,e.account_type,a.mime_type avatar_mime,a.data_base64 avatar_data,t.name team_name,t.ticker,(SELECT COUNT(*) FROM maxi_floor_likes l WHERE l.post_id=p.id) like_count,(SELECT 1 FROM maxi_floor_likes l WHERE l.employee_id=? AND l.post_id=p.id) liked,(SELECT COUNT(*) FROM maxi_floor_reposts r WHERE r.post_id=p.id) repost_count,(SELECT 1 FROM maxi_floor_reposts r WHERE r.employee_id=? AND r.post_id=p.id) reposted,(SELECT 1 FROM maxi_floor_bookmarks b WHERE b.employee_id=? AND b.post_id=p.id) bookmarked,(SELECT 1 FROM maxi_people_follows f WHERE f.follower_employee_id=? AND f.target_employee_id=p.employee_id) following FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_teams t ON t.id=p.team_id WHERE p.status='active'${followingFilter} ORDER BY p.created_at DESC,p.id DESC LIMIT 80`)
+  const r=followingOnly?await statement.bind(viewerId,viewerId,viewerId,viewerId,viewerId,viewerId).all():await statement.bind(viewerId,viewerId,viewerId,viewerId).all()
+  return json({success:true,items:(r.results||[]).map(x=>({id:Number(x.id),body:x.body,mediaUrl:x.media_url||'',type:x.post_type,author:x.display_name,username:x.app_username||'',authorEmployeeId:Number(x.employee_id),employeeId:Number(x.employee_id),avatarUrl:x.avatar_data?`data:${x.avatar_mime};base64,${x.avatar_data}`:(x.primary_nft_image||''),isHolder:x.account_type!=='builder',mine:Number(x.employee_id)===Number(viewerId),following:Boolean(x.following),teamId:x.team_id?Number(x.team_id):null,teamName:x.team_name||'',ticker:x.ticker||'',liked:Boolean(x.liked),likeCount:Number(x.like_count||0),reposted:Boolean(x.reposted),repostCount:Number(x.repost_count||0),bookmarked:Boolean(x.bookmarked),createdAt:x.created_at}))},200,cors)
 }
 async function createFloorPost(request,env,cors){
   const s=await requireSession(request,env),b=await readJson(request);await ensureV23Tables(env.DB);await securityRateLimit(request,env,'floor-post',12,3600)
@@ -4052,6 +4058,35 @@ async function deleteFloorPost(request,env,cors){
   if(Number(post.employee_id)!==Number(s.employee_id)&&!['manager','admin','supervisor'].includes(role))throw httpError(403,'Only the author can delete this post.')
   await env.DB.prepare(`UPDATE maxi_floor_posts SET status='deleted',updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(postId).run()
   return json({success:true},200,cors)
+}
+async function activeFloorPost(db,postId){
+  const post=await db.prepare(`SELECT id,employee_id,body FROM maxi_floor_posts WHERE id=? AND status='active'`).bind(postId).first()
+  if(!post)throw httpError(404,'That post is no longer on the Floor.')
+  return post
+}
+async function toggleFloorLike(request,env,cors){
+  const s=await requireSession(request,env),b=await readJson(request);await ensureV23Tables(env.DB)
+  const postId=positiveId(b.postId,'Choose a post.'),liked=Boolean(b.liked),post=await activeFloorPost(env.DB,postId)
+  if(liked)await env.DB.prepare(`INSERT OR IGNORE INTO maxi_floor_likes(employee_id,post_id) VALUES(?,?)`).bind(s.employee_id,postId).run()
+  else await env.DB.prepare(`DELETE FROM maxi_floor_likes WHERE employee_id=? AND post_id=?`).bind(s.employee_id,postId).run()
+  const countRow=await env.DB.prepare(`SELECT COUNT(*) count FROM maxi_floor_likes WHERE post_id=?`).bind(postId).first()
+  if(liked&&Number(post.employee_id)!==Number(s.employee_id)){
+    const actor=await env.DB.prepare(`SELECT display_name FROM employees WHERE id=?`).bind(s.employee_id).first()
+    await notifyEmployees(env,[Number(post.employee_id)],'floor_like',`${actor?.display_name||'A Maxi'} liked your post`,String(post.body||'').slice(0,180),'post',postId)
+  }
+  return json({success:true,liked,count:Number(countRow?.count||0)},200,cors)
+}
+async function toggleFloorRepost(request,env,cors){
+  const s=await requireSession(request,env),b=await readJson(request);await ensureV23Tables(env.DB)
+  const postId=positiveId(b.postId,'Choose a post.'),reposted=Boolean(b.reposted),post=await activeFloorPost(env.DB,postId)
+  if(reposted)await env.DB.prepare(`INSERT OR IGNORE INTO maxi_floor_reposts(employee_id,post_id) VALUES(?,?)`).bind(s.employee_id,postId).run()
+  else await env.DB.prepare(`DELETE FROM maxi_floor_reposts WHERE employee_id=? AND post_id=?`).bind(s.employee_id,postId).run()
+  const countRow=await env.DB.prepare(`SELECT COUNT(*) count FROM maxi_floor_reposts WHERE post_id=?`).bind(postId).first()
+  if(reposted&&Number(post.employee_id)!==Number(s.employee_id)){
+    const actor=await env.DB.prepare(`SELECT display_name FROM employees WHERE id=?`).bind(s.employee_id).first()
+    await notifyEmployees(env,[Number(post.employee_id)],'floor_repost',`${actor?.display_name||'A Maxi'} reposted your post`,String(post.body||'').slice(0,180),'post',postId)
+  }
+  return json({success:true,reposted,count:Number(countRow?.count||0)},200,cors)
 }
 async function toggleFloorBookmark(request,env,cors){
   const s=await requireSession(request,env),b=await readJson(request);await ensureV23Tables(env.DB);const postId=positiveId(b.postId,'Choose a post.'),saved=Boolean(b.saved)
