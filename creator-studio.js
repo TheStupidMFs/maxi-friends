@@ -5,6 +5,7 @@
   const byId = id => document.getElementById(id);
   const token = localStorage.getItem(SESSION);
   let credentialsLoaded = false;
+  let channelLoaded = false;
 
   if (!token) {
     document.body.classList.add('studio-locked');
@@ -54,8 +55,40 @@
     byId('provision-channel').hidden = true;
     byId('reveal-key').hidden = false;
     byId('rotate-key').hidden = false;
+    byId('test-connection').hidden = false;
     if (channel.uid) byId('channel-preview').src = `https://customer-ko2dihwrdhm1mxrf.cloudflarestream.com/${channel.uid}/iframe?muted=true`;
-    showStatus('Channel ready · connect OBS when you are ready', 'ready');
+    channelLoaded = true;
+    applyConnection(channel);
+  }
+  function applyConnection(channel = {}) {
+    const state = String(channel.inputState || 'disconnected').toLowerCase();
+    const live = Boolean(channel.isLive);
+    const pill = document.querySelector('.connection-pill');
+    const title = pill?.querySelector('b');
+    const detail = pill?.querySelector('small');
+    pill?.classList.toggle('is-live', live);
+    pill?.classList.toggle('is-connecting', ['reconnecting', 'new_configuration_accepted'].includes(state));
+    if (live) {
+      if (title) title.textContent = 'LIVE';
+      if (detail) detail.textContent = 'OBS signal connected';
+      showStatus('Live · Cloudflare is receiving your OBS signal', 'live');
+    } else if (['failed_to_connect', 'failed_to_reconnect', 'ttl_exceeded'].includes(state)) {
+      if (title) title.textContent = 'CONNECTION ERROR';
+      if (detail) detail.textContent = 'Check OBS credentials';
+      showStatus('Connection failed · reveal the current credentials and replace both the server and stream key in OBS', 'error');
+    } else {
+      if (title) title.textContent = 'OFFLINE';
+      if (detail) detail.textContent = 'OBS is not connected';
+      showStatus('Offline · reveal the current credentials and confirm OBS is using this exact stream key', 'error');
+    }
+    const rotation = byId('rotation-status');
+    if (rotation && channel.keysRotatedAt) {
+      const changed = new Date(channel.keysRotatedAt);
+      if (!Number.isNaN(changed.getTime())) {
+        rotation.hidden = false;
+        rotation.textContent = `Stream key changed ${changed.toLocaleString()}. Any older key saved in OBS will no longer connect.`;
+      }
+    }
   }
   async function loadChannel() {
     showStatus('Checking creator access…');
@@ -68,6 +101,15 @@
       } else if (data.access?.status === 'denied') showStatus('Creator access is not approved', 'error');
       else showStatus('Creator approval required before a channel can be created');
     } catch (error) { showStatus(error.message, 'error'); }
+  }
+  async function checkConnection() {
+    if (!channelLoaded) return;
+    try {
+      const data = await api('/stream/creator/channel');
+      if (data.channel) applyConnection(data.channel);
+    } catch (error) {
+      showStatus(`Could not check OBS: ${error.message}`, 'error');
+    }
   }
   byId('provision-channel').addEventListener('click', async event => {
     event.currentTarget.disabled = true;
@@ -89,14 +131,24 @@
     finally { event.currentTarget.disabled = false; }
   });
   byId('rotate-key').addEventListener('click', async event => {
-    if (!confirm('Rotate this stream key? Any live broadcast using the old key will disconnect.')) return;
+    if (!confirm('Replace this stream key only if it was exposed. The key currently saved in OBS will immediately stop working. Continue?')) return;
     event.currentTarget.disabled = true;
     try {
       const data = await api('/stream/creator/channel/rotate', { method: 'POST', body: '{}' });
       setCredentials(data.credentials);
       showStatus('New key created. Update OBS before streaming again.', 'ready');
+      const rotation = byId('rotation-status');
+      rotation.hidden = false;
+      rotation.textContent = 'Your previous OBS key is now invalid. Copy this new server and stream key into OBS before starting the stream.';
     } catch (error) { showStatus(error.message, 'error'); }
     finally { event.currentTarget.disabled = false; }
+  });
+  byId('test-connection').addEventListener('click', async event => {
+    event.currentTarget.disabled = true;
+    event.currentTarget.textContent = 'Checking…';
+    await checkConnection();
+    event.currentTarget.disabled = false;
+    event.currentTarget.textContent = 'Test OBS connection';
   });
   try {
     const details = JSON.parse(localStorage.getItem(DETAILS) || '{}');
@@ -133,4 +185,5 @@
   });
   window.addEventListener('pagehide', () => { if (credentialsLoaded) setCredentials(); });
   loadChannel();
+  setInterval(checkConnection, 7000);
 })();
