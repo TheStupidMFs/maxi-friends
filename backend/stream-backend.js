@@ -112,7 +112,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   if (path === '/stream/channels' && request.method === 'GET') {
     await ensureTables(env.DB)
     const rows = await env.DB.prepare(
-      `SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,
+      `SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,c.last_live_at,
               e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message
        FROM creator_stream_channels c
        JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
@@ -123,7 +123,14 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     ).all()
     const channels = await Promise.all((rows.results || []).map(async row => {
       const input = await cloudflare(env, `/stream/live_inputs/${row.live_input_uid}`, {}, httpError).catch(() => null)
-      return publicChannel(row, input)
+      const channel = publicChannel(row, input)
+      if (channel.isLive) {
+        await env.DB.prepare(`UPDATE creator_stream_channels SET last_live_at=CURRENT_TIMESTAMP WHERE employee_id=?`).bind(row.employee_id).run().catch(() => null)
+      } else if (!input && wasRecentlyLive(row.last_live_at, 90)) {
+        channel.isLive = true
+        channel.inputState = 'checking'
+      }
+      return channel
     }))
     return json({ success: true, channels }, 200, cors)
   }
@@ -380,6 +387,11 @@ async function ensureTables(db) {
       audience TEXT NOT NULL DEFAULT 'Everyone',notification_message TEXT NOT NULL DEFAULT '',
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`),
   ])
+  try {
+    await db.prepare(`ALTER TABLE creator_stream_channels ADD COLUMN last_live_at TEXT`).run()
+  } catch (error) {
+    if (!/duplicate column/i.test(String(error?.message || error))) throw error
+  }
 }
 
 async function ensureChatTables(db) {
@@ -502,4 +514,9 @@ function publicChannel(row, input = null) {
     audience: row.audience || 'Everyone', notificationMessage: row.notification_message || '',
     keysRotatedAt: row.keys_rotated_at || null,
   }
+}
+
+function wasRecentlyLive(value, seconds) {
+  const time = Date.parse(String(value || '').replace(' ', 'T') + (String(value || '').includes('Z') ? '' : 'Z'))
+  return Number.isFinite(time) && Date.now() - time <= seconds * 1000
 }
