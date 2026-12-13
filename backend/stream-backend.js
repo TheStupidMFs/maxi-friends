@@ -3,7 +3,7 @@ import { handleMarketDataRoute } from './market-data.js'
 const CF_API = 'https://api.cloudflare.com/client/v4'
 
 export async function handleCreatorStreamRoute(request, url, env, cors, helpers) {
-  const { requireSession, requireModerator, json, httpError, readJson, portalRole } = helpers
+  const { requireSession, optionalSession, requireModerator, json, httpError, readJson, portalRole } = helpers
   const marketResponse = await handleMarketDataRoute(request, url, env, cors, { json })
   if (marketResponse) return marketResponse
   const path = url.pathname
@@ -126,6 +126,68 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
       return publicChannel(row, input)
     }))
     return json({ success: true, channels }, 200, cors)
+  }
+
+  if (path === '/stream/chat' && request.method === 'GET') {
+    await ensureChatTables(env.DB)
+    const channelUid = clean(url.searchParams.get('channel'), 80)
+    if (!channelUid) throw httpError(400, 'Choose a live channel.')
+    const channel = await chatChannel(env.DB, channelUid)
+    if (!channel) throw httpError(404, 'Live channel not found.')
+    const afterId = Math.max(0, Number(url.searchParams.get('afterId') || 0))
+    const session = await optionalSession(request, env).catch(() => null)
+    const viewer = await chatViewer(env.DB, session, channel)
+    const rows = afterId
+      ? await env.DB.prepare(`SELECT m.id,m.employee_id,m.body,m.created_at,e.display_name,e.app_username,e.primary_nft_image,e.primary_nft_mint
+          FROM creator_stream_chat_messages m JOIN employees e ON e.id=m.employee_id
+          WHERE m.channel_uid=? AND m.status='active' AND m.id>? ORDER BY m.id ASC LIMIT 100`).bind(channelUid, afterId).all()
+      : await env.DB.prepare(`SELECT * FROM (SELECT m.id,m.employee_id,m.body,m.created_at,e.display_name,e.app_username,e.primary_nft_image,e.primary_nft_mint
+          FROM creator_stream_chat_messages m JOIN employees e ON e.id=m.employee_id
+          WHERE m.channel_uid=? AND m.status='active' ORDER BY m.id DESC LIMIT 75) ORDER BY id ASC`).bind(channelUid).all()
+    return json({ success: true, channel: channelUid, messages: (rows.results || []).map(chatMessage), viewer }, 200, cors)
+  }
+
+  if (path === '/stream/chat' && request.method === 'POST') {
+    const session = await requireSession(request, env)
+    await ensureChatTables(env.DB)
+    const body = await readJson(request)
+    const channelUid = clean(body.channel, 80)
+    const message = cleanChatMessage(body.message, httpError)
+    const channel = await chatChannel(env.DB, channelUid)
+    if (!channel) throw httpError(404, 'Live channel not found.')
+    const banned = await env.DB.prepare(`SELECT id FROM creator_stream_chat_restrictions WHERE channel_uid=? AND employee_id=? AND type='ban' AND (expires_at IS NULL OR expires_at>CURRENT_TIMESTAMP) LIMIT 1`).bind(channelUid, session.employee_id).first()
+    if (banned) throw httpError(403, 'You cannot chat in this channel.')
+    const recent = await env.DB.prepare(`SELECT COUNT(*) count FROM creator_stream_chat_messages WHERE channel_uid=? AND employee_id=? AND created_at>=datetime('now','-8 seconds')`).bind(channelUid, session.employee_id).first()
+    if (Number(recent?.count || 0) >= 3) throw httpError(429, 'Slow down for a moment before sending again.')
+    const duplicate = await env.DB.prepare(`SELECT id FROM creator_stream_chat_messages WHERE channel_uid=? AND employee_id=? AND body=? AND created_at>=datetime('now','-30 seconds') LIMIT 1`).bind(channelUid, session.employee_id, message).first()
+    if (duplicate) throw httpError(409, 'That message was already sent.')
+    const result = await env.DB.prepare(`INSERT INTO creator_stream_chat_messages(channel_uid,employee_id,body,status,created_at) VALUES(?,?,?,'active',CURRENT_TIMESTAMP)`).bind(channelUid, session.employee_id, message).run()
+    const row = await env.DB.prepare(`SELECT m.id,m.employee_id,m.body,m.created_at,e.display_name,e.app_username,e.primary_nft_image,e.primary_nft_mint FROM creator_stream_chat_messages m JOIN employees e ON e.id=m.employee_id WHERE m.id=?`).bind(result.meta.last_row_id).first()
+    return json({ success: true, message: chatMessage(row) }, 201, cors)
+  }
+
+  if (path === '/stream/chat/moderate' && request.method === 'POST') {
+    const session = await requireSession(request, env)
+    await ensureChatTables(env.DB)
+    const body = await readJson(request)
+    const channelUid = clean(body.channel, 80)
+    const channel = await chatChannel(env.DB, channelUid)
+    if (!channel) throw httpError(404, 'Live channel not found.')
+    if (Number(channel.employee_id) !== Number(session.employee_id)) throw httpError(403, 'Only the channel creator can moderate this chat.')
+    const action = String(body.action || '').toLowerCase()
+    if (action === 'delete') {
+      const messageId = Math.max(0, Number(body.messageId || 0))
+      await env.DB.prepare(`UPDATE creator_stream_chat_messages SET status='deleted',moderated_by=?,moderated_at=CURRENT_TIMESTAMP WHERE id=? AND channel_uid=?`).bind(session.employee_id, messageId, channelUid).run()
+      return json({ success: true, action, messageId }, 200, cors)
+    }
+    if (action === 'ban') {
+      const employeeId = Math.max(0, Number(body.employeeId || 0))
+      if (!employeeId || employeeId === Number(session.employee_id)) throw httpError(400, 'Choose another viewer.')
+      await env.DB.prepare(`INSERT INTO creator_stream_chat_restrictions(channel_uid,employee_id,type,reason,created_by,created_at) VALUES(?,?,'ban','Channel moderation',?,CURRENT_TIMESTAMP) ON CONFLICT(channel_uid,employee_id,type) DO UPDATE SET expires_at=NULL,created_by=excluded.created_by,created_at=CURRENT_TIMESTAMP`).bind(channelUid, employeeId, session.employee_id).run()
+      await env.DB.prepare(`UPDATE creator_stream_chat_messages SET status='deleted',moderated_by=?,moderated_at=CURRENT_TIMESTAMP WHERE channel_uid=? AND employee_id=? AND status='active'`).bind(session.employee_id, channelUid, employeeId).run()
+      return json({ success: true, action, employeeId }, 200, cors)
+    }
+    throw httpError(400, 'Choose a valid moderation action.')
   }
 
   if (path === '/stream/creator/channel' && request.method === 'GET') {
@@ -318,6 +380,42 @@ async function ensureTables(db) {
       audience TEXT NOT NULL DEFAULT 'Everyone',notification_message TEXT NOT NULL DEFAULT '',
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`),
   ])
+}
+
+async function ensureChatTables(db) {
+  await ensureTables(db)
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS creator_stream_chat_messages(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,channel_uid TEXT NOT NULL,employee_id INTEGER NOT NULL,body TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active',moderated_by INTEGER,moderated_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_stream_chat_channel ON creator_stream_chat_messages(channel_uid,status,id)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS creator_stream_chat_restrictions(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,channel_uid TEXT NOT NULL,employee_id INTEGER NOT NULL,type TEXT NOT NULL,
+      reason TEXT NOT NULL DEFAULT '',expires_at TEXT,created_by INTEGER,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(channel_uid,employee_id,type))`),
+  ])
+}
+
+async function chatChannel(db, uid) {
+  if (!uid) return null
+  return db.prepare(`SELECT c.employee_id,c.live_input_uid,e.display_name FROM creator_stream_channels c JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved' JOIN employees e ON e.id=c.employee_id WHERE c.live_input_uid=? AND c.status<>'disabled'`).bind(uid).first()
+}
+
+async function chatViewer(db, session, channel) {
+  if (!session) return { signedIn: false, canSend: false, canModerate: false }
+  const employee = await db.prepare(`SELECT id,display_name,app_username,primary_nft_image,primary_nft_mint FROM employees WHERE id=?`).bind(session.employee_id).first()
+  return { signedIn: true, canSend: true, canModerate: Number(channel.employee_id) === Number(session.employee_id), employeeId: Number(session.employee_id), displayName: employee?.display_name || 'Maxi' }
+}
+
+function chatMessage(row) {
+  return { id: Number(row?.id || 0), employeeId: Number(row?.employee_id || 0), body: String(row?.body || ''), createdAt: row?.created_at,
+    displayName: row?.display_name || 'Maxi', username: row?.app_username || '', avatarUrl: row?.primary_nft_image || '', verified: Boolean(String(row?.primary_nft_mint || '').trim()) }
+}
+
+function cleanChatMessage(value, httpError) {
+  const message = String(value || '').replace(/[<>]/g, '').replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s{3,}/g, ' ').trim().slice(0, 280)
+  if (!message) throw httpError(400, 'Write a message first.')
+  return message
 }
 
 async function accessFor(db, session, portalRole) {
