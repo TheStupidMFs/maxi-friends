@@ -202,7 +202,10 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     await ensureTables(env.DB)
     const access = await accessFor(env.DB, session, portalRole)
     const channel = await channelFor(env.DB, session.employee_id)
-    return json({ success: true, access, channel: channel ? publicChannel(channel) : null }, 200, cors)
+    const input = channel
+      ? await cloudflare(env, `/stream/live_inputs/${channel.live_input_uid}`, {}, httpError).catch(() => null)
+      : null
+    return json({ success: true, access, channel: channel ? publicChannel(channel, input) : null }, 200, cors)
   }
 
   if (path === '/stream/creator/channel' && request.method === 'PATCH') {
@@ -504,12 +507,13 @@ function clean(value, max) {
 }
 
 function publicChannel(row, input = null) {
-  const state = String(input?.status?.current?.state || '').toLowerCase()
+  const state = String(input?.status?.current?.state || input?.status || '').toLowerCase()
   return {
     employeeId: Number(row.employee_id), uid: row.live_input_uid, displayName: row.display_name || '',
     avatarUrl: row.primary_nft_image || '', playbackHls: row.playback_hls || '', playbackDash: row.playback_dash || '',
     status: row.status || 'ready', inputState: state || 'disconnected',
-    isLive: ['connected', 'live', 'active'].includes(state),
+    isLive: ['connected', 'reconnected', 'reconnecting', 'live', 'active'].includes(state),
+    enabled: input?.enabled !== false,
     customerCode: 'ko2dihwrdhm1mxrf', title: row.title || '', category: row.category || 'Live',
     audience: row.audience || 'Everyone', notificationMessage: row.notification_message || '',
     keysRotatedAt: row.keys_rotated_at || null,
