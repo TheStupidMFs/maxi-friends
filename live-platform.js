@@ -38,6 +38,7 @@
     document.querySelector('.live-directory')?.remove();
 
     if (!channel) {
+      shell.classList.remove('has-channel');
       activeUid = '';
       clearInterval(chatTimer);
       main.innerHTML = `<div class="live-empty-page"><div class="live-empty-logo">MF</div><span>OFF AIR</span><h2>The stage is quiet.</h2><p>No creators are broadcasting right now. Streams appear here automatically when OBS connects.</p><a href="/creator-studio/">Open Creator Studio →</a></div>`;
