@@ -1,7 +1,8 @@
 'use strict'
-const $=s=>document.querySelector(s), dialog=$('dialog')
+export function mountOffers(root,hub){
+const $=s=>root.querySelector(s), dialog=$('dialog')
 const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const names={product:'Products',service:'Services',session:'Sessions',swap:'Swaps'}
+const names={product:hub?'Guides':'Products',service:'Services',session:'Sessions',swap:'Swaps'}
 const label={product:'Digital guide',service:'Service',session:'Session',swap:'Skill swap'}
 const status={requested:'Requested',active:'In progress',complete:'Complete',checkout:'Awaiting payment',cancelled:'Cancelled',review:'Under review',expired:'Expired'}
 const money=n=>'$'+(n/100).toFixed(2)
@@ -142,7 +143,7 @@ function card(i){
  <div class="creator${Object.hasOwn(resources,i.id)?" brand":""}">${i.profile?'<a href="/people/'+Number(i.profile)+'">'+safe(i.creator)+'</a>':safe(i.creator)}${i.rating?' · ★ '+i.rating:''}${btn('view',i.mine?'Manage':'View',i.id,'primary')}</div></article>`
 }
 function render(){
- $('.hero').hidden=desk
+ if(!hub) $('.hero').hidden=desk
  $('#browse').hidden=desk
  $('#desk').hidden=!desk
  if(desk)return orders()
@@ -150,13 +151,18 @@ function render(){
  const search=$('#search').value.toLowerCase().trim()
  const items=data.items.filter(i=>i.status==='public'&&(filter==='all'||filter===i.kind)&&[i.title,i.creator,i.summary].join(' ').toLowerCase().includes(search))
  for(const tab of $('#tabs').children)tab.setAttribute('aria-pressed',String(tab.dataset.id===filter))
- $('#items').innerHTML=items.map(card).join('')||`<div class="empty"><h3>${search?'No matches':'Be the first to list here'}</h3><p>${safe(search?'Try another name or keyword.':({service:'Offer a thumbnail design or video edit.',swap:'Trade a logo for a beat or swap portfolio reviews.',session:'Help someone set up their first stream.'})[filter])}</p>${search?btn('reset','Clear search'):btn('sell','Create offer',filter,'primary')}</div>`
+ const more=hub?.filterServices(filter,search)
+ $('#items').innerHTML=items.map(card).join('')||(more?'':`<div class="empty"><h3>${search?'No matches':'Be the first to list here'}</h3><p>${safe(search?'Try another name or keyword.':({service:'Offer a thumbnail design or video edit.',swap:'Trade a logo for a beat or swap portfolio reviews.',session:'Help someone set up their first stream.'})[filter])}</p>${search?btn('reset','Clear search'):btn('sell','Create offer',filter,'primary')}</div>`)
 }
 function orders(){
+ if(hub&&!data.signed){
+   $('#desk').innerHTML='<p>Sign in to see your orders and listings.</p>'+btn('login','Sign in','','primary')
+   return
+ }
  const mine=data.items.filter(i=>i.mine)
  const gross=data.orders.filter(o=>o.selling&&['complete','active'].includes(o.status)&&o.cents)
  const net=gross.reduce((v,o)=>v+o.cents-Math.round(o.cents/20),0)
- $('#desk').innerHTML=actions(btn('back','← Browse'),btn('sell','＋ Start selling','','yellow'),btn('refresh','Refresh'),data.cards?btn('onboard',data.ready?'Check payouts':'Set up payouts'):'')+
+ $('#desk').innerHTML=actions(hub?'':btn('back','← Browse'),hub?'':btn('sell','＋ Start selling','','yellow'),btn('refresh','Refresh'),data.cards?btn('onboard',data.ready?'Check payouts':'Set up payouts'):'')+
  '<h2>My orders</h2><div class="grid">'+(data.orders.map(o=>`<article><small>${o.selling?'Selling':'Buying'} · ${status[o.status]}</small><h3>${safe(o.title)}</h3><div class="row"><b>${price(o)}</b>${btn('order','Open order',o.id,'primary')}</div></article>`).join('')||'<p>Orders and incoming requests will appear here.</p>')+'</div>'+
  '<h2>My earnings</h2><p>'+money(net)+' after the 5% marketplace fee, before processing fees. '+(data.cards?'See Stripe for settlement and bank payouts.':'Paid checkout is offline.')+'</p>'+
  '<h2>My listings</h2><div class="grid">'+(mine.map(card).join('')||'<p>You haven’t listed anything yet.</p>')+'</div>'
@@ -262,7 +268,13 @@ async function run(action,id='',b={}){
   if(action==='orders'||action==='desk'||action==='refresh'){
     desk=true;dialog.close();await load();$('#desk').scrollIntoView({block:'start'});return
   }
-  if(action==='sell')return sell(id)
+  if(action==='sell'){
+    if(hub&&!id)return show('What are you offering?', '<div class="options">'+
+     btn('custom','Custom service · discuss a quote')+btn('sell','Fixed-price service','service')+
+     btn('sell','Digital guide','product')+btn('sell','1-on-1 session','session')+btn('sell','Skill swap','swap')+'</div>')
+    return sell(id)
+  }
+  if(action==='custom'&&hub){dialog.close();return hub.custom()}
   if(action==='order')return order(id)
   if(action==='read')return read(data.orders.find(o=>o.id===id).title,(await api('read',{id})).content)
   if(action==='archive'&&!confirm('Remove this listing? Existing orders will stay available.'))return
@@ -275,6 +287,7 @@ async function run(action,id='',b={}){
    return location.assign(url.href)
   }
   dialog.close()
+  hub?.openDesk()
   desk=true
   await load(r.status==='draft'?'Private draft saved.':action==='publish'?'Listing published.':action==='onboard'?'Payout account connected.':'')
   $('#desk').scrollIntoView({block:'start'})
@@ -284,11 +297,11 @@ async function run(action,id='',b={}){
   }
  }catch(e){error(e)}finally{busy=false}
 }
-document.addEventListener('click',e=>{
+root.addEventListener('click',e=>{
  const button=e.target.closest('[data-do]')
  if(button)run(button.dataset.do,button.dataset.id)
 })
-document.addEventListener('submit',e=>{
+root.addEventListener('submit',e=>{
  e.preventDefault()
  run(e.target.dataset.action,e.target.dataset.id,Object.fromEntries(new FormData(e.target)))
 })
@@ -309,4 +322,19 @@ async function init(){
  }
  if(params.has('item'))view(params.get('item'))
 }
-init().catch(e=>{error(e);if(!data)$('#items').innerHTML=btn('retry','Try again')})
+const ready=init().catch(e=>{error(e);if(!data)$('#items').innerHTML=btn('retry','Try again')})
+return {
+ async sell(){await ready;if(data)run('sell');else error(Error('Offers unavailable. Refresh to retry.'))},
+ setDesk(value){desk=value;if(data)render()},
+ syncServices(){if(data&&!desk)render()}
+}
+}
+if(document.querySelector('script[data-storefront]')){
+ const query=new URLSearchParams(location.search)
+ if(['maxifriends.com','www.maxifriends.com'].includes(location.hostname)&&!['code','error','setup','orders'].some(key=>query.has(key))){
+   const next=new URL('/work',location.origin)
+   next.searchParams.set('tab','offers')
+   if(query.has('item'))next.searchParams.set('item',query.get('item'))
+   location.replace(next)
+ }else mountOffers(document)
+}

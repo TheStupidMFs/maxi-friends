@@ -1,0 +1,30 @@
+.work-hub>.scene-head,.work-hub [data-filtered],.work-hub .work-tabs button:nth-child(2) span,.work-offers[hidden]{display:none!important}
+.work-hub .work-banner{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(110deg,#1238ca,#1458f9);color:white;margin:16px;border:2px solid #10172a;box-shadow:0 4px #10172a;border-radius:20px;padding:24px;font:16px/1.35 Arial,sans-serif}
+.work-banner:before{content:"";position:absolute;inset:0;background:linear-gradient(#fff2 1px,transparent 1px),linear-gradient(90deg,#fff2 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(100deg,transparent,black);z-index:-1}
+.work-banner img{position:absolute;right:1%;top:4%;width:44%;height:92%;object-fit:contain;z-index:-1}
+.work-banner small{color:#ffdf39;font:900 12px monospace;letter-spacing:.13em}
+.work-hub .work-banner h1{font:900 60px/1 Arial,sans-serif;letter-spacing:-.06em;margin:3px 0 6px;color:white;text-shadow:0 4px #0c288c}
+.work-hub .work-banner p{max-width:57%;color:white;font:15px/1.35 Arial,sans-serif;margin:0 0 15px}
+.work-hub .work-banner button,.work-hub .state-card button{color:#10172a;background:#ffdf39;font:bold 14px Arial;padding:0 15px;min-height:43px;border-radius:10px;border:2px solid #10172a;box-shadow:0 3px #10172a;cursor:pointer}
+.work-hub .work-banner button+button{background:white;margin-left:8px}
+.work-hub .work-banner button:hover,.work-hub .state-card button:hover{transform:translateY(-2px)}
+.work-hub .work-tabs{display:grid!important;grid-template-columns:repeat(3,1fr);width:100%;padding:0 14px!important;gap:0!important}
+.work-hub .work-tabs button{font:700 15px Arial!important;text-transform:none!important;letter-spacing:0!important;border-radius:0!important;min-height:52px;padding:0!important;border-bottom:3px solid transparent!important}
+.work-hub .work-tabs button.active{color:#1545ce!important;border-color:#1545ce!important}
+.work-hub .work-tabs button:last-child{font-size:0!important;gap:0!important}
+.work-hub .work-tabs button:last-child:after{content:'My work';font-size:15px}
+.work-offers{margin:18px 16px}
+.work-hub[data-board=jobs]>.state-card:has(strong){display:flex;flex-direction:column;align-items:center;gap:12px;margin:18px 16px;padding:32px 12px;font:15px Arial;color:#545d74}
+.work-hub .state-card strong{font-size:23px;color:#10172a;letter-spacing:-.04em}
+.work-hub form.editor{position:relative}
+.work-hub:has(>form.editor) .work-tabs{display:none!important}
+.work-hub:has(>form.editor) .work-offers{display:none}
+@media(max-width:550px){
+ .work-hub .work-banner{margin:12px;padding:16px 13px 20px}
+ .work-hub .work-banner h1{font-size:46px}
+ .work-hub .work-banner p{font-size:14px;max-width:57%}
+ .work-hub .work-banner img{width:47%;height:65%;right:0}
+ .work-hub .work-banner button{font-size:13px;padding:0 14px}
+ .work-offers{margin:14px 12px}
+}
+.work-banner button:disabled{opacity:.65;cursor:default}

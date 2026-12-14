@@ -93,3 +93,17 @@ dialog::backdrop{backdrop-filter:blur(5px)}dialog pre{font:16px/1.55 Arial,sans-
  .listing h3{font-size:22px}
 }
 @media(max-width:360px){nav img{width:58px}.pitch{padding-inline:12px}.yellow{padding-inline:8px}.hero img{width:46%}.tools h2{display:none}}
+:host{display:block;--ink:#10172a;--blue:#1747e6;--gold:#ffdf39;--paper:#faf8ef;--edge:#dadad3;color:var(--ink);font:16px/1.45 Arial,sans-serif;container-type:inline-size}
+:host #search{width:100%;padding-left:16px;margin-bottom:12px}
+:host #notice:not(:empty){margin-bottom:14px}
+:host .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+:host #tabs{gap:5px;justify-content:start}
+:host #tabs button{padding:7px 12px}
+:host #desk{margin-top:0}
+:host .cover{height:130px}
+:host .cover svg{height:98px}
+.options{display:grid;gap:10px}.options button{text-align:left}
+@container(max-width:560px){
+ :host .grid{grid-template-columns:1fr}
+ :host #tabs button{flex:auto;padding:7px 0;font-size:clamp(11px,3.5cqw,14px)}
+}
