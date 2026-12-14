@@ -108,10 +108,12 @@
       container.hidden=!items.length
       container.innerHTML='<strong>Headlines</strong>'+items.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}<small>${esc(x.source)} · ${new Date(x.published).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></a>`).join('')
       if(stale)container.querySelector('strong').textContent='Headlines · Delayed since '+new Date(updatedAt).toLocaleString()
+      container.dispatchEvent(new CustomEvent('mf-headlines',{detail:{items,stale,updatedAt}}))
       container.newsTimer=setTimeout(()=>news(container,symbol),600000)
     }catch{
       newsRead=null
       container.hidden=true
+      container.dispatchEvent(new CustomEvent('mf-headlines',{detail:{items:[],stale:true}}))
       container.newsTimer=setTimeout(()=>news(container,symbol),120000)
     }
   }

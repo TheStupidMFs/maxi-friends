@@ -69,14 +69,115 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     $('#market-tape').innerHTML = assets.length ? assets.map((asset) => `<a href="${assetHref(asset)}"><b>${asset.symbol}</b> ${money(asset.priceUsd)} <i class="${direction(asset.change24h)}">${percent(asset.change24h)}</i></a>`).join('') + `<span>${relative(state.overview?.updatedAt || state.assetsUpdatedAt)}</span>` : '<span>Market data temporarily unavailable · The Floor is still open.</span>'
   }
 
+  function createWire(root) {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    let slides = [], index = 0, paused = reduced.matches, timer, hovered = false, touch
+    const icon = path => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="${path}"/></svg>`
+    root.innerHTML = `<div class="wire">
+      <div class="wire-head"><strong>${icon('M0 10h5l3-8 4 16 3-8h5')}<span>Market overview</span></strong>
+        <div class="wire-nav" hidden>
+          <button type="button" aria-label="Previous update">${icon('M13 4l-6 6 6 6')}</button>
+          <button type="button"></button>
+          <button type="button" aria-label="Next update">${icon('M7 4l6 6-6 6')}</button>
+        </div>
+      </div>
+      <div class="wire-stage">Checking the market…</div>
+      <div class="wire-steps" aria-hidden="true"></div>
+    </div>`
+    const nav = root.querySelector('.wire-nav')
+    const [prev,toggle,next] = nav.children
+    const stage = root.querySelector('.wire-stage')
+    const steps = root.querySelector('.wire-steps')
+    function schedule() {
+      clearTimeout(timer)
+      if (paused || hovered || document.hidden || slides.length < 2 || touch || stage.contains(document.activeElement)) return
+      timer = setTimeout(() => {
+        if (root.getClientRects().length) move(1)
+        else schedule()
+      }, 8500)
+    }
+    function select() {
+      root.querySelector('.wire-head span').textContent = slides[index].label
+      Array.from(stage.children).forEach((el,i) => {
+        el.inert = i !== index
+        el.classList.toggle('is-current',i === index)
+        steps.children[i].classList.toggle('is-current',i === index)
+      })
+      schedule()
+    }
+    function move(step) {
+      index = (index + step + slides.length) % slides.length
+      select()
+    }
+    function setPaused(value) {
+      paused = value
+      toggle.innerHTML = icon(paused ? 'M6 3l10 7-10 7z' : 'M7 3v14M13 3v14')
+      toggle.setAttribute('aria-label',paused ? 'Play updates':'Pause updates')
+      schedule()
+    }
+    prev.onclick = () => move(-1)
+    next.onclick = () => move(1)
+    toggle.onclick = () => setPaused(!paused)
+    setPaused(paused)
+    reduced.addEventListener('change',() => setPaused(reduced.matches))
+    root.addEventListener('pointerenter',e => { if(e.pointerType==='mouse'){hovered=true;schedule()} })
+    root.addEventListener('pointerleave',() => {hovered=false;schedule()})
+    root.addEventListener('focusin',schedule)
+    root.addEventListener('focusout',() => queueMicrotask(schedule))
+    document.addEventListener('visibilitychange',schedule)
+    stage.addEventListener('touchstart',e => {touch=e.touches[0];schedule()},{passive:true})
+    stage.addEventListener('touchcancel',() => {touch=null;schedule()})
+    stage.addEventListener('touchend',e => {
+      if (!touch) return
+      const dx=e.changedTouches[0].clientX-touch.clientX, dy=e.changedTouches[0].clientY-touch.clientY
+      touch=null
+      if (Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.4) move(dx<0?1:-1)
+      else schedule()
+    })
+    return {set(items) {
+      const current = slides[index]?.url
+      const focused = stage.contains(document.activeElement)
+      slides = items
+      index = Math.max(0,items.findIndex(s=>s.url===current))
+      nav.hidden = slides.length < 2
+      steps.hidden = nav.hidden
+      steps.innerHTML = '<i></i>'.repeat(items.length)
+      stage.innerHTML = items.map(s => {
+        const title = escapeHtml(s.title)
+        const stamp = s.url ? new Date(s.time).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : relative(s.time)
+        const delayed = s.stale || (!s.url && Date.now()-Date.parse(s.time)>600000)
+        return `<div class="wire-item"><div><h2>${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${title} ${icon('M4 16 16 4M5 4h11v11')}</a>` : title}</h2>
+          <small>${delayed?'Delayed · ':''}${escapeHtml([s.source,stamp].filter(Boolean).join(' · '))}</small></div>
+          ${(s.stats||[]).map(([k,v])=>`<div class="wire-stat">${k}<b>${v}</b></div>`).join('')}</div>`
+      }).join('')
+      select()
+      if (focused) (stage.children[index].querySelector('a') || toggle).focus({preventScroll:true})
+    }}
+  }
+  const wire = createWire($('#overview-panel'))
+  const panel = $('#overview-panel')
+  let headlines = [], wireReady = false
+
   function renderOverview() {
     const overview = state.overview || {}
     const global = overview.global || {}
-    const btc = state.assets.find((asset) => asset.symbol === 'BTC')
-    const directionCopy = finite(global.marketCapChange24h) ? (Number(global.marketCapChange24h) >= 0 ? 'The broad market is higher over 24 hours.' : 'The broad market is lower over 24 hours.') : btc ? `Bitcoin is ${Number(btc.change24h) >= 0 ? 'higher' : 'lower'} over 24 hours.` : 'Live market direction is unavailable.'
-    $('#overview-panel').innerHTML = `<div class="overview-grid"><div class="overview-lead"><small>MARKET OVERVIEW</small><h2>${escapeHtml(directionCopy)}</h2><p>${relative(overview.updatedAt || state.assetsUpdatedAt)} · Data: ${escapeHtml(overview.source || state.assetsSource || 'market provider')}</p></div><div class="overview-stat"><span>Total market</span><b>${money(global.marketCapUsd, true)}</b></div><div class="overview-stat"><span>24h volume</span><b>${money(global.volume24hUsd, true)}</b></div><div class="overview-stat"><span>BTC dominance</span><b>${finite(global.btcDominance) ? `${Number(global.btcDominance).toFixed(1)}%` : '—'}</b></div></div>`
-    document.querySelectorAll('.overview-stat').forEach(el=>{if(el.querySelector('b').textContent==='—')el.remove()})
-    $('#overview-panel .overview-grid').style.gridTemplateColumns=$('#overview-panel .overview-stat')?'':'1fr'
+    const btc = overview.assets?.find(a => a.symbol === 'BTC' && finite(a.change24h))
+    const bitcoin = btc || state.assets.find(a => a.symbol === 'BTC')
+    const broad = finite(global.marketCapChange24h)
+    const change = broad ? global.marketCapChange24h : bitcoin?.change24h
+    const source = broad || btc ? overview : {updatedAt:state.assetsUpdatedAt,source:state.assetsSource,stale:state.assetsStale}
+    const stats = [
+      ['Total market',money(global.marketCapUsd,true)],
+      ['24h volume',money(global.volume24hUsd,true)],
+      ['BTC dominance',finite(global.btcDominance) ? Number(global.btcDominance).toFixed(1)+'%' : '—']
+    ].filter(([,v]) => v !== '—')
+    const summary = {
+      label:'Market overview',
+      title:finite(change) ? (broad ? 'Crypto market cap' : 'Bitcoin') + ' ' + (Number(change)===0 ? 'is flat' : (change>0?'rose ':'fell ')+Math.abs(change).toFixed(2)+'%') + ' over 24 hours.' : 'Market direction is unavailable.',
+      source:source.source, time:source.updatedAt, stale:source.stale, stats
+    }
+    wire.set([summary,...headlines])
+    wireReady = true
     $('#freshness').textContent = `${relative(state.assetsUpdatedAt)} · ${state.assetsSource || 'Live provider'}${state.assetsStale ? ' · stale snapshot' : ''}`
   }
 
@@ -638,6 +739,12 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     const heading=$('.news-hold')
     heading.classList.add('mf-news')
     heading.textContent='Loading headlines…'
+    heading.addEventListener('mf-headlines', ({detail}) => {
+      headlines = detail.items.slice(0,3).map(item => ({
+        label:'Market news',title:item.title,url:item.url,source:item.source,time:item.published,stale:detail.stale
+      }))
+      if (wireReady) renderOverview()
+    })
     MF.news(heading)
     document.addEventListener('click',async e=>{
       const copy=e.target.closest('[data-contract]')
@@ -677,7 +784,14 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
       state.assetsSource = assetsResult.source
       state.assetsStale = assetsResult.stale
     }
-    renderTape(); renderOverview(); renderAssets(); renderMovers(); renderTrends(); await (opening||openDetail())
+    renderTape(); renderOverview();
+    setInterval(async () => {
+      if (document.hidden || !panel.getClientRects().length) return
+      try { state.overview = await api('/market/overview',{signal:AbortSignal.timeout(12000)}) }
+      catch { if (state.overview) state.overview.stale = true }
+      renderOverview()
+    },120000)
+    renderAssets(); renderMovers(); renderTrends(); await (opening||openDetail())
     const pending=sessionStorage.getItem('mf.pendingWatch')
     if(token()&&pending&&!state.watchError){
       sessionStorage.removeItem('mf.pendingWatch')
