@@ -1,6 +1,7 @@
 import * as T from '../three.js'
-import {landing,wall} from './climb.js?v=peak3'
-import {climber} from './climber.js?v=peak3'
+import {stop,visitor} from './lodge.js?v=peak4'
+import {landing,wall} from './climb.js?v=peak4'
+import {climber} from './climber.js?v=peak4'
 export const colors=['#ff8839','#36e1be','#e65b99','#6389ff']
 export const notes=['See you at the top!','Left route has good rests.','I passed your camp!','Save a clip for the gap.']
 const api='https://maxi-friends-beta.foolyonsol.workers.dev'
@@ -44,11 +45,11 @@ export function parties(scene){
    const n=a.camp
    if(n<0||Math.abs(p.y-n*20)>34||i>=tents.length)continue
    const slot=slots.get(n)||0
-   if(slot>1)continue
+   if(slot>1||stop(n)&&slot>0)continue
    slots.set(n,slot+1)
-   const t=tents[i++],s=slot?-1:1
+   const t=tents[i++],s=stop(n)?-1:slot?-1:1
    t.group.visible=true;t.panel.color.set(colors[a.color])
-   t.group.position.set(s*(n?2.15:1.96),n*20+.03,landing(n)+(n?1.42:4.35))
+   t.group.position.set(s*(visitor(n)?3.36:n?2.15:1.96),n*20+.03,landing(n)+(n?1.42:4.35))
    t.group.rotation.y=-s*.38;t.ring.scale.setScalar(1+.09*Math.sin(time*7))
   }
   const visible=people.filter(a=>a.skin&&Math.abs(a.y-p.y)<14).slice(0,3)

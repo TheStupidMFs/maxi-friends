@@ -51,7 +51,7 @@ export function choose(p,steer){
 }
 export const lookouts=[{n:3,x:4.1},{n:6,x:-3.85},{n:9,x:3.85},...stages.map((_,i)=>({n:i*50+25,x:i%2?-3.85:3.85}))]
 export function start(n=0){
- return {n,stamps:0,x:0,y:n*pitch,z:n===0?8:landing(n)+2.15,mode:'walk',grip:100,hold:null,anchor:null,
+ return {n,tea:0,met:0,stocked:-1,stamps:0,x:0,y:n*pitch,z:n===0?8:landing(n)+2.15,mode:'walk',grip:100,hold:null,anchor:null,
   bolts:2,clock:0,v:0,angle:0,dist:0,stride:0,falls:0,clips:0,best:n*pitch,time:0,high:n,
   wait:0,flash:'',notice:0,paused:false,steps:0,air:0}
 }
@@ -74,7 +74,7 @@ export function slip(p){
 }
 export function recover(p){
  const state=start(p.n)
- Object.assign(p,{...state,stamps:p.stamps,best:p.best,falls:p.falls,clips:p.clips,time:p.time,steps:p.steps,
+ Object.assign(p,{...state,tea:p.tea,met:p.met,stocked:p.stocked,stamps:p.stamps,best:p.best,falls:p.falls,clips:p.clips,time:p.time,steps:p.steps,
   bolts:p.bolts,anchor:p.anchor})
  if(p.anchor){Object.assign(p,target(p.anchor));p.hold=p.anchor;p.mode='cling'}
  say(p,p.anchor?'Rope caught you':'Back on the ledge')

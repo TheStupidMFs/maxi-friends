@@ -168,6 +168,14 @@
       const data=await api('/market/identity'+(own?'':'?id='+id))
       if(!zone.isConnected)return
       id=data.id
+      if(data.maxi===true){
+        const medal=document.createElement('a')
+        medal.className='peak-medal'
+        medal.href='/play/ascent/'
+        medal.setAttribute('aria-label','MAXI status earned at MAX Peak, 21,000 meters')
+        medal.innerHTML='<svg viewBox="0 0 48 36" width="42" height="32" aria-hidden="true"><path fill="#ffda55" d="M0 33 16 9l5 7L30 1l18 32z"/><path fill="#122550" d="m12 30 17-22 4 9-4-2-6 9-3-3z"/></svg><b>MAXI</b><span>MAX PEAK<br>21,000 M</span>'
+        zone.prepend(medal)
+      }
       if(banner&&data.banner)banner.style.background=data.banner
       const box=zone.querySelector('.portfolio')
       if(data.items.length)box.innerHTML='<h3>Portfolio snapshot</h3><time>Self-reported · '+new Date(data.updatedAt.replace(' ','T')+'Z').toLocaleDateString()+'</time>'+allocation(data.items)

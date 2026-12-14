@@ -1,5 +1,5 @@
 import * as T from '../three.js'
-import {region,levels,lookouts,wall,landing,width,routes,pitch,peak,clamp} from './climb.js?v=peak3'
+import {region,levels,lookouts,wall,landing,width,routes,pitch,peak,clamp} from './climb.js?v=peak4'
 const V=(...args)=>new T.Vector3(...args),pi=Math.PI
 const sun=V(-.84,.48,.48).normalize()
 const rock=['#835852','#936657','#b77d59','#c29072','#98726c','#776476']

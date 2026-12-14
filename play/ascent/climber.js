@@ -1,6 +1,6 @@
 import * as T from '../three.js'
 import {figure} from '../figure.js?v=studio1'
-import {clamp,mix} from './climb.js?v=peak3'
+import {clamp,mix} from './climb.js?v=peak4'
 const V=(...a)=>new T.Vector3(...a)
 const pi=Math.PI,down=V(0,-1,0)
 const clips=new Map()

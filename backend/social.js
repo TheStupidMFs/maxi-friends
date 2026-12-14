@@ -1,3 +1,4 @@
+import {summitStatus} from './ascent-save.js'
 import {provider, publicSnapshot, observe} from './health.js'
 const accepted = new Set('BTC ETH SOL BNB USDC USDT XRP DOGE ADA AVAX LINK DOT'.split(' '))
 const headlineFeed = 'https://www.coindesk.com/arc/outboundfeeds/rss/'
@@ -73,5 +74,6 @@ export async function extras(request,url,env,cors,helpers) {
   }
   const profile=await db.prepare(`SELECT i.banner,i.snapshot,i.updated_at FROM mf_identity i JOIN employees e ON e.id=i.employee_id WHERE i.employee_id=? AND e.status='ACTIVE'`).bind(id).first()
   const communities=await db.prepare(`SELECT t.id,t.name FROM maxi_team_watchlist w JOIN maxi_teams t ON t.id=w.team_id JOIN employees e ON e.id=w.employee_id WHERE e.status='ACTIVE' AND w.employee_id=? AND w.is_public=1 AND t.status='active' ORDER BY w.updated_at DESC LIMIT 12`).bind(id).all().catch(()=>({results:[]}))
-  return json({success:true,id,communities:communities.results,banner:profile?.banner||'',items:JSON.parse(profile?.snapshot||'[]'),updatedAt:profile?.updated_at||null},200,cors)
+  const maxi=await summitStatus(db,id,!!me).catch(()=>false)
+  return json({success:true,id,maxi,communities:communities.results,banner:profile?.banner||'',items:JSON.parse(profile?.snapshot||'[]'),updatedAt:profile?.updated_at||null},200,cors)
 }

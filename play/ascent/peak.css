@@ -89,3 +89,18 @@ dialog button,dialog a{display:block;width:100%;text-align:center;padding:12px 0
 .segments i{flex:1;background:#ffffff2b;height:16px;transform:skew(-12deg);border-radius:2px}
 .segments .full{background:var(--gold)}
 #remote,#mine{font-size:16px}
+#visit{position:absolute;left:5%;top:calc(var(--t) + 98px);border-radius:28px;min-width:106px;padding:8px 15px;background:#ffcd65;color:#2f201a;border:1px solid #fff6ca;box-shadow:0 3px 0 #a64f26,0 7px 18px #39233655}
+#visit:disabled{opacity:.55}
+dialog.fireside{margin:auto auto var(--b);background:linear-gradient(130deg,#322123f7,#171827fa);border-color:#fabe6c88;max-height:55dvh;padding:18px 21px 8px}
+dialog.fireside::backdrop{backdrop-filter:none;background:linear-gradient(transparent 40%,#120c2466)}
+dialog.fireside small,.logbook{color:#ffcd71;font-weight:bold;font-size:12px}
+.fireside h2{margin:3px 0;font-size:29px}
+.fireside p{margin:8px 0;line-height:1.4;color:#fff8df}
+.replies{display:flex;gap:8px}
+.replies button{font-size:13px;padding:8px}
+@media(min-aspect-ratio:1/1){dialog.fireside{margin:auto 4vw auto auto;max-height:94dvh;width:min(41vw,394px)}}
+@media(max-height:530px){#visit{top:92px;left:3%;min-width:85px;font-size:13px}}
+#award .maxiAward{border-radius:15px;background:linear-gradient(125deg,#123f9b,#322269);color:#ffda56;border:1px solid #ffd94a;font-weight:900}
+.logbook{margin:8px 0;line-height:1.5}
+.logbook summary{cursor:pointer;font-size:14px;padding:6px 0}
+.logbook p{font-size:14px}

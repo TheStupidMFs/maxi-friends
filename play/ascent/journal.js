@@ -1,7 +1,7 @@
 // Revisioned, account-scoped checkpoint cache. Only an authenticated server reply
 // selects an account. The guest slot is the original Phase 2 browser save.
 export function journal({user,session,send,valid,change,storage}){
- let key='maxi.ascent.2',owner,revision=0,pending=false,value=null,other=null,failed=false,flight,device=false
+ let maxi=false,key='maxi.ascent.2',owner,revision=0,pending=false,value=null,other=null,failed=false,flight,device=false
  const active=()=>user===session()
  const read=k=>{try{return JSON.parse(storage().getItem(k))}catch{return null}}
  const guest=()=>{const a=read('maxi.ascent.2');return valid(a)?a:null}
@@ -23,7 +23,7 @@ export function journal({user,session,send,valid,change,storage}){
   if(!user){value=guest();return}
   const r=await send('load')
   if(!active()||!Number.isSafeInteger(r.owner)||!Number.isInteger(r.revision)||r.save&&!valid(r.save))throw Error('Save unavailable')
-  owner=r.owner;key='maxi.ascent.3.'+owner
+  maxi=r.maxi===true;owner=r.owner;key='maxi.ascent.3.'+owner
   const local=read(key)
   revision=r.revision;value=r.save
   if(local?.pending&&(local.value===null||valid(local.value))&&!same(local.value,r.save)){
@@ -45,7 +45,7 @@ export function journal({user,session,send,valid,change,storage}){
    try{
     const r=await send('save',{save:sent,revision})
     if(!active()||r.owner!==owner||!Number.isSafeInteger(r.revision))throw Error()
-    failed=false
+    maxi=maxi||r.maxi===true;failed=false
     if(r.conflict&&!same(r.save,sent))other=r
     else{revision=r.revision;pending=value!==sent}
    }catch{failed=true}
@@ -68,6 +68,6 @@ export function journal({user,session,send,valid,change,storage}){
   if(pending)return 'Syncing…'
   return 'Cloud saved'
  }
- return {load,write,flush,choose,status,guest,get current(){return value},get conflict(){return other},
+ return {load,write,flush,choose,status,guest,get maxi(){return maxi},get current(){return value},get conflict(){return other},
   get safe(){return device||!!owner&&!pending},get pending(){return pending}}
 }

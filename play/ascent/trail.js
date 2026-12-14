@@ -1,14 +1,17 @@
-import {routes,start,peak,landing,levels,lookouts} from './climb.js?v=peak3'
+import {routes,start,peak,landing,levels,lookouts} from './climb.js?v=peak4'
 const key=q=>q?[q.row,q.line]:null
 export function snapshot(p,camp){
 
  const hold=p.mode==='fall'?p.anchor:p.mode==='reach'?p.prev:p.hold
- return {n:p.n,stamps:p.stamps,hold:key(hold),anchor:key(p.anchor),bolts:p.bolts,grip:p.grip,
+ return {n:p.n,tea:p.tea,met:p.met,stocked:p.stocked,stamps:p.stamps,hold:key(hold),anchor:key(p.anchor),bolts:p.bolts,grip:p.grip,
   steps:p.steps,time:p.time,falls:p.falls,clips:p.clips,best:p.best,camp:{...camp}}
 }
 export function restore(s){
  if(!s||!Number.isInteger(s.n)||s.n<0||s.n>levels)return
  const p=start(s.n)
+ if(Number.isInteger(s.tea)&&s.tea>=0&&s.tea<=2)p.tea=s.tea
+ if(Number.isInteger(s.met))p.met=s.met&2097151
+ if(Number.isInteger(s.stocked)&&s.stocked>=-1&&s.stocked<=s.n)p.stocked=s.stocked
  if(Number.isInteger(s.stamps))p.stamps=s.stamps&((1<<lookouts.length)-1)
  for(const k of ['steps','time','falls','clips','best','bolts','grip']){
   if(!Number.isFinite(s[k])||s[k]<0)return

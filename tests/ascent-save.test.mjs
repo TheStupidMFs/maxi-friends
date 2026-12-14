@@ -4,7 +4,7 @@ import {memory} from './memory-db.js'
 import {checkpoint} from '../backend/ascent-save.js'
 import {world} from '../backend/world.js'
 import {journal} from '../play/ascent/journal.js'
-import {start,levels,peak,clip,tick} from '../play/ascent/climb.js?v=peak3'
+import {start,levels,peak,clip,tick} from '../play/ascent/climb.js?v=peak4'
 import {restore,snapshot} from '../play/ascent/trail.js'
 const make=n=>({...snapshot(start(n),{n:n-1,color:3}),skin:25})
 function browser(db,owner,cache=new Map(),transport){
