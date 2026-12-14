@@ -2,7 +2,6 @@
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev';
   const FALLBACK_AVATAR = '/assets/maxi.svg';
   let channels = [];
-  const mobile = matchMedia('(max-width: 700px)');
   let loading = false;
   let unavailable = false;
   let lastConfirmed = 0;
@@ -19,11 +18,15 @@
     const channel = channels[0];
     const watchUrl = `/live/?channel=${encodeURIComponent(channel.uid)}`;
     const profileUrl = channel.employeeId ? `/people/${Number(channel.employeeId)}` : '/search';
-    return `<section class="maxi-live-stage" id="maxi-live" aria-labelledby="maxi-live-title">
-      <header class="maxi-live-head"><div><p class="maxi-live-kicker"><i></i>FEATURED LIVE</p><h2 id="maxi-live-title">On air now</h2></div><a href="/live/">${channels.length > 1 ? `See all ${channels.length} live →` : 'Browse Live →'}</a></header>
-      ${mobile.matches ? '' : `<article class="maxi-live-player"><iframe title="${escapeHtml(channel.displayName)} live" src="https://customer-${escapeHtml(channel.customerCode || '')}.cloudflarestream.com/${encodeURIComponent(channel.uid)}/iframe?autoplay=true&muted=true&preload=metadata" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe><div class="maxi-live-topline"><b>LIVE</b></div></article>`}
-      <a class="maxi-live-mobile-preview" href="${watchUrl}" aria-label="Watch ${escapeHtml(channel.displayName)} live"><img src="${escapeHtml(channel.avatarUrl || FALLBACK_AVATAR)}" alt=""><div><span>LIVE NOW · ${escapeHtml(channel.category || 'LIVE')}</span><strong>${escapeHtml(channel.title || `${channel.displayName} is live`)}</strong><small>Tap to watch on Maxi Friends</small></div><b>WATCH →</b></a>
-      <div class="maxi-live-meta"><a href="${profileUrl}" aria-label="${escapeHtml(channel.displayName)} profile"><img src="${escapeHtml(channel.avatarUrl || FALLBACK_AVATAR)}" alt="${escapeHtml(channel.displayName)} profile"></a><div><small>MAXI VERIFIED · ${escapeHtml(channel.category || 'LIVE')}</small><h3>${escapeHtml(channel.title || `${channel.displayName} is live`)}</h3><p>Live with <a href="${profileUrl}"><strong>${escapeHtml(channel.displayName)}</strong></a></p></div><div class="maxi-live-actions"><a href="${watchUrl}">Watch live</a><a href="/live/">Live directory</a></div></div>
+    const name = escapeHtml(channel.displayName || 'Creator');
+    const title = escapeHtml(channel.title || 'Watch live');
+    return `<section class="maxi-live-stage" id="maxi-live" aria-label="Featured live stream">
+      <div class="maxi-live-player"><iframe title="${name} live" src="https://customer-${escapeHtml(channel.customerCode || '')}.cloudflarestream.com/${encodeURIComponent(channel.uid)}/iframe?autoplay=true&muted=true&preload=metadata" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>
+      <div class="maxi-live-meta">
+        <a class="maxi-live-profile" href="${profileUrl}" aria-label="${name} profile" title="${name}"><img width="24" height="24" src="${escapeHtml(channel.avatarUrl || FALLBACK_AVATAR)}" alt=""></a>
+        <a class="maxi-live-watch" href="${watchUrl}" title="${title}"><strong>${title}</strong><span><b>Live</b> ${name}</span></a>
+        <a class="maxi-live-browse" href="/live/">Browse Live →</a>
+      </div>
     </section>`;
   }
 
@@ -55,14 +58,21 @@
   function render() {
     if (location.pathname !== '/' || !findTabs()) return;
     const current = document.querySelector('.maxi-live-stage');
-    const key = JSON.stringify([channels[0]?.uid, channels[0]?.title, channels[0]?.category, channels[0]?.displayName, mobile.matches, unavailable]);
-    if (current?.dataset.key === key) {
-      const more = current.querySelector('.maxi-live-head a');
-      if (more) more.textContent = channels.length > 1 ? `${channels.length > 1 ? `See all ${channels.length} live →` : 'Browse Live →'}` : 'Browse Live →';
+    const channel = channels[0];
+    const key = JSON.stringify([channel?.uid, channel?.customerCode, channel?.title, channel?.displayName, channel?.employeeId, channel?.avatarUrl, channels.length, unavailable]);
+    if (current?.dataset.key === key) return;
+    const next = document.createRange().createContextualFragment(channel ? liveMarkup() : emptyMarkup()).firstElementChild;
+    next.dataset.key = key;
+    if (channels.length > 1) next.querySelector('.maxi-live-browse').textContent = `All ${channels.length} live →`;
+    // Keep the same player, volume and playback when only the caption changes.
+    const player = current?.querySelector('iframe');
+    const updated = next.querySelector('iframe');
+    if (player && updated && player.src === updated.src) {
+      current.querySelector('.maxi-live-meta').replaceWith(next.querySelector('.maxi-live-meta'));
+      player.title = updated.title;
+      current.dataset.key = key;
       return;
     }
-    const next = document.createRange().createContextualFragment(channels.length ? liveMarkup() : emptyMarkup()).firstElementChild;
-    next.dataset.key = key;
     current?.remove();
     place(next);
   }
@@ -100,7 +110,6 @@
     ensureNav();
     if (location.pathname === '/' && !document.querySelector('.maxi-live-stage')) refresh();
   }
-  mobile.addEventListener('change', render);
   document.addEventListener('visibilitychange', refresh);
   new MutationObserver(mount).observe(document.documentElement, { childList: true, subtree: true });
   mount();
