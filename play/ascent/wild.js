@@ -1,7 +1,7 @@
 import * as T from '../three.js'
-import {landing,wall,levels} from './climb.js?v=peak5'
-import {climber} from './climber.js?v=peak5'
-import {zone,feature} from './ridge.js?v=peak5'
+import {landing,wall,levels} from './climb.js?v=peak6'
+import {climber} from './climber.js?v=peak6'
+import {zone,feature} from './ridge.js?v=peak6'
 const tau=Math.PI*2,cream=0xffebc7,ink=0x251831
 const cube=new T.BoxGeometry(),gem=new T.OctahedronGeometry(),rock=new T.DodecahedronGeometry()
 function piece(parent,g,c,x,y,z,w,h,d){
@@ -105,7 +105,7 @@ export function wild(scene){
   if(k==='rescue'){
    if(!asked){
     asked=true
-    climber(15,true).then(r=>{actor=r;actor.root.visible=false;scene.add(r.root)}).catch(()=>{asked=false})
+    climber(14,true).then(r=>{actor=r;actor.root.visible=false;scene.add(r.root)}).catch(()=>{asked=false})
    }
    if(actor){
     actor.root.visible=true

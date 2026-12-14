@@ -205,7 +205,7 @@
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
   if(document.getElementById('root')){
     const css=document.createElement('link');css.rel='stylesheet';css.href='/shift/connect.css'
-    const app=document.createElement('script');app.src='/shift/connect.js?v=hq1'
+    const app=document.createElement('script');app.src='/shift/connect.js?v=floor6'
     document.head.append(css,app)
   }
   function mount(){

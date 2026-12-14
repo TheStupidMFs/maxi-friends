@@ -47,7 +47,24 @@ export const options=p=>routes[p.n]?.filter(q=>{
 })||[]
 export function choose(p,steer){
  const list=options(p)
- return list.find(o=>o.line===(steer>.31?1:-1))||list[0]
+ if(list.length<2)return list[0]
+ return Math.abs(steer)>.31?list.find(o=>o.line===Math.sign(steer)):undefined
+}
+// Stable by pitch so restoring a checkpoint never rerolls a difficult move.
+export function challenge(p,next){
+ if(!next||!p.hold||!p.hold.line)return
+ const row=p.hold.row%12,seed=p.n*7+Math.floor(p.hold.row/12)*5
+ const grade=region(p.n)
+ if(next.step||row===3+seed%2&&next.line===-1||grade>=5&&row===9&&next.line===-1){
+  const width=.44-grade*.008
+  const duration=1.36-grade*.018
+  const phase=Math.max(0,p.clock-.12)/duration%2
+  const cursor=1-Math.abs(1-phase)
+  return {cursor,width,ready:Math.abs(cursor-.5)<=width/2}
+ }
+ if(row===8+seed%3||grade>=2&&row===2){
+  return {direction:next.x>p.hold.x?1:-1}
+ }
 }
 export const lookouts=[{n:3,x:4.1},{n:6,x:-3.85},{n:9,x:3.85},...stages.map((_,i)=>({n:i*50+25,x:i%2?-3.85:3.85}))]
 export function start(n=0){
@@ -121,7 +138,7 @@ export function tick(p,dt,input={}){
   }
  }else if(p.mode==='cling'){
   const q=p.hold
-  if(q.rest&&(p.n===0||up<.2))p.grip=Math.min(100,p.grip+dt*(input.weather===1?53:41))
+  if(q.rest&&up<.2)p.grip=Math.min(100,p.grip+dt*(input.weather===1?53:41))
   else p.grip=Math.max(0,p.grip-dt*(1.8+(input.weather===-1?.75:0)+Math.min(5,p.n)*.25))
   if(!p.grip){slip(p);return}
   if(q.row===24){
@@ -132,8 +149,17 @@ export function tick(p,dt,input={}){
   if(up>.2||tap||action){
    const next=tap&&options(p).includes(tap)?tap:choose(p,x)
    if(!next)return
-   if(next.step&&!action&&!tap){say(p,'Gap ahead · Tap Leap');return}
-   if(q.rest&&p.n===0&&p.grip<97&&!tap&&!action)return
+   const test=challenge(p,next)
+   if(test?.direction&&!tap&&x*test.direction<.31)return
+   if(test?.cursor!=null){
+    if(p.wait>0||!action&&!tap)return
+    if(!test.ready){
+     p.grip=Math.max(0,p.grip-12);p.wait=.34
+     say(p,'Missed · −12 grip');p.notice=.6
+     if(!p.grip)slip(p)
+     return
+    }
+   }
    if(next.step&&p.grip<20){slip(p);return}
    move(p,next)
   }

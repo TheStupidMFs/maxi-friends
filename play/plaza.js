@@ -1,10 +1,10 @@
 import {downtown,venue} from './city.js?v=block1'
 import {nearby} from './nearby.js'
-import {createPlaza} from './plaza-scene.js?v=peak5'
+import {createPlaza} from './plaza-scene.js?v=peak6'
 const $=id=>document.getElementById(id)
 const {api,esc,login,token}=window.MF
 const url='wss://maxi-friends-beta.foolyonsol.workers.dev/world/socket'
-const me={id:0,x:0,z:2,tx:0,tz:2,self:true,name:'You',avatar:Math.max(0,Math.min(window.cast.length-1,parseInt(localStorage.getItem('world.skin')??21)||0))}
+const me={id:0,x:0,z:2,tx:0,tz:2,self:true,name:'You',avatar:window.originalSkin(Number(localStorage.getItem('world.skin')))}
 const people=new Map(),muted=new Set(),log=[],keys=new Set()
 let stage,visitorCount=0,joining=false,ws,mode='',lastWalk=0,pending=false,going,waiting,noticeTimer
 const send=msg=>{if(ws?.readyState===1)ws.send(JSON.stringify(msg))}
@@ -124,7 +124,7 @@ function joinPrompt(){
 $('joinPlaza').onclick=joinPrompt
 function directory(){
  if(!me.id)return joinPrompt()
- sheet('people','Here now',Array.from(people.values(),p=>line('visitor'+p.id,p.name,window.cast[p.avatar].name)).join('')||'<p>You’re first here. Invite a friend to meet you in the Plaza.</p>')
+ sheet('people','Here now',Array.from(people.values(),p=>line('visitor'+p.id,p.name,window.cast[window.originalSkin(p.avatar)].name)).join('')||'<p>You’re first here. Invite a friend to meet you in the Plaza.</p>')
  for(const p of people.values())$('visitor'+p.id).onclick=()=>person(p.id)
  $('contents').insertAdjacentHTML('beforeend',line('copyPlaza',room?'Copy room link':'Copy Plaza link'))
  $('copyPlaza').onclick=async()=>{
@@ -140,7 +140,7 @@ function person(id){
  if(id===me.id)return wardrobe()
  const p=people.get(id)
  if(!p)return
- sheet('person',p.name,'<p>'+esc(window.cast[p.avatar].name)+' · Plaza</p><button class="go" id="invitePlayer">Invite to Link Up →</button>'+(p.public?link('/people/'+id,'View profile')+link('/district/?pitch='+id,'Pitch a project'):'')+'<div class="row"><button id="quiet">'+(muted.has(id)?'Unmute':'Mute')+'</button><button id="flag">Report</button><button id="ignore">Block</button></div>')
+ sheet('person',p.name,'<p>'+esc(window.cast[window.originalSkin(p.avatar)].name)+' · Plaza</p><button class="go" id="invitePlayer">Invite to Link Up →</button>'+(p.public?link('/people/'+id,'View profile')+link('/district/?pitch='+id,'Pitch a project'):'')+'<div class="row"><button id="quiet">'+(muted.has(id)?'Unmute':'Mute')+'</button><button id="flag">Report</button><button id="ignore">Block</button></div>')
  $('invitePlayer').dataset.id=id
  $('invitePlayer').onclick=()=>{close();send({type:'invite',peer:id})}
  $('quiet').onclick=()=>{
@@ -317,8 +317,8 @@ function resident(id,name,avatar,x,z){
  stage.actor({npc:true,id,name,avatar,x,z,tx:x,tz:z},false)
 }
 function decorate(){
- if(!room)resident(-1,'Labia · NPC',22,-7,3.35)
- if(room?.city==='exchange')resident(-2,'Fooly · NPC',21,2.45,-.6)
+ if(!room)resident(-1,'Labia · NPC',7,-7,3.35)
+ if(room?.city==='exchange')resident(-2,'Fooly · NPC',6,2.45,-.6)
  if(room?.city==='heights')resident(-3,'Agent · NPC',4,-2.7,-.65)
  document.querySelector('#badge span').textContent=room?.label?.toUpperCase()||(room?'SPACE':'PLAZA')
  $('returnCity').hidden=!room

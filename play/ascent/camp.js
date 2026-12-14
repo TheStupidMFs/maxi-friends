@@ -1,7 +1,7 @@
 import * as T from '../three.js'
-import {stop,visitor} from './lodge.js?v=peak5'
-import {landing,wall} from './climb.js?v=peak5'
-import {climber} from './climber.js?v=peak5'
+import {stop,visitor} from './lodge.js?v=peak6'
+import {landing,wall} from './climb.js?v=peak6'
+import {climber} from './climber.js?v=peak6'
 export const colors=['#ff8839','#36e1be','#e65b99','#6389ff']
 export const notes=['See you at the top!','Left route has good rests.','I passed your camp!','Save a clip for the gap.']
 const api='https://maxi-friends-beta.foolyonsol.workers.dev'
@@ -52,7 +52,7 @@ export function parties(scene){
    t.group.position.set(s*(visitor(n)?3.36:n?2.15:1.96),n*20+.03,landing(n)+(n?1.42:4.35))
    t.group.rotation.y=-s*.38;t.ring.scale.setScalar(1+.09*Math.sin(time*7))
   }
-  const visible=people.filter(a=>a.skin&&Math.abs(a.y-p.y)<14).slice(0,3)
+  const visible=people.filter(a=>Number.isInteger(a.skin)&&Math.abs(a.y-p.y)<14).slice(0,3)
   for(const [id,g] of guests)if(!visible.some(a=>a.id===id&&a.skin===g.skin)){
    if(g.rig)scene.remove(g.rig.root)
    guests.delete(id)

@@ -1,7 +1,7 @@
 import * as T from '../three.js'
-import {climber} from './climber.js?v=peak5'
-import {landing} from './climb.js?v=peak5'
-import {hut,visitor,stop} from './lodge.js?v=peak5'
+import {climber} from './climber.js?v=peak6'
+import {landing} from './climb.js?v=peak6'
+import {hut,visitor,stop,inPerson} from './lodge.js?v=peak6'
 
 // Bake the timber, trim, bulbs, stones and logs into a single draw per prop.
 function prop(build){
@@ -84,6 +84,19 @@ function hearth(){
  }}
 }
 export function campsites(scene){
+ const radio=prop(box=>{
+  const ink='#252339'
+  box(0,.28,0,1.04,.56,.74,'#915534')
+  for(const x of [-.4,0,.4])box(x,.28,.38,.075,.56,.04,'#503741')
+  box(0,.795,0,.74,.48,.37,'#ef9930')
+  box(0,.795,.19,.64,.39,.02,ink)
+  for(let i=0;i<5;i++)box(-.14,.68+i*.053,.21,.26,.018,.025,'#838292')
+  box(.15,.88,.21,.23,.095,.025,'#88f5d3')
+  box(.16,.725,.214,.12,.11,.05,'#e4e3d8')
+  box(-.28,1.38,0,.022,.75,.02,ink,.16)
+  box(-.34,1.75,0,.055,.055,.055,'#ff6648')
+ })
+ scene.add(radio)
  const shelter=cabin(),fire=hearth()
  const steam=new T.InstancedMesh(new T.IcosahedronGeometry(.17),new T.MeshBasicMaterial({color:0xffeddd,opacity:.23,transparent:true,depthWrite:false}),6)
  const matrix=new T.Matrix4()
@@ -108,10 +121,12 @@ export function campsites(scene){
   if(fire.group.visible){
    fire.group.position.set(stop(n)?1.15:-1.1,y,z+(n?2.23:4.48));fire.animate(t)
   }
+  radio.visible=!!v&&!inPerson(v.story)
+  if(radio.visible){radio.position.set(-.78,y,z+2.17);radio.rotation.y=.3}
   if(v!==current){
    if(actor)scene.remove(actor.root)
    current=v;actor=null
-   if(v)climber(v.story[0],true).then(r=>{if(v===current&&!actor){actor=r;scene.add(r.root)}}).catch(()=>{})
+   if(v&&inPerson(v.story))climber(v.story[0],true).then(r=>{if(v===current&&!actor){actor=r;scene.add(r.root)}}).catch(()=>{})
   }
   if(actor){
    actor.root.visible=p.y-y<1.85

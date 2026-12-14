@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {memory} from './memory-db.js'
 import {expedition} from '../backend/expedition.js'
 import {snapshot,restore,forecast} from '../play/ascent/trail.js'
-import {start,tick,clip} from '../play/ascent/climb.js?v=peak5'
-const sync={action:'sync',skin:21,x:1,y:60,camp:3,color:2}
+import {start,tick,clip} from '../play/ascent/climb.js?v=peak6'
+const sync={action:'sync',skin:0,x:1,y:60,camp:3,color:2}
 const note={action:'note',peer:2,msg:1}
 function setup(){
  const db=memory()
@@ -18,7 +18,7 @@ test('shared mountain keeps tents while offline, expires live positions and filt
  const db=setup()
  await expedition(db,2,sync,100000)
  const a=await expedition(db,1,sync,101000)
- assert.equal(a.people[0].skin,21)
+ assert.equal(a.people[0].skin,0)
  assert.equal(a.people[0].name,'Climber')
  const b=await expedition(db,1,sync,121000)
  assert.equal(b.people[0].camp,3)
@@ -41,13 +41,13 @@ test('withdrawal removes tent and messages, moderation and malformed data enforc
  await expedition(db,1,note)
  await expedition(db,1,{action:'hide'})
  assert.deepEqual(await expedition(db,2,sync),{people:[],notes:[]})
- for(const input of [{...sync,y:21001},{...sync,x:NaN},{...sync,skin:2},{...sync,camp:1050},{...note,msg:'text'}])await assert.rejects(expedition(db,1,input))
+ for(const input of [{...sync,y:21001},{...sync,x:NaN},{...sync,skin:26},{...sync,camp:1050},{...note,msg:'text'}])await assert.rejects(expedition(db,1,input))
  db.db.exec("INSERT INTO mf_timeouts VALUES(2,9999999999999)")
  await assert.rejects(expedition(db,2,sync))
 })
 test('resume at stable rock with anchor across reloads',()=>{
  const p=start(8)
- for(let i=0;i<500&&!(p.mode==='cling'&&p.hold.row===3);i++)tick(p,.016,{up:1})
+ for(let i=0;i<500&&!(p.mode==='cling'&&p.hold.row===3);i++)tick(p,.016,{up:1,x:p.mode==='cling'?-1:0})
  assert.ok(clip(p))
  const s=snapshot(p,{n:2,color:3})
  const restored=restore(JSON.parse(JSON.stringify(s)))

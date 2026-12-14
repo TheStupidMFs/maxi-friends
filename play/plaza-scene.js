@@ -1,14 +1,10 @@
-import {figure} from './figure.js?v=studio1'
 import * as T from './three.js'
 import {GLTFLoader} from './three.js'
 const pi=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
 const ink=0x16132f,purple=0x383371,cream=0xffeecd,yellow=0xffd539,blue=0x54dafa,pink=0xff58a2
 const loader=new GLTFLoader(),models=new Map()
 async function character(index){
- if(window.cast[index].key){
-  const rig=await figure(window.cast[index],2.15)
-  return {model:rig.model,update(run,dt){rig.update(run,dt)}}
- }
+ index=window.originalSkin(index)
  if(!models.has(index))models.set(index,loader.loadAsync(window.cast[index].url).catch(e=>{models.delete(index);throw e}))
  const {scene:original,animations}=await models.get(index)
  // Duplicate the armature for independent animation, sharing mesh data and textures.

@@ -61,39 +61,65 @@ function composer(box){
   if(input.value!==box.lastDraft)box.syncDraft?.()
   return
  }
- const strip=add(box,'floor-studio','<div><button data-format="update">Update</button><button data-format="poll">Market poll</button><button data-format="collab">Collab</button><button data-format="win">Win</button></div><select hidden aria-label="Poll ticker">'+major.filter(k=>!['USDT','USDC'].includes(k)).map(k=>'<option>'+k+'</option>').join('')+'</select><small></small>')
- input.before(strip)
+ const strip=add(box,'floor-studio','<select hidden aria-label="Poll ticker">'+major.filter(k=>!['USDT','USDC'].includes(k)).map(k=>'<option>'+k+'</option>').join('')+'</select><small></small>')
+ input.after(strip)
+ const footer=box.querySelector('footer'),media=footer.querySelector('.composer-tool')
+ const tool=(label,key,path)=>{
+  const button=document.createElement('button')
+  button.type='button';button.className='composer-tool floor-tool'
+  button.title=label;button.setAttribute('aria-label',label);button.dataset.format=key
+  button.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
+  media.after(button)
+  return button
+ }
+ const preview=tool('Preview post','preview','M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0')
+ const chart=tool('Attach a market chart','chart','M3 4v16h18M6 15l5-6 4 3 6-8m-5 0h5v5')
+ const poll=tool('Add or remove a market poll','poll','M4 6h16M4 12h9M4 18h13')
  const select=strip.querySelector('select')
- const prefix=/^(Market check · \$[A-Z]+|Looking for collaborators|Small win)\n/
+ const prefix=/^Market check · \$([A-Z]+)\n/
  const update=()=>{
   box.lastDraft=input.value
-  const m=input.value.match(prefix)?.[1]||''
-  const type=m.startsWith('Market')?'poll':m.startsWith('Looking')?'collab':m?'win':'update'
-  select.hidden=type!=='poll'
-  if(!select.hidden)select.value=m.split('$')[1]
-  for(const b of strip.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.format===type))
-  const hint={update:'',poll:'Next 24 hours · Bullish, neutral or bearish? Add your take.',collab:'Who do you need and what will you build?',win:'What went right? Tag someone who helped.'}[type]
-  strip.querySelector('small').textContent=hint
-  input.placeholder='What’s happening on the Floor?'
+  const symbol=input.value.match(prefix)?.[1]
+  strip.hidden=select.hidden=!symbol
+  if(symbol)select.value=symbol
+  poll.setAttribute('aria-pressed',String(!!symbol))
+  const hint=strip.querySelector('small')
+  if(symbol&&!hint.textContent)hint.textContent='24h poll · Bullish, neutral or bearish?'
+  input.placeholder='What’s happening?'
+  preview.hidden=!input.value.trim()&&!box.querySelector('.floor-image-preview')
  }
- const format=type=>{
-  const header={update:'',poll:'Market check · $'+(select.value||'BTC')+'\n',collab:'Looking for collaborators\n',win:'Small win\n'}[type]
-  const value=header+input.value.replace(prefix,'')
-  if(value.length>800)return toast('Shorten your post to fit the heading.')
+ const write=value=>{
+  if(value.length>800)return toast('Shorten your post first.')
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,value)
   input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();update()
  }
- strip.onclick=ev=>{if(ev.target.dataset.format)format(ev.target.dataset.format)}
- select.onchange=()=>format('poll')
+ const format=enabled=>write((enabled?'Market check · $'+(select.value||'BTC')+'\n':'')+input.value.replace(prefix,''))
+ poll.onclick=()=>format(select.hidden)
+ select.onchange=()=>format(true)
+ chart.onclick=()=>{
+  const d=document.createElement('dialog')
+  d.className='floor-preview'
+  d.innerHTML='<b>Attach a market chart</b><p>The first ticker in your post shows a market card with the latest available data.</p><div class="floor-tickers">'+major.map(k=>'<button data-ticker="'+k+'">$'+k+'</button>').join('')+'</div><button data-gs="start" data-value="">More chart post options</button><button>Cancel</button>'
+  document.body.append(d);d.onclose=()=>d.remove()
+  d.onclick=ev=>{
+   if(!ev.target.matches('button'))return
+   const symbol=ev.target.dataset.ticker
+   d.close()
+   if(!symbol)return
+   if(!select.hidden){
+    if(![...select.options].some(o=>o.value===symbol))return toast('Choose a poll ticker other than a stablecoin.')
+    select.value=symbol;format(true)
+   }else write('$'+symbol+' '+input.value.replace(/^\$[A-Z0-9]+\s+/,''))
+  }
+  d.showModal()
+ }
  box.syncDraft=update;input.addEventListener('input',update);update()
  box.addEventListener('click',ev=>{
-  if(ev.target.closest('footer .primary')&&/^(Market check · \$[A-Z]+|Looking for collaborators|Small win)$/.test(input.value.trim())){
-   ev.preventDefault();ev.stopPropagation();toast('Add a message under the heading first.')
+  if(ev.target.closest('footer .primary')&&/^Market check · \$[A-Z]+$/.test(input.value.trim())){
+   ev.preventDefault();ev.stopPropagation();toast('Add your take under the poll first.')
   }
  },true)
- const preview=add(box,'preview-wrap','<button type="button">Preview</button>')
- box.querySelector('footer')?.before(preview)
- preview.querySelector('button').onclick=()=>{
+ preview.onclick=()=>{
   const d=document.createElement('dialog')
   d.className='floor-preview'
   const src=box.querySelector('.floor-image-preview img')?.src
@@ -118,22 +144,38 @@ function sortFeed(feed){
  const text=!count?'No matching posts here. Try Latest.':mode==='hot'?'Most interactions on loaded posts':''
  if(tip.textContent!==text)tip.textContent=text
 }
+let liveHosts=new Set()
+function markLive(){
+ for(const a of document.querySelectorAll('.floor-post .post-avatar')){
+  const id=Number(a.pathname?.match(/^\/people\/(\d+)\/?$/)?.[1])
+  const live=liveHosts.has(id)
+  a.classList.toggle('floor-on-air',live)
+  if(live)a.title='Live now'
+  else if(a.title==='Live now')a.removeAttribute('title')
+ }
+}
+document.addEventListener('maxi:live-hosts',ev=>{liveHosts=new Set(ev.detail);markLive()})
 function mount(){
  const box=$('.floor-main .floor-composer')
  if(box)composer(box)
  const feed=$('.floor-main .feed')
  if(!feed)return
  if(!feed.querySelector('.floor-sort')){
-  const nav=add(feed,'floor-sort','<div>'+['Latest','Hot','Markets','Media'].map((k,i)=>'<button data-mode="'+k.toLowerCase()+'" aria-pressed="'+!i+'">'+k+'</button>').join('')+'</div><small></small>')
+  const nav=add(feed,'floor-sort','<small></small>')
   feed.prepend(nav)
-  nav.onclick=ev=>{
-   if(!ev.target.dataset.mode)return
-   feed.dataset.show=ev.target.dataset.mode
-   for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===ev.target))
-   sortFeed(feed)
-  }
   feed.addEventListener('click',ev=>{const b=ev.target.closest('[data-choice]');if(b)pick(b)})
  }
+ const tabs=$('.floor-main .floor-tabs')
+ if(tabs&&!tabs.querySelector('.floor-filter')){
+  const filter=add(tabs,'floor-filter','<select aria-label="Filter posts"><option value="latest">Latest</option><option value="hot">Hot</option><option value="markets">Markets</option><option value="media">Media</option></select>')
+  filter.onchange=ev=>{
+   const list=$('.floor-main .feed')
+   if(!list)return
+   list.dataset.show=ev.target.value
+   sortFeed(list)
+  }
+ }
+ if(!feed.dataset.show)feed.dataset.show=tabs?.querySelector('.floor-filter select')?.value||'latest'
  const fresh=[]
  for(const c of feed.querySelectorAll('.floor-post[data-post]')){
   if(records.has(c))continue
@@ -149,6 +191,7 @@ function mount(){
   fresh.push(c)
  }
  if(!fresh.length)return
+ markLive()
  sortFeed(feed)
  while(fresh.length){
   const cards=fresh.splice(0,80)

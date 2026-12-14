@@ -63,3 +63,6 @@ export function sip(p){
  p.tea--;p.grip=Math.min(100,p.grip+45);p.flash='Hot tea · Grip restored';p.notice=2
  return true
 }
+
+// Only matching original GLBs appear in person. Other guests call over the radio.
+export const inPerson=story=>[16,19,21,22].includes(story?.[0])

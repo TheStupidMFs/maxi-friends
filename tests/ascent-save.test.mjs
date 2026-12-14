@@ -4,7 +4,7 @@ import {memory} from './memory-db.js'
 import {checkpoint} from '../backend/ascent-save.js'
 import {world} from '../backend/world.js'
 import {journal} from '../play/ascent/journal.js'
-import {start,levels,peak,clip,tick} from '../play/ascent/climb.js?v=peak5'
+import {start,levels,peak,clip,tick} from '../play/ascent/climb.js?v=peak6'
 import {restore,snapshot} from '../play/ascent/trail.js'
 const make=n=>({...snapshot(start(n),{n:n-1,color:3}),skin:25})
 function browser(db,owner,cache=new Map(),transport){
@@ -24,9 +24,9 @@ test('world route binds saves to session and never a submitted player id',async(
 })
 test('two devices restore a precise handhold, anchor, camp, stats and avatar',async()=>{
  const db=memory(),a=browser(db,10),b=browser(db,10),p=start(1030)
- for(let i=0;i<500&&!(p.mode==='cling'&&p.hold.row===3);i++)tick(p,.016,{up:1})
+ for(let i=0;i<500&&!(p.mode==='cling'&&p.hold.row===3);i++)tick(p,.016,{up:1,x:p.mode==='cling'?-1:0})
  assert.ok(clip(p))
- const s={...snapshot(p,{n:1020,color:1}),skin:21}
+ const s={...snapshot(p,{n:1020,color:1}),skin:0}
  await a.load();a.write(s);await a.flush();await b.load()
  assert.deepEqual(b.current,s)
  assert.equal(restore(b.current).anchor,p.anchor)

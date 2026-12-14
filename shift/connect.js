@@ -44,31 +44,6 @@
  }
  function mount(){
   if(location.pathname.replace(/\/$/,'')==='/clock-in'&&token()){location.replace('/shift/');return}
-  const floor=$('.floor-main .floor-tabs')
-  if(floor&&!$('.floor-main .shift-banner')){
-   const banner=document.createElement('a')
-   banner.className='shift-banner';banner.href='/shift/'
-   banner.innerHTML='<i aria-hidden="true"></i><div><b>MAXI HQ · Morning Shift</b><span>Clock in for your daily briefing</span></div><strong>Open →</strong>'
-   floor.after(banner)
-   status().then(d=>{
-    if(!d||!banner.isConnected)return
-    banner.querySelector('span').textContent=d.active?'Report ready · '+d.streak+' day streak':'Clock in for your daily briefing'
-    banner.querySelector('strong').textContent=d.active?'Open HQ →':'Clock in →'
-   })
-  }
-  if(floor&&$('.shift-banner')&&!$('.district-shortcut')){
-   $('.shift-banner').insertAdjacentHTML('afterend','<a href="/district/" class="district-shortcut" style="display:flex;justify-content:space-between;padding:12px 16px;background:#fff9e6;color:#202237;font-size:13px"><b>The District</b> Studios, projects & meetups →</a>')
-  }
-  const shortcut=$('.district-shortcut')
-  if(shortcut&&token()&&shortcut.dataset.checked!=='yes'){
-   shortcut.dataset.checked='yes'
-   api('/district/pending').then(({total})=>{
-    if(total&&shortcut.isConnected){
-     shortcut.href='/district/#projects'
-     shortcut.innerHTML='<b>The District</b> '+Number(total)+' new project request'+(total===1?'':'s')+' →'
-    }
-   }).catch(()=>{})
-  }
   const work=$('.work-direct')
   if(work&&!work.querySelector('.district-work'))work.insertAdjacentHTML('beforeend','<a class="district-work" href="/district/#projects">Project requests &amp; completed work →</a>')
   const page=$('.profile-page'),identity=page?.querySelector('.profile-identity')
@@ -82,7 +57,8 @@
   zone.className='shift-cv';zone.dataset.key=key;identity.after(zone)
   if(own)zone.innerHTML='<div class="shift-links">'+link('/shift/#resume','Edit résumé')+link('/shift/#membership','Membership')+link('/shift/','My desk')+link('/district/#projects','Projects')+'</div>'
   Promise.resolve(own?status():null).then(d=>{
-   const id=own?d?.person.id:Number(key)
+   const id=own?d?.person?.id:Number(key)
+   if(own&&d?.streak&&zone.isConnected)zone.insertAdjacentHTML('afterbegin','<small>'+Number(d.streak)+' day clock-in streak</small>')
    if(!id)return
    return api('/shift/profile?id='+id).then(r=>{
     if(!zone.isConnected)return

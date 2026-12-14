@@ -123,3 +123,9 @@ dialog.fireside small,.logbook{color:#ffcd71;font-weight:bold;font-size:12px}
 
 .gemKeys button.lit{outline:3px solid white;box-shadow:0 0 20px #fff;transform:translateY(-5px)}
 #play:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 30%,#537ea14a 70%,#bfdff894);opacity:var(--squall,0)}
+
+#balance{position:absolute;width:min(52vw,230px);height:13px;border-radius:8px;background:#132036;left:50%;bottom:calc(var(--b) + 156px);transform:translateX(-50%);box-shadow:0 0 0 2px #fff7}
+#balance:before,#balance i{position:absolute;left:50%;transform:translateX(-50%);display:block}
+#balance:before{content:'';width:var(--band);height:100%;background:var(--gold)}
+#balance i{height:23px;top:-5px;width:6px;border-radius:4px;background:white;box-shadow:0 0 0 2px #18213f}
+@media(max-height:530px){#balance{bottom:calc(var(--b) + 56px);width:36vw}}

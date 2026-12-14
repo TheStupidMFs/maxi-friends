@@ -1,4 +1,4 @@
-import {routes,start,peak,landing,levels,lookouts} from './climb.js?v=peak5'
+import {routes,start,peak,landing,levels,lookouts} from './climb.js?v=peak6'
 const key=q=>q?[q.row,q.line]:null
 export function snapshot(p,camp){
 

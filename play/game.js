@@ -1,4 +1,3 @@
-import {figure} from './figure.js?v=studio1'
 import {seconds,place,lap} from './grand-prix.js?v=gp1'
 import {grandPrix,badge} from './gp-view.js?v=gp1'
 let gp=false
@@ -12,7 +11,7 @@ import {arenas,art} from './arenas.js?v=r2'
 import * as T from './three.js'
 import {GLTFLoader} from './three.js'
 const $=id=>document.getElementById(id),pi=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),gold=0xffe442,pink=0xff537d,mint=0x57f6de
-let w,h,tall,phase='home',duo=false,roster=[21,20,22,15],team=[],points=[0,0],wins=[0,0],round=0,remaining=20,countdown=0,users=[],xp=0,earned=0,sound=false,audio,activeTime=0,unlocked=false
+let w,h,tall,phase='home',duo=false,roster=[0,14,7,12],team=[],points=[0,0],wins=[0,0],round=0,remaining=20,countdown=0,users=[],xp=0,earned=0,sound=false,audio,activeTime=0,unlocked=false
 let chosen=-1,local,elapsed=0,portrait=false,previousLocks=0
 const burst=[false,false]
 const prompts=[
@@ -104,13 +103,6 @@ const loader=new GLTFLoader(),cache=new Map()
 async function avatar(i){
  if(!cache.has(i))cache.set(i,(async()=>{
   let d=window.cast[i]
-  if(d.key){
-   const rig=await figure(d,1.85),group=new T.Group(),obj=rig.model
-   group.add(obj)
-   const shadow=disk(group,.48,.012,0x100c27,.01);shadow.scale.z=.64
-   const halo=ring(group,.61,.085,gold,.035)
-   return {d,rig,obj,group,halo}
-  }
   let g=await loader.loadAsync(d.url),obj=g.scene
   obj.updateMatrixWorld(true)
   const box=new T.Box3().setFromObject(obj,true)
@@ -126,11 +118,6 @@ async function avatar(i){
  return cache.get(i)
 }
 function animate(p,run,dt){
- if(p.rig){
-  const drive=round>=10&&course?.root.visible
-  p.rig.update(run,dt,drive,p.vx||0)
-  return
- }
  let m=run?1:0
  if(p.move!==m){
   p.move=m;p.mix.stopAllAction()
@@ -311,7 +298,7 @@ function home(){
  layout()
 }
 function localGame(){document.body.classList.add('inside');users=[];matches=[];round=chosen===-3?10:chosen===-2?7:chosen<0?0:chosen;wins=[0,0];earned=0;unlocked=false;topics=prompts.slice().sort(()=>Math.random()-.5);setup(0)}
-const savedSkin=()=>Number(localStorage.getItem('world.skin')??21)
+const savedSkin=()=>window.originalSkin(Number(localStorage.getItem('world.skin')))
 function chooser(select){
  const stage=document.createElement('div')
  stage.className='turntable'
@@ -363,8 +350,8 @@ function chooser(select){
  show()
 }
 function studio(){
- const options=window.cast.map((d,i)=>({d,i})).sort((a,b)=>Number(!!b.d.key)-Number(!!a.d.key))
- const selected=window.cast[savedSkin()]?.key?savedSkin():21
+ const options=window.cast.map((d,i)=>({d,i}))
+ const selected=savedSkin()
  back('<small>MAXI World · Character studio</small><h2>Choose your MF.</h2><div id="showroom"><label><select aria-label="Choose character" id="studioPick">'+options.map(({d,i})=>'<option value="'+i+'" '+(i===selected?'selected':'')+'>'+d.name+'</option>').join('')+'</select></label></div><button id="useLook" class="go">Use character →</button>')
  chooser($('studioPick'))
  const use=$('useLook')
@@ -653,7 +640,12 @@ function showRoom(r,v){
  $('pause').hidden=true
  syncVoice();renderPeople()
  if(loaded!==r.roster.join()){
-  loaded=r.roster.join();roster=r.roster.slice()
+  loaded=r.roster.join();roster=[]
+  for(const old of r.roster){
+   let id=window.originalSkin(old)
+   while(roster.includes(id))id=(id+1)%window.cast.length
+   roster.push(id)
+  }
   const requested=loaded
   loadTeam().then(()=>{if(online&&v===version&&loaded===requested){if(phase==='play')positionTeam();if($('ready'))$('ready').disabled=false}}).catch(()=>{if(version===v){quit();notice('Could not load character. Try again.')}})
  }

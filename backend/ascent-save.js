@@ -4,7 +4,7 @@ const int=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max
 function invalid(){throw Object.assign(Error('Invalid expedition checkpoint.'),{status:400})}
 function canonical(s){
  if(s===null)return null
- if(!s||!int(s.n,0,levels)||!int(s.stamps,0,16777215)||!int(s.skin,15,25)||
+ if(!s||!int(s.n,0,levels)||!int(s.stamps,0,16777215)||!int(s.skin,0,25)||
     !int(s.camp?.n,-1,Math.min(s.n,levels-1))||!int(s.camp?.color,0,3)||
     !int(s.bolts,0,2)||!int(s.steps,0,1e9)||!int(s.clips,0,1e9)||!int(s.falls,0,1e9)||
     !Number.isFinite(s.time)||s.time<0||s.time>1e10||

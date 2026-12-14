@@ -1,21 +1,21 @@
-import {front,feature,zone,tally,progress as complete} from './ridge.js?v=peak5'
-import {wild,grotto} from './wild.js?v=peak5'
-import {campsites} from './fire.js?v=peak5'
-import {inns,stop,visitor,stock,meet,sip} from './lodge.js?v=peak5'
-import {journal} from './journal.js?v=peak5'
-import {snapshot,restore,forecast} from './trail.js?v=peak5'
-import {parties,colors,notes,session,send,market} from './camp.js?v=peak5'
+import {front,feature,zone,tally,progress as complete} from './ridge.js?v=peak6'
+import {wild,grotto} from './wild.js?v=peak6'
+import {campsites} from './fire.js?v=peak6'
+import {inns,stop,inPerson,visitor,stock,meet,sip} from './lodge.js?v=peak6'
+import {journal} from './journal.js?v=peak6'
+import {snapshot,restore,forecast} from './trail.js?v=peak6'
+import {parties,colors,notes,session,send,market} from './camp.js?v=peak6'
 import * as T from '../three.js'
-import {climber} from './climber.js?v=peak5'
-import {mountain} from './mountain.js?v=peak5'
-import {start,tick,clip,choose,options,clamp,landing,names,pitch,peak,levels,region,stages,lookouts} from './climb.js?v=peak5'
+import {climber} from './climber.js?v=peak6'
+import {mountain} from './mountain.js?v=peak6'
+import {start,tick,clip,choose,challenge,options,clamp,landing,names,pitch,peak,levels,region,stages,lookouts} from './climb.js?v=peak6'
 const $=id=>document.getElementById(id),canvas=$('view'),sheet=$('sheet')
 const V=(...a)=>new T.Vector3(...a),pi=Math.PI
-const roster=window.cast.map((d,i)=>d.key?i:-1).filter(i=>i>=0)
+const roster=window.cast.map((_,i)=>i)
 function saved(k,f){try{return localStorage.getItem(k)??f}catch{return f}}
 function save(k,v){try{localStorage.setItem(k,v)}catch{}}
-let index=Number(saved('world.skin',21))
-if(!roster.includes(index))index=21
+let index=window.originalSkin(Number(saved('world.skin',0)))
+
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(55,1,.065,900)
 let renderer
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
@@ -127,7 +127,7 @@ canvas.onpointerdown=e=>{
  if(menu||sheet.open||p.mode==='summit')return
  const id=e.pointerId,x=e.clientX,y=e.clientY
  canvas.setPointerCapture(id)
- if(!free&&!joy&&x<w*.57&&y>h*.54){joy={id,x,y};return}
+ if(!free&&!joy&&x<w*.57&&y>h*.54&&!targets.some(o=>o.node&&Math.hypot(o.x-x,o.y-y)<46)){joy={id,x,y};return}
  if(!drag)drag={id,x,y,ox:x,oy:y}
 }
 canvas.onpointermove=e=>{
@@ -195,7 +195,7 @@ function close(){
 }
 sheet.oncancel=e=>{e.preventDefault();close()}
 function guide(){
- popup('<small>Field guide · 21,000 m</small><h2>Read the rock.</h2><p><b>Move</b> with the lower left pad or WASD. Push farther to run. Drag the view to look around. Press View again to reset.</p><p><b>Climb</b> by moving up to the white holds. Tap a marked hold or steer upward. Bear left for rest shelves or right for gaps. Tap Leap or Space at a gap.</p><p><b>Release</b> on mint shelves to refill grip. Use Clip or E to set a safety rope. A slip sends you to your last clip or ledge. Two clips per section.</p><p>Climb 21 stages of 1,000 m. Each stage is roughly one daily session. Sign in for private account saves across devices. Sign in by 20,000 m for the permanent MAXI profile badge. Use Save &amp; exit before switching devices. Follow the fox sideways for a cave. Tap red beacons for rescues. Storms drain grip faster. Wait on mint holds for clear skies. Look for fires every 200 m and meet a visitor once per stage. Take tea and tap Tea while hanging to regain up to 45 grip. Open Camp on flat ground to pitch a tent. Shared players update every few seconds.</p><button class="primary" id="ok">Got it</button>')
+ popup('<small>Field guide · 21,000 m</small><h2>Read the rock.</h2><p><b>Move</b> with the lower left pad or WASD. Push farther to run. Drag the view to look around. Press View again to reset.</p><p><b>Climb</b> by moving up to the white holds. Tap a marked hold or steer upward. At forks, steer diagonally up-left for rest shelves or up-right for gaps. Tap a ring instead to select it. Follow the arrows on traverses. When a moving bar appears, tap the hold, press Reach or Leap, or hit Space in the gold zone. Misses cost 12 grip.</p><p><b>Release</b> on mint shelves to refill grip. Use Clip or E to set a safety rope. A slip sends you to your last clip or ledge. Two clips per section.</p><p>Climb 21 stages of 1,000 m. Each stage is roughly one daily session. Sign in for private account saves across devices. Sign in by 20,000 m for the permanent MAXI profile badge. Use Save &amp; exit before switching devices. Follow the fox sideways for a cave. Tap red beacons for rescues. Storms drain grip faster. Wait on mint holds for clear skies. Look for fires every 200 m and meet a visitor once per stage. Take tea and tap Tea while hanging to regain up to 45 grip. Open Camp on flat ground to pitch a tent. Shared players update every few seconds.</p><button class="primary" id="ok">Got it</button>')
  $('ok').onclick=close
 }
 function bindExit(){
@@ -350,20 +350,31 @@ function hud(input){
  $('storm').hidden=!sky.warning
  $('storm').textContent=sky.warning
  $('visit').hidden=free||!(walking&&(stop(p.n)||['beacon','rescue','cave'].includes(task))||climbing&&p.tea>0)
- $('visit').textContent=climbing?'Tea ×'+p.tea:event?'Meet '+event.story[1]:'Shelter'
+ $('visit').textContent=climbing?'Tea ×'+p.tea:event?(inPerson(event.story)?'Meet ':'Radio · ')+event.story[1]:'Shelter'
  if(task==='beacon')$('visit').textContent='Answer SOS'
- if(task==='rescue')$('visit').textContent='Help Bean'
+ if(task==='rescue')$('visit').textContent='Help IcyEuro'
  if(task==='cave')$('visit').textContent='Enter cave'
  $('visit').disabled=climbing&&p.grip>=100
  const msg=free?'Drag to explore · Reset to move':p.mode==='fall'?(p.anchor?'Rope catching…':'Slipped!'):p.notice>0?p.flash:
  walking?(p.n===0?'Move up to the rock · Drag left pad':'Walk forward to the next wall'):
- (climbing||approaching)&&q.rest&&p.grip<95?(p.n===0||input.up<.2?'Recovering grip…':'Release to recover grip'):climbing&&next?.step?'Leap the gap':
+ (climbing||approaching)&&q.rest&&p.grip<95?(input.up<.2?'Recovering grip…':'Release to recover grip'):climbing&&next?.step?'Leap the gap':
  climbing&&p.grip<24?'Low grip · Clip now':climbing&&q.line===0?'Left · Rest shelves     Right · Leaps':
- p.n===0&&p.steps<6?'Hold up or tap a marked hold':''
+ p.n===0&&p.steps<6?'Follow the white rings':''
  const hint=task==='fox'?(zone(p).side===1?'Follow the fox →':'← Follow the fox'):
   task==='cave'?'You found a hidden cave':task==='beacon'?'Distress signal · Tap Answer SOS':
-  task==='rescue'?'Bean needs a line':task==='climb'||walking&&p.mission===leg?'Rescue · Climb to '+(zone(p).call+2)*20+' m':''
- $('message').textContent=free?msg:hint||msg
+  task==='rescue'?'IcyEuro needs a line':task==='climb'||walking&&p.mission===leg?'Rescue · Climb to '+(zone(p).call+2)*20+' m':''
+ const test=climbing&&!free&&challenge(p,next)
+ const timing=test?.cursor!=null
+ $('balance').hidden=!timing
+ if(timing){
+  $('balance').style.setProperty('--band',test.width*100+'%')
+  $('balance').firstChild.style.left=test.cursor*100+'%'
+ }
+ const cue=climbing&&!free&&q.row!==24&&(
+  timing?(p.notice&&p.flash.startsWith('Missed')?p.flash:(next.step?'Leap':'Reach')+' in gold · Tap or Space'):
+  test?.direction?(test.direction<0?'Steer up-left or tap the ring':'Steer up-right or tap the ring'):
+  !q.line&&(p.grip>=90||p.n===0&&q.row===0)?'Left for rests · Right for leaps':'')
+ $('message').textContent=free?msg:hint||cue||msg
  const list=climbing||walking||approaching?options(p):[]
  targets.forEach((o,i)=>{
   const node=o.node=list[i]
@@ -521,7 +532,7 @@ function openFire(reply=''){
  const person=visitor(p.n),story=person?.story
  const seen=person&&!!(p.met&(1<<person.stage))
  const stockLabel=p.stocked===p.n?'Tea collected':p.tea===2?'Flask full':'Take hot tea'
- popup('<small>'+p.n*20+' m · '+(story?'Fireside story':'Mountain shelter')+'</small><h2>'+(story?story[1]:'Warm up')+'</h2>'+
+ popup('<small>'+p.n*20+' m · '+(story?(inPerson(story)?'Fireside story':'Camp radio'):'Mountain shelter')+'</small><h2>'+(story?story[1]:'Warm up')+'</h2>'+
   '<p>'+(story?(reply||story[2]):'Fill your flask here. On the wall, tap Tea to restore up to 45 grip. Each shelter has one serving.')+'</p>'+
   (person&&!seen?'<div class="replies"><button class="secondary" id="one">'+story[3]+'</button><button class="secondary" id="two">'+story[4]+'</button></div>':'')+
   '<button class="primary" id="take" '+(p.stocked===p.n||p.tea===2?'disabled':'')+'>'+stockLabel+' · '+p.tea+'/2</button>'+
@@ -602,7 +613,7 @@ function campMenu(){
  notice.textContent=!connected?'Reconnecting…':people.length?'Nearby · '+people.length:'No other camps nearby yet.'
  for(const r of people){
   const b=document.createElement('button')
-  b.className='secondary';b.textContent=r.name+(r.skin?' · '+Math.floor(r.y)+' m':'')+(r.camp>=0?' · Tent '+r.camp*20+' m ›':'')
+  b.className='secondary';b.textContent=r.name+(Number.isInteger(r.skin)?' · '+Math.floor(r.y)+' m':'')+(r.camp>=0?' · Tent '+r.camp*20+' m ›':'')
   b.disabled=r.camp<0
   b.onclick=()=>{
    popup('<small>Trail note</small><h2>Leave a note</h2><p id="recipient"></p><div id="messages"></div><button id="closeNotes">Back</button>')
@@ -655,7 +666,7 @@ function applyCheckpoint(){
  suspended=book.current
  const t=suspended?.camp
  camp=t&&Number.isInteger(t.n)&&t.n>=-1&&t.n<=Math.min(suspended.n,levels-1)&&Number.isInteger(t.color)&&colors[t.color]?{...t}:{n:-1,color:0}
- if(roster.includes(suspended?.skin))index=suspended.skin
+ if(suspended)index=window.originalSkin(suspended.skin)
  lastStamp=''
 }
 async function boot(){
@@ -738,7 +749,7 @@ $('leaveField').onclick=leaveField
 function enterField(k){
  const a=zone(p)
  if(k==='beacon'){
-  popup('<small>Rescue beacon · '+p.n*20+' m</small><h2>Bean is stranded</h2><p>Climb two ledges to '+(a.call+2)*20+' m, then tap Help Bean to throw a line. Finish the rescue to refill your tea flask.</p><button class="primary" id="acceptSOS">Take the call</button><button id="ignore">Keep climbing</button>')
+  popup('<small>Rescue beacon · '+p.n*20+' m</small><h2>IcyEuro is stranded</h2><p>Climb two ledges to '+(a.call+2)*20+' m, then tap Help IcyEuro to throw a line. Finish the rescue to refill your tea flask.</p><button class="primary" id="acceptSOS">Take the call</button><button id="ignore">Keep climbing</button>')
   $('ignore').onclick=close
   $('acceptSOS').onclick=()=>{if(complete(p,'beacon')){saveTrail(true);tone(530,.27,780)}p.wait=0;close()}
   return
@@ -781,6 +792,6 @@ function finishField(){
  const cave=event==='cave'
  if(!complete(p,event))return
  leaveField();saveTrail(true);tone(512,.65,1024)
- popup('<small>'+p.n*20+' m · Trail journal</small><h2>'+(cave?'Echo restored':'Bean is safe')+'</h2><p>'+(cave?'The cavern rings with your last note.':'“You saved me and the beret. I owe you one.”')+' Your tea flask is full.</p>'+discoveries()+'<button class="primary" id="onward">Continue</button>')
+ popup('<small>'+p.n*20+' m · Trail journal</small><h2>'+(cave?'Echo restored':'IcyEuro is safe')+'</h2><p>'+(cave?'The cavern rings with your last note.':'“That was close. Hope someone clipped it.”')+' Your tea flask is full.</p>'+discoveries()+'<button class="primary" id="onward">Continue</button>')
  $('onward').onclick=close
 }

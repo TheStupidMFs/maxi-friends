@@ -99,6 +99,8 @@
       clearTimeout(timeout);
       loading = false;
     }
+    const ids = channels.map(c => Number(c.employeeId)).filter(id => Number.isSafeInteger(id) && id > 0);
+    document.dispatchEvent(new CustomEvent('maxi:live-hosts', { detail: ids }));
     render();
     clearTimeout(refreshTimer);
     refreshTimer = setTimeout(refresh, channels.length ? 8000 : 12000);
