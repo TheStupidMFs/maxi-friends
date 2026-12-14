@@ -69,12 +69,59 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     $('#market-tape').innerHTML = assets.length ? assets.map((asset) => `<a href="${assetHref(asset)}"><b>${asset.symbol}</b> ${money(asset.priceUsd)} <i class="${direction(asset.change24h)}">${percent(asset.change24h)}</i></a>`).join('') + `<span>${relative(state.overview?.updatedAt || state.assetsUpdatedAt)}</span>` : '<span>Market data temporarily unavailable · The Floor is still open.</span>'
   }
 
+  // Draw the tape from the same snapshot as the summary. No placeholder moves.
+  function exchangeBoard(root) {
+    const clock = root.querySelector('.exchange-clock')
+    const strip = root.querySelector('.exchange-strip')
+    const graph = root.querySelector('.exchange-graph')
+    const ny = new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',hour:'2-digit',minute:'2-digit'})
+    const tick = () => { clock.textContent = ny.format(new Date())+' ET' }
+    tick()
+    setInterval(tick,15000)
+    let lastChart = 0
+    async function drawChart() {
+      if (document.hidden || !root.getClientRects().length || Date.now()-lastChart<300000) return
+      lastChart = Date.now()
+      try {
+        const data = await priceHistory({id:'bitcoin'},'1d')
+        const prices = data.points.map(p=>p.price).filter(finite).map(Number)
+        if (data.stale || data.partial || prices.length<3) throw Error()
+        const low = Math.min(...prices), range = Math.max(...prices)-low
+        const line = prices.map((v,i)=> (i*600/(prices.length-1)).toFixed(1)+','+(range?95-88*(v-low)/range:50).toFixed(1)).join(' ')
+        graph.innerHTML = `<svg viewBox="0 0 600 100" preserveAspectRatio="none">
+          <defs><linearGradient id="exchange-fill" x2="0" y2="1"><stop stop-color="#26defe" stop-opacity=".48"/><stop offset="1" stop-color="#26defe" stop-opacity="0"/></linearGradient></defs>
+          <polygon points="0,100 ${line} 600,100" fill="url(#exchange-fill)"/>
+          <polyline points="${line}" fill="none" stroke="#65e6ff" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+          </svg><span>BTC/USD · 24H</span>`
+      } catch { graph.replaceChildren() }
+    }
+    return function update(snapshot) {
+      drawChart()
+      const quotes = (snapshot.assets||[]).filter(a=>finite(a.priceUsd)&&finite(a.change24h)).slice(0,6)
+      const delayed = snapshot.stale || Date.now()-Date.parse(snapshot.updatedAt)>600000
+      strip.hidden = !quotes.length
+      if (!quotes.length) return
+      const row = quotes.map(a=>{
+        const move = Number(a.change24h)
+        return `<span>${escapeHtml(a.symbol)} <b>${money(a.priceUsd)}</b> <em class="${direction(move)}">${move>0?'▲':move<0?'▼':'–'} ${Math.abs(move).toFixed(2)}%</em></span>`
+      }).join('')
+      strip.querySelector('strong').textContent = delayed?'DELAYED':'24H'
+      const track = strip.querySelector('div')
+      if (track.firstElementChild?.innerHTML !== row) {
+        track.innerHTML = `<div>${row}</div><div aria-hidden="true">${row}</div>`
+      }
+      strip.classList.toggle('scrolling',quotes.length>1)
+    }
+  }
+
   function createWire(root) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let slides = [], index = 0, paused = reduced.matches, timer, hovered = false, touch
     const icon = path => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="${path}"/></svg>`
     root.innerHTML = `<div class="wire">
+      <div class="exchange-graph" aria-hidden="true"></div>
       <div class="wire-head"><strong>${icon('M0 10h5l3-8 4 16 3-8h5')}<span>Market overview</span></strong>
+        <span class="exchange-clock"></span>
         <div class="wire-nav" hidden>
           <button type="button" aria-label="Previous update">${icon('M13 4l-6 6 6 6')}</button>
           <button type="button"></button>
@@ -83,7 +130,9 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
       </div>
       <div class="wire-stage">Checking the market…</div>
       <div class="wire-steps" aria-hidden="true"></div>
+      <div class="exchange-strip" hidden><strong></strong><div></div></div>
     </div>`
+    const updateBoard = exchangeBoard(root)
     const nav = root.querySelector('.wire-nav')
     const [prev,toggle,next] = nav.children
     const stage = root.querySelector('.wire-stage')
@@ -111,6 +160,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     }
     function setPaused(value) {
       paused = value
+      root.classList.toggle('paused',paused)
       toggle.innerHTML = icon(paused ? 'M6 3l10 7-10 7z' : 'M7 3v14M13 3v14')
       toggle.setAttribute('aria-label',paused ? 'Play updates':'Pause updates')
       schedule()
@@ -134,13 +184,15 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
       if (Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.4) move(dx<0?1:-1)
       else schedule()
     })
-    return {set(items) {
+    return {set(items,snapshot) {
+      updateBoard(snapshot)
       const current = slides[index]?.url
       const focused = stage.contains(document.activeElement)
       slides = items
       index = Math.max(0,items.findIndex(s=>s.url===current))
-      nav.hidden = slides.length < 2
-      steps.hidden = nav.hidden
+      const solo = slides.length < 2
+      steps.hidden = prev.hidden = next.hidden = solo
+      nav.hidden = solo && !root.querySelector('.exchange-strip.scrolling:not([hidden])')
       steps.innerHTML = '<i></i>'.repeat(items.length)
       stage.innerHTML = items.map(s => {
         const title = escapeHtml(s.title)
@@ -176,7 +228,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
       title:finite(change) ? (broad ? 'Crypto market cap' : 'Bitcoin') + ' ' + (Number(change)===0 ? 'is flat' : (change>0?'rose ':'fell ')+Math.abs(change).toFixed(2)+'%') + ' over 24 hours.' : 'Market direction is unavailable.',
       source:source.source, time:source.updatedAt, stale:source.stale, stats
     }
-    wire.set([summary,...headlines])
+    wire.set([summary,...headlines],overview.assets?.length ? overview : {assets:state.assets,updatedAt:state.assetsUpdatedAt,stale:state.assetsStale})
     wireReady = true
     $('#freshness').textContent = `${relative(state.assetsUpdatedAt)} · ${state.assetsSource || 'Live provider'}${state.assetsStale ? ' · stale snapshot' : ''}`
   }
