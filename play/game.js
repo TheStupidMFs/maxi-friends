@@ -332,7 +332,7 @@ function modal(content){
 }
 function hide(){$('overlay').hidden=true;$('panel').replaceChildren();$('tools').inert=$('top').inert=$('intro').inert=$('play').inert=false}
 function home(){
- if(location.search)history.replaceState(null,'',location.pathname)
+ if(location.search)history.replaceState(null,'','/play/?game=linkup')
  document.body.classList.remove('inside');phase='home';hide();clear();unlocked=false;users=[];matches=[]
  $('play').hidden=true;$('intro').hidden=$('top').hidden=false
  layout()
@@ -518,7 +518,7 @@ function quit(){
  $('log').replaceChildren();$('talk').textContent='Chat';muted.clear()
  labels.forEach(l=>l.classList.remove('me'))
  room=snapshot=null;slot=-1;loaded=''
- history.replaceState(null,'',location.pathname)
+ history.replaceState(null,'','/play/?game=linkup')
  home();stats()
 }
 function leave(){if(online&&confirm('Leave this room?'))quit()}
@@ -766,4 +766,7 @@ layout();stats()
 requestAnimationFrame(frame)
 loadTeam().catch(()=>notice('Crew failed to load. Refresh to retry.'))
 const invite=new URLSearchParams(location.search).get('room')
-if(/^[A-Z0-9]{6}$/.test(invite||''))pick('join',invite)
+const party=new URLSearchParams(location.search).get('party')
+if(/^[A-Z0-9]{6}$/.test(party||'')&&sessionStorage.getItem('plaza.party')===party&&token()){
+ sessionStorage.removeItem('plaza.party');history.replaceState(null,'','/play/?game=linkup');connect('join',party)
+}else if(/^[A-Z0-9]{6}$/.test(invite||party||''))pick('join',invite||party)

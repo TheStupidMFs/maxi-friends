@@ -58,10 +58,10 @@ export async function world(req,url,env,cors,h){
  if(action==='enter'){
   const {mode,avatar}=body
   const code=['join','watch','resume'].includes(mode)?String(body.code||''):''
-  if(!['watch','quick','public','private','join','resume'].includes(mode)||(['join','resume','watch'].includes(mode)&&!/^[A-Z0-9]{6}$/.test(code)))fail(400,'Check the six-character room code.')
+  if(!['plaza','watch','quick','public','private','join','resume'].includes(mode)||(['join','resume','watch'].includes(mode)&&!/^[A-Z0-9]{6}$/.test(code)))fail(400,'Check the six-character room code.')
   const user=watch?null:await db.prepare('SELECT display_name,app_username,is_public FROM employees WHERE id=?').bind(id).first()
   const blocked=watch?[]:(await db.prepare("SELECT player,peer FROM world_social WHERE (player=? OR peer=?) AND state='block'").bind(id,id).all()).results.map(p=>p.player===id?p.peer:p.player)
-  const ticket=await send('ticket',{mode,code,id,blocked,name:user?name(user):'',avatar:Number.isInteger(avatar)&&avatar>=0&&avatar<13?avatar:0,expires:watch?Date.now()+900000:Date.parse(s.expires_at)})
+  const ticket=await send('ticket',{mode,code,id,blocked,public:!!user?.is_public,name:user?name(user):'',avatar:Number.isInteger(avatar)&&avatar>=0&&avatar<13?avatar:0,expires:watch?Date.now()+900000:Date.parse(s.expires_at)})
   if(!ticket.key)fail(429,'Busy right now. Try again soon.')
   return ok(ticket)
  }

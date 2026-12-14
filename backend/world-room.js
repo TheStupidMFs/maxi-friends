@@ -1,3 +1,4 @@
+import {Plaza} from './plaza.js'
 import {advance,startRound,finishRound} from './world-game.js'
 import {saveMatch} from './world.js'
 const send=(ws,o)=>{try{ws?.send(JSON.stringify(o))}catch{}}
@@ -25,7 +26,7 @@ function ready(r){
 }
 function newCode(){return Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('')}
 export class WorldRoom {
- constructor(ctx,env){this.env=env;this.ctx=ctx;this.rooms=new Map();this.tickets=new Map()}
+ constructor(ctx,env){this.env=env;this.ctx=ctx;this.rooms=new Map();this.tickets=new Map();this.plaza=new Plaza(this)}
  async fetch(request){
   const path=new URL(request.url).pathname,now=Date.now()
   if(path==='/world/socket'){
@@ -46,21 +47,34 @@ export class WorldRoom {
    this.tickets.set(key,{...data,deadline:now+20000})
    return Response.json({key})
   }
-  if(path==='/list')return Response.json({rooms:rooms.filter(r=>!r.private&&connected(r).length&&r.phase!=='end').map(r=>({
+  if(path==='/list')return Response.json({visitors:this.plaza.people.size,rooms:rooms.filter(r=>!r.private&&connected(r).length&&r.phase!=='end').map(r=>({
    code:r.code,count:connected(r).length,phase:r.phase,round:r.round,watchers:r.watchers.size,join:r.phase==='lobby'&&r.players.some(p=>!p)
   }))})
   const r=rooms.find(r=>[data.id,data.peer].every(id=>r.players.some(p=>p?.id===id)))
   if(path==='/block'){
+   this.plaza.block(data.id,data.peer)
    for(const [k,t] of this.tickets)if([data.id,data.peer].includes(t.id))this.tickets.delete(k)
    if(r)this.drop(r,r.players.find(p=>p?.id===data.id),true)
   }
-  return Response.json({ok:!!r})
+  return Response.json({ok:!!r||this.plaza.pair(data.id,data.peer)})
+ }
+ createRoom(privateRoom){
+  if(this.rooms.size>=20)return null
+  let code
+  do{code=newCode()}while(this.rooms.has(code))
+  const r={code,phase:'lobby',private:privateRoom,players:Array(4).fill(null),roster:[0,1,12,3],watchers:new Set(),wins:[0,0],round:0,until:Date.now()+600000}
+  this.rooms.set(code,r)
+  if(privateRoom)setTimeout(()=>{if(this.rooms.get(code)===r){if(!r.players.some(Boolean))this.remove(r);else delete r.reserved}},30000)?.unref?.()
+  return r
  }
  enter(ws,t){
+  if(t.mode==='plaza')return this.plaza.enter(ws,t)
+  const visitor=this.plaza.people.get(t.id)
+  if(visitor)this.plaza.drop(visitor)
   const rooms=[...this.rooms.values()],watch=t.mode==='watch'
   const existing=rooms.find(r=>r.players.some(p=>p?.id===t.id))
   let r=this.rooms.get(t.code),p
-  const allowed=r=>!r.players.some(p=>p&&t.blocked.includes(p.id))
+  const allowed=r=>(!r.reserved||r.reserved.includes(t.id))&&!r.players.some(p=>p&&t.blocked.includes(p.id))
   if(watch){
    if(!r||!watchable(r)||r.watchers.size>=12)return close(ws,'Spectating unavailable')
    p={watch,slot:-1};r.watchers.add(p)
@@ -72,18 +86,16 @@ export class WorldRoom {
    if(t.mode==='quick')r=rooms.find(r=>!r.private&&r.phase==='lobby'&&r.players.includes(null)&&allowed(r))
    if(t.mode==='join'&&(!r||!allowed(r)||r.phase!=='lobby'||!r.players.includes(null)))return close(ws,'Room full, unavailable or in progress.')
    if(!r||['private','public'].includes(t.mode)){
-    if(rooms.length>=20)return close(ws,'All rooms busy. Try again soon.')
-    let code
-    do{code=newCode()}while(this.rooms.has(code))
-    r={code,phase:'lobby',private:t.mode==='private',players:Array(4).fill(null),roster:[0,1,12,3],watchers:new Set(),wins:[0,0],round:0,until:Date.now()+600000}
-    this.rooms.set(code,r)
+    r=this.createRoom(t.mode==='private')
+    if(!r)return close(ws,'All rooms busy. Try again soon.')
    }
-   const slot=r.players.indexOf(null),idx=r.roster.indexOf(t.avatar)
+   const slot=r.reserved?r.reserved.indexOf(t.id):r.players.indexOf(null),idx=r.roster.indexOf(t.avatar)
    if(idx<0||!r.players[idx]){
     if(idx>=0)r.roster[idx]=r.roster[slot]
     r.roster[slot]=t.avatar
    }
    p=r.players[slot]={slot,id:t.id,name:t.name,ready:false,xp:0}
+   if(r.reserved&&r.players.filter(Boolean).length===2)delete r.reserved
   }
   Object.assign(p,{ws,voice:false,expires:t.expires,rate:0,window:Date.now(),last:Date.now()})
   ws.addEventListener('message',e=>{
@@ -138,7 +150,7 @@ export class WorldRoom {
     if(p.ws&&(p.expires<=now||now-p.last>35000))this.drop(r,p,true)
     else if(!p.ws&&now-p.lost>25000){r.players[p.slot]=null;ready(r)}
    }
-   if(!r.players.some(Boolean)){this.remove(r);continue}
+   if(!r.players.some(Boolean)){if(!r.reserved)this.remove(r);continue}
    if(r.phase==='play'){
     advance(r,dt,now)
     all(r,{type:'frame',...r.game})

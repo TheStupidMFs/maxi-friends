@@ -50,6 +50,7 @@
   }
   function applyChannel(channel) {
     if (!channel) return;
+    byId('studio-plaza').value=channel.plazaCast?'on':'off';
     if (channel.title) byId('studio-title').value = channel.title;
     if (channel.audience) byId('studio-audience').value = channel.audience;
     if (channel.category) byId('studio-category').value = channel.category;
@@ -202,7 +203,7 @@
     event.currentTarget.textContent = showing ? 'Show' : 'Hide';
   });
   byId('save-details').addEventListener('click', async event => {
-    const details = { nextShow: byId('next-show').value ? new Date(byId('next-show').value).toISOString() : null, title: byId('studio-title').value.trim(), category: byId('studio-category').value, audience: byId('studio-audience').value, notificationMessage: byId('studio-message').value.trim() };
+    const details = { plazaCast:byId('studio-plaza').value==='on', nextShow: byId('next-show').value ? new Date(byId('next-show').value).toISOString() : null, title: byId('studio-title').value.trim(), category: byId('studio-category').value, audience: byId('studio-audience').value, notificationMessage: byId('studio-message').value.trim() };
     const button = event.currentTarget; button.disabled = true;
     byId('save-status').textContent = 'Saving…';
     try {

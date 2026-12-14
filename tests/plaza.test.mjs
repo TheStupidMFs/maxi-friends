@@ -1,0 +1,94 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {WorldRoom} from '../backend/world-room.js'
+import {memory} from './memory-db.js'
+import {ensureTables,handleCreatorStreamRoute} from '../backend/stream-backend.js'
+
+function setup(t){
+ const server=new WorldRoom({waitUntil(){}},{})
+ t.after(()=>{clearInterval(server.timer);clearInterval(server.plaza.timer)})
+ const join=(id,blocked=[],mode='plaza',code='')=>{
+  const events={},messages=[]
+  const ws={messages,send:s=>messages.push(JSON.parse(s)),close(n,s){this.reason=s},
+   addEventListener(k,f){events[k]=f},emit(m){events.message({data:JSON.stringify(m)})}}
+  server.enter(ws,{id,mode,code,name:'MF '+id,blocked,expires:Date.now()+200000,avatar:2})
+  return ws
+ }
+ return {server,join}
+}
+
+test('Visitors keep their own identity and cannot broadcast through a block',async t=>{
+ const {server,join}=setup(t)
+ const a=join(1),b=join(2),c=join(3,[1])
+ assert.equal(a.messages.length,2)
+ assert.equal(c.messages[0].people.length,2)
+ assert.ok(join(1).reason)
+ a.emit({type:'walk',id:2,x:100,z:-100})
+ assert.deepEqual([b.messages.at(-1).id,b.messages.at(-1).tx,b.messages.at(-1).tz],[1,11.5,-3])
+ a.emit({type:'say',text:'Hi',id:3})
+ a.emit({type:'say',text:'spam'})
+ assert.deepEqual(b.messages.at(-1),{type:'say',id:1,text:'Hi'})
+ assert.equal(c.messages.length,1)
+ a.emit({type:'invite',peer:2})
+ server.plaza.block(1,2)
+ assert.equal(b.messages.at(-1).type,'gone')
+ b.emit({type:'accept',peer:1})
+ assert.equal(server.rooms.size,0)
+ server.plaza.sweep(Date.now()+46000)
+ assert.equal(server.plaza.people.size,0)
+})
+
+test('An invite requires the other player and reserves the same team until both arrive',t=>{
+ const {server,join}=setup(t)
+ const a=join(1),b=join(2),c=join(3)
+ a.emit({type:'invite',peer:2})
+ assert.equal(b.messages.at(-1).type,'offer')
+ a.emit({type:'accept',peer:2})
+ c.emit({type:'accept',peer:1})
+ assert.equal(server.rooms.size,0)
+ b.emit({type:'accept',peer:1})
+ const code=a.messages.find(m=>m.type==='party').code
+ assert.equal(b.messages.find(m=>m.type==='party').code,code)
+ assert.equal(c.messages.some(m=>m.code===code),false)
+ assert.ok(join(4,[],'join',code).reason)
+ assert.equal(join(2,[],'join',code).messages[0].slot,1)
+ assert.equal(join(1,[],'join',code).messages[0].slot,0)
+ assert.equal(server.rooms.get(code).private,true)
+})
+
+test('Declining and expiring invitations leave players in the Plaza',t=>{
+ const {server,join}=setup(t)
+ const a=join(1),b=join(2)
+ a.emit({type:'invite',peer:2});b.emit({type:'decline',peer:1})
+ assert.equal(a.messages.at(-1).type,'cancelled')
+ b.emit({type:'invite',peer:1});server.plaza.sweep(Date.now()+26000)
+ a.emit({type:'accept',peer:2})
+ assert.equal(server.rooms.size,0)
+ assert.equal(server.plaza.people.size,2)
+})
+
+test('Casting requires an approved creator and explicit opt-in. The directory follows opt-out.',async t=>{
+ const DB=memory()
+ await ensureTables(DB)
+ DB.db.exec(`CREATE TABLE employees(id INTEGER PRIMARY KEY,display_name TEXT,status TEXT,is_public INTEGER,primary_nft_image TEXT);
+ CREATE TABLE maxi_profile_avatars(employee_id INTEGER);
+ INSERT INTO employees VALUES(1,'Creator','ACTIVE',1,'');
+ INSERT INTO creator_stream_channels(employee_id,live_input_uid) VALUES(1,'abc');
+ INSERT INTO creator_stream_access(employee_id,status) VALUES(1,'pending');`)
+ const env={DB,CLOUDFLARE_ACCOUNT_ID:'test',CLOUDFLARE_STREAM_API_TOKEN:'test'}
+ t.mock.method(globalThis,'fetch',async()=>Response.json({success:true,result:[{status:{state:'live-inprogress'}}]}))
+ async function query(body){
+  const url=new URL('https://example.test/stream/'+(body?'creator/channel':'channels'))
+  return handleCreatorStreamRoute(new Request(url,{method:body?'PATCH':'GET'}),url,env,{},{json:d=>d,readJson:()=>body,
+   requireSession:()=>({employee_id:1}),portalRole:()=>'',httpError:(s,m)=>Error(m)})
+ }
+ await assert.rejects(query({plazaCast:true}),/approved/)
+ DB.db.exec("UPDATE creator_stream_access SET status='approved'")
+ assert.equal((await query()).channels[0].plazaCast,false)
+ assert.equal((await query({plazaCast:true})).channel.plazaCast,true)
+ await query({title:'Title only'})
+ const live=(await query()).channels[0]
+ assert.equal(live.plazaCast,true);assert.equal(live.isLive,true)
+ await query({plazaCast:false})
+ assert.equal((await query()).channels[0].plazaCast,false)
+})

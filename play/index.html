@@ -1,6 +1,7 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MAXI World • Link Up</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MAXI World · Maxi Friends</title>
 <link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="./game.css"><link rel="stylesheet" href="/network.css?v=more2"><link rel="stylesheet" href="/gather.css?v=g1"><link rel="stylesheet" href="./world.css">
-<body><script src="/account-guard.js?v=r2"></script>
+<link rel="stylesheet" href="./plaza.css">
+<body><script>document.body.className=/[?&](?:game=linkup|room=|party=)/.test(location.search)?'rooftop':'square'</script><script src="/account-guard.js?v=r2"></script>
 <canvas id="sky"></canvas><div id="view"></div>
 <div id="intro"><section><small>MAXI World &nbsp; / &nbsp; Plaza rooftop</small><h1>LINK<br><em>UP!</em></h1>
 <p>Five mini-games. Two teams. Meet someone new between rounds.</p>
@@ -14,7 +15,25 @@
 <nav><a href="/">Floor</a><a href="/live/">Live</a><a class="active" href="/play/">Play</a><a href="/markets/">Markets</a><a href="/work">Work</a><a href="/teams">Teams</a><a href="/inbox">Inbox</a></nav>
 <button id="account">Sign in</button></div>
 <nav class="live-mobile-nav" hidden></nav>
-<div id="tools"><button id="weekly">Weekly ranks</button><button id="recent">Recent</button><button id="help">How to</button><button id="audio">Sound off</button><div id="xp" hidden></div></div>
+<main id="plaza" aria-label="MAXI Plaza">
+ <div id="town">
+  <div id="screen"><div id="poster"><span>★ &nbsp; MAXI FRIENDS &nbsp; ★</span><b>THE<br>PLAZA</b><strong id="broadcast">Checking the lineup…</strong></div><div id="feed"></div><button id="tune" aria-label="Open the Club screen"></button></div>
+  <div id="tags"></div>
+ </div>
+ <div id="squareHead"><div id="badge"><span>PLAZA</span><button id="population">People</button></div>
+ <button id="joinPlaza">Join Plaza</button></div>
+ <button id="door" hidden></button><div id="walkTip">Tap to walk &nbsp; · &nbsp; WASD or arrows</div>
+ <div id="actions">
+ <button id="wardrobe" title="Change character" aria-label="Change character"><svg viewBox="0 0 24 24"><path d="M9 4c0 4 6 4 6 0l6 3-2 5-3-1v9H8v-9l-3 1-2-5z"/></svg><span>Avatar</span></button>
+ <button id="map" aria-label="Places"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>Places</button>
+ <button id="chatBtn"><svg viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4zM8 9h8m-8 4h5"/></svg>Chat</button>
+ <button id="arcadeBtn">Link Up <span>→</span></button>
+ </div>
+ <div id="offer" hidden></div>
+ <dialog id="sheet"><button id="dismiss" aria-label="Close">×</button><section id="contents"></section></dialog>
+ <div id="alert" role="status" hidden></div>
+</main>
+<div id="tools"><button id="plazaBack" onclick="location.assign('/play/')">← Plaza</button><button id="weekly">Weekly ranks</button><button id="recent">Recent</button><button id="help">How to</button><button id="audio">Sound off</button><div id="xp" hidden></div></div>
 <div id="play" hidden><div id="labels"><i></i><i></i><i></i><i></i></div>
 <div id="hud"><div id="score"><b></b><span id="time"></span><b></b></div><div id="info"></div><button id="pause" aria-label="Pause game">Ⅱ</button></div>
 <div class="pad" id="p0"><b>P1</b></div><div class="pad" id="p1"><b>P2</b></div>
@@ -26,4 +45,4 @@
 <div class="flex" id="emotes"><button>GG</button><button>🔥</button><button>🙌</button><button>😂</button></div></dialog>
 <audio id="speaker" autoplay></audio><div id="toast" role="status" hidden></div>
 <script src="/network.js?v=world1"></script><script src="/gather.js?v=g2"></script><script src="./cast.js"></script>
-<script type="module" src="./game.js"></script></body></html>
+<script type="module">if(document.body.classList.contains('square'))import('./plaza.js');else import('./game.js?v=plaza')</script></body></html>

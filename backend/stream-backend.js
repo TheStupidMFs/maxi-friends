@@ -46,7 +46,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
         WHERE p.status='active' AND UPPER(' '||p.body||' ') GLOB ? ORDER BY p.created_at DESC LIMIT 24`).bind(exactTag(symbol)).all(),
       env.DB.prepare(`SELECT COUNT(*) count FROM maxi_market_watchlists WHERE symbol=?`).bind(watchKey).first(),
       env.DB.prepare(`SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,
-        e.display_name,${authorImage},p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show
+        e.display_name,${authorImage},p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show,EXISTS(SELECT 1 FROM mf_plaza_cast WHERE employee_id=c.employee_id) plaza_cast
         FROM creator_stream_channels c
         JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
         JOIN employees e ON e.id=c.employee_id
@@ -136,7 +136,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     await ensureTables(env.DB)
     const rows = await env.DB.prepare(
       `SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,
-              e.display_name,${authorImage},p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show
+              e.display_name,${authorImage},p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show,EXISTS(SELECT 1 FROM mf_plaza_cast WHERE employee_id=c.employee_id) plaza_cast
        FROM creator_stream_channels c
        JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
        JOIN employees e ON e.id=c.employee_id
@@ -236,6 +236,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
       ON CONFLICT(employee_id) DO UPDATE SET title=excluded.title,category=excluded.category,audience=excluded.audience,
       notification_message=excluded.notification_message,updated_at=CURRENT_TIMESTAMP`)
       .bind(session.employee_id, title, category, audience, notification).run()
+    if (typeof body.plazaCast==='boolean')await env.DB.prepare(body.plazaCast?'INSERT OR IGNORE INTO mf_plaza_cast(employee_id) VALUES(?)':'DELETE FROM mf_plaza_cast WHERE employee_id=?').bind(session.employee_id).run()
     if (body.nextShow !== undefined) await env.DB.prepare('INSERT INTO mf_show_times(employee_id,starts_at) VALUES(?,?) ON CONFLICT(employee_id) DO UPDATE SET starts_at=excluded.starts_at').bind(session.employee_id,nextShow?.toISOString()||null).run()
     const channel = await channelFor(env.DB, session.employee_id)
     return json({ success: true, channel: channel ? publicChannel(channel) : { title, category, audience, notificationMessage: notification } }, 200, cors)
@@ -393,6 +394,7 @@ function watchlistRow(row) {
 export async function ensureTables(db) {
   if (!db) throw Object.assign(new Error('D1 database binding DB is not configured.'), { status: 500 })
   await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS mf_plaza_cast(employee_id INTEGER PRIMARY KEY)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS mf_show_times(employee_id INTEGER PRIMARY KEY, starts_at TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS creator_stream_access (
       employee_id INTEGER PRIMARY KEY,status TEXT NOT NULL DEFAULT 'pending',approved_by INTEGER,
@@ -473,7 +475,7 @@ async function requireApproved(db, session, portalRole, httpError) {
 }
 
 async function channelFor(db, employeeId) {
-  return db.prepare(`SELECT c.*,e.display_name,${authorImage},p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show
+  return db.prepare(`SELECT c.*,e.display_name,${authorImage},p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show,EXISTS(SELECT 1 FROM mf_plaza_cast WHERE employee_id=c.employee_id) plaza_cast
     FROM creator_stream_channels c JOIN employees e ON e.id=c.employee_id
     LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id WHERE c.employee_id=?`).bind(employeeId).first()
 }
@@ -586,7 +588,7 @@ function publicChannel(row, input = null) {
     isLive: enabled && ['connected', 'reconnected', 'live', 'active'].includes(state),
     enabled, statusSource: state ? 'input' : 'unknown',
     customerCode: code || 'ko2dihwrdhm1mxrf', title: row.title || '', category: row.category || 'Live',
-    nextShow: row.next_show || null, audience: row.audience || 'Everyone', notificationMessage: row.notification_message || '',
+    plazaCast: !!row.plaza_cast, nextShow: row.next_show || null, audience: row.audience || 'Everyone', notificationMessage: row.notification_message || '',
     keysRotatedAt: input?.keysRotatedAt || row.keys_rotated_at || null,
   }
 }
