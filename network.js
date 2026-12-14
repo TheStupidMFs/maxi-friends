@@ -86,7 +86,53 @@
       finally{button.disabled=false}
     }
   }
-  window.MF={api,esc,login,coin,linkCoins,news,alerts,major,token}
+  // Only curated entries use symbols. DEX tokens always resolve by chain and contract.
+  const marks={BTC:'btc-bitcoin',ETH:'eth-ethereum',SOL:'sol-solana',XRP:'xrp-xrp',USDC:'usdc-usd-coin',USDT:'usdt-tether',ADA:'ada-cardano',DOGE:'doge-dogecoin',BNB:'bnb-binance-coin',LINK:'link-chainlink',DOT:'dot-polkadot',AVAX:'avax-avalanche'}
+  function coinImage(asset,trustSource=true){
+    const label=esc(asset.symbol?.slice(0,2)||'·')
+    const key=asset.chainId?asset.chainId+':'+asset.tokenAddress:''
+    const known=!key&&Object.hasOwn(marks,asset.symbol)?'https://static.coinpaprika.com/coin/'+marks[asset.symbol]+'/logo.png':''
+    const src=trustSource&&/^https:\/\//i.test(asset.image||'')?asset.image:known
+    return `<img class="mf-token" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-key="${esc(key)}" data-fallback="${esc(known)}" data-text="${label}" src="${esc(src||'/assets/coin.svg')}">`
+  }
+  const iconRequests=new Map()
+  async function recover(img){
+    if(!img.matches?.('img.mf-token')||img.dataset.checked)return
+    const d=img.dataset
+    d.checked='1'
+    const fail=()=>{
+      const mark=document.createElement('span')
+      mark.className='asset-mark'
+      mark.textContent=d.text
+      img.replaceWith(mark)
+    }
+    let url=d.fallback
+    if(d.key){
+      if(!iconRequests.has(d.key))iconRequests.set(d.key,lookupIcon(d.key).catch(()=>''))
+      url=await iconRequests.get(d.key)
+    }
+    if(!url||img.src===url)return fail()
+    img.onerror=fail
+    img.src=url
+  }
+  async function lookupIcon(key){
+    const [chain,token]=key.split(':')
+    if(!/^[a-z0-9-]{1,32}$/.test(chain)||!/^[a-zA-Z0-9_-]{20,120}$/.test(token))return ''
+    const {networkId,sameAddress}=await import('/markets/pools.js')
+    const get=async path=>{
+      const r=await fetch(path,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(4500)})
+      if(!r.ok)throw Error()
+      return r.json()
+    }
+    const pairs=await get('https://api.dexscreener.com/tokens/v1/'+chain+'/'+token).catch(()=>[])
+    const image=pairs.find(p=>p.chainId===chain&&sameAddress(token,p.baseToken?.address)&&/^https:\/\//.test(p.info?.imageUrl))?.info.imageUrl
+    if(image)return image
+    const meta=(await get('https://api.geckoterminal.com/api/v2/networks/'+networkId(chain)+'/tokens/'+token)).data?.attributes
+    return sameAddress(token,meta?.address)&&/^https:\/\//.test(meta.image_url)&&!meta.image_url.includes('missing')?meta.image_url:''
+  }
+  document.addEventListener('error',e=>recover(e.target),true)
+  document.addEventListener('load',e=>{if(e.target.matches?.('img.mf-token[src="/assets/coin.svg"]'))recover(e.target)},true)
+  window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
   function mount(){
     const dock=$('.mobile-dock,.market-mobile-nav,.live-mobile-nav')
     if(dock&&!$('.mf-bottom')){
@@ -122,7 +168,7 @@
         const identity=token()
         api('/market/watchlist').then(data=>{
           if(!data.items.length||token()!==identity)return
-          zone.firstElementChild.innerHTML='<strong>My watchlist</strong><div>'+data.items.slice(0,6).map(x=>`<a href="${x.chainId?'/markets/?dex='+encodeURIComponent(x.assetKey):coin(x.symbol)}">$${esc(x.symbol)}</a>`).join('')+'</div>'
+          zone.firstElementChild.innerHTML='<strong>My watchlist</strong><div>'+data.items.slice(0,6).map(x=>`<a href="${x.chainId?'/markets/?dex='+encodeURIComponent(x.assetKey):coin(x.symbol)}">${coinImage(x)}$${esc(x.symbol)}</a>`).join('')+'</div>'
         }).catch(()=>{})
       }
     }

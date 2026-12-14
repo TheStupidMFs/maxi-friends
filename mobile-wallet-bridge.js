@@ -38,8 +38,8 @@
     document.documentElement.classList.remove("mm-wallet-open");
   }
 
-  function copyLink(button) {
-    navigator.clipboard?.writeText(location.href).then(() => {
+  function copyLink(button,current) {
+    navigator.clipboard?.writeText(current).then(() => {
       const old = button.textContent;
       button.textContent = "LINK COPIED";
       setTimeout(() => (button.textContent = old), 1400);
@@ -48,7 +48,8 @@
 
   function showWalletSheet() {
     closeSheet();
-    const current = location.href;
+    const back=sessionStorage.getItem('maxi.auth.return')||''
+    const current = location.origin+'/?signin=wallet'+(/^\/(markets|live)\/?(\?|$)/.test(back)?'&back='+encodeURIComponent(back.split('#')[0]):'');
     const phantom = `https://phantom.app/ul/browse/${encodeURIComponent(current)}?ref=${encodeURIComponent(location.origin)}`;
     const solflare = `https://solflare.com/ul/v1/browse/${encodeURIComponent(current)}?ref=${encodeURIComponent(location.origin)}`;
     const sheet = document.createElement("div");
@@ -58,9 +59,9 @@
       <section class="mm-wallet-panel" role="dialog" aria-modal="true" aria-labelledby="mm-wallet-title">
         <div class="mm-wallet-handle"></div>
         <button class="mm-wallet-close" type="button" aria-label="Close">×</button>
-        <p class="mm-wallet-kicker">EMPLOYEE ENTRANCE</p>
+        <p class="mm-wallet-kicker">MAXI FRIENDS</p>
         <h2 id="mm-wallet-title">OPEN IN YOUR WALLET</h2>
-        <p class="mm-wallet-copy">Safari cannot connect directly to most Solana wallets. Choose one to reopen Maxi Friends inside its secure wallet browser.</p>
+        <p class="mm-wallet-copy">Choose the wallet you use. Maxi Friends will reopen there so you can sign in.</p>
         <a class="mm-wallet-option mm-wallet-option--phantom" href="${phantom}">
           <span class="mm-wallet-logo">👻</span><span><strong>PHANTOM</strong><small>Open Maxi Friends</small></span><b>→</b>
         </a>
@@ -72,7 +73,7 @@
       </section>`;
     sheet.querySelector(".mm-wallet-backdrop").addEventListener("click", closeSheet);
     sheet.querySelector(".mm-wallet-close").addEventListener("click", closeSheet);
-    sheet.querySelector(".mm-wallet-copy-link").addEventListener("click", (e) => copyLink(e.currentTarget));
+    sheet.querySelector(".mm-wallet-copy-link").addEventListener("click", (e) => copyLink(e.currentTarget,current));
     document.body.appendChild(sheet);
     document.documentElement.classList.add("mm-wallet-open");
   }

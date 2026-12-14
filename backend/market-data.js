@@ -6,7 +6,7 @@ const FEAR_GREED_API = 'https://api.alternative.me/fng/?limit=1&format=json'
 const DEXSCREENER_API = 'https://api.dexscreener.com/latest/dex'
 const CACHE_KEY = 'market-overview-v1'
 const ASSETS_CACHE_KEY = 'market-assets-v1'
-const HISTORY_CACHE_PREFIX = 'market-history-v1'
+const HISTORY_CACHE_PREFIX = 'market-history-v2'
 const FRESH_SECONDS = 90
 const ASSETS_FRESH_SECONDS = 180
 const HISTORY_FRESH_SECONDS = 300
@@ -217,7 +217,11 @@ async function fetchCoinbaseHistory(asset, range, headers) {
   return historyPayload(asset, range, points, 'Coinbase Exchange', 'https://www.coinbase.com/')
 }
 
-function historyPayload(asset, range, points, source, sourceUrl) {
+export function historyPayload(asset, range, points, source, sourceUrl) {
+  const windowMs = {'1d':1,'7d':7,'30d':30,'1y':365}[range]*86400000
+  const end = points.at(-1).timestamp
+  points = points.filter(p=>p.timestamp>=end-windowMs)
+  if(points.length<2)throw Error('Insufficient samples in the requested period')
   const prices = points.map((point) => point.price)
   const first = prices[0]
   const last = prices[prices.length - 1]
@@ -228,6 +232,7 @@ function historyPayload(asset, range, points, source, sourceUrl) {
     updatedAt: new Date().toISOString(),
     asset,
     range,
+    partial: end-points[0].timestamp < windowMs*.95,
     points,
     stats: {
       openUsd: first,

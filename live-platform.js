@@ -1,6 +1,6 @@
 (() => {
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev';
-  const FALLBACK = '/assets/maxi-mart-social-icon.png';
+  const FALLBACK = '/assets/maxi.svg';
   const SESSION = 'maxi.employee.session.v1';
   const params = new URLSearchParams(location.search);
   let activeUid = '';

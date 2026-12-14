@@ -19,7 +19,7 @@
     return [];
   };
 
-  const avatar = (item) => item.avatarUrl || item.authorAvatarUrl || item.nftImage || "/assets/maxi-friends-icon.png";
+  const avatar = (item) => item.avatarUrl || item.authorAvatarUrl || item.nftImage || "/assets/maxi.svg";
   const name = (item) => item.displayName || item.author || item.authorName || "Maxi Friends employee";
   const username = (item) => item.username || item.authorUsername || "";
   const when = (value) => {

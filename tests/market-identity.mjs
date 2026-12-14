@@ -48,3 +48,13 @@ test('Coin introductions use the exact watch key and only opt-in, active profile
   assert.deepEqual(lookup.args,['solana:aBC'])
   assert.deepEqual(res.people,[{id:2,name:'Maxi',intro:'',avatar:''}])
 })
+import {historyPayload} from '../backend/market-data.js'
+test('Candle history measures change across the selected range, even if Coinbase sends a larger batch',()=>{
+  const rows=Array.from({length:300},(_,index)=>({timestamp:index*3600000,price:index+1}))
+  const series=historyPayload({},'7d',rows,'Coinbase')
+  assert.equal(series.points.length,169)
+  assert.equal(series.stats.openUsd,132)
+  assert.equal(series.stats.currentUsd,300)
+  assert.equal(series.partial,false)
+  assert.equal(historyPayload({},'30d',rows,'Coinbase').partial,true)
+})

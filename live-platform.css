@@ -20,3 +20,5 @@
 
 /* Creator ingest diagnostics */
 .connection-pill.is-live{border-color:#27a66b;background:#f0fff7}.connection-pill.is-live>i{background:#20ad6b;box-shadow:0 0 0 5px #20ad6b1f}.connection-pill.is-live span b{color:#087847}.connection-pill.is-connecting>i{background:var(--yellow);box-shadow:0 0 0 5px #ffd51b2b}.key-alert{margin:12px 0 0;padding:11px 12px;color:#6e1a15;background:#fff0ee;border:1px solid #efaaa4;border-left:4px solid var(--red);font-size:10px;font-weight:800;line-height:1.45}.test-connection{margin:15px 0 0 7px;padding:11px 14px;color:var(--ink);background:#fff;border:1px solid var(--ink);border-radius:6px;font-size:10px;font-weight:900;cursor:pointer}.rotate-key{color:#8b211b;background:#fff;border:1px solid #d79b96}
+.live-topbar .live-brand img{transform:rotate(-6deg);background:none;border:0}
+.live-topbar .live-brand b{color:#171411;letter-spacing:-.035em}

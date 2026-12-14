@@ -50,7 +50,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
         FROM maxi_market_watchlists w JOIN employees e ON e.id=w.employee_id
         LEFT JOIN maxi_discovery_profiles d ON d.employee_id=e.id
         LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id
-        WHERE w.symbol=? AND w.is_public=1 AND e.status='ACTIVE'
+        WHERE w.symbol=? AND w.is_public=1 AND e.status='ACTIVE' AND e.is_public=1
         ORDER BY w.created_at DESC,e.id DESC LIMIT 6`).bind(watchKey).all().catch(()=>null),
     ])
     const tagged = text => new RegExp('(?:^|[^a-z0-9_])\\$'+symbol.replaceAll('.','\\.')+'(?![a-z0-9_])','i').test(text || '')

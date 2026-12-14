@@ -1,6 +1,6 @@
 (() => {
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev';
-  const FALLBACK_AVATAR = '/assets/maxi-mart-social-icon.png';
+  const FALLBACK_AVATAR = '/assets/maxi.svg';
   let channels = [];
   const mobile = matchMedia('(max-width: 700px)');
   let loading = false;
