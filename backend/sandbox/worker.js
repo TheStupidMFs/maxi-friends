@@ -6,7 +6,7 @@ async function sha256(text){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))
  return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')
 }
-export default {
+export const handleTest = {
  async fetch(request,env){
   try{
    const url=new URL(request.url)
@@ -34,5 +34,30 @@ export default {
     }
    })
   }catch(e){return json({success:false,error:e.status<500?e.message:'Test shop unavailable.'},e.status||500)}
+ }
+}
+
+// Keep all sandbox records inside a single SQLite-backed test object.
+export class TestShop {
+ constructor(ctx,env){
+  const storage=ctx.storage
+  const DB={
+   prepare(query){
+    const bind=(...args)=>{
+     const execute=()=>storage.sql.exec(query,...args)
+     return {bind,first:()=>execute().toArray()[0]??null,all:()=>({results:execute().toArray()}),
+       run(){const cursor=execute();cursor.toArray();return {meta:{changes:cursor.rowsWritten}}}}
+    }
+    return bind()
+   },
+   batch(statements){return storage.transactionSync(()=>statements.map(stmt=>stmt.run()))}
+  }
+  this.config={...env,DB}
+ }
+ fetch(req){return handleTest.fetch(req,this.config)}
+}
+export default {
+ fetch(request,env){
+  return env.TEST_STORE.get(env.TEST_STORE.idFromName('shop-test-v1')).fetch(request)
  }
 }

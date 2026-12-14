@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import sandbox from '../backend/sandbox/worker.js'
+import {handleTest as sandbox} from '../backend/sandbox/worker.js'
 import {providers,identity,checkout} from '../backend/shop-provider.js'
 import {memory} from './memory-db.js'
 const base='https://maxi-shop-test.foolyonsol.workers.dev'
@@ -38,4 +38,18 @@ test('card checkout uses sandbox return and expected direct-charge fee',async t=
  db.db.exec("CREATE TABLE shop_orders(id,status,session);INSERT INTO shop_orders VALUES('order','checkout','')")
  await checkout(cfg,db,{mode:'test',account:'acct_test',id:'order',title:'Test',cents:1000})
  assert.equal(db.prepare('SELECT session FROM shop_orders').first().session,'cs_test')
+})
+test('sandbox handles requests through the isolated SQL adapter',async()=>{
+ const {TestShop}=await import('../backend/sandbox/worker.js')
+ const {db}=memory()
+ const storage={transactionSync:fn=>fn(),sql:{exec:(stmt,...args)=>{
+   const rows=db.prepare(stmt).all(...args)
+   return {toArray:()=>rows,rowsWritten:db.prepare('SELECT changes() AS n').get().n}
+ }}}
+ const obj=new TestShop({storage},cfg)
+ const view=await (await obj.fetch(new Request(base+'/api/shop/browse'))).json()
+ assert.equal(view.cards,'test')
+ assert.deepEqual(view.items,[])
+ const res=await obj.fetch(new Request(base+'/api/shop/login',{method:'POST',headers:{Origin:base},body:'{}'}))
+ assert.equal(res.status,401)
 })
