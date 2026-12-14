@@ -1,0 +1,289 @@
+import * as T from '../three.js'
+import {wall,landing,width,routes,pitch,peak,clamp} from './climb.js?v=peak1'
+const V=(...args)=>new T.Vector3(...args),pi=Math.PI
+const sun=V(-.84,.48,.48).normalize()
+const rock=['#835852','#936657','#b77d59','#c29072','#98726c','#776476']
+const frost=['#e5f3fa','#d9edf7','#f8f9ed']
+const pines=['#184349','#17534f','#256454','#417b58','#87a356']
+const skyVert=`
+ varying vec3 ray;
+ void main(){
+ ray=position;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`
+const skyFrag=`
+varying vec3 ray;
+float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+float noise(vec2 p){
+ vec2 u=fract(p);u=u*u*(3.-2.*u);vec2 i=floor(p);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
+}
+void main(){
+ vec3 d=normalize(ray);float h=max(0.,d.y);
+ vec3 col=mix(vec3(1.,.72,.47),vec3(.20,.57,.76),smoothstep(.0,.37,h));
+ col=mix(col,vec3(.045,.19,.42),smoothstep(.32,.95,h));
+ vec2 p=d.xz/(h+.09)*vec2(1.45,3.);
+ float billow=noise(p)*.54+noise(p*2.4)*.24+noise(p*5.)*.13+noise(p*12.)*.09;
+ col=mix(col,vec3(1.,.9,.78),smoothstep(.49,.72,billow)*smoothstep(.02,.14,h)*.86);
+ float l=max(0.,dot(d,normalize(vec3(-.09,.255,.97))));
+ col+=vec3(1.,.61,.2)*(pow(l,20.)*.32+pow(l,230.)*.55+smoothstep(.998,.9985,l));
+ gl_FragColor=vec4(col,1.);
+}`
+export function mountain(scene){
+ let seed=86538
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const pick=a=>a[Math.floor(rand()*a.length)]
+ scene.fog=new T.FogExp2('#ebbda8',.00295)
+ const sky=new T.Mesh(new T.SphereGeometry(790,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:skyVert,fragmentShader:skyFrag}))
+ sky.renderOrder=-5;scene.add(sky)
+ let xyz=[],colors=[]
+ const paint=new T.Color(),normal=V(),edge=V(),cache=new Map()
+ const color=c=>{if(!cache.has(c))cache.set(c,new T.Color(c));return cache.get(c)}
+ // Bake warm direct light and cool hemispheric fill into the static landscape.
+ function tri(a,b,c,tone,shade=1){
+  normal.subVectors(b,a).cross(edge.subVectors(c,a)).normalize()
+  const light=Math.max(0,normal.dot(sun)),ambient=.78+.17*normal.y
+  paint.copy(color(tone))
+  paint.r*=shade*(ambient*.58+light*.84)
+  paint.g*=shade*(ambient*.68+light*.67)
+  paint.b*=shade*(ambient*.93+light*.47)
+  xyz.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z)
+  for(let j=0;j<3;j++)colors.push(paint.r,paint.g,paint.b)
+ }
+ const basic=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+ const stone=basic.clone()
+ stone.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 wp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwp=position;')
+  s.fragmentShader=`varying vec3 wp;
+  float rockHash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+  float rockNoise(vec2 p){
+   vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+   return mix(mix(rockHash(i),rockHash(i+vec2(1,0)),u.x),mix(rockHash(i+vec2(0,1)),rockHash(i+1.),u.x),u.y);
+  }
+  `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  vec2 stoneUV=wp.xy+wp.z*.33;
+  stoneUV.y+=wp.x*.31;
+  float rough=rockNoise(stoneUV*2.4)*.49+rockNoise(stoneUV*7.)*.28+rockNoise(stoneUV*20.)*.15+rockNoise(stoneUV*58.)*.08;
+  float vein=sin(wp.y*6.8+wp.x*2.5+sin(3.*wp.z)+5.*rough);
+  float crack=abs(fract(stoneUV.x*.52+rough*.26+sin(stoneUV.y*.8)*.22)-.5);
+  float mineral=rockNoise(stoneUV*vec2(2.,15.)+rough*3.);
+  diffuseColor.rgb*=.49+rough*.8+.27*mineral;
+  diffuseColor.rgb*=.55+.45*smoothstep(.002,.012,crack);
+  diffuseColor.rgb+=vec3(.09,.062,.037)*smoothstep(.87,1.,mineral);
+  float grain=fract(52.982*fract(dot(floor((wp.xy+wp.z*.5)*90.),vec2(.0671,.00583))));
+  diffuseColor.rgb*=.94+.11*grain-.075*smoothstep(.8,1.,vein);`)
+ }
+ function flush(mat=basic){
+  if(!xyz.length)return
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  scene.add(new T.Mesh(geo,mat));xyz=[];colors=[]
+ }
+ function lump(x,y,z,rx,ry,rz,c,n=6,tip=.54){
+  const a=[],b=[],start=rand()*pi
+  for(let i=0;i<n;i++){
+   const t=start+2*pi*i/n,u=Math.cos(t)*rx,v=Math.sin(t)*rz,f=.78+rand()*.26
+   a.push(V(x+u*f,y-ry*.65,z+v*f));b.push(V(x+u*tip,y+ry*(.4+.17*rand()),z+v*tip))
+  }
+  for(let i=0;i<n;i++){
+   const j=(i+1)%n
+   tri(a[i],b[i],b[j],c);tri(a[i],b[j],a[j],c)
+   tri(b[j],b[i],V(x,y+ry*.63,z),c)
+   tri(a[i],a[j],V(x,y-ry*.78,z),c,.65)
+  }
+ }
+ function post(x,y,z,h,r,c){lump(x,y+h*.54,z,r,h*.8,r,c,6,.91)}
+ function tree(x,y,z,h,ice=false){
+  post(x,y,z,h*.83,h*.035,'#563831')
+  for(let i=0;i<4;i++){
+   let w=h*(.265-i*.039)
+   lump(x,y+h*(.36+i*.164),z,w,h*.34,w,pines[i],7,.02)
+   if(ice)lump(x,y+h*(.411+i*.164),z,w*.88,h*.31,w*.88,frost[1],6,.015)
+  }
+ }
+ // Distant alpine ridges. Shared vertices connect the snowline to the valley.
+ for(let layer=0;layer<3;layer++){
+  const rows=[],N=320
+  for(let i=0;i<N;i++){
+   const a=i*2*pi/N
+   const ridge=Math.sin(9*a+layer*7)*.57+Math.cos(20*a-layer)*.27+rand()*.105
+   const h=107-layer*58+ridge*(98-layer*25)
+   const r=470-layer*146
+   const column=[]
+   for(let j=0;j<=9;j++){
+    const d=r*(1-.064*j)+rand()*16,t=a+Math.sin(j*.8+i*.12)*.018
+    column.push(V(d*Math.sin(t),h-(h+77)*j/9+rand()*9,d*Math.cos(t)))
+   }
+   rows.push(column)
+  }
+  for(let i=0;i<N;i++)for(let j=0;j<9;j++){
+   const a=rows[i],b=rows[(i+1)%N]
+   const tint=y=>y>60+rand()*33?pick(frost):y>28?pick(['#5d6582','#867882','#626d87']):y>0?'#2c585f':'#154449'
+   tri(a[j],b[j+1],b[j],tint(a[j].y));tri(a[j],a[j+1],b[j+1],tint(b[j+1].y))
+  }
+  flush()
+ }
+ const lake=new T.Mesh(new T.CircleGeometry(470,90),new T.MeshBasicMaterial({color:0x16869a}))
+ lake.rotation.x=-pi/2;lake.position.y=-47;scene.add(lake)
+ for(let i=0;i<600;i++){
+  const x=rand()*240-120,z=rand()*240-120
+  tri(V(x,-46.9,z),V(x+rand()*7,-46.9,z),V(x+1,-46.9,z+.35),i%4?'#68cecc':'#fedfbd')
+ }
+ for(let i=0;i<63;i++){
+  const a=rand()*6.28,d=42+rand()*97,x=Math.sin(a)*d,z=Math.cos(a)*d
+  if(z<2&&Math.abs(x)<25)continue
+  const h=12+rand()*67
+  lump(x,-48,z,10+rand()*12,h,14,'#264b55',8,.42)
+  for(let j=0;j<6;j++)tree(x+rand()*7-3,-48+.55*h,z+rand()*6-3,3+rand()*8)
+ }
+ flush()
+ // The cliffs use exactly the collision profile at each ledge.
+ for(let n=0;n<6;n++){
+  const w=width(n),floor=n*pitch
+  const strata=n===5?['#48516c','#596583','#8296ad','#94a9bf','#738ba4','#586981']:
+   n>=3?['#523948','#724c55','#9e6357','#b57964','#836070','#66536a']:rock
+  const columns=[]
+  for(let i=0;i<=24;i++){
+   const col=[]
+   for(let j=0;j<=30;j++){
+    const x=w*((i+(i&&i!==24?rand()*.57-.28:0))/12-1)
+    const y=floor+(j+(j&&j!==30?rand()*.56-.28:0))*pitch/30
+    col.push(V(x,y,wall(n,y,x)-rand()*.115))
+   }
+   columns.push(col)
+  }
+  for(let i=0;i<24;i++)for(let j=0;j<30;j++){
+   const a=columns[i],b=columns[i+1]
+   const c=strata[clamp(Math.floor(2.5+1.28*Math.sin(j*.65+i*.28)+rand()*1.7-.7+n*.13),0,5)]
+   tri(a[j],b[j],b[j+1],c);tri(a[j],b[j+1],a[j+1],c,.88+rand()*.18)
+  }
+  for(let i=0;i<340;i++){
+   const x=(rand()*2-1)*w,y=floor+rand()*20
+   lump(x,y,wall(n,y,x)-.16,.18+rand()*.84,.12+rand()*.8,.12+rand()*.27,pick(strata),5,.76)
+   if(y>87&&Math.sin(x*2+y*.7)>(111-y)/26)lump(x,y+.29,wall(n,y,x)-.06,.52,.16,.27,pick(frost),6,.48)
+  }
+  for(const s of [-1,1]){
+   for(let j=0;j<30;j++){
+    const a=columns[s<0?0:24],u=a[j],v=a[j+1],b=V(s*w*.78,u.y,u.z-19),c=V(s*w*.78,v.y,v.z-19)
+    tri(u,v,c,rock[0]);tri(u,c,b,rock[1])
+   }
+   for(let i=0;i<24;i++){
+    const x=s*(w+.2+rand()*2.7),y=floor+rand()*18
+    lump(x,y,wall(n,y,x)-4-rand()*6,1+rand()*3,6+rand()*10,4,pick(rock),7,.61)
+   }
+  }
+  flush(stone)
+  for(const q of routes[n]){
+   const {x,y,z,rest,step}=q
+   const r=rest?.87:step?.48:.35
+   lump(x-.08,y-.34,z-.34,r*1.37,.54,.47,'#5c3936',7,.61)
+   lump(x,y-.19,z-.23,r*1.08,.32,r*.48+.34,'#693e38',7,.86)
+   for(let f=0;f<4;f++)lump(x+(rand()-.5)*r*1.9,y-.18-rand()*.26,z-.11,.125,.15,.13,pick(rock),5)
+   if(rest&&n<5)for(let f=0;f<7;f++)lump(x+.64-rand()*.24,y+.05,z-.15,.08,.28*rand(),.05,pick(pines),4,.14)
+   lump(x,y-.09,z-.055,r,.21,r*.32+.22,rest?'#42c6a8':step?'#ff9341':'#eeb779',8,.82)
+   lump(x,y+.02,z,.72*r,.057,.18,rest?'#b5ffe5':step?'#ffcf70':'#fff2cc',7,.94)
+  }
+  flush(stone)
+ }
+ for(let n=0;n<=6;n++){
+  const y=n*pitch,z=landing(n),w=width(n)+.35,front=z+(n===0?14:n===6?3.6:4.1)
+  const far=n===6?z-10:z-1.4
+  for(let j=0;j<24;j++){
+   const x=w*(j/12-1),xx=x+w/12
+   const a=V(x,y,far),b=V(xx,y,far),c=V(x,y,front),d=V(xx,y,front)
+   const tint=n>4?'#e2efff':n===0?'#b6986c':'#c79d72'
+   tri(a,c,d,tint);tri(a,d,b,tint)
+   const depth=n?1.3:62
+   tri(c,V(x,y-depth,front-1),d,rock[1]);tri(d,V(x,y-depth,front-1),V(xx,y-depth,front-1),rock[2])
+  }
+  flush(stone)
+  for(const s of [-1,1]){
+   for(let i=0;i<17;i++){
+    const x=(w+rand()*.9)*s
+    lump(x,y-.8,z+(front-z)*rand(),1.15,1.45,2.1,pick(rock))
+   }
+   for(let i=0;i<(n===0?7:2);i++)if(n<5)tree(s*(w-.35-rand()),y,z+1+rand()*(front-z-1),n?2+rand()*2:4+rand()*5,n>2)
+  }
+  for(let i=0;i<150;i++){
+   const x=(rand()-.5)*w*2,zz=far+rand()*(front-far)
+   if(n<5&&Math.abs(x)>2.4&&rand()<.66){
+    for(let j=0;j<4;j++){
+     const dx=rand()*.27
+     tri(V(x+dx,y,zz),V(x+dx+.07,y,zz),V(x+.52*dx,y+.12+rand()*.37,zz+.1),pick(['#ca9e3d','#92a13a','#65915a']))
+    }
+   }else lump(x,y,zz,.04+rand()*.16,.035,.12,n>4?pick(frost):pick(rock),4)
+  }
+  flush()
+  const x=n===6?-1.42:-2.95
+  post(x,y,z+1.74,n===6?4:2.5,.047,'#30283a')
+  const h=y+(n===6?4:2.48)
+  tri(V(x,h,z+1.74),V(x,h-.83,z+1.74),V(x+1.36,h-.38,z+1.55),'#ff4321',1.65)
+  if(n<6){
+   for(const side of [-1,1])post(side*.74,y,wall(n,y,side*.74)+.38,.83,.064,'#f97023')
+  }
+  flush()
+ }
+ // Alpine trail markers and canvas tents at the approach.
+ for(const [x,z] of [[-3.6,5],[4.3,9]]){
+  const top=V(x,1.75,z),end=V(x,1.75,z-2.3)
+  for(const s of [-1,1]){
+   const b=V(x+s*1.45,0,z),c=V(x+s*1.45,0,z-2.3)
+   tri(b,top,end,'#ffa321');tri(b,end,c,'#fa651c')
+   tri(top,b,V(x,0,z),'#faad25')
+   tri(V(x,1.34,z+.01),V(x+s*.83,0,z+.01),V(x,0,z+.01),'#392842')
+  }
+ }
+ for(let i=0;i<7;i++){
+  const x=-6+i*2
+  post(x,0,13,1.08,.07,'#6d3a28')
+  if(i<6)for(let j=0;j<12;j++){
+   const t=j/12
+   const y=.9-.21*Math.sin(pi*t)
+   lump(x+2*t,y,13,.147,.037,.033,'#b97237',4,.87)
+   if(j===4||j===8)tri(V(x+2*t,y,13),V(x+2*t+.24,y,13),V(x+2*t+.12,y-.34,13.06),pick(['#e74221','#1da7a3','#ffad03']),1.5)
+  }
+ }
+ for(let i=0;i<76;i++){
+  const x=(rand()-.5)*12,z=rand()*12
+  if(Math.abs(x)>1.4)lump(x,.04,z,.13+rand()*.36,.15+rand()*.38,.33,pick(rock))
+ }
+ for(const s of [-1,1]){
+  for(let i=0;i<4;i++){
+   const x=s*(2.9+rand()*2.5),z=10+rand()*2.9
+   tree(x,0,z,2.4+rand()*4)
+  }
+  for(let i=0;i<150;i++){
+   const x=s*(1+rand()*3.5),z=8+rand()*5
+   tri(V(x,0,z),V(x+.11,0,z),V(x+.2,.11+rand()*.5,z),pick(['#dea83c','#e58928','#739444','#93b056']))
+  }
+ }
+ flush()
+ const birds=[]
+ for(let j=0;j<7;j++){
+  const m=new T.Mesh(new T.ConeGeometry(.31,2.4,3),new T.MeshBasicMaterial({color:0x302846}))
+  m.rotation.z=pi/2;scene.add(m);birds.push(m)
+ }
+ const count=410,points=new Float32Array(count*3)
+ for(let i=0;i<points.length;i++)points[i]=rand()*25-12.5
+ const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(points,3))
+ const dust=new T.Points(geometry,new T.PointsMaterial({color:0xfff0bb,size:.027,transparent:true,opacity:.75,depthWrite:false}));scene.add(dust)
+ let previous=0
+ return (camera,time)=>{
+  const motion=Math.min(6,60*(time-previous));previous=time
+  dust.material.size=camera.position.y>89?.048:.027
+  sky.position.copy(camera.position)
+  birds.forEach((m,i)=>{
+   let t=time*.095+i*.08
+   m.position.set(Math.cos(t)*36,60+i*1.6+10*Math.sin(t*.8),Math.sin(t)*32+14)
+   m.rotation.y=-t-pi/2;m.rotation.x=.4*Math.sin(time*2+i)
+  })
+  dust.position.copy(camera.position)
+  for(let i=0;i<count;i++){
+   const k=i*3
+   points[k]=((points[k]+12.5+.017*motion)%25)-12.5
+   points[k+1]=((points[k+1]+37.5-motion*(camera.position.y>78?.026:.006))%25)-12.5
+  }
+  geometry.attributes.position.needsUpdate=true
+ }
+}

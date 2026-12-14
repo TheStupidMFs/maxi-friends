@@ -1,0 +1,137 @@
+// The same surface functions drive contact, rock placement and the camera.
+export const pitch=20, peak=120, terrace=3.6
+export const names=['The Floor','Cedar Spine','Split Rock','Resistance Ridge','The Exposure','Last Light','MAX Peak']
+export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
+export const mix=(a,b,t)=>a+(b-a)*t
+export const wall=(n,y,x)=>-n*terrace-.21*y+.29*Math.sin(x*.73+n)+.16*Math.sin(y*.9+x*.36)
+export const width=n=>7.4-n*.4
+export const landing=n=>wall(n,n*pitch,0)
+export const groundEdge=n=>n===0?14:n===6?3.2:terrace
+export const surface=(n,x)=>n===6?landing(n)-3:wall(n,n*pitch,x)
+export function makePitch(n){
+ const nodes=[]
+ const base=n*pitch
+ for(let row=0;row<=24;row++){
+  const junction=row%12===0
+  for(const line of junction?[0]:[-1,1]){
+   // One longer move per exposed traverse. Both lines rejoin on a rest shelf.
+   if(line===1&&(row%12===6))continue
+   const phase=row%12/12
+   const sweep=Math.sin(phase*Math.PI)*(1+n*.045)
+   const x=Math.sin(row*Math.PI/12)*(n%2?-.68:.68)+line*sweep*(2.1+.63*Math.sin(phase*7+n))+(row%2?.15:0)
+   const y=base+1.55+row*.74
+   const rest=junction||line<0&&row%6===0
+   nodes.push({row,line,x,y,z:wall(n,y,x)+.21,rest,step:row%12===7&&line===1})
+  }
+ }
+ return nodes
+}
+export const routes=Array.from({length:6},(_,n)=>makePitch(n))
+export const options=p=>routes[p.n]?.filter(q=>{
+ if(!p.hold)return q.row===0
+ const d=q.row-p.hold.row
+ return (!p.hold.line||!q.line||q.line===p.hold.line)&&(d===1||d===2&&q.step)
+})||[]
+export function choose(p,steer){
+ const list=options(p)
+ return list.find(o=>o.line===(steer>.31?1:-1))||list[0]
+}
+export function start(n=0){
+ return {n,x:0,y:n*pitch,z:n===0?8:landing(n)+2.15,mode:'walk',grip:100,hold:null,anchor:null,
+  bolts:2,clock:0,v:0,angle:0,dist:0,stride:0,falls:0,clips:0,best:n*pitch,time:0,high:n,
+  wait:0,flash:'',notice:0,paused:false,steps:0,air:0}
+}
+function say(p,s){p.flash=s;p.notice=1.9}
+function stage(p,mode){p.mode=mode;p.clock=0}
+export function clip(p){
+ if(p.mode!=='cling')return false
+ if(p.anchor===p.hold){say(p,'Already clipped here');return false}
+ if(!p.bolts){say(p,'Clips refill at the next ledge');return false}
+ p.anchor=p.hold;p.bolts--;p.clips++;say(p,'Rope secured');return true
+}
+function target(q){return {x:q.x,y:q.y-1.43,z:q.z+.51}}
+export function slip(p){
+ if(p.mode==='fall'||p.mode==='summit')return
+ p.falls++
+ p.from={x:p.x,y:p.y,z:p.z}
+ p.to=p.anchor?target(p.anchor):{x:0,y:p.n*pitch,z:landing(p.n)+1.85}
+ p.duration=clamp(Math.sqrt(Math.max(0,p.y-p.to.y)/6),.54,1.9)
+ p.hold=null;p.air=0;p.v=0;stage(p,'fall')
+}
+export function recover(p){
+ const state=start(p.n)
+ Object.assign(p,{...state,best:p.best,falls:p.falls,clips:p.clips,time:p.time,steps:p.steps,
+  bolts:p.bolts,anchor:p.anchor})
+ if(p.anchor){Object.assign(p,target(p.anchor));p.hold=p.anchor;p.mode='cling'}
+ say(p,p.anchor?'Rope caught you':'Back on the ledge')
+}
+function move(p,q){
+ p.from={x:p.x,y:p.y,z:p.z};p.prev=p.hold;p.to=target(q);p.hold=q
+ p.duration=q.step?.83:(q.line===1?.49:.78)+Math.abs(p.x-q.x)*.18
+ p.steps++;p.hand=(p.x-q.x>.1?-1:p.x-q.x<-.1?1:p.steps%2?1:-1)
+ p.grip=Math.max(0,p.grip-(q.step?14:q.line===1?5.6+p.n*.35:7.5+p.n*.7+Math.abs(q.x-p.x)*2.3))
+ stage(p,'reach')
+}
+export function tick(p,dt,input={}){
+ if(p.paused||p.mode==='summit')return
+ const {x=0,up=0,action=false,tap=null}=input
+ p.clock+=dt;p.time+=dt;p.notice=Math.max(0,p.notice-dt);p.wait=Math.max(0,p.wait-dt)
+ if(p.mode==='walk'){
+  if(p.wait>0&&!action)return
+  const speed=Math.hypot(x,up)
+  p.stride=speed>.78?4.35:2.2
+  if(speed>.05){
+   p.x=clamp(p.x+x*p.stride*dt,-width(p.n)+.5,width(p.n)-.5)
+   p.z-=up*p.stride*dt;p.angle=Math.atan2(x,up);p.dist+=speed*p.stride*dt
+  }
+  p.walking=speed>.05
+  if(action&&!p.air&&!p.v)p.v=5.1
+  p.v-=dt*14;p.air+=p.v*dt
+  if(p.air<=0)p.air=p.v=0
+  p.y=p.n*pitch+p.air
+  const back=surface(p.n,p.x)
+  p.z=clamp(p.z,back+.72,landing(p.n)+groundEdge(p.n)-.53)
+  p.grip=Math.min(100,p.grip+dt*42)
+  if((up>.2||tap||action)&&p.z-back<1.68){
+   if(Math.abs(p.x)<1.48){
+    p.angle=0;p.v=p.air=0;move(p,routes[p.n][0])
+   }else say(p,p.x>0?'← Move left to the chalk mark':'Move right to the chalk mark →')
+  }
+ }else if(p.mode==='cling'){
+  const q=p.hold
+  if(q.rest&&(p.n===0||up<.2))p.grip=Math.min(100,p.grip+dt*41)
+  else p.grip=Math.max(0,p.grip-dt*(1.8+p.n*.25))
+  if(!p.grip){slip(p);return}
+  if(q.row===24){
+   p.from=target(q);p.to={x:0,y:(p.n+1)*pitch,z:wall(p.n,(p.n+1)*pitch,0)-1.36}
+   p.duration=1.14;stage(p,'mantle');return
+  }
+  if(p.wait>0&&!action&&!tap)return
+  if(up>.2||tap||action){
+   const next=tap&&options(p).includes(tap)?tap:choose(p,x)
+   if(!next)return
+   if(next.step&&!action&&!tap){say(p,'Gap ahead · Tap Leap');return}
+   if(q.rest&&p.n===0&&p.grip<97&&!tap&&!action)return
+   if(next.step&&p.grip<20){slip(p);return}
+   move(p,next)
+  }
+ }else{
+  const t=clamp(p.clock/p.duration,0,1),fall=p.mode==='fall',mantle=p.mode==='mantle'
+  const f=t*t*(3-2*t),e=fall?t*t:f
+  p.x=mix(p.from.x,p.to.x,e)
+  p.y=mix(p.from.y,p.to.y,mantle?1-(1-t)**3:e)+(p.hold?.step?.32*Math.sin(t*Math.PI):0)
+  p.z=mix(p.from.z,p.to.z,mantle?f*f:f)+(fall?1.25:.09)*Math.sin(Math.PI*t)
+  if(t>=1){
+   if(fall){recover(p);return}
+   if(mantle){
+    p.n++;p.hold=p.anchor=null;p.grip=100;p.bolts=2;p.walking=false;p.angle=0
+    p.wait=.32;p.high=p.n;p.best=p.y;stage(p,p.n===6?'summit':'walk')
+    say(p,names[p.n]+' · '+p.n*pitch+' m')
+   }else{
+    stage(p,'cling');p.wait=p.hold.rest?.51:.105
+    if(!p.grip&&!p.hold.rest)slip(p)
+   }
+  }
+ }
+ p.best=Math.max(p.best,Math.min(peak,p.y))
+}
