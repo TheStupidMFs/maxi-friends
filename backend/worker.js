@@ -15214,9 +15214,11 @@ async function floorReplies(request,env,cors) {
   const writing=request.method==='POST'
   const viewer=writing ? await requireSession(request,env) : await optionalSession(request,env)
   const data=writing ? await readJson(request) : Object.fromEntries(new URL(request.url).searchParams)
-  const id=positiveId(data.postId,'Choose a post.')
+  const mine=!writing && data.mine==='1'
+  if(mine&&!viewer) throw httpError(401,'Sign in to view your replies.')
+  const id=mine?null:positiveId(data.postId,'Choose a post.')
   await ensureV23Tables(env.DB)
-  await activeFloorPost(env.DB,id)
+  if(!mine)await activeFloorPost(env.DB,id)
   if(writing){
     await securityRateLimit(request,env,'floor-reply',30,600)
     const body=cleanText(data.body,800,true)
@@ -15225,10 +15227,18 @@ async function floorReplies(request,env,cors) {
     if(!result.meta.changes) throw httpError(404,'Post unavailable.')
     return json({success:true,id:result.meta.last_row_id},201,cors)
   }
-  const rows=await env.DB.prepare(`SELECT r.id,r.employee_id,r.body,r.created_at,e.display_name,e.app_username,e.primary_nft_image
+  await ensureProfileAvatarTable(env.DB)
+  const rows=await env.DB.prepare(`SELECT r.id,r.post_id,r.employee_id,r.body,r.created_at,e.display_name,e.app_username,
+    e.is_public,e.primary_nft_image,a.employee_id avatar_owner,${mine?'p.body':'NULL'} parent
     FROM mf_floor_replies r JOIN employees e ON e.id=r.employee_id JOIN maxi_floor_posts p ON p.id=r.post_id
-    WHERE r.post_id=? AND p.status='active' AND e.status='ACTIVE' ORDER BY r.id DESC LIMIT 100`).bind(id).all()
-  return json({success:true,items:rows.results.reverse().map(r=>({id:r.id,employeeId:r.employee_id,authorEmployeeId:r.employee_id,
+    LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id
+    WHERE ${mine?'r.employee_id':'r.post_id'}=? AND p.status='active' AND e.status='ACTIVE'
+    ORDER BY r.id DESC LIMIT 100`).bind(mine?viewer.employee_id:id).all()
+  const avatarBase=new URL('/profile/avatar/public',request.url).href
+  const items=mine?rows.results:rows.results.reverse()
+  return json({success:true,items:items.map(r=>({id:r.id,employeeId:r.employee_id,authorEmployeeId:r.employee_id,
     author:r.display_name,displayName:r.display_name,username:r.app_username,body:r.body,createdAt:r.created_at,
-    avatarUrl:r.primary_nft_image||'',mine:r.employee_id===viewer?.employee_id}))},200,cors)
+    ...(mine?{postBody:r.parent,postId:r.post_id}:{}),
+    avatarUrl:!r.is_public?'':r.avatar_owner?avatarBase+'?employeeId='+r.employee_id:normalizeImage(r.primary_nft_image),
+    mine:r.employee_id===viewer?.employee_id}))},200,cors)
 }

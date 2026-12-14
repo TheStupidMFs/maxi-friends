@@ -104,3 +104,22 @@ test('provider health emits one open and one recovery event per repeated outage'
   observe('integration',null);observe('integration',null)
   assert.deepEqual(events,['open','recovered'])
 })
+
+test('one-year chart requests the missing days and retains only the requested window',async t=>{
+  const DB=memoryDB()
+  t.after(()=>DB.db.close())
+  const now=Math.floor(Date.now()/86400000)*86400
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async url=>{
+    calls.push(new URL(url))
+    const offset=calls.length===1?0:299
+    return Response.json(Array.from({length:offset?80:300},(_,i)=>[now-(offset+i)*86400,1,4,2,3,20]))
+  })
+  const url=new URL('https://worker.test/market/history?asset=solana&range=1y')
+  const data=await handleMarketDataRoute(new Request(url),url,{DB},{},{json:value=>value})
+  assert.equal(calls.length,2)
+  assert.ok(calls[1].searchParams.get('start'))
+  assert.equal(data.points.length,366)
+  assert.equal(data.points.at(-1).timestamp-data.points[0].timestamp,365*86400000)
+  assert.equal(data.partial,false)
+})

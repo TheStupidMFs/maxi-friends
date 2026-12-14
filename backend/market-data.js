@@ -7,7 +7,7 @@ const FEAR_GREED_API = 'https://api.alternative.me/fng/?limit=1&format=json'
 const DEXSCREENER_API = 'https://api.dexscreener.com/latest/dex'
 const CACHE_KEY = 'market-overview-v1'
 const ASSETS_CACHE_KEY = 'market-assets-v1'
-const HISTORY_CACHE_PREFIX = 'market-history-v3'
+const HISTORY_CACHE_PREFIX = 'market-history-v4'
 const FRESH_SECONDS = 90
 const ASSETS_FRESH_SECONDS = 180
 const HISTORY_FRESH_SECONDS = 300
@@ -205,9 +205,23 @@ async function fetchCoinGeckoHistory(asset, range, headers) {
 async function fetchCoinbaseHistory(asset, range, headers) {
   const product = `${asset.symbol}-USD`
   const granularity = { '1d': 300, '7d': 3600, '30d': 21600, '1y': 86400 }[range]
-  const rows=await provider('coinbase-candles',COINBASE_API+'/products/'+encodeURIComponent(product)+'/candles?granularity='+granularity,
+  const url=COINBASE_API+'/products/'+encodeURIComponent(product)+'/candles?granularity='+granularity
+  const get=endpoint=>provider('coinbase-candles',endpoint,
     {headers,cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':HISTORY_FRESH_SECONDS,'400-599':0}}})
-  const points=candles(rows,'coinbase')
+  const rows=await get(url)
+  let points=candles(rows,'coinbase')
+  // The default window is limited to 300 daily candles. Request only missing days.
+  if(range==='1y' && points.length && points.length<=300){
+    const first=points[0].timestamp
+    const start=points.at(-1).timestamp-365*86400000
+    if(first>start && first-start<300*86400000){
+      const params=new URLSearchParams({start:new Date(start).toISOString(),end:new Date(first).toISOString()})
+      try{
+        const older=await get(url+'&'+params)
+        points=candles([...older,...rows],'coinbase')
+      }catch{ /* preserve the dated partial series */ }
+    }
+  }
   return seriesPayload(asset,range,points,'Coinbase Exchange','https://www.coinbase.com/',granularity*1000)
 }
 
