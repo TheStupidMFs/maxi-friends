@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 await mkdir('public/shop',{recursive:true})
 await mkdir('public/assets/headers',{recursive:true})
-for(const file of ['assets/maxi.svg','assets/maxi-wordmark.svg','assets/headers/market-v2.png','shop/shop.css'])
+for(const file of ['assets/maxi.svg','assets/maxi-wordmark.svg','shop/dash.svg','shop/shop.css'])
  await copyFile('../../'+file,'public/'+file)
 const api='https://maxi-friends-beta.foolyonsol.workers.dev'
 const html=(await readFile('../../shop/index.html','utf8')).replaceAll(api,'')

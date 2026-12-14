@@ -37,6 +37,64 @@ Who owns the final work? Can the creator share it in their portfolio?
 
 Ready to start
 Confirm both parties have the files and have agreed to these details.`
+const resources={
+ brief:[starter,brief],
+ stream:[{...starter,id:'stream',title:'First stream checklist',summary:'Run a private OBS test and catch audio, scene and privacy issues before you go live.'},
+`FIRST STREAM CHECKLIST
+
+15 minutes before
+□ Close private tabs and turn on Do Not Disturb.
+□ Capture a single window instead of your whole display.
+□ Set up Starting Soon, Live and Be Right Back scenes. Add a mute shortcut.
+□ Keep your stream key out of every scene.
+
+5 minutes before
+□ In OBS, record a local 30-second clip. Talk over music or gameplay and switch scenes.
+□ Stop recording. Listen with headphones. Is your voice clear above the other audio? If you hear an echo, check for duplicate mic sources.
+□ Watch the clip on a phone. Can you read the titles?
+
+At launch
+□ Confirm the channel and stream title. Select Starting Soon, start streaming and check the live page on a muted second device.
+□ Switch to Live, unmute and tell viewers what you’re doing.
+
+After
+□ Stop the stream, confirm the channel is offline and note the timestamps of your best moments.`],
+ clips:[{...starter,id:'clips',title:'Short-form clip planner',summary:'Turn one stream highlight into a short video with a hook, a payoff and a clean cut.'},
+`SHORT-FORM CLIP PLANNER
+
+Source and timecode:
+Who owns the footage and music?
+Where can you publish it?
+
+Build a 20-second cut
+00–02  Hook. Start just before the moment everything changes. What question will the viewer have?
+02–06  Context. Add one line that explains the stakes.
+06–16  Action. Cut dead air and keep the reaction in sync.
+16–20  Payoff. Let the result land. End before the next topic.
+
+Example
+Hook: “We had one try left.”
+Context: Show the countdown.
+Action: Cut between the play and the creator’s reaction.
+Payoff: Hold the final score for a beat.
+
+Export check
+□ Crop vertically for mobile and keep the subject in frame.
+□ Proofread captions. Keep them clear of app controls.
+□ Watch once muted and once with sound.
+□ Credit the creator and link the original with permission.`]
+}
+const marks={
+ brief:'<path d="M35 20H96L116 40V120H35Z" fill="white"/><path d="M96 20V41H116M50 58H96M50 73H89M50 88H72"/><path d="M80 110L85 88L126 47L143 64L102 105Z" fill="#ff5941"/><path d="M85 88L102 105M117 56L134 73"/>',
+ stream:'<rect x="12" y="25" width="126" height="90" rx="18" fill="#232131"/><path d="M62 48L100 70L62 93Z" fill="white"/><circle cx="130" cy="30" r="17" fill="#ff493a" stroke="white"/>',
+ clips:'<rect x="21" y="47" width="116" height="75" rx="8" fill="#fff9ed"/><path d="M21 48L16 25L129 4L134 27Z" fill="#ffdc36"/><path d="M22 68H136M41 43L52 19M75 37L86 13M106 31L117 9M43 87H111M43 103H74"/>',
+ service:'<path d="M76 9L93 50L139 69L93 87L76 132L58 87L12 69L58 50Z" fill="#ffdf34"/>',
+ swap:'<path d="M15 54H139L100 16V34H15ZM139 86H15L54 124V106H139Z" fill="white"/>'
+}
+function cover(i){
+ const key=Object.hasOwn(resources,i.id)?i.id:({product:'brief',session:'stream',swap:'swap',service:'service'})[i.kind]
+ return `<div class="cover ${key}" aria-hidden="true"><svg viewBox="0 0 154 140" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">${marks[key]}</svg><b>${price(i)}</b></div>`
+}
 async function api(route,body){
  const auth=sessionStorage.getItem(local)?'Shop '+sessionStorage.getItem(local):localStorage.getItem(wallet)?'Bearer '+localStorage.getItem(wallet):''
  const r=await fetch('https://maxi-friends-beta.foolyonsol.workers.dev/shop/'+route,{method:body?'POST':'GET',headers:{...(auth?{Authorization:auth}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(20000)})
@@ -73,31 +131,32 @@ async function authStart(){
 async function load(msg=''){
  const key=params.get('item')||''
  data=await api('browse?item='+encodeURIComponent(key))
- data.items.push(starter)
+ data.items.push(...Object.values(resources).map(([item])=>item))
  $('#account').textContent=data.signed?(sessionStorage.getItem(local)?'Sign out':'My shop'):'Sign in'
  $('#account').dataset.do=data.signed?(sessionStorage.getItem(local)?'logout':'desk'):'login'
  tell(msg||(data.cards==='test'?'Test checkout only. No real payments.':''))
  render()
 }
 function card(i){
- return `<article><small>${label[i.kind]}${i.duration?' · '+i.duration+' min':''}${i.status==='draft'?' · PRIVATE DRAFT':''}</small><h3>${safe(i.title)}</h3><p>${safe(i.summary)}</p>
- <div>${i.profile?'<a href="/people/'+Number(i.profile)+'">'+safe(i.creator)+'</a>':safe(i.creator)}${i.rating?' · ★ '+i.rating:''}</div>
- <div class="row"><b>${price(i)}</b>${btn('view',i.mine?'Manage':'View',i.id,'primary')}</div></article>`
+ return `<article class="listing">${cover(i)}<small>${label[i.kind]}${i.duration?' · '+i.duration+' min':''}${i.status==='draft'?' · PRIVATE DRAFT':''}</small><h3>${safe(i.title)}</h3><p>${safe(i.summary)}</p>
+ <div class="creator${Object.hasOwn(resources,i.id)?" brand":""}">${i.profile?'<a href="/people/'+Number(i.profile)+'">'+safe(i.creator)+'</a>':safe(i.creator)}${i.rating?' · ★ '+i.rating:''}${btn('view',i.mine?'Manage':'View',i.id,'primary')}</div></article>`
 }
 function render(){
+ $('.hero').hidden=desk
  $('#browse').hidden=desk
  $('#desk').hidden=!desk
  if(desk)return orders()
  $('#tabs').innerHTML=Object.entries({all:'All',...names}).map(([k,v])=>btn('filter',v,k,filter===k?'active':'')).join('')
  const search=$('#search').value.toLowerCase().trim()
  const items=data.items.filter(i=>i.status==='public'&&(filter==='all'||filter===i.kind)&&[i.title,i.creator,i.summary].join(' ').toLowerCase().includes(search))
+ for(const tab of $('#tabs').children)tab.setAttribute('aria-pressed',String(tab.dataset.id===filter))
  $('#items').innerHTML=items.map(card).join('')||`<div class="empty"><h3>${search?'No matches':'Be the first to list here'}</h3><p>${safe(search?'Try another name or keyword.':({service:'Offer a thumbnail design or video edit.',swap:'Trade a logo for a beat or swap portfolio reviews.',session:'Help someone set up their first stream.'})[filter])}</p>${search?btn('reset','Clear search'):btn('sell','Create offer',filter,'primary')}</div>`
 }
 function orders(){
  const mine=data.items.filter(i=>i.mine)
  const gross=data.orders.filter(o=>o.selling&&['complete','active'].includes(o.status)&&o.cents)
  const net=gross.reduce((v,o)=>v+o.cents-Math.round(o.cents/20),0)
- $('#desk').innerHTML=actions(btn('back','← Browse'),btn('refresh','Refresh'),data.cards?btn('onboard',data.ready?'Check payouts':'Set up payouts'):'')+
+ $('#desk').innerHTML=actions(btn('back','← Browse'),btn('sell','＋ Start selling','','yellow'),btn('refresh','Refresh'),data.cards?btn('onboard',data.ready?'Check payouts':'Set up payouts'):'')+
  '<h2>My orders</h2><div class="grid">'+(data.orders.map(o=>`<article><small>${o.selling?'Selling':'Buying'} · ${status[o.status]}</small><h3>${safe(o.title)}</h3><div class="row"><b>${price(o)}</b>${btn('order','Open order',o.id,'primary')}</div></article>`).join('')||'<p>Orders and incoming requests will appear here.</p>')+'</div>'+
  '<h2>My earnings</h2><p>'+money(net)+' after the 5% marketplace fee, before processing fees. '+(data.cards?'See Stripe for settlement and bank payouts.':'Paid checkout is offline.')+'</p>'+
  '<h2>My listings</h2><div class="grid">'+(mine.map(card).join('')||'<p>You haven’t listed anything yet.</p>')+'</div>'
@@ -143,7 +202,7 @@ function fields(refresh){
 function view(id){
  const i=data.items.find(x=>x.id===id)
  if(!i)throw Error('Listing unavailable.')
- if(id==='brief')return read(i.title,brief)
+ if(Object.hasOwn(resources,id))return read(i.title,resources[id][1])
  const existing=data.orders.find(o=>!o.selling&&o.listing===id&&!['cancelled','expired'].includes(o.status)&&(i.kind==='product'||o.status!=='complete'))
  let content='<p>'+safe(i.summary)+'</p><p><b>'+price(i)+'</b> · '+safe(i.creator)+'</p>'
  if(i.cents)content+='<p>Card payments go directly to the seller. No escrow. Contact support about disputes.</p>'
@@ -190,7 +249,7 @@ async function run(action,id='',b={}){
   if(action==='download'){
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob([$('pre').textContent],{type:'text/plain'}))
-    a.download='maxi-guide.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);return
+    a.download=$('#title').textContent.replace(/[^a-z0-9]+/gi,'-').slice(0,65)+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);return
   }
   if(!data)return await load()
   if(action==='filter'||action==='reset'){

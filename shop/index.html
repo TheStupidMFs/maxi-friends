@@ -5,16 +5,19 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://maxi-friends-beta.foolyonsol.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Marketplace · Maxi Friends</title>
-<link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="shop.css?v=1">
-<script defer src="shop.js?v=1"></script>
+<link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="shop.css?v=3">
+<script defer src="shop.js?v=3"></script>
 </head>
 <body>
 <header><nav><a href="/" aria-label="Maxi Friends"><img src="/assets/maxi-wordmark.svg" alt="MAXI"></a><a href="/work">← Work</a><button data-do="orders">My orders</button><button id="account" data-do="login">Sign in</button></nav></header>
 <main>
-<section class="hero"><small>MAXI FRIENDS / WORK</small><h1>Marketplace</h1><p>Pick up a guide, book a session or trade skills.</p><button class="yellow" data-do="sell">＋ Start selling</button></section>
+<section class="hero">
+<div class="pitch"><small>Maxi Friends</small><h1>Marketplace</h1><p>Find a guide, hire a creator or swap skills.</p><button class="yellow" data-do="sell">＋ Start selling</button></div>
+<img src="dash.svg" alt="" width="490" height="320"></section>
 <div id="notice" role="status"></div>
 <section id="browse">
-<div class="tools"><div id="tabs"></div><input id="search" aria-label="Search marketplace" type="search" placeholder="Search offers or creators"></div>
+<div class="tools"><h2>Explore</h2><label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search" aria-label="Search marketplace" type="search" placeholder="Search marketplace"></label></div>
+<div id="tabs" aria-label="Categories"></div>
 <div id="items" class="grid">Opening the marketplace…</div>
 </section>
 <section id="desk" hidden></section>
