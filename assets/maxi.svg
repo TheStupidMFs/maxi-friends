@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Maxi Friends">
-  <path fill="#1246ee" d="M32 3h36c19 0 30 12 30 30v25c0 19-12 30-30 30H45L24 99c-3 1-5 0-5-4V85Q2 78 2 58V33C2 15 13 3 32 3Z"/>
-  <path fill="#fffdf7" d="M15 55l7-35h15l13 17 13-17h15l7 35H69l-3-17-16 19-16-19-3 17Z"/>
-  <path fill="none" stroke="#ffdb25" stroke-linecap="round" stroke-width="8" d="M33 66q17 14 34 0"/>
+  <rect width="100" height="100" rx="22" fill="#fffaf1"/>
+  <path fill="#e90608" d="M6 75 23 29 45 24 49 43 62 20 95 13 86 39 63 50 67 38 55 54 39 60 36 45 31 63Z M6 86 27 77 24 86Z M38 86 39 73 50 69 43 86Z M53 86 59 66 82 56 73 86Z"/>
+  <path fill="#ffba00" d="M4 79 74 49 70 43 96 40 82 63 78 56 4 85Z"/>
 </svg>

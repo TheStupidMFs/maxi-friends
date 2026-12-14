@@ -1,0 +1,38 @@
+/* Keep the rising wordmark on a level baseline. A separate M serves square icons. */
+.parity-shell .brand img,
+.market-topbar .market-brand img,
+.live-topbar .live-brand img,
+.legal-brand img,
+.mf-entry .mf-wordmark img,
+.studio-gate img,
+.boot-logo,
+.legal-hero img,
+.maxi-home img {
+  display:block;
+  object-fit:contain;
+  transform:none;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  width:132px;
+  height:auto;
+  aspect-ratio:1558/539;
+}
+.parity-shell .brand img {width:min(154px,100%)}
+.parity-shell .brand {justify-content:flex-start}
+.mf-entry .mf-wordmark img,.studio-gate img {width:min(198px,60vw)}
+.mf-entry .mf-wordmark {margin-bottom:30px}
+.studio-gate img {margin:0 auto 25px}
+.boot-logo {width:min(68vw,340px);filter:none;animation:none}
+.legal-brand img {width:114px}
+.legal-hero img {width:min(22vw,210px)}
+.legal-brand span {display:none}
+.maxi-home {display:none}
+@media (max-width:920px) {
+  .parity-shell .topbar {gap:10px}
+  .maxi-home {display:flex;align-items:center;min-height:44px;flex:none}
+  .maxi-home img {width:clamp(72px,21vw,108px)}
+  .live-topbar .live-brand img,.market-topbar .market-brand img {width:108px}
+  .legal-hero img {display:none}
+}
