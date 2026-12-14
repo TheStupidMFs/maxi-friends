@@ -1,3 +1,5 @@
+import {install} from './shift.js'
+import {worn} from './hq.js'
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
 let initialized
 async function tables(db){
@@ -43,6 +45,14 @@ export async function world(req,url,env,cors,h){
  const body=req.method==='POST'?await h.readJson(req,2048):{}
  const watch=action==='enter'&&body?.mode==='watch'
  const s=watch?null:await h.requireSession(req,env),id=Number(s?.employee_id||0)
+ if(action==='friends'&&req.method==='GET'){
+  await install(db)
+  const {results}=await db.prepare(`SELECT e.id,e.display_name name FROM world_social a JOIN world_social b ON b.peer=a.player AND b.player=a.peer
+    JOIN employees e ON e.id=a.peer JOIN hq_preferences h ON h.owner=e.id
+    WHERE a.player=? AND a.state='link' AND b.state='link' AND h.presence=1 AND e.is_public=1 AND e.status='ACTIVE' LIMIT 100`).bind(id).all()
+  const {ids}=await send('online',{id,peers:results.map(p=>p.id)})
+  return ok({online:results.filter(r=>ids.includes(r.id))})
+ }
  if(action==='me'&&req.method==='GET'){
   const stats=await db.prepare('SELECT COALESCE(SUM(xp),0) xp,COUNT(*) games FROM world_results WHERE player=?').bind(id).first()
   const {results}=await db.prepare(`SELECT b.player id,e.display_name,e.app_username,e.is_public,m.state mine,t.state theirs,MAX(a.finished) last
@@ -66,7 +76,9 @@ export async function world(req,url,env,cors,h){
    const info=await h.space(space)
    if(!info||blocked.includes(info.owner))fail(403,'Space unavailable.')
   }
-  const ticket=await send('ticket',{mode,space,code,id,blocked,public:!!user?.is_public,name:user?name(user):'',avatar:Number.isInteger(avatar)&&avatar>=0&&avatar<13?avatar:0,expires:watch?Date.now()+900000:Date.parse(s.expires_at)})
+  if(mode==='plaza')await install(db)
+  const outfit=mode==='plaza'?await worn(db,id,true):{}
+  const ticket=await send('ticket',{mode,outfit,space,code,id,blocked,public:!!user?.is_public,name:user?name(user):'',avatar:Number.isInteger(avatar)&&avatar>=0&&avatar<13?avatar:0,expires:watch?Date.now()+900000:Date.parse(s.expires_at)})
   if(!ticket.key)fail(429,'Busy right now. Try again soon.')
   return ok(ticket)
  }

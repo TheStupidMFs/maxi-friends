@@ -34,6 +34,58 @@ async function character(index){
   else model.position.y=.025+window.cast[index].ground.Walking*model.scale.y+.013*Math.sin(clock*3)
  }}
 }
+// Fit the pieces in avatar-local metres. Track animated bones without scaling the rig.
+function wardrobe(a,items={}){
+ const rig=a.c.model
+ const previous=a.wear
+ if(previous){
+  previous.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})
+  a.group.remove(previous)
+ }
+ const group=a.wear=new T.Group()
+ a.group.add(group)
+ const tracks=[]
+ const part=(geo,c,x,y,z,parent=group,lit=false)=>{
+  const obj=new T.Mesh(geo,lit?new T.MeshBasicMaterial({color:c}):new T.MeshLambertMaterial({color:c}))
+  obj.position.set(x,y,z);parent.add(obj);return obj
+ }
+ const follow=(name,y)=>{
+  const obj=new T.Group(),bone=rig.getObjectByName(name)
+  group.add(obj)
+  if(bone)tracks.push([obj,bone])
+  else obj.position.y=y
+  return obj
+ }
+ if(items.head==='halo'){
+  part(new T.TorusGeometry(.39,.048,8,32),yellow,0,2.29,0,group,true).rotation.x=pi/2
+ }else if(items.head==='crown'){
+  part(new T.CylinderGeometry(.35,.31,.14,12),yellow,0,2.15,0)
+  for(let i=0;i<6;i++)part(new T.ConeGeometry(.13,.22,5),yellow,.28*Math.sin(i*pi/3),2.31,.28*Math.cos(i*pi/3))
+ }else if(items.head==='comet'){
+  part(new T.SphereGeometry(.13,10,10),cream,.22,2.31,0,group,true)
+  part(new T.ConeGeometry(.12,.52,8),0xff6536,-.09,2.38,0).rotation.z=1.35
+ }
+ if(items.feet)for(const side of ['Left','Right']){
+  const shoe=follow(side+'Foot',.1)
+  const c=items.feet==='lime'?0x95fa38:items.feet==='stripe'?yellow:0xed3022
+  part(new T.BoxGeometry(.25,.18,.43),c,0,.005,.07,shoe)
+  part(new T.BoxGeometry(.26,.05,.44),cream,0,-.07,.07,shoe)
+  if(items.feet==='stripe')for(const z of [.08,.17])part(new T.BoxGeometry(.26,.12,.04),ink,0,.037,z,shoe)
+ }
+ if(items.neck){
+  const collar=follow('neck',1.37)
+  part(new T.CylinderGeometry(.36,.34,.19,16),0xf3372c,0,.05,0,collar)
+  part(new T.BoxGeometry(.16,.49,.11),0xee3021,.12,-.17,.32,collar)
+  part(new T.BoxGeometry(.17,.07,.12),cream,.12,-.32,.32,collar)
+ }
+ a.sync=()=>{
+  group.rotation.y=rig.rotation.y
+  if(tracks.length){
+   rig.updateWorldMatrix(true,true)
+   for(const [obj,bone] of tracks){bone.getWorldPosition(obj.position);group.worldToLocal(obj.position)}
+  }
+ }
+}
 function texture(w,h,paint){
  const c=document.createElement('canvas');c.width=w;c.height=h
  paint(c.getContext('2d'),w,h)
@@ -273,7 +325,7 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
     const u=x+i*1.42
     box(u,6.8,-3.8,.045,1,.045,ink);orb(u,6.26,-3.8,.14,cream)
    }
-   sign(side<0?'DISTRICT':'LINK UP',x,5.4,-4.54,4.7,.79,'#fff1cc','#18152e')
+   sign(room.privateHQ?(side<0?'CAREER':'STORE'):side<0?'DISTRICT':'LINK UP',x,5.4,-4.54,4.7,.79,'#fff1cc','#18152e')
    if(cozy){
     box(x,.68,-3.85,5.2,1.35,.53,accent)
     for(let i=-1;i<=1;i++)box(x+i*1.55,.37,-3.25,1.5,.74,1.22,accent)
@@ -291,6 +343,44 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
     box(side*11.45,.4,z,.84,.8,.84,cream)
     for(let i=-2;i<=2;i++)box(side*11.45+i*.22,1.48,z,.24,2-Math.abs(i)*.32,.44,i%2?0x2c9378:0x84bf72,-i*.23)
    }
+  }
+  const decor=room.decor||{}
+  if(decor.seat){
+   const upholstery={club:0xffbd38,bench:0x528cf4,plush:0xcb396d}[decor.seat]
+   for(const side of [-1,1]){
+    const x=side*4.25
+    box(x,.26,4.91,2.98,.46,1.13,ink)
+    for(let i=-1;i<=1;i++)box(x+i*.93,.6,4.91,.9,.28,1.11,upholstery)
+    if(decor.seat!=='bench')box(x,1,5.43,3,1.15,.26,upholstery)
+    for(const d of [-1,1])box(x+d*1.5,.68,4.94,.24,.84,1.19,cream)
+   }
+  }
+  if(decor.decor){
+   for(const side of [-1,1]){
+    const x=side*3.55
+    box(x,.43,-2.85,1.33,.84,1.04,ink)
+    glow(x,.85,-2.85,1.34,.09,1.05,cream)
+    if(decor.decor==='discs'){
+     box(x,.98,-2.85,1.21,.2,1,0x4e5995)
+     solid(poleGeo,x,1.1,-2.85,.45,.07,.45,ink)
+     solid(poleGeo,x,1.16,-2.85,.19,.03,.19,pink)
+     glow(x+.48,1.1,-2.63,.044,.065,.35,yellow)
+    }else if(decor.decor==='snow'){
+     orb(x,1.35,-2.85,.47,0x84d5ff)
+     orb(x,1.31,-2.49,.19,cream);orb(x,1.56,-2.5,.13,cream)
+    }else{
+     box(x,1.56,-2.85,.09,1.34,.09,yellow);orb(x,2.31,-2.85,.46,0xffd881)
+    }
+   }
+  }
+  if(decor.sign){
+   const c={ticker:yellow,glass:blue,neon:pink}[decor.sign]
+   for(const y of [6.05,7.12])glow(0,y,-4.77,9.8,.085,.12,c)
+   for(const side of [-1,1]){
+    glow(side*4.79,6.58,-4.73,.085,1.1,.15,c)
+    for(let j=0;j<8;j++)orb(side*(5.4+j*.9),6.65,-4.5,.15,c)
+   }
+   if(decor.sign==='ticker')for(let n=-8;n<=8;n++)glow(n*.5,.32,-4.4,.33,.11+Math.abs(Math.sin(n))*.29,.1,n%2?yellow:cream)
   }
   if(shop&&room.logo){
    const logo=new T.TextureLoader().load(room.logo)
@@ -324,13 +414,14 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
    a={group,tag,person};actors.set(id,a)
   }
   a.person=person
+  if(a.c&&a.avatar===person.avatar)wardrobe(a,person.outfit)
   if(a.avatar!==person.avatar){
    a.avatar=person.avatar
    const current=person.avatar
    character(current).then(c=>{
     if(a.avatar!==current||actors.get(id)!==a)return
     if(a.c)a.group.remove(a.c.model)
-    a.c=c;a.group.add(c.model)
+    a.c=c;a.group.add(c.model);wardrobe(a,a.person.outfit)
    }).catch(()=>{if(a.avatar===current){a.avatar=-1;a.tag.textContent='Retry avatar';a.tag.onclick=()=>{a.tag.textContent=self?'You':person.name;a.tag.onclick=()=>onPerson(id);actor(person,self)}}})
   }
  }
@@ -381,6 +472,7 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
    }else if(a.c)a.c.model.rotation.y*=Math.exp(-dt*9)
    a.group.position.set(p.x,0,p.z)
    a.c?.update(moving,dt,time/1000+p.id)
+   a.sync?.()
    if(p.self)me=p
   }
   if(!me)return

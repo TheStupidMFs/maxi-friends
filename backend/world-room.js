@@ -40,6 +40,10 @@ export class WorldRoom {
   }
   if(request.method!=='POST')return new Response('Denied',{status:403})
   const data=await request.json(),rooms=[...this.rooms.values()]
+  if(path==='/online')return Response.json({ids:data.peers.filter(id=>{
+   const p=this.plaza.people.get(id)
+   return p&&p.public&&!p.space&&!p.blocked.has(data.id)&&p.expires>now
+  })})
   if(path==='/ticket'){
    for(const [k,t] of this.tickets)if(t.deadline<=now)this.tickets.delete(k)
    if(this.tickets.size>=200)return Response.json({})

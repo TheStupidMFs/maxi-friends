@@ -108,3 +108,18 @@ test('Results are idempotent. Private and incomplete games never rank. Contact r
  await assert.rejects(call('link',2,{peer:1}),/unavailable/)
  assert.ok(!(await call('me',2)).peers.some(p=>p.id===1))
 })
+test('HQ only lists opted-in mutual links who are currently visible in the public Plaza',async()=>{
+ const {call,server,db}=fixture()
+ await call('friends',1)
+ db.db.exec("INSERT INTO world_social VALUES(1,2,'link'),(2,1,'link'),(1,3,'link')")
+ const people=server.plaza.people
+ for(const id of [2,3])people.set(id,{id,public:true,blocked:new Set(),expires:Date.now()+10000})
+ assert.deepEqual((await call('friends',1)).online,[])
+ db.db.exec("INSERT INTO hq_preferences VALUES(2,1),(3,1)")
+ assert.equal((await call('friends',1)).online.length,1)
+ people.get(2).space='h2'
+ assert.deepEqual((await call('friends',1)).online,[])
+ people.get(2).space=''
+ db.db.exec("UPDATE hq_preferences SET presence=0 WHERE owner=2")
+ assert.deepEqual((await call('friends',1)).online,[])
+})

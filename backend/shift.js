@@ -1,6 +1,9 @@
+import {hq} from './hq.js'
 // Morning Shift uses the portal's Pacific attendance row as its only clock authority.
 const ready=new WeakSet()
 const schema=[
+ 'hq_equipped(owner INTEGER,slot TEXT,item TEXT,PRIMARY KEY(owner,slot))',
+ 'hq_preferences(owner INTEGER PRIMARY KEY,presence INTEGER)',
  'shift_ledger(owner INTEGER,entry TEXT,amount INTEGER,day TEXT,created INTEGER,PRIMARY KEY(owner,entry))',
  'shift_desk(owner INTEGER PRIMARY KEY,theme TEXT DEFAULT \'ink\',note TEXT DEFAULT \'\')',
  'shift_focus(owner INTEGER,day TEXT,task TEXT,done INTEGER,PRIMARY KEY(owner,day,task))',
@@ -72,6 +75,7 @@ export async function shift(req,url,env,cors,h){
   await h.securityRateLimit(req,env,'shift-'+id,40,60)
  }
  const balance=async()=>Number((await first('SELECT COALESCE(SUM(amount),0) balance FROM shift_ledger WHERE owner=?',id)).balance)
+ if(path.startsWith('hq'))return hq({db,path,id,day,get,body,first,rows,query,balance,ok})
  const state=async()=>{
   const days=await rows('SELECT clock_in_date day FROM attendance WHERE employee_id=? AND clock_in_date<=? ORDER BY clock_in_date DESC',id,day)
   const person=await first('SELECT display_name name,employee_number number,is_public visible FROM employees WHERE id=?',id)

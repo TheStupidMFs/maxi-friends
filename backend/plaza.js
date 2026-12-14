@@ -4,7 +4,7 @@ const close=(ws,why)=>{try{ws.close(4000,why)}catch{}}
 const canSee=(a,b)=>!!a&&!!b&&a.space===b.space&&!a.blocked.has(b.id)&&!b.blocked.has(a.id)
 const limit=(v,n)=>Math.max(-n,Math.min(n,v))
 const position=p=>({id:p.id,x:p.x,z:p.z,tx:p.tx,tz:p.tz})
-const profile=p=>({...position(p),name:p.name,avatar:p.avatar,public:p.public})
+const profile=p=>({...position(p),outfit:p.outfit,name:p.name,avatar:p.avatar,public:p.public})
 function move(p,now){
  const dx=p.tx-p.x,dz=p.tz-p.z
  const k=Math.min(1,Math.max(0,now-p.at)*.006/Math.max(.00001,Math.hypot(dx,dz)))
@@ -29,7 +29,7 @@ export class Plaza {
   if(!t.id||this.people.has(t.id)||[...this.host.rooms.values()].some(r=>r.players.some(p=>p?.id===t.id)))return close(ws,'You already have a seat. Close the other tab or try again in 25 seconds.')
   if(this.people.size>=100||[...this.people.values()].filter(p=>p.space===(t.space||'')).length>=20)return close(ws,'This Plaza is full. Try again soon.')
   const now=Date.now(),x=this.people.size?Math.random()*7-3.5:0
-  const p={ws,space:t.space||'',id:t.id,name:t.name,avatar:t.avatar,public:!!t.public,blocked:new Set(t.blocked),expires:t.expires,
+  const p={ws,outfit:t.outfit,space:t.space||'',id:t.id,name:t.name,avatar:t.avatar,public:!!t.public,blocked:new Set(t.blocked),expires:t.expires,
    x,tx:x,z:2,tz:2,at:now,last:now,rate:0,window:now}
   const people=[]
   for(const q of this.people.values()){

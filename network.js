@@ -45,7 +45,7 @@
   const draw=path=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
   const destinations=[
     ['District','/district/','M4 21V5h10v16M14 9h6v12M2 21h20M8 9h2M8 13h2'],
-    ['Morning Shift','/shift/','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2'],
+    ['MAXI HQ','/shift/','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2'],
     ['Watchlist','/markets/?watchlist=1',icons.Watchlist],
     ['Profile','/profile','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0'],
     ['Inbox','/inbox',icons.Inbox],
@@ -196,7 +196,7 @@
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
   if(document.getElementById('root')){
     const css=document.createElement('link');css.rel='stylesheet';css.href='/shift/connect.css'
-    const app=document.createElement('script');app.src='/shift/connect.js?v=d2'
+    const app=document.createElement('script');app.src='/shift/connect.js?v=hq1'
     document.head.append(css,app)
   }
   function mount(){

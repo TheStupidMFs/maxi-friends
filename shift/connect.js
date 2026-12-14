@@ -48,12 +48,12 @@
   if(floor&&!$('.floor-main .shift-banner')){
    const banner=document.createElement('a')
    banner.className='shift-banner';banner.href='/shift/'
-   banner.innerHTML='<i aria-hidden="true"></i><div><b>The Morning Shift</b><span>Clock in for your daily briefing</span></div><strong>Open →</strong>'
+   banner.innerHTML='<i aria-hidden="true"></i><div><b>MAXI HQ · Morning Shift</b><span>Clock in for your daily briefing</span></div><strong>Open →</strong>'
    floor.after(banner)
    status().then(d=>{
     if(!d||!banner.isConnected)return
     banner.querySelector('span').textContent=d.active?'Report ready · '+d.streak+' day streak':'Clock in for your daily briefing'
-    banner.querySelector('strong').textContent=d.active?'Read →':'Clock in →'
+    banner.querySelector('strong').textContent=d.active?'Open HQ →':'Clock in →'
    })
   }
   if(floor&&$('.shift-banner')&&!$('.district-shortcut')){

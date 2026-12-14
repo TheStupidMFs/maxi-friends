@@ -1,5 +1,5 @@
 import {nearby} from './nearby.js'
-import {createPlaza} from './plaza-scene.js?v=d2'
+import {createPlaza} from './plaza-scene.js?v=hq1'
 const $=id=>document.getElementById(id)
 const {api,esc,login,token}=window.MF
 const url='wss://maxi-friends-beta.foolyonsol.workers.dev/world/socket'
@@ -16,7 +16,37 @@ function notice(text){
 const params=new URLSearchParams(location.search)
 const audio=nearby({send,me,people,muted,notice})
 let room=null
-if(params.has('space')){
+const office=params.get('hq')==='1'
+let personal,brief,assets,network,projects
+const originalSession=token()
+if(token()){
+ try{personal=await api('/shift/hq');me.outfit=personal.equipped}catch{}
+}
+if(office){
+ if(!personal?.active){
+  location.replace('/shift/');throw Error('Clock in to enter HQ')
+ }
+ let desk
+ try{[desk,brief]=await Promise.all([api('/shift/state'),api('/shift/brief')])}
+ catch{location.replace('/shift/');throw Error('Open HQ to continue')}
+ if(token()!==originalSession||!desk.active){location.replace('/shift/');throw Error('Session changed')}
+ room={key:'hq',privateHQ:true,theme:desk.desk.theme,name:'MAXI HQ',host:'You',category:'Office',decor:personal.equipped}
+ document.querySelector('#badge span').textContent='HQ'
+ $('population').textContent='Private'
+ $('poster').querySelector('b').textContent='DAILY BRIEF'
+ $('poster').querySelector('b').style.fontSize='13cqw'
+ $('poster').querySelector('span').textContent='★ '+personal.rank+' ★'
+ $('broadcast').textContent=desk.streak+' day streak · '+personal.balance+' MB'
+ $('joinPlaza').textContent='My desk'
+ $('walkTip').textContent='Career on the left · Store on the right'
+ $('account').textContent='MAXI HQ'
+ const checkOffice=()=>{
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date())
+  if(today!==desk.today||token()!==session){document.body.replaceChildren();location.replace('/shift/')}
+ }
+ const session=originalSession
+ setInterval(checkOffice,1200);addEventListener('pageshow',checkOffice)
+}else if(params.has('space')){
  try{
   room=(await api('/district/space?key='+encodeURIComponent(params.get('space')))).room
   document.querySelector('#badge span').textContent='SPACE'
@@ -46,6 +76,7 @@ function sheet(key,title,body){
  keys.clear();mode=key
  $('contents').innerHTML='<small>MAXI World &nbsp; / &nbsp; Plaza</small><h2>'+esc(title)+'</h2>'+body
  if(!$('sheet').open)$('sheet').showModal()
+ if(office)$('contents').querySelector('small').textContent='MAXI World / Private HQ'
  if(room&&['join','me','chat','people'].includes(key)){
   for(const el of $('contents').querySelectorAll('p,h2,small'))el.textContent=el.textContent.replaceAll('Plaza','room').replaceAll('the square','this room')
  }
@@ -75,6 +106,7 @@ function wardrobe(){
 }
 $('wardrobe').onclick=wardrobe
 function joinPrompt(){
+ if(office)return officeMenu()
  if(me.id){
   sheet('me','You’re in the Plaza','<p>Other players can see your character and your public profile name. Chat is visible to everyone in the square.</p>'+line('style','Change character')+line('leavePlaza','Go solo'))
   $('style').onclick=wardrobe
@@ -174,7 +206,7 @@ function disconnect(){
  update();count()
 }
 function arrived(p){
- if(p.id===me.id){me.avatar=p.avatar;stage.actor(me,true);return}
+ if(p.id===me.id){me.avatar=p.avatar;me.outfit=p.outfit;stage.actor(me,true);return}
  people.set(p.id,p);stage.actor(p,false)
 }
 async function join(){
@@ -231,7 +263,32 @@ function visit(place){
  keys.clear();if(place==='desk')walk(4.6,3.7);else walk({arcade:8.65,club:0,exchange:-8.65}[place],-2.6)
  going=place
 }
+async function refreshOffice(){
+ if(document.hidden)return
+ const safe=path=>api(path).catch(()=>null)
+ const [q,people,projectList]=await Promise.all([safe('/market/assets'),safe('/world/friends'),safe('/district/me')])
+ if(token()!==originalSession)return
+ assets=q;network=people;projects=projectList
+ const cards=(assets?.assets||[]).filter(a=>Number.isFinite(a.change24h)&&['BTC','SOL','ETH'].includes(a.symbol))
+ if(cards.length)$('broadcast').textContent=(assets.stale?'Delayed · ':'24h · ')+cards.map(c=>c.symbol+' '+(c.change24h>0?'+':'')+c.change24h.toFixed(1)+'%').join('  /  ')
+}
+function officeTerminal(place){
+ if(place==='exchange'){
+  const current=(projects?.projects||[]).filter(r=>r.stage==='active').slice(0,3)
+  return sheet('career','Career desk','<p>Active projects</p>'+current.map(r=>link('/inbox/'+r.chat,r.title)).join('')+link('/district/#projects','Project requests')+'<p>Open opportunities</p>'+brief.jobs.slice(0,4).map(j=>link('/work/'+j.id,j.title)).join('')+link('/shift/#resume','Update résumé'))
+ }
+ if(place==='arcade'){
+  const worn=personal.catalogue.filter(i=>personal.equipped[i.slot]===i.key)
+  return sheet('store','My collection','<p>'+personal.balance+' virtual MAXI Bucks · '+personal.owned.length+' items</p>'+worn.map(i=>'<p>'+esc(i.name)+' · '+esc(i.info)+'</p>').join('')+link('/shift/#store','Shop or change gear')+link('/shift/#bank','View MAXI ID'))
+ }
+ const quotes=(assets?.assets||[]).filter(r=>Number.isFinite(r.change24h)).slice(0,4)
+ sheet('brief','Daily brief','<p>'+brief.tasks.length+'/3 missions · '+personal.week+'/3 weekly days</p>'+(quotes.length?'<p>'+esc(assets.source)+' · '+(assets.stale?'Delayed · ':'')+esc(new Date(assets.updatedAt).toLocaleString())+' · 24h</p>':'<p>Quotes unavailable</p>')+quotes.map(r=>link(window.MF.coin(r.symbol),r.symbol+' · '+r.change24h.toFixed(2)+'%')).join('')+link('/shift/','Full report & MAXI Bot')+link('/shift/#money','Private portfolio')+'<p>In the Plaza</p>'+(network?.online||[]).map(r=>link('/people/'+r.id,r.name)).join('')+link('/play/','Visit the Plaza'))
+}
+function officeMenu(){
+ sheet('hq','Private office','<p>'+esc(personal.rank)+' · '+personal.balance+' virtual MAXI Bucks</p>'+link('/shift/','Morning briefing')+link('/shift/#money','Portfolio & goals')+link('/shift/#career','Projects & career')+link('/shift/#networkHQ','My network')+link('/shift/#myWorld','Friends & events')+link('/shift/#progressHQ','Missions')+link('/shift/#store','Store & furnishings')+link('/play/','Leave for the Plaza'))
+}
 function destination(place){
+ if(office)return officeTerminal(place)
  if(room&&place==='exchange')return location.assign('/district/')
  if(place==='desk')return location.assign('/shift/')
  if(place==='club')return club()
@@ -240,7 +297,7 @@ function destination(place){
 }
 $('map').onclick=()=>{
  const details=room?'<p>'+esc(room.description)+'</p>'+link('/people/'+room.owner,'Hosted by '+room.host)+link('/district/?pitch='+room.owner,'Pitch a project')+link('/play/','Back to Plaza'):''
- sheet('map',room?room.name:'Go somewhere',details+link('/district/','Business directory')+link('/district/#events','Meetups & MAXI Cup')+line('toDesk','Morning Shift','Clock in')+line('toClub','The Club','Live screen')+line('toArcade','Link Up','Games')+line('toExchange','The Exchange','Work + Teams'))
+ sheet('map',room?room.name:'Go somewhere',details+link('/play/?hq=1','Private MAXI HQ')+link('/shift/#store','Store & wardrobe')+link('/district/','Business directory')+link('/district/#events','Meetups & MAXI Cup')+line('toDesk','Morning Shift','Clock in')+line('toClub','The Club','Live screen')+line('toArcade','Link Up','Games')+line('toExchange','The Exchange','Work + Teams'))
  for(const name of ['Desk','Club','Arcade','Exchange'])$('to'+name).onclick=()=>visit(name.toLowerCase())
 }
 $('arcadeBtn').onclick=()=>visit('arcade')
@@ -266,6 +323,7 @@ function frame(t){
  else if(door.hidden||door.dataset.place!==near){
   door.hidden=false;door.dataset.place=near
   door.textContent={desk:'Morning Shift',club:'Watch at the Club',exchange:'Enter the Exchange',arcade:'Play Link Up'}[near]+' →'
+  if(office)door.textContent={exchange:'Career',club:'Daily brief',arcade:'MAXI Store'}[near]+' →'
   door.onclick=()=>destination(near)
  }
  if(going&&Math.hypot(me.x-me.tx,me.z-me.tz)<.12){
@@ -281,6 +339,7 @@ function player(c){
  return frame
 }
 function paintScreen(){
+ if(office)return
  const c=live.length?live[Math.floor(Date.now()/120000)%live.length]:null
  $('broadcast').textContent=signal
  const target=c&&screenVisible&&mode!=='club'&&!document.hidden?c.uid:''
@@ -321,6 +380,15 @@ if(stage){
   screenVisible=entry.isIntersecting;paintScreen()
  },{root:$('town')}).observe($('screen'))
  stage.actor(me,true);requestAnimationFrame(frame)
+ if(office){
+  refreshOffice();setInterval(refreshOffice,180000)
+  $('tune').setAttribute('aria-label','Open daily brief')
+  $('map').onclick=$('population').onclick=$('joinPlaza').onclick=officeMenu
+  $('chatBtn').textContent='Inbox';$('chatBtn').onclick=()=>location.assign('/inbox')
+  $('arcadeBtn').textContent='Store →';$('arcadeBtn').onclick=()=>visit('arcade')
+  $('sheet').onclose=()=>{mode=''}
+  $('map').lastChild.textContent='HQ'
+ }else{
  refresh();count()
  if(room)notice('Hosted by '+room.host)
  if(['club','exchange'].includes(params.get('meet')))visit(params.get('meet'))
@@ -328,4 +396,5 @@ if(stage){
  setInterval(()=>{refresh();count()},30000)
  document.addEventListener('visibilitychange',()=>{keys.clear();paintScreen();if(!document.hidden)refresh()})
  addEventListener('pagehide',()=>{if(ws)disconnect()})
+ }
 }

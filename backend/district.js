@@ -1,3 +1,4 @@
+import {worn} from './hq.js'
 import {install,rank,words,themes} from './shift.js'
 const ready=new WeakSet()
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
@@ -41,9 +42,12 @@ export async function spaceInfo(env,h,key){
  await setup(db)
  if(!/^[hb][1-9]\d{0,12}$/.test(key))return null
  const id=Number(key.slice(1))
- if(key[0]==='b')return licensed(env,h,await db.prepare(shops+' AND s.rowid=?').bind(id).first())
+ if(key[0]==='b'){
+  const shop=await licensed(env,h,await db.prepare(shops+' AND s.rowid=?').bind(id).first())
+  return shop?{...shop,decor:await worn(db,shop.owner,false)}:null
+ }
  const home=await db.prepare(homes+' AND h.owner=?').bind(id).first()
- return home?{...home,key}:null
+ return home?{...home,key,decor:await worn(db,id,false)}:null
 }
 export function calendar(now){
  const mon=new Date(now)

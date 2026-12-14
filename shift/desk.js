@@ -1,3 +1,4 @@
+import {idCard,store,dashboard,fill,clearHQ} from './hq.js'
 const {token,api,login,esc:e}=window.MF
 const $=id=>document.getElementById(id)
 const root=$('body'),pt='America/Los_Angeles'
@@ -16,7 +17,7 @@ const msg=text=>{clearTimeout(toastTimer);$('error').textContent=text;$('error')
 const amount=v=>Number(v).toLocaleString('en-US')+' MB'
 const empty=text=>'<p>'+e(text)+'</p>'
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
-function ensureAccount(){if(token()!==account){root.replaceChildren();location.reload();throw Error('Your session changed.')}}
+function ensureAccount(){if(token()!==account){clearHQ();root.replaceChildren();location.reload();throw Error('Your session changed.')}}
 async function request(path,body){
  ensureAccount()
  const data=await api('/shift/'+path,body)
@@ -66,7 +67,7 @@ async function punch(){
 function pass(title){
  return '<div class="pass '+e(state.desk.theme)+'"><div class="rail">'+tag(title)+'<b>MAXI</b></div><h2>'+e(state.person.name)+'</h2><div class="rail">'+tag('Employee '+(state.person.number||'—'))+tag('Private card')+'</div></div>'
 }
-function bank(){
+function bank(desk){
  const first=state.today.slice(0,7)+'-01',d=new Date(first+'T12:00:00Z'),length=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()
  let calendar='<div class="days">'+'SMTWTFS'.split('').map(tag).join('')+'<i></i>'.repeat(d.getUTCDay())
  for(let i=1;i<=length;i++){
@@ -76,9 +77,9 @@ function bank(){
  calendar+='</div>'
  const ranks=[[7,'Regular'],[30,'Mainstay'],[90,'Veteran'],[180,'All-star'],[365,'One-year club']]
  const next=ranks.find(([n])=>n>state.total)
- const history=state.ledger.map(r=>'<div class="row"><div><strong>'+e(r.amount>0?'Morning Shift':r.entry.split('/')[1]+' card')+'</strong>'+tag(date(r.day,{month:'short',day:'numeric',year:'numeric'}))+'</div><em class="'+(r.amount>0?'pos':'')+'">'+(r.amount>0?'+':'')+amount(r.amount)+'</em></div>').join('')
+ const history=state.ledger.map(r=>'<div class="row"><div><strong>'+e(r.amount>0?'Morning Shift':r.entry.startsWith('item/')?desk.catalogue.find(i=>i.key===r.entry.slice(5))?.name||'Store item':r.entry.split('/')[1]+' card')+'</strong>'+tag(date(r.day,{month:'short',day:'numeric',year:'numeric'}))+'</div><em class="'+(r.amount>0?'pos':'')+'">'+(r.amount>0?'+':'')+amount(r.amount)+'</em></div>').join('')
  const styles=Object.entries({ink:0,cobalt:25,rose:75,jade:125}).map(([k,v])=>'<div class="row"><strong>'+k[0].toUpperCase()+k.slice(1)+'</strong>'+(state.desk.theme===k?'Selected':'<button class="btn light" data-style="'+k+'">'+(state.styles.includes(k)?'Use':'Unlock · '+amount(v))+'</button>')+'</div>').join('')
- root.innerHTML=columns(block(date(first,{month:'long',year:'numeric'}),calendar+stats()+fine(next?(next[0]-state.total)+' more shifts to '+next[1]+'. Your total survives a missed day.':'All milestones reached.')+'<div class="inline">'+ranks.filter(([n])=>state.total>=n).map(([,t])=>'<b class="pill">'+t+'</b>').join('')+'</div>','Timecard · Pacific time')+block('Activity',history||empty('Your clock-in credits will appear here.'),'Most recent 30 entries'),pass('Maxi Friends')+block('Card finishes',styles+fine('One-time unlocks. MB are virtual MAXI Bucks with no cash value or promised conversion.')+'<label><input id="sound" type="checkbox" '+(localStorage.getItem('mf.clockSound')==='yes'?'checked':'')+'>Play a sound on punch</label>','Personalize'))
+ root.innerHTML=columns(block(date(first,{month:'long',year:'numeric'}),calendar+stats()+fine(next?(next[0]-state.total)+' more shifts to '+next[1]+'. Your total survives a missed day.':'All milestones reached.')+'<div class="inline">'+ranks.filter(([n])=>state.total>=n).map(([,t])=>'<b class="pill">'+t+'</b>').join('')+'</div>','Timecard · Pacific time')+block('Activity',history||empty('Your clock-in credits will appear here.'),'Most recent 30 entries'),idCard(desk,state)+block('My collection',btn('#store','MAXI Store')+' '+btn('/play/?hq=1','3D office')+fine('Equipment is visible to visitors. Your ID and balance stay private.'))+block('Card finishes',styles+fine('One-time unlocks. MB are virtual MAXI Bucks with no cash value or promised conversion.')+'<label><input id="sound" type="checkbox" '+(localStorage.getItem('mf.clockSound')==='yes'?'checked':'')+'>Play a sound on punch</label>','Personalize'))
  $('sound').onchange=ev=>localStorage.setItem('mf.clockSound',ev.target.checked?'yes':'no')
 }
 const field=(data,k,label,max=100,area=false,required=false)=>'<label>'+e(label)+(area?'<textarea':'<input')+' name="'+k+'" maxlength="'+max+'" '+(required?'required ':'')+(area?'>'+e(data[k])+'</textarea>':' value="'+e(data[k])+'"'+(k==='url'?' type="url" placeholder="https://"':'')+'>')+'</label>'
@@ -115,34 +116,21 @@ async function membership(v){
  }).join('')
  root.innerHTML=columns(pass(d.licenses.length?'Stupid MFs · Founding collection':'Maxi Friends · Member')+block(d.licenses.length+' business license'+(d.licenses.length===1?'':'s'),empty('One license per currently verified Stupid MF. Daily clock-in rewards cap at 50 MB, however many you own.')+fine('Card and collection details stay private. Business pages can be displayed separately. No hosted payments.')+btn('#bank','Customize my card')+btn('/district/#space','My space')),block('Business profiles',stores||empty('No eligible collection items found. You can still publish your work and meet collaborators.')+btn('#resume','Build my résumé'),'Holder benefits'))
 }
-async function markets(v){
- const [prices,list,news]=await Promise.allSettled(['/market/assets','/market/watchlist','/market/headlines'].map(p=>api(p)))
- if(v!==version||!$('prices'))return
- const quotes=prices.value||{},stars=list.value?.symbols||[]
- const assets=(quotes.assets||[]).filter(a=>Number.isFinite(a.priceUsd)&&Number.isFinite(a.change24h))
- const movers=assets.slice().sort((a,b)=>Math.abs(b.change24h)-Math.abs(a.change24h))
- const mine=assets.filter(a=>stars.includes(a.symbol))
- const picked=[...new Set([...mine,...assets.filter(a=>['BTC','ETH','SOL'].includes(a.symbol)),...movers])].slice(0,6)
- $('prices').innerHTML=(picked.length?fine((quotes.stale?'Delayed · ':'')+quotes.source+' · '+new Date(quotes.updatedAt).toLocaleString()+' · 24h change')+picked.map(a=>row(MF.coin(a.symbol),(stars.includes(a.symbol)?'★ ':'')+a.symbol,a.priceUsd.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:6}),'<span class="'+(a.change24h>=0?'pos':'neg')+'">'+(a.change24h>0?'+':'')+a.change24h.toFixed(2)+'%</span>')).join(''):empty('Quotes unavailable.'))+row('/markets/?watchlist=1','Full watchlist',list.status==='rejected'?'Watchlist unavailable':'Tracked majors appear first')
- const headlines=news.value
- $('stories').innerHTML=(headlines?.stale?fine('Delayed headlines'):'')+((headlines?.items||[]).filter(n=>safe(n.url)).slice(0,4).map(n=>row(safe(n.url),n.title,n.source+' · '+new Date(n.published).toLocaleDateString())).join('')||empty('No current headlines available.'))
- if(movers.length&&!quotes.stale)$('pulse').textContent=assets.filter(a=>a.change24h>0).length+' of '+assets.length+' tracked assets are up over 24 hours. '+movers[0].symbol+' moved the most at '+movers[0].change24h.toFixed(2)+'%.'
-}
 async function briefing(v){
- const data=await request('brief')
+ const [data,hq]=await Promise.all([request('brief'),request('hq')])
  if(v!==version)return
  const task=(k,t)=>'<label class="todo"><input data-task="'+k+'" type="checkbox" '+(data.tasks.includes(k)?'checked':'')+'>'+e(t)+'</label>'
  const focus=task('learn','Review the market board')+task('work',data.goal||'Review one opportunity')+task('connect','Follow up with a collaborator')+'<form data-save="note">'+field(state.desk,'note','Private desk note',320,true)+'<button class="btn light">Save note</button></form>'
  const jobs=data.jobs.map(j=>row('/work/'+j.id,j.title,[j.project,j.category,...j.match].filter(Boolean).join(' · '))).join('')
  const people=data.people.map(p=>row('/people/'+p.id,p.name,[p.specialty||p.headline,p.open,...p.match].filter(Boolean).join(' · '))).join('')
  const events=data.events.map(r=>row('/calendar',r.title,[date(r.day),r.time,r.zone].join(' '))).join('')
- const stamp=date(state.today)
- const welcome='<section class="pane"><div class="stamp">Clocked in · '+stamp+'</div><h2>Welcome, '+e(state.person.name)+'.</h2><p id="pulse">Checking today’s market…</p>'+stats()+'<div class="inline"><b class="pill">+'+amount(state.award)+' today</b>'+btn('#bank','View timecard')+'</div></section>'
- root.innerHTML=columns(welcome+block('Market briefing','<div id="prices">Loading quotes…</div>','MAXI Bot · Market data')+block('Headlines','<div id="stories">Checking sources…</div>')+block('Open opportunities',jobs||empty('No openings right now.'),'Work · Skill overlaps first')+block('People to meet',people||empty('Check Quick Find for more people.'),'Public profiles'),block('My desk',focus,'Today’s focus')+block('On the calendar',events||empty('No upcoming events listed.'))+block('Shortcuts',row('/district/','The District','Studios, project requests & meetups')+row('/markets/','Markets')+row('/work','Work')+row('/play/','Enter the Plaza')+row('/inbox','Inbox')+row('#resume','Personalize my matches')))
- $('pulse').textContent='Your report is open for the rest of the Pacific day.'
- markets(v).catch(()=>msg('Markets unavailable.'))
+ root.innerHTML=dashboard(hq,state,focus,jobs||empty('No openings right now.'),people||empty('Check Quick Find for more people.'),events)
+ fill(data,state,request)
+ const dest=location.hash.slice(1)
+ if(['career','deskMoney','money','progressHQ','myWorld','networkHQ'].includes(dest))$(dest)?.scrollIntoView()
 }
 async function load(current){
+ clearHQ()
  const v=++version,key=location.hash.slice(1)||'today'
  document.querySelectorAll('.sections a').forEach(a=>a.classList.toggle('on',a.hash==='#'+key))
  $('date').textContent=date(day(),{weekday:'short',month:'short',day:'numeric',year:'numeric'})+' · PT'
@@ -154,11 +142,17 @@ async function load(current){
   if(v!==version)return
   state=data
   $('cash').hidden=false;$('cash').textContent=amount(state.balance)+' ↗'
-  if(key==='bank')return bank()
+  if(state.active&&!state.award){const claimed=await request('claim',{});if(v!==version)return;state=claimed;$('cash').textContent=amount(state.balance)+' ↗'}
+  if(key==='bank'||key==='store'){
+   const d=await request('hq')
+   if(v!==version)return
+   if(key==='bank')return bank(d)
+   root.innerHTML=store(d,state);return
+  }
   if(key==='resume')return await resume(v)
   if(key==='membership')return await membership(v)
   if(!state.active)return locked()
-  if(!state.award){const claimed=await request('claim',{});if(v!==version)return;state=claimed;$('cash').textContent=amount(state.balance)+' ↗'}
+
   await briefing(v)
  }catch(err){
   if(v===version)root.innerHTML=block('Desk unavailable',empty(err.message)+'<button class="btn" id="retry">Try again</button> '+btn('/','Back to Floor'))
@@ -167,6 +161,19 @@ async function load(current){
 root.onclick=async ev=>{
  const b=ev.target.closest('button')
  if(!b||b.id==='punch')return
+ if(b.dataset.jump){$(b.dataset.jump)?.scrollIntoView();return}
+ if(b.dataset.item){
+  const {item,cost,action}=b.dataset
+  if(action==='buy'&&Number(cost)&&!confirm('Spend '+cost+' virtual MAXI Bucks and equip this item?'))return
+  b.disabled=true
+  const top=window.scrollY,v=version
+  try{
+   await request('hq-item',{item,cost:Number(cost),action,day:state.today})
+   if(v!==version)return
+   await load();window.scrollTo(0,top);msg(action==='remove'?'Unequipped.':'Equipped. Reopen the world to see changes.')
+  }catch(err){msg(err.message)}finally{b.disabled=false}
+  return
+ }
  if(b.id==='retry')return load()
  b.disabled=true
  try{
@@ -182,6 +189,7 @@ root.onclick=async ev=>{
 }
 root.onsubmit=async ev=>{
  ev.preventDefault()
+ if(!ev.target.dataset.save)return
  const form=ev.target,b=form.querySelector('button'),data=Object.fromEntries(new FormData(form))
  b.disabled=true
  try{
@@ -206,7 +214,11 @@ root.onchange=async ev=>{
  }
  if(!c.dataset.task)return
  c.disabled=true
- try{await request('focus',{day:state.today,task:c.dataset.task,done:c.checked})}catch(err){c.checked=!c.checked;msg(err.message)}finally{c.disabled=false}
+ try{await request('focus',{day:state.today,task:c.dataset.task,done:c.checked})
+  const updated=await request('hq')
+  if($('weekly'))$('weekly').textContent=updated.week+'/3 complete days this week · Resets Monday PT'
+  if(c.checked&&updated.rewards.includes('stripe'))msg('Daily missions complete. Check the store for unlocks.')
+ }catch(err){c.checked=!c.checked;msg(err.message)}finally{c.disabled=false}
 }
 addEventListener('hashchange',()=>load())
 function refresh(){
