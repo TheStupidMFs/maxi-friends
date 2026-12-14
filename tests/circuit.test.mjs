@@ -54,3 +54,19 @@ test('Every arena runs with bots at phone and room step sizes',()=>{
   assert.ok(r.game.scores.every(Number.isSafeInteger))
  }
 })
+
+import {gate} from '../play/sprint.js'
+test('A boost chains, a firewall stalls, a timed dash clears it and idle players get no activity',()=>{
+ for(const k of [7,8,9]){
+  const r=match(k),g=r.game
+  const o=gate(k,0,g.seed)
+  for(const [i,b] of g.bodies.entries())Object.assign(b,{m:o.at-.02,x:i?o.block:o.x,chain:1})
+  r.players[2].burst=1000
+  advance(r,.02,1000)
+  const [boost,stall,dash]=g.bodies
+  assert.ok(boost.boost>0&&boost.chain===2)
+  assert.ok(stall.hit>0&&!stall.chain)
+  assert.ok(!dash.hit&&dash.cd>0)
+  assert.ok(r.players.every(p=>p.active===0))
+ }
+})

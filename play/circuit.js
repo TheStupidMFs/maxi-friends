@@ -1,12 +1,13 @@
+import {races,grid as raceGrid,race} from './sprint.js?v=r2'
 // Same simulation for couch play and the server. Clients send direction and dash only.
 export const rounds=[
  ['Magpie Pier','Magpie lost the stash. Grab gold stars for one point. Chase the moving blue comet for three. Dash to beat a rival to it.','Gold +1 · Blue +3'],
  ['STUCK · Room 24','Konrad is still live. Hit both green locks in either order, then run to the exit for three points. Your teammate can help.','Hit both locks → Exit'],
- ['Disco Drift','Stay in the spotlight to score on each beat. Dash through the spinning pink bar.','Follow the light · Dodge the bar'],
- ['Midnight Mart','Pick up a parcel on mint and deliver it on gold for two points. Dodge the express carts.','Mint → Gold · Avoid carts'],
- ['Lava Lounge','Reach a blue island before the countdown ends. Each blue landing scores two, plus one if no rival lands there.','Get to blue before the drop'],
+ ['Disco Drift','Fooly’s watch party is live. Stay in the spotlight to score on each beat. Dash through the spinning pink bar.','Follow the light · Dodge the bar'],
+ ['Midnight Mart','Labia needs a towel run. Pick up a parcel on mint and deliver it on gold for two points. Dodge the express carts.','Mint → Gold · Avoid carts'],
+ ['Lava Lounge','Keep Bean’s daily streak alive. Reach a blue island before the countdown ends. Each blue landing scores two, plus one if no rival lands there.','Get to blue before the drop'],
  ['Icy’s Turf','IcyEuro’s tournament starts now. Run over tiles to claim them. Every two seconds the team with more tiles scores two points. Steal their colors!','Paint more tiles · Steal theirs'],
- ['Vault Rush','Collect a star, then bank it in the center for two points. Dash through the orbiting guards.','Carry stars to the vault']
+ ['Vault Rush','Protect the original gold chains. Collect a star, then bank it in the center for two points. Dash through the orbiting guards.','Carry stars to the vault'],...races
 ]
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const bound=(x,m)=>Math.max(-m,Math.min(x,m))
@@ -44,7 +45,8 @@ export function hazards(k,t){
 export function startRound(r){
  r.phase='count';r.until=Date.now()+5500
  const k=r.round,g=r.game={bodies:Array.from({length:4},(_,i)=>({x:i<2?-4.7:4.7,z:i%2?2:-2,load:false,cd:0,dash:0,hit:0,dx:i<2?1:-1,dz:0})),goals:[],scores:[0,0],time:0}
- if(k===0||k===6){
+ if(k>=7)raceGrid(g)
+ else if(k===0||k===6){
   for(let i=0;i<8;i++)g.goals.push(spawn(g,k))
  }else if(k===1){g.goals=switches();g.locks=[0,0]}
  else if(k===2)g.goals=[{x:0,z:0}]
@@ -104,6 +106,7 @@ function collide(p,o,k){
 export function advance(r,dt,now){
  const g=r.game,k=r.round,a=g.goals,last=g.time
  g.time=Math.min(20,last+dt)
+ if(k>=7)return race(r,g.time-last,now)
  const t=g.time,crossed=period=>Math.floor((t+1e-7)/period)>Math.floor((last+1e-7)/period)
  if(k===0){a[0].x=4.8*Math.sin(1.26*t);a[0].z=3.2*Math.sin(2.52*t)}
  if(k===2){a[0].x=4.35*Math.sin(1.12*t);a[0].z=2.85*Math.sin(1.72*t)}

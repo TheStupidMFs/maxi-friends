@@ -44,3 +44,7 @@
 @media(max-width:520px){#gains{top:42px}#gains span{right:auto;left:8px;font-size:16px}#gains #plus1{left:auto;right:8px}.rooftop #info{max-width:82%}}
 #callout{position:absolute;top:15%;left:50%;transform:translateX(-50%) rotate(-3deg);padding:6px 13px;border-radius:9px;color:#15132e;font:bold italic 18px Arial;white-space:nowrap;background:#ffdf3c;box-shadow:0 4px #111128;pointer-events:none}
 @media(max-height:650px){#callout{top:76%;font-size:14px}}
+.rooftop #intro #fine #race{color:var(--mint)}
+.rooftop #fine{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.rooftop #labels[hidden]{display:none}
+@media(max-width:400px){.rooftop #intro #fine :is(a,button){font-size:12px;padding-inline:5px}}

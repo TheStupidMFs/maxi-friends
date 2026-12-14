@@ -21,9 +21,9 @@ function fixture(){
    ensureConversation(db,...args){chats.push(args);return {id:28}}
   })
  }
- function join(id,mode='quick',code='',blocked=[]){
+ function join(id,mode='quick',code='',blocked=[],racing=false){
   const messages=[],ws={messages,addEventListener(){},send:s=>messages.push(JSON.parse(s)),close(n,s){this.reason=s}}
-  server.enter(ws,{id,mode,code,blocked,name:'Player '+id,avatar:0,expires:Date.now()+30000})
+  server.enter(ws,{id,mode,code,blocked,racing,name:'Player '+id,avatar:0,expires:Date.now()+30000})
   clearInterval(server.timer);server.timer=null
   return ws
  }
@@ -122,4 +122,30 @@ test('HQ only lists opted-in mutual links who are currently visible in the publi
  people.get(2).space=''
  db.db.exec("UPDATE hq_preferences SET presence=0 WHERE owner=2")
  assert.deepEqual((await call('friends',1)).online,[])
+})
+test('Race Cup has a separate queue, three server-scored legs and unranked XP',async()=>{
+ const {server,join,db,call}=fixture()
+ await call('me',1)
+ const party=join(5).messages[0].code
+ const code=join(1,'quick','',[],true).messages[0].code
+ assert.notEqual(party,code)
+ for(let i=2;i<=4;i++)assert.equal(join(i,'quick','',[],true).messages[0].code,code)
+ const r=server.rooms.get(code)
+ for(const p of r.players)server.action(r,p,{type:'ready'},Date.now())
+ assert.equal(r.round,7)
+ for(let k=7;k<=9;k++){
+  r.round=k;startRound(r);r.phase='play'
+  for(let i=0;i<251;i++){
+   const now=Date.now()
+   for(const p of r.players)server.action(r,p,{type:'move',x:Math.sin(i*.2),z:0,m:99999},now)
+   advance(r,.08,now)
+  }
+  assert.ok(r.game.bodies.every(p=>p.m>0&&p.m<500))
+  assert.equal(r.game.scores[0],Math.floor(r.game.bodies[0].m)+Math.floor(r.game.bodies[1].m))
+  finishRound(r)
+  assert.equal(r.phase,k===9?'end':'break')
+ }
+ assert.equal((await saveMatch(db,r)).length,4)
+ assert.ok((await call('me',1)).xp>=30)
+ assert.deepEqual((await call('board')).board,[])
 })

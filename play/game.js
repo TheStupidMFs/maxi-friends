@@ -1,5 +1,10 @@
-import {rounds,startRound,advance} from './circuit.js?v=c1'
-import {arenas,art} from './arenas.js?v=c1'
+import {horizon} from './horizon.js?v=r2'
+import {track,preview} from './race-view.js?v=r2'
+let course,seed=0,racing=false,beat=-1,feedback=''
+const leg=()=>round>=7?round-6:round+1
+const series=()=>round>=7?'Race '+leg()+' / 3':'Arena '+leg()+' / 7'
+import {rounds,startRound,advance} from './circuit.js?v=r2'
+import {arenas,art} from './arenas.js?v=r2'
 import * as T from './three.js'
 import {GLTFLoader} from './three.js'
 const $=id=>document.getElementById(id),pi=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),gold=0xffe442,pink=0xff537d,mint=0x57f6de
@@ -130,7 +135,11 @@ function layout(){
  w=innerWidth;h=innerHeight;tall=w/h<.8
  renderer.setPixelRatio(Math.min(1.65,devicePixelRatio));renderer.setSize(w,h,false);skyline()
  let playing=!['home','setup'].includes(phase)
- board.visible=playing;lobby.visible=!playing
+ board.visible=playing&&round<7;lobby.visible=!playing
+ if(course)course.root.visible=playing&&round>=7
+ $('labels').hidden=round>=7
+ if(playing&&round>=7&&duo){const c=$('sky').getContext('2d');c.fillStyle='#110d29';c.fillRect(0,0,w,h)}
+ if(board.visible)horizon($('sky').getContext('2d'),round,w,h)
  portrait=playing&&tall
  let a=w/h,view=playing?(portrait?Math.max(11.65/a,19.8):Math.max(15.6/a,h<550?14:13.2)):tall?Math.max(4.85/a,5.55):Math.max(4.4,9.6/a)
  cam.left=-view*a/2;cam.right=-cam.left;cam.top=view/2;cam.bottom=-view/2
@@ -166,10 +175,13 @@ const keys=new Set(),sticks=[null,null],labels=Array.from($('labels').children)
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function reset(){
  remaining=20;elapsed=0;points=[0,0];activeTime=0
- arena.change(round);previousLocks=0
+ course?.dispose();course=null;beat=-1;feedback=''
+ if(round>=7)course=track(scene,round)
+ else arena.change(round)
+ previousLocks=0
  $('plus0').hidden=$('plus1').hidden=true
  team.forEach((p,i)=>{
-  p.group.scale.setScalar(.85);p.group.position.set(i<2?-4.7:4.7,0,i%2?2:-2);p.obj.rotation.y=0
+  p.m=p.jump=0;p.group.scale.setScalar(round>=7?1:.85);p.group.position.set(i<2?-4.7:4.7,0,i%2?2:-2);p.obj.rotation.y=0
   p.x=p.group.position.x;p.z=p.group.position.z;p.vx=p.vz=0
  })
  stars.forEach((s,i)=>{
@@ -183,7 +195,7 @@ function reset(){
  })
  spot.visible=[1,2,6].includes(round);spot.position.set(0,0,round===1?-3.65:0);spot.scale.setScalar(round===1?.65:1)
  $('info').textContent=rounds[round][0]+' · '+rounds[round][2]
- $('hint').textContent=duo?'WASD + Space   /   Arrows + Enter':'Drag to move · Tap Dash or press Space'
+ $('hint').textContent=duo?(round>=7?'P1 steers left half · P2 steers right half':'WASD + Space   /   Arrows + Enter'):round>=7?'Drag left or right · Tap Dash or press Space':'Drag to move · Tap Dash or press Space'
  $('p0').hidden=!navigator.maxTouchPoints||(online&&slot<0)
  $('p1').hidden=!duo||!navigator.maxTouchPoints
  $('dash0').hidden=online&&slot<0;$('dash1').hidden=!duo
@@ -209,6 +221,7 @@ function human(i){
 }
 function steer(i){
  const {x,z}=human(i)
+ if(round>=7)return {x,z:0}
  return portrait?{x:-z,z:x}:{x,z}
 }
 function game(dt){
@@ -248,7 +261,7 @@ $('play').onpointerdown=e=>{
 }
 $('play').onpointermove=e=>{
  let i=sticks.findIndex(s=>s?.id===e.pointerId);if(i<0)return
- let s=sticks[i],x=e.clientX-s.ox,z=e.clientY-s.oy,d=Math.max(36,Math.hypot(x,z))
+ let s=sticks[i],x=e.clientX-s.ox,z=round>=7?0:e.clientY-s.oy,d=Math.max(round>=7?26:36,Math.hypot(x,z))
  s.x=x/d;s.z=z/d;$('p'+i).firstElementChild.style.transform='translate('+s.x*24+'px,'+s.z*24+'px)'
 }
 $('play').onlostpointercapture=e=>{
@@ -277,7 +290,7 @@ function home(){
  $('play').hidden=true;$('intro').hidden=$('top').hidden=false
  layout()
 }
-function localGame(){document.body.classList.add('inside');users=[];matches=[];round=chosen<0?0:chosen;wins=[0,0];earned=0;unlocked=false;topics=prompts.slice().sort(()=>Math.random()-.5);setup(0)}
+function localGame(){document.body.classList.add('inside');users=[];matches=[];round=chosen===-2?7:chosen<0?0:chosen;wins=[0,0];earned=0;unlocked=false;topics=prompts.slice().sort(()=>Math.random()-.5);setup(0)}
 function setup(i){
  phase='setup'
  const choices=window.cast.map((d,k)=>k===roster[0]&&i?'':'<option value="'+k+'" '+(k===roster[i]?'selected':'')+'>'+d.name+'</option>').join('')
@@ -300,7 +313,7 @@ function setup(i){
 }
 function briefing(){
  phase='brief';reset();layout();$('intro').hidden=$('top').hidden=true;$('play').hidden=false;$('big').textContent=''
- modal('<small>Arena '+(round+1)+' / 7 · 20 seconds</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+'</p><div class="card"><small>Gold team</small><h3>P1 · '+team[0].d.name+'</h3><h3>'+(duo?'P2':'Bot')+' · '+team[1].d.name+'</h3><p class="sub">'+(duo?'P1 drags on the left or uses WASD. P2 drags on the right or uses arrows.':'Drag to steer, or move with WASD or arrows. Press Space or tap Dash for a burst of speed.')+'</p></div><button class="go" id="ready">Start round →</button><button class="back" id="exit">Leave match</button>')
+ modal('<small>'+series()+' · 20 seconds</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+'</p><div class="card"><small>Gold team</small><h3>P1 · '+team[0].d.name+'</h3><h3>'+(duo?'P2':'Bot')+' · '+team[1].d.name+'</h3><p class="sub">'+(duo?'P1 drags on the left or uses WASD. P2 drags on the right or uses arrows.'+(round>=7?' P1 races on top, P2 below. Turn sideways for left and right views.':'')+'':'Drag to steer, or move with WASD or arrows. Press Space or tap Dash for a burst of speed.')+'</p></div><button class="go" id="ready">Start round →</button><button class="back" id="exit">Leave match</button>')
  $('ready').onclick=()=>{hide();phase='count';countdown=2.45;clear();previous=performance.now();tone(320)}
  $('exit').onclick=home
 }
@@ -312,14 +325,14 @@ function finish(){
  try{localStorage.setItem('maxi.linkup.local1',String(xp))}catch{}
  tone(win?420:315,.4,win?840:210)
  let headline=tie?'Tie game':win?'Gold wins!':'Pink wins'
- let recap='<small>Round '+(round+1)+' · '+points[0]+' to '+points[1]+' · +'+bonus+' XP</small><h2>'+headline+'</h2>'
+ let recap='<small>Round '+leg()+' · '+points[0]+' to '+points[1]+' · +'+bonus+' XP</small><h2>'+headline+'</h2>'
  if(!bonus)recap+='<p class="sub">Move for at least a second to earn round XP.</p>'
- if(chosen>=0||round===6){finale(recap);return}
+ if(chosen>=0||round===6||round===9){finale(recap);return}
  if(!duo){
   modal(recap+'<p>Up next · '+rounds[round+1][0]+'</p><button class="go" id="next">Next arena →</button><button class="back" id="exit">Lobby</button>')
   $('next').onclick=next;$('exit').onclick=home;return
  }
- const q=topics[round]
+ const q=topics[round%topics.length]
  function ask(i,first){
  modal((i?'<small>Player 2 · Pick your answer</small>':recap)+'<div class="tip"><small>'+(duo?'Player '+(i+1):'You')+' · Quick pick</small><strong>'+q[0]+'</strong></div><div class="flex"><button id="one">'+q[1]+'</button><button id="two">'+q[2]+'</button></div><button class="back" id="skip">Skip question</button>')
  $('one').onclick=()=>answer(1);$('two').onclick=()=>answer(2);$('skip').onclick=next
@@ -372,7 +385,8 @@ function frame(now){
    labels[i].style.transform='translate('+((vec.x+1)*w*.5)+'px,'+((1-vec.y)*h*.5)+'px) translate(-50%,-100%)'
   }
  })
- renderer.render(scene,cam)
+ if(course?.root.visible)course.draw(renderer,team,online?Math.max(slot,0):0,duo,w,h,seed)
+ else renderer.render(scene,cam)
 }
 
 // Shared Maxi Friends account, online lobby and match client
@@ -397,21 +411,22 @@ function stats(){
  api('/world/me').then(d=>$('account').textContent=d.xp+' XP · Profile').catch(()=>{})
 }
 function practice(){
- back('<small>Local play · '+xp+' XP</small><h2>Choose your game</h2><p class="sub">Pick one arena or play all seven. Local XP stays on this device.</p><div class="courts"><button data-map="-1" aria-pressed="true">All seven · Full circuit</button>'+rounds.map((r,i)=>'<button data-map="'+i+'"><canvas width="280" height="200"></canvas>'+r[0]+'</button>').join('')+'</div><p class="sub" id="rule">20 seconds per arena. Gold team vs. pink.</p><div class="flex"><button id="solo" class="go">Play solo</button><button id="duo">Two players</button></div>')
+ back('<small>Local play · '+xp+' XP</small><h2>Choose your game</h2><p class="sub">Pick one game or a series. Local XP stays on this device.</p><div class="courts"><button data-map="-1" aria-pressed="true">Party · 7 arenas</button><button data-map="-2">Race Cup · 3 tracks</button>'+rounds.map((r,i)=>'<button data-map="'+i+'"><canvas width="280" height="200"></canvas>'+r[0]+'</button>').join('')+'</div><p class="sub" id="rule">20 seconds per arena. Gold team vs. pink.</p><div class="flex"><button id="solo" class="go">Play solo</button><button id="duo">Two players</button></div>')
  chosen=-1
  for(const b of document.querySelectorAll('[data-map]')){
   const k=Number(b.dataset.map),c=b.querySelector('canvas')
-  if(c){const g=c.getContext('2d');g.scale(.2,.2);art(k,g,{safe:[1,8,10],paint:Array.from({length:70},(_,i)=>i%10<3?1:i%10>6?2:0)})}
+  if(c){const g=c.getContext('2d');g.scale(.2,.2);if(k>=7)preview(k,g);else art(k,g,{safe:[1,8,10],paint:Array.from({length:70},(_,i)=>i%10<3?1:i%10>6?2:0)})}
   b.onclick=()=>{
    chosen=k
    for(const a of document.querySelectorAll('[data-map]'))a.setAttribute('aria-pressed',String(a===b))
-   $('rule').textContent=rounds[k]?.[1]||'20 seconds per arena. Gold team vs. pink.'
+   $('rule').textContent=k===-2?'Three 20s sprints. Drag left or right. Team distance wins.':rounds[k]?.[1]||'20 seconds per arena. Gold team vs. pink.'
   }
  }
  for(const id of ['solo','duo'])$(id).onclick=()=>{duo=id==='duo';localGame()}
 }
 $('practice').onclick=practice
-$('help').onclick=()=>back('<small>Link Up · How to play</small><h2>Gold vs. pink</h2><p>Drag anywhere, use WASD or the arrow keys. Dash with Space, or Enter for player two. Win the most 20-second rounds to win the circuit.</p><p>Ready up with 2–4 players. The first two team up. Bots fill empty spots. Choose a quick answer between games to break the ice.</p><p class="sub">Move for at least 1.5 seconds per round to earn 10 World XP, plus 5 for a win. Two players must each complete three active rounds and stay through the finish. Only full public matches count for weekly ranks. World XP is separate from holder rewards.</p><p class="sub">Public games allow spectators to watch gameplay only. Team voice is optional. Chat includes all players. Use Chat to mute, report or block.</p><p><a href="/play/reach-the-maxi/">Reach the Maxi ↗</a> · <a href="/district/#events">Weekly Cup ↗</a></p>')
+$('race').onclick=()=>{practice();document.querySelector('[data-map="-2"]').click()}
+$('help').onclick=()=>back('<small>Link Up · How to play</small><h2>Gold vs. pink</h2><p>Drag anywhere, use WASD or the arrow keys. Dash with Space, or Enter for player two. Win the most 20-second rounds to win the circuit.</p><p>Ready up with 2–4 players. The first two team up. Bots fill empty spots. Choose a quick answer between games to break the ice.</p><p class="sub">Move for at least 1.5 seconds per round to earn 10 World XP, plus 5 for a win. Two players must each complete three active rounds and stay through the finish. Only full public seven-round matches count for weekly ranks. World XP is separate from holder rewards.</p><p class="sub">Public games allow spectators to watch gameplay only. Team voice is optional. Chat includes all players. Use Chat to mute, report or block.</p><p><a href="/play/reach-the-maxi/">Reach the Maxi ↗</a> · <a href="/district/#events">Weekly Cup ↗</a></p>')
 function peerButtons(container,peers){
  container.innerHTML=peers.map(p=>'<div class="member"><span>'+(p.public?'<a href="'+openProfile(p.id)+'">'+esc(p.name)+'</a>':esc(p.name))+'</span><button data-peer="'+p.id+'" '+(p.sent&&!p.invited?'disabled':'')+'>'+(p.sent&&p.invited?'Open Inbox':p.sent?'Requested':p.invited?'Accept':'Connect')+'</button></div>').join('')
  container.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
@@ -447,7 +462,7 @@ function browse(){
   try{
    const d=await api('/world/list')
    if(!target.isConnected)return
-   target.innerHTML=d.rooms.map(r=>'<div class="member"><span><b>'+r.code+' · '+r.count+'/4</b><br>'+(r.phase==='lobby'?'Waiting':rounds[r.round][0]+' · '+r.watchers+' watching')+'</span><button data-code="'+r.code+'" '+(r.join?'data-join':r.phase==='lobby'?'disabled':'')+'>'+(r.join?'Join':r.phase==='lobby'?'Full':'Watch')+'</button></div>').join('')||'<p>No public games yet. Start a room or practice while you wait.</p>'
+   target.innerHTML=d.rooms.map(r=>'<div class="member"><span><b>'+r.code+' · '+r.count+'/4</b><br>'+(r.phase==='lobby'?(r.racing?'Race Cup':'Party circuit'):rounds[r.round][0]+' · '+r.watchers+' watching')+'</span><button data-code="'+r.code+'" '+(r.join?'data-join':r.phase==='lobby'?'disabled':'')+'>'+(r.join?'Join':r.phase==='lobby'?'Full':'Watch')+'</button></div>').join('')||'<p>No public games yet. Start a room or practice while you wait.</p>'
    target.querySelectorAll('button').forEach(b=>b.onclick=()=>b.hasAttribute('data-join')?pick('join',b.dataset.code):connect('watch',b.dataset.code))
   }catch{target.textContent='Rooms unavailable. Retrying…'}
   if(target.isConnected)setTimeout(()=>target.isConnected&&refresh(),6000)
@@ -461,8 +476,8 @@ function pick(mode,code=''){
  if(code)history.replaceState(null,'','?room='+code)
  if(!auth())return
  const label=mode==='quick'?'Quick play':code?'Room '+code:mode==='private'?'Invite only':'Public room'
- back('<small>'+label+'</small><h2>Pick your MF.</h2><label>Character<select id="skin">'+window.cast.map((c,i)=>'<option value="'+i+'" '+(i===Number(localStorage.getItem('world.skin'))?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label><p class="sub">'+(mode==='private'?'Only people with your code can join.':'If your character is taken, you’ll get another one.')+' Your public profile name appears to players. Microphone starts off.</p><button class="go" id="enter">'+(mode==='private'?'Create private room':mode==='public'?'Start a room':'Join room')+' →</button>')
- $('enter').onclick=()=>{localStorage.setItem('world.skin',$('skin').value);connect(mode,code)}
+ back('<small>'+label+'</small><h2>Pick your MF.</h2>'+(code?'':'<label>Game<select id="series"><option>Party circuit · 7 arenas</option><option value="race">Race Cup · 3 tracks · Unranked</option></select></label>')+'<label>Character<select id="skin">'+window.cast.map((c,i)=>'<option value="'+i+'" '+(i===Number(localStorage.getItem('world.skin'))?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label><p class="sub">'+(mode==='private'?'Only people with your code can join.':'If your character is taken, you’ll get another one.')+' Your public profile name appears to players. Microphone starts off.</p><button class="go" id="enter">'+(mode==='private'?'Create private room':mode==='public'?'Start a room':'Join room')+' →</button>')
+ $('enter').onclick=()=>{racing=$('series')?.value==='race';localStorage.setItem('world.skin',$('skin').value);connect(mode,code)}
 }
 function quit(){
  version++;online=false
@@ -484,7 +499,7 @@ async function connect(mode,code='',retry=0){
  modal('<small>MAXI World</small><h2>'+(retry?'Reconnecting…':'Joining…')+'</h2><button id="cancel" class="back">Cancel</button>')
  $('cancel').onclick=quit
  try{
-  const {key}=await api('/world/enter',{mode,code,avatar:Number(localStorage.getItem('world.skin'))})
+  const {key}=await api('/world/enter',{mode,code,racing,avatar:Number(localStorage.getItem('world.skin'))})
   if(version!==v)return
   const socket=ws=new WebSocket(endpoint,['maxi',key])
   const timeout=setTimeout(()=>{if(socket.readyState===0)socket.close()},7000)
@@ -532,7 +547,7 @@ function showRoom(r,v){
  const self=r.players[slot]
  if(r.phase==='lobby'){
   phase='setup';layout()
-  modal('<small>'+(r.private?'Invite only':'Public')+' · Party circuit</small><div class="member"><span><h2>'+r.code+'</h2></span><button id="invite">Copy invite</button></div><div class="card" id="roster">'+seats()+'</div><p class="sub">Everyone ready starts the match with 2–4 players. Bots fill empty spots. The first two players team up.</p><button class="go" id="ready">'+(self.ready?'Ready ✓ · Undo':'Ready up →')+'</button>')
+  modal('<small>'+(r.private?'Invite only':'Public')+' · '+(r.racing?'Race Cup':'Party circuit')+'</small><div class="member"><span><h2>'+r.code+'</h2></span><button id="invite">Copy invite</button></div><div class="card" id="roster">'+seats()+'</div><p class="sub">Everyone ready starts the match with 2–4 players. Bots fill empty spots. The first two players team up.</p><button class="go" id="ready">'+(self.ready?'Ready ✓ · Undo':'Ready up →')+'</button>')
   $('ready').disabled=team.some((p,i)=>p.d!==window.cast[roster[i]])||!team.length
   $('invite').onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+'/play/?room='+r.code);notice('Invite copied')}catch{notice('Share the code '+r.code)}}
   readyButton()
@@ -548,10 +563,10 @@ function showRoom(r,v){
  const timer='<span id="remaining"></span>'
  if(r.phase==='count'){
   snapshot=null
-  modal('<small>Round '+(round+1)+' / 7 · '+(slot<0?'Watching':slot<2?'Gold team':'Pink team')+'</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+'</p><div class="tip">'+(slot<0?'Spectator view':'Move · Drag or WASD / Dash · Tap or Space')+'<strong>Starts in '+timer+'</strong></div>')
+  modal('<small>'+series()+' · '+(slot<0?'Watching':slot<2?'Gold team':'Pink team')+'</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+'</p><div class="tip">'+(slot<0?'Spectator view':'Move · Drag or WASD / Dash · Tap or Space')+'<strong>Starts in '+timer+'</strong></div>')
  }else if(r.phase==='break'){
-  const q=prompts[round],s=r.scores
-  modal('<small>Round '+(round+1)+' · '+s[0]+' – '+s[1]+'</small><h2>'+(s[0]===s[1]?'Tie game':s[0]>s[1]?'Gold wins!':'Pink wins!')+'</h2>'+(slot<0?'':'<div class="tip"><small>Quick pick · Share in chat</small><strong>'+q[0]+'</strong><div class="flex"><button id="a">'+q[1]+'</button><button id="b">'+q[2]+'</button></div></div>')+'<p>Next up · '+rounds[round+1][0]+' in '+timer+'</p>')
+  const q=prompts[round%prompts.length],s=r.scores
+  modal('<small>Round '+leg()+' · '+s[0]+' – '+s[1]+'</small><h2>'+(s[0]===s[1]?'Tie game':s[0]>s[1]?'Gold wins!':'Pink wins!')+'</h2>'+(slot<0?'':'<div class="tip"><small>Quick pick · Share in chat</small><strong>'+q[0]+'</strong><div class="flex"><button id="a">'+q[1]+'</button><button id="b">'+q[2]+'</button></div></div>')+'<p>Next up · '+rounds[round+1][0]+' in '+timer+'</p>')
   if(slot>=0)for(const id of ['a','b'])$(id).onclick=()=>{send({type:'chat',text:'My pick · '+$(id).textContent});$('a').disabled=$('b').disabled=true}
  }else if(r.phase==='end'&&self){
   modal('<small>Final · Gold '+wins[0]+' – '+wins[1]+' Pink</small><h2>'+(wins[0]===wins[1]?'Match tied':wins[0]>wins[1]?'Gold takes it!':'Pink takes it!')+'</h2><p>'+(r.saving?'Saving…':r.failed?'Could not save this match.':self.saved?'+'+self.xp+' World XP':'No XP · Two players must finish three active rounds each.')+'</p><div id="contacts"></div><p class="sub">Mutual connections open in Inbox. Room closes in '+timer+'</p><button class="go" id="ready" '+(r.saving?'disabled':'')+'>'+(self.ready?'Ready ✓ · Undo':'Rematch')+'</button>')
@@ -580,6 +595,32 @@ function renderOnline(dt){
  showGame(snapshot,1-Math.exp(-dt*20))
 }
 function showGame(g,ease){
+ const tick=Math.floor(g.time*[3,4,4,3.5,4.8,5,4.5,5,5.5,3.6][round])
+ if(tick!==beat&&phase==='play'){
+  beat=tick
+  const key=[196,110,147,165,98,131,123,82,110,196][round]
+  const step=[0,7,12,3,0,10,7,15][(tick+round)%8]
+  tone(key*2**(step/12),.14,key*2**(step/12),.026)
+  if(!(tick%4))tone(155,.15,47,.05)
+ }
+ if(round>=7){
+  seed=g.seed
+  team.forEach((p,i)=>{
+   const b=g.bodies[i]
+   p.m+=(b.m-p.m)*ease;p.x+=(b.x-p.x)*ease
+   p.vx=b.v;p.vz=-10;p.obj.rotation.y=pi-b.v*.035
+   p.jump=b.dash?.45*Math.sin(b.dash*8.26):0
+   p.halo.scale.setScalar(b.boost||b.dash?1.5:1)
+  })
+  const driver=i=>{
+   const b=g.bodies[i],rank=1+g.bodies.filter(o=>o.m>b.m).length
+   return rank+['','st','nd','rd','th'][rank]+' · '+Math.floor(b.m)+'m'
+  }
+  const i=online?Math.max(slot,0):0,b=g.bodies[i]
+  const msg=b.hit?'STALLED':b.dash?'DASH':b.boost?'BOOST'+(round===7?' ×'+b.chain:''):''
+  if(msg!==feedback){feedback=msg;if(msg)tone(b.hit?180:455,.18,b.hit?65:890)}
+  $('info').textContent=duo?'P1 '+driver(0)+' / P2 '+driver(1):rounds[round][0]+' · '+driver(i)+(msg?' · '+msg:'')
+ }else{
  arena.update(g,online&&slot>=2?1:0)
  const t=g.time
  team.forEach((p,i)=>{
@@ -621,13 +662,15 @@ function showGame(g,ease){
  }
  const sub=round===1?(g.locks[side]===3?'ESCAPE → Gold door':(g.locks[side]?1:0)+'/2 locks · Hit green'):round===4?'Blue in '+(2.5-t%2.5).toFixed(1)+'s':round===5?'Gold '+g.paint.filter(n=>n===1).length+' · '+g.paint.filter(n=>n===2).length+' Pink':rounds[round][2]
  $('info').textContent=rounds[round][0]+' · '+sub
+ }
+ const t=g.time
  for(let i=0;i<(duo?2:1);i++){
   const b=$('dash'+i),cd=g.bodies[online?Math.max(slot,0):i].cd||0
   b.textContent=cd?cd.toFixed(1):duo?'P'+(i+1)+' Dash':'Dash'
   b.style.setProperty('--ready',100*(1-cd/2.4)+'%')
  }
  g.scores.forEach((n,i)=>{
-  if(n<=points[i])return
+  if(round>=7||n<=points[i])return
   const pop=$('plus'+i)
   pop.textContent='+'+(n-points[i])
   pop.hidden=false
@@ -763,6 +806,7 @@ const party=new URLSearchParams(location.search).get('party')
 if(/^[A-Z0-9]{6}$/.test(party||'')&&sessionStorage.getItem('plaza.party')===party&&token()){
  sessionStorage.removeItem('plaza.party');history.replaceState(null,'','/play/?game=linkup');connect('join',party)
 }else if(/^[A-Z0-9]{6}$/.test(invite||party||''))pick('join',invite||party)
+else if(new URLSearchParams(location.search).get('arena')==='race')$('race').click()
 else if(new URLSearchParams(location.search).get('arena')==='24'){
  practice()
  document.querySelector('[data-map="1"]').click()

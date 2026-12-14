@@ -1,5 +1,5 @@
 import * as T from './three.js'
-import {hazards} from './circuit.js?v=c1'
+import {hazards} from './circuit.js?v=r2'
 const colors=[
  ['#102747','#106278','#44ffdc'],['#252141','#37405c','#ff9338'],['#230746','#591478','#ff48d2'],
  ['#1e444a','#22635d','#ace75c'],['#8e2031','#ed5021','#ffad38'],['#242049','#34255e','#ac7dff'],['#101c33','#1d3d56','#ffca50']

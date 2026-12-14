@@ -5,6 +5,6 @@ export function finishRound(r){
  r.players.forEach((p,i)=>{
   if(p?.ws&&p.active>=1.5){p.xp+=10+((i>>1)===win?5:0);p.rounds++}
  })
- r.phase=r.round===6?'end':'break'
+ r.phase=r.round===(r.racing?9:6)?'end':'break'
  r.until=Date.now()+(r.phase==='end'?90000:9500)
 }
