@@ -1,3 +1,4 @@
+import {radar} from './radar.js?v=r1'
 import {markets,returns,checkLevels} from './metrics.js?v=t1'
 
 async function info(type,params={}){
@@ -19,7 +20,8 @@ const tone=v=>v>0?'gain':v<0?'loss':''
 const funding=v=>(v>0?'+':'')+v.toFixed(5)+'%'
 export function terminal({money,percent,escapeHtml:e,state,assetHref}){
  const $=s=>document.querySelector(s),root=$('#research'),body=$('#tool-body'),params=new URLSearchParams(location.search)
- const tabs=['spot','perps','compare','alerts']
+ let syncRadar
+ const tabs=['radar','spot','perps','compare','alerts']
  let tab=tabs.includes(params.get('tool'))?params.get('tool'):'spot'
  let coin=params.get('coin')||'SOL',peer=params.get('vs')||(coin==='BTC'?'ETH':'BTC'),range=['24H','7D','30D'].includes(params.get('range'))?params.get('range'):'24H'
  let rows=[],last=0,loading=false,failed=false,sort='volume',query='',limit=8,version=0,levels=read(),blocked=false
@@ -42,7 +44,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
   const url=new URL(location.href)
   for(const k of ['tool','coin','vs','range'])url.searchParams.delete(k)
   if(tab!=='spot')url.searchParams.set('tool',tab)
-  if(['alerts','compare'].includes(tab))url.searchParams.set('coin',coin)
+  if(['alerts','compare','radar'].includes(tab))url.searchParams.set('coin',coin)
   history.replaceState(null,'',url)
   render()
   if(failed||!last||Date.now()-last>60000)refresh()
@@ -74,7 +76,8 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
    peer=rows.find(r=>r.name!==coin)?.name
    if(tab==='compare'&&peer)note.textContent='Benchmark changed to '+peer+'.'
   }
-  if(tab==='perps'){
+  syncRadar=null
+  if(tab==='radar'){syncRadar=radar(s,rows,coin,info)}else if(tab==='perps'){
    s.innerHTML='<h2>Perpetual futures</h2><div id="pressure"></div><div class="scanner"><input aria-label="Filter perpetual contracts" placeholder="Find a ticker" type="search" id="ticker" value="'+e(query)+'"><select id="sortperp" aria-label="Rank contracts">'+[['volume','Most traded'],['oi','Open interest'],['up','Top gainers'],['down','Top losers'],['positive','Highest funding'],['negative','Lowest funding']].map(([id,t])=>'<option value="'+id+'" '+(sort===id?'selected':'')+'>'+t+'</option>').join('')+'</select></div><div id="ranking"></div><details><summary>How to read these numbers</summary><p>Mark is the exchange’s reference price. Open interest estimates the dollar value of outstanding contracts at that mark. Volume counts trading over 24 hours.</p><p>Positive hourly funding means longs pay shorts. Negative means shorts pay longs. Funding does not tell you how many traders are on either side. Changes use the previous day’s reference price. Tap a contract to compare.</p></details>'
    $('#ticker').oninput=ev=>{query=ev.target.value;limit=8;rank()}
    $('#sortperp').onchange=ev=>{sort=ev.target.value;limit=8;rank()}
@@ -108,7 +111,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
  function pulse(){
   if(!$('#pulse'))return
   const r=rows[0]
-  $('#pulse').innerHTML=r?'<button data-tool="perps"><b>Perps</b> '+rows.length+' markets · '+(failed?'Delayed':r.name+' leads by volume')+' <strong>Scan →</strong></button>':'<button data-tool="perps">Explore perpetual futures <strong>Scan →</strong></button>'
+  $('#pulse').innerHTML=r?'<button data-tool="radar"><b>Radar</b> '+rows.length+' markets · '+(failed?'Delayed':r.name+' leads by volume')+' <strong>Explore →</strong></button>':'<button data-tool="perps">Explore perpetual futures <strong>Scan →</strong></button>'
  }
  function rank(){
   if(!$('#ranking'))return
@@ -174,7 +177,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
    if(id===version)box.innerHTML='<p>Matching history unavailable for this window. Try another period or contract.</p><button id="retry-chart">Retry chart</button>'
   }
  }
- async function refresh(){
+ async function refresh(force=false){
   if(loading||document.hidden||blocked&&!levels.length)return
   loading=true
   const at=Date.now()
@@ -186,6 +189,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
    if(initial)render()
    else{
     if(tab==='compare'&&$('#graph')&&!blocked&&Date.now()-lastChart>300000&&!$('#graph').contains(document.activeElement))graph()
+    if(tab==='radar'&&!blocked)syncRadar?.(rows,force)
     rank();pulse();metrics();current();list()
    }
   }catch{failed=true;if(!rows.length)render();else{pulse();list()}}
@@ -203,7 +207,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
   }
   if(b.dataset.period){range=b.dataset.period;render()}
   if(b.id==='retry-chart')graph()
-  if(b.id==='reload')refresh()
+  if(b.id==='reload')refresh(true)
   if(b.id==='more-perps'){limit+=12;rank()}
   if(b.hasAttribute('data-remove')){save(levels.filter((_,i)=>i!==+b.dataset.remove));list()}
  }

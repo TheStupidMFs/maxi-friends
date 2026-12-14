@@ -248,6 +248,11 @@
       }
     }
     if(!token()&&$('.mf-saved')?.children.length)$('.mf-saved').replaceChildren()
+    if($('.floor-main')&&!$('link[href^="/floor.css"]')){
+      const css=document.createElement('link')
+      css.rel='stylesheet';css.href='/floor.css?v=f1';document.head.append(css)
+      import('/floor.js?v=f1').catch(()=>css.remove())
+    }
     const feed=$('.feed')
     if(feed){
       for(const post of feed.querySelectorAll('.floor-post:not([data-market-ready])')){

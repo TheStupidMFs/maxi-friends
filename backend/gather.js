@@ -1,3 +1,4 @@
+import {pulse} from './pulse.js'
 import {handleMarketDataRoute} from './market-data.js'
 import {ensureMarketSocialTables,ensureTables} from './stream-backend.js'
 
@@ -12,6 +13,7 @@ const creator=`FROM creator_stream_channels c JOIN creator_stream_access z ON z.
  JOIN employees e ON e.id=c.employee_id LEFT JOIN creator_stream_profiles f ON f.employee_id=c.employee_id
  LEFT JOIN mf_calls g ON g.owner=c.employee_id WHERE ${people} AND c.status<>'disabled' AND COALESCE(f.audience,'Everyone')='Everyone'`
 const schema=[
+ 'mf_reactions(post INTEGER,owner INTEGER,kind TEXT,choice TEXT,asset TEXT,changed INTEGER,PRIMARY KEY(post,owner,kind))',
  'mf_here(owner INTEGER PRIMARY KEY,asset TEXT,until_at INTEGER)',
  'mf_available(owner INTEGER PRIMARY KEY,mode TEXT,until_at INTEGER)',
  'mf_activity(asset TEXT,hour INTEGER,owner INTEGER,kind TEXT,PRIMARY KEY(asset,hour,owner,kind))',
@@ -42,7 +44,7 @@ const ready=new WeakSet()
 export async function install(db){
  if(ready.has(db))return
  await db.batch([...schema.map(s=>db.prepare('CREATE TABLE IF NOT EXISTS '+s)),
- ...['mf_activity(hour,asset)','mf_cards(asset,created)','mf_links(hi,state)','mf_credits(via)','mf_here(until_at)','mf_available(until_at)','mf_joins(owner,created)'].map((t,i)=>db.prepare('CREATE INDEX IF NOT EXISTS mf_gather_'+i+' ON '+t))])
+ ...['mf_activity(hour,asset)','mf_cards(asset,created)','mf_links(hi,state)','mf_credits(via)','mf_here(until_at)','mf_available(until_at)','mf_joins(owner,created)','mf_reactions(kind,changed)'].map((t,i)=>db.prepare('CREATE INDEX IF NOT EXISTS mf_gather_'+i+' ON '+t))])
  ready.add(db)
 }
 const prepared=new WeakSet()
@@ -137,6 +139,10 @@ export async function gather(request,url,env,cors,h){
  const key=String(b.asset||''),to=numeric(b.target),post=numeric(b.post)
  const send=obj=>h.json({success:true,viewer:id,...obj},200,{...cors,'Cache-Control':'private, no-store'})
  await install(db)
+ if(path==='reactions'||path==='outlook'&&!write){
+  if(write)await h.securityRateLimit(request,env,'floor-reactions',60,60)
+  return pulse({q,id,b,write,path,now,post,send,error,majors})
+ }
  if(write){
   await h.securityRateLimit(request,env,path==='here'?'chart-presence':'gather',path==='here'?90:45,600)
   await h.ensureNotificationTables(db)

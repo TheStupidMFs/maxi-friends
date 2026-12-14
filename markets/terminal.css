@@ -77,3 +77,22 @@
  #markets-home.tool-open .markets-hero h1{font-size:32px}
  .terminal .pair-actions{flex-wrap:wrap}
 }
+#tool-nav [data-tool=radar]::before{content:'';display:inline-block;vertical-align:middle;width:7px;height:7px;background:#119262;border-radius:50%;margin-right:4px}
+.radar-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.radar-grid>div{min-width:0}
+.radar-grid h3{font-size:19px;color:#fff;margin:22px 0 6px;letter-spacing:-.03em}
+.radar-grid .moves h3{margin-top:0}
+.radar-grid select{width:100%}
+.surges,.saved-wallets,.wallet-reader form,.moodline,.exposures,.composition{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.composition,.moodline,.levels-map>div{justify-content:space-between}
+.composition b:first-child{color:#63e9b7}
+.composition b:last-child{color:#ff9898}
+.position-bar{height:13px;border-radius:6px;background:linear-gradient(90deg,#63e9b7 var(--ratio),#ff9898 var(--ratio));margin-bottom:7px}
+.levels-map{margin:12px 0}
+.levels-map>div{display:flex;padding:8px 12px;margin:4px 0;background:linear-gradient(90deg,#267151 var(--size),#ffffff0d var(--size));border-radius:6px}
+.levels-map>div:nth-child(n+4){background:linear-gradient(90deg,#983c52 var(--size),#ffffff0d var(--size))}
+.wallet-reader input{flex:1}
+.radar-grid .saved-wallets button,.radar-grid .exposures button,.radar-grid .surges button{font-size:13px;padding:7px 10px}
+.holdings>div{padding:9px 0;border-bottom:1px solid #ffffff33}
+@media(max-width:720px){.radar-grid{grid-template-columns:100%;gap:20px}#tool-nav{gap:0}#tool-nav button{font-size:13px}.radar-grid .moodline{font-size:12px}}
+@media(max-width:375px){#tool-nav button{font-size:12px}#tool-nav [data-tool=radar]::before{display:none}}

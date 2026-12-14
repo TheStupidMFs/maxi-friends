@@ -78,6 +78,16 @@ export async function fill(data,s,request){
   Object.assign(currentQuotes,{assets:[],updatedAt:null},bundle.quotes)
   list=sources(bundle)
   ticker()
+  const focus=(list.watch.length?list.watch:list.quotes).map(x=>x.symbol)
+  Promise.all([fetchData('/market/radar'),fetchData('/gather/outlook')]).then(([sample,mood])=>{
+   if(!inside()||!$('myRadar'))return
+   const r=focus.map(sym=>sample?.items?.find(m=>m.coin===sym)).find(Boolean)
+   if(!r){$('myRadar').innerHTML=target('/markets/?tool=radar','Explore Market Radar','Position sample unavailable for this list');return}
+   const v=mood?.items?.find(m=>m.asset===r.coin)
+   const when=new Date(sample.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+   $('myRadar').innerHTML=target('/markets/?tool=radar&coin='+encodeURIComponent(r.coin),(list.watch.length?'Watchlist':'Market')+' · '+r.coin+' · '+Math.round(100*r.long/(r.long+r.short))+'% long by value',
+    (sample.stale?'Delayed · ':'')+sample.accounts+' sampled accounts · '+when+(v?' · '+v.rising+'/'+v.total+' Floor votes bullish in 24h':'')+' · View methodology')
+  })
   const prices=[...new Set([...list.watch,...list.quotes.filter(r=>['BTC','ETH','SOL'].includes(r.symbol)),...list.quotes])]
   $('pulse').textContent=(bundle.quotes.stale?'Delayed quotes · ':'')+briefing(list)
   $('prices').innerHTML=links(prices,5,'Quotes unavailable.')+target('/markets/?watchlist=1','Open watchlist',bundle.watch.symbols?'Saved majors first':'Sign in or refresh to check saved coins')
@@ -114,7 +124,7 @@ export function dashboard(d,s,focus,jobs,people,events){
  '<div class="newsline"><b>WIRE</b><div id="wire">Checking news…</div>'+button('pauseWire','Pause')+'</div>'+
  '<nav class="jump">'+[['deskMoney','Money'],['career','Career'],['networkHQ','Network'],['myWorld','World'],['progressHQ','Progress']].map(([id,k])=>'<button data-jump="'+id+'">'+k+'</button>').join('')+'</nav>'+
  '<div class="grid"><div class="stack">'+
- section('deskMoney','Morning Shift · MAXI Bot','Daily briefing',slot('digest')+'<form id="ask"><label>Research a coin, market topic or event<input id="question" maxlength="140" required autocomplete="off" placeholder="What’s moving on my watchlist?"></label><button class="btn">Ask MAXI Bot</button></form><div id="examples" class="inline">'+['Top gainers','Biggest losers','Next releases'].map(t=>'<button class="btn light">'+t+'</button>').join('')+'</div><div id="answer" aria-live="polite"></div><p class="fine">Local source matching with on-device AI where available. Market data is informational. Verify timestamps before relying on it.</p>')+
+ section('deskMoney','Morning Shift · MAXI Bot','Daily briefing',slot('digest')+slot('myRadar')+'<form id="ask"><label>Research a coin, market topic or event<input id="question" maxlength="140" required autocomplete="off" placeholder="What’s moving on my watchlist?"></label><button class="btn">Ask MAXI Bot</button></form><div id="examples" class="inline">'+['Top gainers','Biggest losers','Next releases'].map(t=>'<button class="btn light">'+t+'</button>').join('')+'</div><div id="answer" aria-live="polite"></div><p class="fine">Local source matching with on-device AI where available. Market data is informational. Verify timestamps before relying on it.</p>')+
  section('market','Your money · 24 hours','Market board',slot('prices')+slot('mood')+a('/markets/','All markets'))+
  section('money','Private · This device','Portfolio & goals',slot('vault'))+
  section('macro','Official schedules','Economic calendar',slot('calendar'))+

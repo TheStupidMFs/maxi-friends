@@ -1,4 +1,4 @@
-import {idCard,store,dashboard,fill,clearHQ} from './hq.js'
+import {idCard,store,dashboard,fill,clearHQ} from './hq.js?v=radar1'
 const {token,api,login,esc:e}=window.MF
 const $=id=>document.getElementById(id)
 const root=$('body'),pt='America/Los_Angeles'
