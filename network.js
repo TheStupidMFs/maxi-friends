@@ -41,7 +41,37 @@
   const menu=document.createElement('dialog')
   menu.className='mf-menu'
   menu.setAttribute('aria-label','More destinations')
-  menu.innerHTML='<form method="dialog"><b>More</b><button aria-label="Close menu">×</button></form>'+[['Profile','/profile'],['Inbox','/inbox'],['Alerts','/alerts'],['Work','/work'],['Quick Find','/quick-find'],['Teams','/teams'],['Creator Studio','/creator-studio/'],['Calendar','/calendar'],['Wallet','/wallet']].map(([name,path])=>'<a href="'+path+'">'+name+'</a>').join('')
+  const draw=path=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
+  const destinations=[
+    ['Profile','/profile','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0'],
+    ['Inbox','/inbox',icons.Inbox],
+    ['Alerts','/alerts','M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
+    ['Work','/work','M3 7h18v13H3zM9 7V4h6v3M3 11q9 5 18 0M12 13v2'],
+    ['Quick Find','/quick-find','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7z'],
+    ['Teams','/teams','M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20a7 6 0 0 1 14 0M17 4a4 4 0 0 1 0 8m1 3q4 1 4 5'],
+    ['Creator Studio','/creator-studio/','M3 5h13v14H3zM16 10l6-4v12l-6-4M7 9l4 3-4 3z'],
+    ['Calendar','/calendar','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 14h1m4 0h1m-6 3h1'],
+    ['Wallet','/wallet','M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14q0 2 2 2h15v-5m0-9v4m1 0h-5a2.5 2.5 0 0 0 0 5h5z']
+  ]
+  menu.innerHTML=`<form method="dialog"><h2 tabindex="-1" autofocus>More</h2><button aria-label="Close menu">${draw('M6 6l12 12M6 18L18 6')}</button></form>
+    <div class="gs-menu">
+      <button data-gs="pulse" data-value="">${draw('M2 12h5l3-9 4 18 3-9h5')}Community Pulse</button>
+      <button data-gs="mine" data-value="">${draw('M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l3 2')}My activity</button>
+    </div>
+    <nav aria-label="More destinations">${destinations.map(([name,path,icon])=>`<a href="${path}">${draw(icon)}${name}</a>`).join('')}</nav>`
+  const grip=menu.querySelector('form')
+  let drag
+  grip.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button')||!e.isPrimary||e.button!==0)return
+    drag=e.clientY
+    grip.setPointerCapture(e.pointerId)
+  })
+  grip.addEventListener('pointermove',e=>{
+    if(drag!=null)menu.style.transform='translateY('+Math.max(0,e.clientY-drag)+'px)'
+  })
+  grip.addEventListener('lostpointercapture',()=>{drag=null;menu.style.transform=''})
+  grip.addEventListener('pointerup',e=>{if(drag!=null&&e.clientY-drag>65)menu.close()})
+  menu.addEventListener('close',()=>{drag=null;menu.style.transform=''})
   document.body.append(menu)
   document.addEventListener('click',e=>{
     if(e.target.closest('[data-more]')){
@@ -53,9 +83,18 @@
         exit.onclick=()=>{menu.close();$('.signout')?.click()}
         menu.append(exit)
       }
+      for(const link of menu.querySelectorAll('nav a')){
+        if(link.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,''))link.setAttribute('aria-current','page')
+        else link.removeAttribute('aria-current')
+      }
       menu.showModal()
+      menu.scrollTop=0
     }
-    if(e.target===menu||e.target.closest('.mf-menu a'))menu.close()
+    if(e.target.closest('.mf-menu a'))menu.close()
+    if(e.target===menu){
+      const r=menu.getBoundingClientRect()
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close()
+    }
   })
   let newsRead
   async function news(container,symbol=''){
