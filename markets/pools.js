@@ -10,21 +10,46 @@ export function poolURL({chain,pool,range,token='base'}){
   const [unit,aggregate,limit]=periods[range]
   return 'https://api.geckoterminal.com/api/v2/networks/'+networkId(chain)+'/pools/'+pool+'/ohlcv/'+unit+'?aggregate='+aggregate+'&limit='+limit+'&currency=usd&token='+encodeURIComponent(token)
 }
-export function poolHistory(data,{pool,range,token='base'},now=Date.now()){
+// Both the Worker and browser validate and normalize the same provider rows.
+export function candles(rows,provider,now=Date.now()){
+  const unique=new Map()
+  for(const row of rows||[]){
+    if(!Array.isArray(row))continue
+    const [time,open,high,low,close,volume]=provider==='coinbase'
+      ?[row[0],row[3],row[2],row[1],row[4],row[5]]:row
+    const timestamp=Number(time)*1000,price=Number(close)
+    if(!Number.isSafeInteger(timestamp)||timestamp<=0||timestamp>now||!Number.isFinite(price)||price<=0)continue
+    const item={timestamp,price}
+    if([open,high,low].every(v=>Number.isFinite(Number(v))&&Number(v)>0)){
+      if(Number(high)<Math.max(Number(open),price)||Number(low)>Math.min(Number(open),price))continue
+      Object.assign(item,{open:Number(open),high:Number(high),low:Number(low),close:price,
+        volume:volume!=null&&volume!==''&&Number.isFinite(Number(volume))&&Number(volume)>=0?Number(volume):null})
+    }
+    unique.set(timestamp,item)
+  }
+  return [...unique.values()].sort((a,b)=>a.timestamp-b.timestamp)
+}
+
+export function seriesPayload(asset,range,points,source,sourceUrl,stepMs,now=Date.now()){
+  const windowMs=periods[range][2]*periods[range][3]*1000
+  const last=points.at(-1)?.timestamp
+  points=points.filter(p=>p.timestamp>=last-windowMs && p.price>0 && Number.isFinite(p.price))
+  if(points.length<2)throw Error('Insufficient samples in the requested period')
+  const first=points[0],currentUsd=points.at(-1).price
+  const hasCandles=points.every(p=>p.open>0 && p.low>0 && p.high>0)
+  const openUsd=hasCandles?first.open:first.price
+  const gaps=stepMs && points.some((p,i)=>i && p.timestamp-points[i-1].timestamp>stepMs*1.5)
+  return {success:true,asset,range,source,sourceUrl,points,hasCandles,stepMs,
+    updatedAt:new Date(last).toISOString(),partial:!!gaps||last-first.timestamp<windowMs*.95,
+    stale:now-last>2*(stepMs||windowMs/100),
+    stats:{openUsd,currentUsd,highUsd:Math.max(...points.map(p=>hasCandles?p.high:p.price)),
+      lowUsd:Math.min(...points.map(p=>hasCandles?p.low:p.price)),changePercent:(currentUsd-openUsd)/openUsd*100}}
+}
+
+export function poolHistory(data,{chain,pool,range,token='base'},now=Date.now()){
   const {base,quote}=data.meta||{}
   if(token!=='base'&&![base,quote].some(x=>sameAddress(token,x?.address)))throw Error('Token mismatch')
   const [,,limit,interval]=periods[range]
-  const samples=new Map()
-  for(const [time,,,,close] of data.data.attributes.ohlcv_list){
-    const timestamp=time*1000,price=Number(close)
-    if(timestamp<=now&&timestamp>=now-limit*interval*1000&&price>0&&Number.isFinite(price))samples.set(timestamp,price)
-  }
-  const points=[...samples].map(([timestamp,price])=>({timestamp,price})).sort((a,b)=>a.timestamp-b.timestamp)
-  if(points.length<2)throw Error('No price samples')
-  const prices=points.map(x=>x.price),openUsd=prices[0],currentUsd=prices.at(-1)
-  const last=points.at(-1).timestamp
-  return {success:true,source:'GeckoTerminal',sourceUrl:'https://www.geckoterminal.com/',updatedAt:new Date(last).toISOString(),
-    asset:{id:pool,name:token==='base'||sameAddress(token,base?.address)?base?.name:quote?.name},range,points,
-    partial:last-points[0].timestamp<limit*interval*900,stale:now-last>interval*2000,
-    stats:{openUsd,currentUsd,highUsd:Math.max(...prices),lowUsd:Math.min(...prices),changePercent:(currentUsd/openUsd-1)*100}}
+  const points=candles(data.data.attributes.ohlcv_list,'gecko',now).filter(p=>p.timestamp>=now-limit*interval*1000)
+  return {...seriesPayload({id:pool,name:token==='base'||sameAddress(token,base?.address)?base?.name:quote?.name},range,points,'GeckoTerminal','https://www.geckoterminal.com/',interval*1000,now),chain,pool,token}
 }

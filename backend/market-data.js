@@ -1,4 +1,5 @@
-import {poolURL,poolHistory} from '../markets/pools.js'
+import {observe,provider,shared,publicSnapshot} from './health.js'
+import {poolURL,poolHistory,seriesPayload,candles} from '../markets/pools.js'
 const COINGECKO_API = 'https://api.coingecko.com/api/v3'
 const COINPAPRIKA_API = 'https://api.coinpaprika.com/v1'
 const COINBASE_API = 'https://api.exchange.coinbase.com'
@@ -6,7 +7,7 @@ const FEAR_GREED_API = 'https://api.alternative.me/fng/?limit=1&format=json'
 const DEXSCREENER_API = 'https://api.dexscreener.com/latest/dex'
 const CACHE_KEY = 'market-overview-v1'
 const ASSETS_CACHE_KEY = 'market-assets-v1'
-const HISTORY_CACHE_PREFIX = 'market-history-v2'
+const HISTORY_CACHE_PREFIX = 'market-history-v3'
 const FRESH_SECONDS = 90
 const ASSETS_FRESH_SECONDS = 180
 const HISTORY_FRESH_SECONDS = 300
@@ -32,9 +33,10 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
     let endpoint
     try {endpoint=poolURL(params)} catch {return json({success:false,error:'Invalid pool.'},400,cors)}
     try {
-      const res=await fetch(endpoint,{headers:{Accept:'application/json'},cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':180,'400-599':0}},signal:AbortSignal.timeout(4200)})
-      if(!res.ok)throw Error()
-      return json(poolHistory(await res.json(),params),200,cors)
+      const payload=await publicSnapshot('pool:'+endpoint,180000,()=>provider('pool',endpoint,
+        {headers:{Accept:'application/json'},signal:AbortSignal.timeout(4100)},
+        async response=>poolHistory(await response.json(),params)))
+      return json(payload,200,cors)
     }catch{return json({success:false,error:'No recent pool history available.'},503,cors)}
   }
   if (!['/market/overview', '/market/assets', '/market/history', '/market/search'].includes(url.pathname) || request.method !== 'GET') return null
@@ -44,9 +46,9 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
     const query = String(url.searchParams.get('q') || '').trim().slice(0, 80)
     if (query.length < 2) return json({ success: true, source: 'DEX Screener', updatedAt: new Date().toISOString(), assets: [] }, 200, cors)
     try {
-      return json(await searchDexAssets(query), 200, cors)
+      return json(await shared('search:'+query,()=>searchDexAssets(query)), 200, cors)
     } catch (error) {
-      console.error('DEX Screener search failed', error)
+      console.warn('DEX Screener search failed')
       return json({ success: false, error: 'Memecoin search is temporarily unavailable.' }, 503, cors)
     }
   }
@@ -66,11 +68,12 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
   const ageSeconds = cached ? Math.max(0, (Date.now() - Date.parse(cached.updated_at)) / 1000) : Infinity
 
   if (cached && ageSeconds <= freshness) {
-    return json({ ...JSON.parse(cached.payload_json), cached: true, stale: false }, 200, cors)
+    return json({ ...JSON.parse(cached.payload_json), cached: true }, 200, cors)
   }
 
   try {
-    const payload = historyRequest ? await fetchMarketHistory(history) : assetsRequest ? await fetchMarketAssets() : await fetchMarketOverview()
+    const payload = await shared(cacheKey,()=>historyRequest ? fetchMarketHistory(history) : assetsRequest ? fetchMarketAssets() : fetchMarketOverview())
+    observe(url.pathname,null)
     await env.DB
       .prepare(
         `INSERT INTO maxi_market_cache(cache_key,payload_json,updated_at)
@@ -81,9 +84,9 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
       )
       .bind(cacheKey, JSON.stringify(payload))
       .run()
-    return json({ ...payload, cached: false, stale: false }, 200, cors)
+    return json({ ...payload, cached: false, stale: !!payload.stale }, 200, cors)
   } catch (error) {
-    console.error('Market overview refresh failed', error)
+    observe(url.pathname,'unavailable')
     if (cached) {
       const payload = JSON.parse(cached.payload_json)
       return json(
@@ -91,7 +94,7 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
           ...payload,
           cached: true,
           stale: true,
-          updatedAt: new Date(`${cached.updated_at.replace(' ', 'T')}Z`).toISOString(),
+
         },
         200,
         cors,
@@ -179,10 +182,9 @@ function historyRequestConfig(url) {
 async function fetchMarketHistory({ asset, range }) {
   const headers = { Accept: 'application/json', 'User-Agent': 'MaxiFriends/1.0 (maxifriends.com)' }
   try {
-    return await fetchCoinGeckoHistory(asset, range, headers)
-  } catch (coinGeckoError) {
-    console.warn('CoinGecko history failed; trying Coinbase', coinGeckoError)
-    return fetchCoinbaseHistory(asset, range, headers)
+    return await fetchCoinbaseHistory(asset, range, headers)
+  } catch {
+    return fetchCoinGeckoHistory(asset, range, headers)
   }
 }
 
@@ -195,7 +197,7 @@ async function fetchCoinGeckoHistory(asset, range, headers) {
   if (!response.ok) throw new Error(`CoinGecko history returned ${response.status}`)
   const payload = await response.json()
   const raw = Array.isArray(payload?.prices) ? payload.prices : []
-  const points = sampleHistory(raw.map(([timestamp, price]) => ({ timestamp: Number(timestamp), price: finiteOrNull(price) })).filter((point) => Number.isFinite(point.timestamp) && point.price !== null), 180)
+  const points = raw.map(([timestamp, price]) => ({ timestamp: Number(timestamp), price: finiteOrNull(price) })).filter((point) => Number.isFinite(point.timestamp) && point.price !== null)
   if (points.length < 2) throw new Error('CoinGecko history was incomplete')
   return historyPayload(asset, range, points, 'CoinGecko', 'https://www.coingecko.com/')
 }
@@ -203,51 +205,18 @@ async function fetchCoinGeckoHistory(asset, range, headers) {
 async function fetchCoinbaseHistory(asset, range, headers) {
   const product = `${asset.symbol}-USD`
   const granularity = { '1d': 300, '7d': 3600, '30d': 21600, '1y': 86400 }[range]
-  const response = await fetch(`${COINBASE_API}/products/${encodeURIComponent(product)}/candles?granularity=${granularity}`, {
-    headers,
-    cf: { cacheEverything: true, cacheTtl: HISTORY_FRESH_SECONDS },
-  })
-  if (!response.ok) throw new Error(`Coinbase history returned ${response.status}`)
-  const rows = await response.json()
-  const points = (Array.isArray(rows) ? rows : [])
-    .map((row) => ({ timestamp: Number(row?.[0]) * 1000, price: finiteOrNull(row?.[4]) }))
-    .filter((point) => Number.isFinite(point.timestamp) && point.price !== null)
-    .sort((a, b) => a.timestamp - b.timestamp)
-  if (points.length < 2) throw new Error('Coinbase history was incomplete')
-  return historyPayload(asset, range, points, 'Coinbase Exchange', 'https://www.coinbase.com/')
+  const rows=await provider('coinbase-candles',COINBASE_API+'/products/'+encodeURIComponent(product)+'/candles?granularity='+granularity,
+    {headers,cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':HISTORY_FRESH_SECONDS,'400-599':0}}})
+  const points=candles(rows,'coinbase')
+  return seriesPayload(asset,range,points,'Coinbase Exchange','https://www.coinbase.com/',granularity*1000)
 }
 
-export function historyPayload(asset, range, points, source, sourceUrl) {
-  const windowMs = {'1d':1,'7d':7,'30d':30,'1y':365}[range]*86400000
-  const end = points.at(-1).timestamp
-  points = points.filter(p=>p.timestamp>=end-windowMs)
-  if(points.length<2)throw Error('Insufficient samples in the requested period')
-  const prices = points.map((point) => point.price)
-  const first = prices[0]
-  const last = prices[prices.length - 1]
-  return {
-    success: true,
-    source,
-    sourceUrl,
-    updatedAt: new Date().toISOString(),
-    asset,
-    range,
-    partial: end-points[0].timestamp < windowMs*.95,
-    points,
-    stats: {
-      openUsd: first,
-      currentUsd: last,
-      highUsd: Math.max(...prices),
-      lowUsd: Math.min(...prices),
-      changePercent: first > 0 ? ((last - first) / first) * 100 : null,
-    },
-  }
-}
-
-function sampleHistory(points, target) {
-  if (points.length <= target) return points
-  const step = (points.length - 1) / (target - 1)
-  return Array.from({ length: target }, (_, index) => points[Math.round(index * step)])
+export function historyPayload(asset,range,points,source,sourceUrl){
+  const unique=new Map()
+  for(const p of points)if(Number.isFinite(p.timestamp)&&p.timestamp<=Date.now()&&p.price>0)unique.set(p.timestamp,p)
+  const sorted=[...unique.values()].sort((a,b)=>a.timestamp-b.timestamp)
+  const intervals=sorted.slice(1).map((p,i)=>p.timestamp-sorted[i].timestamp).sort((a,b)=>a-b)
+  return seriesPayload(asset,range,sorted,source,sourceUrl,intervals[Math.floor(intervals.length/2)])
 }
 
 async function ensureMarketCache(db) {
@@ -271,11 +240,11 @@ async function fetchMarketAssets() {
   try {
     return await fetchCoinGeckoAssets(headers)
   } catch (coinGeckoError) {
-    console.warn('CoinGecko asset directory failed; trying CoinPaprika', coinGeckoError)
+    console.warn('CoinGecko asset directory failed; trying CoinPaprika')
     try {
       return await fetchCoinPaprikaAssets(headers)
     } catch (coinPaprikaError) {
-      console.warn('CoinPaprika asset directory failed; trying Coinbase', coinPaprikaError)
+      console.warn('CoinPaprika asset directory failed; trying Coinbase')
       return fetchCoinbaseAssets(headers)
     }
   }
@@ -399,11 +368,11 @@ async function fetchMarketOverview() {
   try {
     core = await fetchCoinGecko(headers)
   } catch (coinGeckoError) {
-    console.warn('CoinGecko market refresh failed; trying CoinPaprika', coinGeckoError)
+    console.warn('CoinGecko market refresh failed; trying CoinPaprika')
     try {
       core = await fetchCoinPaprika(headers)
     } catch (coinPaprikaError) {
-      console.warn('CoinPaprika market refresh failed; trying Coinbase', coinPaprikaError)
+      console.warn('CoinPaprika market refresh failed; trying Coinbase')
       core = await fetchCoinbase(headers)
       try {
         const res=await fetch(COINPAPRIKA_API+'/global',{headers,signal:AbortSignal.timeout(2500),cf:{cacheEverything:true,cacheTtl:180}})

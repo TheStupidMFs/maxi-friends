@@ -1,3 +1,4 @@
+import {observe} from './health.js'
 import {ownedArtwork} from './collectibles.js'
 import {floorReview,floorImage} from './floor-tools.js'
 import { maintainStreams } from './live-only.js'
@@ -37,12 +38,17 @@ export default {
     const cors = corsHeaders(request.headers.get('Origin') || '')
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
 
+    const path=new URL(request.url).pathname
+    const monitor=request.method==='POST' && (/^\/auth\/(session|challenge)$/.test(path)?'authentication':/^\/floor\//.test(path)?'social-write':'')
     try {
-      return await routeRequest(request, env, cors)
+      const response=await routeRequest(request, env, cors)
+      if(monitor && response.ok)observe(monitor,null)
+      return response
     } catch (error) {
       const requestId = crypto.randomUUID()
-      console.error('Worker request failed', { requestId, error })
       const status = Number(error?.status || 500)
+      if(status>=500)console.error('Worker request failed', { requestId, status })
+      if(monitor && (status>=500 || status===429 || (monitor==='authentication' && [401,403].includes(status))))observe(monitor,'http-'+status)
       return json(
         {
           success: false,
@@ -63,7 +69,16 @@ export default {
   // recovers interrupted settlements, expires stale quotes and emails the manager about problems. ORE actions are
   // settled on their own, so a payment problem never holds them up (and the reverse).
   async scheduled(event, env, ctx) {
-    if (event.cron === '* * * * *') return maintainStreams(env, Math.floor(event.scheduledTime / 60000))
+    if (event.cron === '* * * * *') {
+      try {
+        await maintainStreams(env, Math.floor(event.scheduledTime / 60000))
+        observe('stream-maintenance',null)
+      } catch(error) {
+        observe('stream-maintenance','maintenance-failed')
+        throw error
+      }
+      return
+    }
     const work = Promise.all([
       reconcileEscrow(env, 'cron').catch((error) => console.error('x402 reconcile failed', error)),
       reconcileOre(env).catch((error) => console.error('ORE reconcile failed', error)),
@@ -301,13 +316,13 @@ async function routeRequest(request, env, cors) {
       const avatar=url.searchParams.has('avatar')
       const id=positiveId(url.searchParams.get(avatar?'avatar':'post'),'Missing image.')
       const row=await env.DB.prepare(avatar?
-        `SELECT mime_type,data_base64 FROM maxi_profile_avatars WHERE employee_id=? AND EXISTS(SELECT 1 FROM maxi_floor_posts WHERE employee_id=?1 AND status='active')`:
+        `SELECT mime_type,data_base64 FROM maxi_profile_avatars WHERE employee_id=? AND EXISTS(SELECT 1 FROM employees e WHERE e.id=?1 AND e.is_public=1 AND e.status='ACTIVE') AND EXISTS(SELECT 1 FROM maxi_floor_posts WHERE employee_id=?1 AND status='active')`:
         `SELECT media_url FROM maxi_floor_posts WHERE id=? AND status='active'`).bind(id).first()
       const image=avatar && row ? 'data:'+row.mime_type+';base64,'+row.data_base64 : row?.media_url
       const found=/^data:(image\/(?:jpeg|jpg|webp|gif|png));base64,([a-z0-9+/=]+)$/i.exec(image||'')
       if(!found)throw httpError(404,'Image unavailable.')
       const bytes=Uint8Array.from(atob(found[2]), c=>c.charCodeAt(0))
-      return new Response(bytes,{headers:{...cors,'Content-Type':found[1],'Cache-Control':'public,max-age=120','X-Content-Type-Options':'nosniff'}})
+      return new Response(bytes,{headers:{...cors,'Content-Type':found[1],'Cache-Control':avatar?'private, no-cache':'public,max-age=120','X-Content-Type-Options':'nosniff'}})
     }
     if (url.pathname === '/floor/comments' && ['GET','POST'].includes(request.method)) return floorReplies(request, env, cors)
     if (url.pathname === '/floor/posts' && request.method === 'GET') return listFloorPosts(request, env, cors)
@@ -1104,6 +1119,7 @@ async function upgradeToHolder(request, env, cors) {
   const s = await requireSession(request, env)
   await securityRateLimit(request, env, 'holder-upgrade', 10, 3600)
   const b = await readJson(request)
+  if (b.walletAddress && b.walletAddress !== s.wallet_address) throw httpError(403, 'Sign in with the selected wallet.')
   const mint = cleanText(b.nftMint, 60, true)
   const owned = await ownedNfts(s.wallet_address, env.HELIUS_API_KEY)
   const selected = owned.find((nft) => nft.mint === mint)
@@ -1512,12 +1528,12 @@ async function updateProfileBanner(request, env, cors) {
 async function publicProfileAvatar(url, env, cors) {
   await ensureProfileAvatarTable(env.DB)
   const employeeId = positiveId(url.searchParams.get('employeeId'), 'Choose an employee.')
-  const avatar = await env.DB.prepare(`SELECT mime_type,data_base64 FROM maxi_profile_avatars WHERE employee_id=?`).bind(employeeId).first()
+  const avatar = await env.DB.prepare(`SELECT mime_type,data_base64 FROM maxi_profile_avatars WHERE employee_id=? AND EXISTS (SELECT 1 FROM employees e WHERE e.id=?1 AND e.status='ACTIVE' AND e.is_public=1)`).bind(employeeId).first()
   if (!avatar?.data_base64) throw httpError(404, 'Profile image not found.')
   const binary = atob(avatar.data_base64)
   const bytes = new Uint8Array(binary.length)
   for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)
-  return new Response(bytes, { status: 200, headers: { ...cors, 'content-type': avatar.mime_type, 'cache-control': 'public, max-age=3600' } })
+  return new Response(bytes, { status: 200, headers: { ...cors, 'content-type': avatar.mime_type, 'cache-control': 'private, no-cache' } })
 }
 
 async function verifySignedChallenge(db, walletAddress, message, signatureBase64, action, signedPayloadBase64 = '') {
@@ -1610,7 +1626,7 @@ async function getAllAssetsByOwner(walletAddress, apiKey) {
     const data = await response.json()
     if (data.error) throw new Error(data.error.message || 'Helius request failed.')
     const items = Array.isArray(data.result?.items) ? data.result.items : []
-    all.push(...items)
+    all.push(...items.filter(item => !item.burnt && item.ownership?.owner === walletAddress))
     if (items.length < limit) break
     page++
   }
@@ -1620,7 +1636,7 @@ async function getAllAssetsByOwner(walletAddress, apiKey) {
 function belongsToCollection(asset) {
   return (
     Array.isArray(asset.grouping) &&
-    asset.grouping.some((g) => g.group_key === 'collection' && g.group_value === OFFICIAL_COLLECTION)
+    asset.grouping.some((g) => g.group_key === 'collection' && g.group_value === OFFICIAL_COLLECTION && g.verified !== false)
   )
 }
 function formatNft(asset) {
@@ -1892,7 +1908,7 @@ async function requireSession(request, env) {
   )
     .bind(hash)
     .first()
-  if (!row || row.status !== 'ACTIVE' || new Date(row.expires_at).getTime() < Date.now())
+  if (!row || row.status !== 'ACTIVE' || !(Date.parse(row.expires_at) > Date.now()))
     throw httpError(401, 'Employee session expired.')
   await env.DB.prepare('UPDATE employee_sessions SET last_seen_at=CURRENT_TIMESTAMP WHERE id=?').bind(row.id).run()
   return row
@@ -4071,9 +4087,9 @@ async function listFloorPosts(request,env,cors){
   const followingFilter=followingOnly?` AND (p.employee_id=? OR EXISTS(SELECT 1 FROM maxi_people_follows f2 WHERE f2.follower_employee_id=? AND f2.target_employee_id=p.employee_id))`:``
   const statement=env.DB.prepare(`SELECT p.id,p.body,p.created_at,p.employee_id,p.team_id,p.post_type,
     CASE WHEN substr(p.media_url,1,11)='data:image/' THEN 'data:image/' ELSE p.media_url END media_url,
-    e.display_name,e.app_username,e.primary_nft_image,e.account_type,a.employee_id avatar_data,t.name team_name,t.ticker,(SELECT COUNT(*) FROM mf_floor_replies WHERE post_id=p.id) reply_count,(SELECT COUNT(*) FROM maxi_floor_likes l WHERE l.post_id=p.id) like_count,(SELECT 1 FROM maxi_floor_likes l WHERE l.employee_id=? AND l.post_id=p.id) liked,(SELECT COUNT(*) FROM maxi_floor_reposts r WHERE r.post_id=p.id) repost_count,(SELECT 1 FROM maxi_floor_reposts r WHERE r.employee_id=? AND r.post_id=p.id) reposted,(SELECT 1 FROM maxi_floor_bookmarks b WHERE b.employee_id=? AND b.post_id=p.id) bookmarked,(SELECT 1 FROM maxi_people_follows f WHERE f.follower_employee_id=? AND f.target_employee_id=p.employee_id) following FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_teams t ON t.id=p.team_id WHERE p.status='active'${followingFilter} ORDER BY p.created_at DESC,p.id DESC LIMIT 80`)
+    e.display_name,e.app_username,e.is_public,e.status author_status,e.primary_nft_image,e.account_type,a.employee_id avatar_data,t.name team_name,t.ticker,(SELECT COUNT(*) FROM mf_floor_replies WHERE post_id=p.id) reply_count,(SELECT COUNT(*) FROM maxi_floor_likes l WHERE l.post_id=p.id) like_count,(SELECT 1 FROM maxi_floor_likes l WHERE l.employee_id=? AND l.post_id=p.id) liked,(SELECT COUNT(*) FROM maxi_floor_reposts r WHERE r.post_id=p.id) repost_count,(SELECT 1 FROM maxi_floor_reposts r WHERE r.employee_id=? AND r.post_id=p.id) reposted,(SELECT 1 FROM maxi_floor_bookmarks b WHERE b.employee_id=? AND b.post_id=p.id) bookmarked,(SELECT 1 FROM maxi_people_follows f WHERE f.follower_employee_id=? AND f.target_employee_id=p.employee_id) following FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_teams t ON t.id=p.team_id WHERE p.status='active'${followingFilter} ORDER BY p.created_at DESC,p.id DESC LIMIT 80`)
   const r=followingOnly?await statement.bind(viewerId,viewerId,viewerId,viewerId,viewerId,viewerId).all():await statement.bind(viewerId,viewerId,viewerId,viewerId).all()
-  return json({success:true,items:(r.results||[]).map(x=>({id:Number(x.id),body:x.body,mediaUrl:x.media_url?.startsWith('data:image/')?mediaBase+'?post='+x.id:x.media_url||'',type:x.post_type,author:x.display_name,username:x.app_username||'',authorEmployeeId:Number(x.employee_id),employeeId:Number(x.employee_id),avatarUrl:x.avatar_data?mediaBase+"?avatar="+x.employee_id:(x.primary_nft_image||''),isHolder:x.account_type!=='builder',mine:Number(x.employee_id)===Number(viewerId),following:Boolean(x.following),teamId:x.team_id?Number(x.team_id):null,teamName:x.team_name||'',ticker:x.ticker||'',commentCount:Number(x.reply_count||0),liked:Boolean(x.liked),likeCount:Number(x.like_count||0),reposted:Boolean(x.reposted),repostCount:Number(x.repost_count||0),bookmarked:Boolean(x.bookmarked),createdAt:x.created_at}))},200,cors)
+  return json({success:true,items:(r.results||[]).map(x=>({id:Number(x.id),body:x.body,mediaUrl:x.media_url?.startsWith('data:image/')?mediaBase+'?post='+x.id:x.media_url||'',type:x.post_type,author:x.display_name,username:x.app_username||'',authorEmployeeId:Number(x.employee_id),employeeId:Number(x.employee_id),avatarUrl:!x.is_public||x.author_status!=='ACTIVE'?'':x.avatar_data?mediaBase+"?avatar="+x.employee_id:(x.primary_nft_image||''),isHolder:x.account_type!=='builder',mine:Number(x.employee_id)===Number(viewerId),following:Boolean(x.following),teamId:x.team_id?Number(x.team_id):null,teamName:x.team_name||'',ticker:x.ticker||'',commentCount:Number(x.reply_count||0),liked:Boolean(x.liked),likeCount:Number(x.like_count||0),reposted:Boolean(x.reposted),repostCount:Number(x.repost_count||0),bookmarked:Boolean(x.bookmarked),createdAt:x.created_at}))},200,cors)
 }
 async function createFloorPost(request,env,cors){
   const s=await requireSession(request,env),b=await readJson(request,1_210_000);await ensureV23Tables(env.DB);await securityRateLimit(request,env,'floor-post',12,3600)
@@ -4231,14 +4247,18 @@ async function teamAccess(db, teamId, employeeId) {
   }
   return { team, role }
 }
-function teamPostRow(x, viewerId, ownerId, viewerRole = '') {
+function teamPostRow(x, viewerId, ownerId, viewerRole = '', origin = '') {
+  const visible = x.author_public === 1 && x.author_status === 'ACTIVE'
+  const employee = Number(x.author_employee_id)
   return {
     id: Number(x.id),
     teamId: Number(x.team_id),
     visibility: x.visibility,
     body: x.body,
-    authorName: x.display_name || '',
-    authorIsHolder: x.account_type === 'nft_holder',
+    authorEmployeeId: visible ? employee : null,
+    avatarUrl: visible ? (x.avatar_owner ? origin + '/profile/avatar/public?employeeId=' + employee : normalizeImage(x.primary_nft_image)) : '',
+    authorName: visible || viewerId ? x.display_name || '' : 'Team member',
+    authorIsHolder: visible && x.account_type === 'nft_holder',
     authorRole: x.author_role || (Number(x.author_employee_id) === Number(ownerId) ? 'owner' : ''),
     mine: Number(x.author_employee_id) === Number(viewerId),
     canDelete:
@@ -4252,10 +4272,12 @@ function teamPostRow(x, viewerId, ownerId, viewerRole = '') {
 function nowIso() {
   return new Date().toISOString()
 }
-async function listTeamPosts(db, team, visibility, viewerId, viewerRole = '') {
+async function listTeamPosts(db, team, visibility, viewerId, viewerRole = '', origin = '') {
+  await ensureProfileAvatarTable(db)
   const rows = await db
     .prepare(
-      `SELECT p.*,e.display_name,COALESCE(e.account_type,'nft_holder') account_type,
+      `SELECT p.*,e.display_name, e.primary_nft_image, e.status author_status, e.is_public author_public,
+        (SELECT employee_id FROM maxi_profile_avatars WHERE employee_id=e.id) avatar_owner, COALESCE(e.account_type,'nft_holder') account_type,
         CASE WHEN p.author_employee_id=? THEN 'owner' ELSE (SELECT role FROM maxi_team_members m WHERE m.team_id=p.team_id AND m.employee_id=p.author_employee_id) END author_role,
         (SELECT MAX(b.expires_at) FROM holder_post_boosts b WHERE b.target_type='team_update' AND b.target_id=p.id AND b.expires_at>?) boosted_until
        FROM maxi_team_posts p JOIN employees e ON e.id=p.author_employee_id
@@ -4264,35 +4286,28 @@ async function listTeamPosts(db, team, visibility, viewerId, viewerRole = '') {
     )
     .bind(team.owner_employee_id, nowIso(), team.id, visibility)
     .all()
-  return (rows.results || []).map((x) => teamPostRow(x, viewerId, team.owner_employee_id, viewerRole))
+  return (rows.results || []).map((x) => teamPostRow(x, viewerId, team.owner_employee_id, viewerRole, origin))
 }
-// GET /teams/updates?teamId= : public updates, visible to everyone signed in.
+// Public directory teams use status=active. Never mix role-specific metadata into guest results.
 async function listTeamUpdates(request, url, env, cors) {
-  const s = await requireSession(request, env)
+  const session = await optionalSession(request, env)
   await ensureTeamsTables(env.DB)
   await ensureBoostTables(env.DB)
   const teamId = positiveId(url.searchParams.get('teamId'), 'Valid team required.')
-  const { team, role } = await teamAccess(env.DB, teamId, s.employee_id)
-  const alphaCount = await env.DB
-    .prepare(`SELECT COUNT(*) n FROM maxi_team_posts WHERE team_id=? AND visibility='alpha' AND status='active'`)
-    .bind(teamId)
-    .first()
-  return json(
-    {
-      success: true,
-      team: {
-        id: Number(team.id),
-        name: team.name,
-        myRole: role,
-        canPostUpdates: TEAM_MANAGEMENT_ROLES.includes(role),
-        alphaAccess: Boolean(role),
-      },
-      alphaPostCount: Number(alphaCount?.n || 0),
-      items: await listTeamPosts(env.DB, team, 'public', s.employee_id, role),
-    },
-    200,
-    cors,
-  )
+  const viewer = session?.employee_id || 0
+  const { team, role } = await teamAccess(env.DB, teamId, viewer)
+  if (!session && (team.is_public === 0 || (team.visibility && team.visibility !== 'public')))
+    throw httpError(404, 'Team unavailable.')
+  const items = await listTeamPosts(env.DB, team, 'public', viewer, role, url.origin)
+  const result = {success:true, team:{id:teamId, name:team.name},items}
+  if (session) {
+    Object.assign(result.team,{myRole:role,canPostUpdates:TEAM_MANAGEMENT_ROLES.includes(role),alphaAccess:Boolean(role)})
+    if (role) {
+      const count=await env.DB.prepare("SELECT COUNT(*) n FROM maxi_team_posts WHERE team_id=? AND visibility='alpha' AND status='active'").bind(teamId).first()
+      result.alphaPostCount=Number(count?.n || 0)
+    }
+  }
+  return json(result,200,cors)
 }
 async function createTeamPost(env, s, teamId, visibility, body) {
   const created = await env.DB
@@ -4332,7 +4347,7 @@ async function listAlphaRoom(request, url, env, cors) {
       success: true,
       team: { id: Number(team.id), name: team.name, myRole: role },
       notice: 'Behind-the-scenes progress and discussion from this team. Nothing here is an investment offer or a promise of returns.',
-      items: await listTeamPosts(env.DB, team, 'alpha', s.employee_id, role),
+      items: await listTeamPosts(env.DB, team, 'alpha', s.employee_id, role, url.origin),
     },
     200,
     cors,
@@ -5119,7 +5134,7 @@ function teamRow(row, origin = '') {
     status: row.status || 'active',
     ownerName: row.owner_name || '',
     ownerIsHolder: row.owner_account_type === 'nft_holder',
-    pendingRequests: Number(row.pending_requests || 0),
+    pendingRequests: TEAM_MANAGEMENT_ROLES.includes(row.my_role) ? Number(row.pending_requests || 0) : 0,
     requested: Boolean(row.requested),
     joined: Boolean(row.joined),
     memberCount: Number(row.member_count || 0),
@@ -5127,7 +5142,7 @@ function teamRow(row, origin = '') {
     isOwner: row.my_role === 'owner',
     myRequestType: row.my_request_type || '',
     myRequestStatus: row.my_request_status || '',
-    alphaCount: Number(row.alpha_count || 0),
+    alphaCount: row.my_role ? Number(row.alpha_count || 0) : 0,
     updateCount: Number(row.update_count || 0),
     latestUpdate: row.latest_update || '',
     boostedUntil: row.boosted_until || null,

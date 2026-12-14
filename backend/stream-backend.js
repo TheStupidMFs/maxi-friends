@@ -1,8 +1,16 @@
+import {observe} from './health.js'
 import {extras} from './social.js'
 import { handleMarketDataRoute } from './market-data.js'
 
 const CF_API = 'https://api.cloudflare.com/client/v4'
 
+// marketSymbol restricts the alphabet. Dots and dashes are literal under SQLite GLOB.
+// Pad the body so the same boundary rule works at the start and end of a post.
+export const exactTag = symbol => '*[^A-Z0-9_$]$'+symbol+'[^A-Z0-9_]*'
+const authorImage = `CASE WHEN e.status='ACTIVE' AND e.is_public=1 THEN
+    CASE WHEN EXISTS(SELECT 1 FROM maxi_profile_avatars av WHERE av.employee_id=e.id)
+    THEN 'https://maxi-friends-beta.foolyonsol.workers.dev/profile/avatar/public?employeeId='||e.id
+    ELSE e.primary_nft_image END ELSE '' END primary_nft_image`
 export async function handleCreatorStreamRoute(request, url, env, cors, helpers) {
   const { requireSession, optionalSession, requireModerator, json, httpError, readJson, portalRole } = helpers
   const extra = await extras(request,url,env,cors,helpers)
@@ -16,7 +24,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     const trends = await Promise.all([...MARKET_SYMBOLS].map(async (symbol) => {
       const [watchers, posts] = await Promise.all([
         env.DB.prepare(`SELECT COUNT(*) count FROM maxi_market_watchlists WHERE symbol=? AND created_at>=datetime('now','-30 days')`).bind(symbol).first(),
-        env.DB.prepare(`SELECT COUNT(DISTINCT employee_id) users,COUNT(*) count FROM maxi_floor_posts WHERE status='active' AND created_at>=datetime('now','-7 days') AND UPPER(body) LIKE ?`).bind(`%$${symbol}%`).first(),
+        env.DB.prepare(`SELECT COUNT(DISTINCT employee_id) users,COUNT(*) count FROM maxi_floor_posts WHERE status='active' AND created_at>=datetime('now','-7 days') AND UPPER(' '||body||' ') GLOB ?`).bind(exactTag(symbol)).first(),
       ])
       const watcherCount = Number(watchers?.count || 0)
       const postCount = Number(posts?.count || 0)
@@ -30,16 +38,15 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     await ensureMarketSocialTables(env.DB)
     await ensureTables(env.DB)
     const symbol = marketSymbol(url.searchParams.get('asset'), httpError)
-    const tag = `%$${symbol}%`
     const contract = url.searchParams.get('key')
     const watchKey = contract && contract.includes(':') ? cleanAssetKey(contract,httpError) : marketSymbol(symbol,httpError)
     const [posts, watchCount, streams, people] = await Promise.all([
-      env.DB.prepare(`SELECT p.id,p.employee_id,p.body,p.media_url,p.created_at,e.display_name,e.app_username,e.primary_nft_image
+      env.DB.prepare(`SELECT p.id,p.employee_id,p.body,p.media_url,p.created_at,e.display_name,e.app_username,${authorImage}
         FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id
-        WHERE p.status='active' AND UPPER(p.body) LIKE ? ORDER BY p.created_at DESC LIMIT 24`).bind(tag).all(),
+        WHERE p.status='active' AND UPPER(' '||p.body||' ') GLOB ? ORDER BY p.created_at DESC LIMIT 24`).bind(exactTag(symbol)).all(),
       env.DB.prepare(`SELECT COUNT(*) count FROM maxi_market_watchlists WHERE symbol=?`).bind(watchKey).first(),
       env.DB.prepare(`SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,
-        e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show
+        e.display_name,${authorImage},p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show
         FROM creator_stream_channels c
         JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
         JOIN employees e ON e.id=c.employee_id
@@ -129,7 +136,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     await ensureTables(env.DB)
     const rows = await env.DB.prepare(
       `SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,
-              e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show
+              e.display_name,${authorImage},p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show
        FROM creator_stream_channels c
        JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
        JOIN employees e ON e.id=c.employee_id
@@ -138,6 +145,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
        ORDER BY c.updated_at DESC LIMIT 100`,
     ).all()
     const channels = await Promise.all((rows.results || []).map(row => checkChannel(row, env, httpError)))
+    observe('stream-directory',channels.some(c=>c.statusSource==='unknown')?'signal-unavailable':null)
     return json({ success: true, channels }, 200, cors)
   }
 
@@ -151,10 +159,10 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     const session = await optionalSession(request, env).catch(() => null)
     const viewer = await chatViewer(env.DB, session, channel)
     const rows = afterId
-      ? await env.DB.prepare(`SELECT m.id,m.employee_id,m.body,m.created_at,e.display_name,e.app_username,e.primary_nft_image,e.primary_nft_mint
+      ? await env.DB.prepare(`SELECT m.id,m.employee_id,m.body,m.created_at,e.display_name,e.app_username,${authorImage},e.primary_nft_mint
           FROM creator_stream_chat_messages m JOIN employees e ON e.id=m.employee_id
           WHERE m.channel_uid=? AND m.status='active' AND m.id>? ORDER BY m.id ASC LIMIT 100`).bind(channelUid, afterId).all()
-      : await env.DB.prepare(`SELECT * FROM (SELECT m.id,m.employee_id,m.body,m.created_at,e.display_name,e.app_username,e.primary_nft_image,e.primary_nft_mint
+      : await env.DB.prepare(`SELECT * FROM (SELECT m.id,m.employee_id,m.body,m.created_at,e.display_name,e.app_username,${authorImage},e.primary_nft_mint
           FROM creator_stream_chat_messages m JOIN employees e ON e.id=m.employee_id
           WHERE m.channel_uid=? AND m.status='active' ORDER BY m.id DESC LIMIT 75) ORDER BY id ASC`).bind(channelUid).all()
     return json({ success: true, channel: channelUid, messages: (rows.results || []).map(chatMessage), viewer }, 200, cors)
@@ -175,7 +183,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     const duplicate = await env.DB.prepare(`SELECT id FROM creator_stream_chat_messages WHERE channel_uid=? AND employee_id=? AND body=? AND created_at>=datetime('now','-30 seconds') LIMIT 1`).bind(channelUid, session.employee_id, message).first()
     if (duplicate) throw httpError(409, 'That message was already sent.')
     const result = await env.DB.prepare(`INSERT INTO creator_stream_chat_messages(channel_uid,employee_id,body,status,created_at) VALUES(?,?,?,'active',CURRENT_TIMESTAMP)`).bind(channelUid, session.employee_id, message).run()
-    const row = await env.DB.prepare(`SELECT m.id,m.employee_id,m.body,m.created_at,e.display_name,e.app_username,e.primary_nft_image,e.primary_nft_mint FROM creator_stream_chat_messages m JOIN employees e ON e.id=m.employee_id WHERE m.id=?`).bind(result.meta.last_row_id).first()
+    const row = await env.DB.prepare(`SELECT m.id,m.employee_id,m.body,m.created_at,e.display_name,e.app_username,${authorImage},e.primary_nft_mint FROM creator_stream_chat_messages m JOIN employees e ON e.id=m.employee_id WHERE m.id=?`).bind(result.meta.last_row_id).first()
     return json({ success: true, message: chatMessage(row) }, 201, cors)
   }
 
@@ -465,7 +473,7 @@ async function requireApproved(db, session, portalRole, httpError) {
 }
 
 async function channelFor(db, employeeId) {
-  return db.prepare(`SELECT c.*,e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show
+  return db.prepare(`SELECT c.*,e.display_name,${authorImage},p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show
     FROM creator_stream_channels c JOIN employees e ON e.id=c.employee_id
     LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id WHERE c.employee_id=?`).bind(employeeId).first()
 }
@@ -549,7 +557,11 @@ async function checkChannel(row, env, httpError, studio = false) {
   ])
   const input = studio || playback ? diagnostics : await getInput()
   const channel = publicChannel(row, input)
-  if (studio) channel.capacity = capacity
+  if (studio) {
+    channel.capacity = capacity
+    observe('stream-storage',capacity==='full'?'storage-full':capacity==='unknown'?'unavailable':null)
+    observe('stream-playback',!playback&&!input?'unavailable':channel.isLive && playback && !playback.live?'signal-missing':null)
+  }
   if (playback && channel.enabled) {
     const receiving = channel.isLive
     channel.isLive = playback.live
