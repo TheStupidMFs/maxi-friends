@@ -21,9 +21,9 @@ function fixture(){
    ensureConversation(db,...args){chats.push(args);return {id:28}}
   })
  }
- function join(id,mode='quick',code='',blocked=[],racing=false){
+ function join(id,mode='quick',code='',blocked=[],racing=false,gp=false){
   const messages=[],ws={messages,addEventListener(){},send:s=>messages.push(JSON.parse(s)),close(n,s){this.reason=s}}
-  server.enter(ws,{id,mode,code,blocked,racing,name:'Player '+id,avatar:0,expires:Date.now()+30000})
+  server.enter(ws,{id,mode,code,blocked,racing,gp,name:'Player '+id,avatar:0,expires:Date.now()+30000})
   clearInterval(server.timer);server.timer=null
   return ws
  }
@@ -147,5 +147,29 @@ test('Race Cup has a separate queue, three server-scored legs and unranked XP',a
  }
  assert.equal((await saveMatch(db,r)).length,4)
  assert.ok((await call('me',1)).xp>=30)
+ assert.deepEqual((await call('board')).board,[])
+})
+test('Grand Prix keeps sprint rooms separate, resists forged finishes and plays all three circuits',async()=>{
+ const {server,join,db,call}=fixture()
+ await call('me',1)
+ const sprint=join(5,'quick','',[],true).messages[0].code
+ const code=join(1,'quick','',[],true,true).messages[0].code
+ assert.notEqual(code,sprint)
+ for(let i=2;i<=4;i++)assert.equal(join(i,'quick','',[],true,true).messages[0].code,code)
+ const r=server.rooms.get(code)
+ for(const p of r.players)server.action(r,p,{type:'ready'},Date.now())
+ assert.equal(r.round,10)
+ for(let k=10;k<=12;k++){
+  r.round=k;startRound(r);r.phase='play'
+  for(let i=0;i<950;i++){
+   const now=1000+i*80
+   for(const p of r.players)server.action(r,p,{type:'move',x:Math.sin(i*.15),z:0,done:1,m:99999},now)
+   advance(r,.08,now)
+   if(i===250)assert.ok(r.game.bodies.every(b=>!b.done))
+  }
+  finishRound(r)
+  assert.equal(r.phase,k===12?'end':'break')
+ }
+ assert.equal((await saveMatch(db,r)).length,4)
  assert.deepEqual((await call('board')).board,[])
 })

@@ -1,3 +1,4 @@
+import {seconds} from '../play/grand-prix.js'
 import {Plaza} from './plaza.js'
 import {advance,startRound,finishRound} from './world-game.js'
 import {saveMatch} from './world.js'
@@ -10,12 +11,12 @@ const watchable=r=>!r.private&&['play','count','break'].includes(r.phase)
 function state(r){
  const {code,phase,round,wins,until,roster}=r
  const players=r.players.map(p=>p&&({id:p.id,name:p.name,ready:p.ready,online:!!p.ws,voice:p.voice,xp:p.xp,saved:p.saved}))
- const msg={type:'room',racing:r.racing,code,phase,round,wins,left:Math.max(0,until-Date.now()),roster,private:r.private,players,saving:r.saving,failed:r.failed,scores:r.game?.scores,watchers:r.watchers.size}
+ const msg={type:'room',gp:r.gp,racing:r.racing,code,phase,round,wins,left:Math.max(0,until-Date.now()),roster,private:r.private,players,saving:r.saving,failed:r.failed,scores:r.game?.scores,watchers:r.watchers.size}
  emit(r,msg)
  for(const w of r.watchers)send(w.ws,{...msg,players:players.map(p=>p&&({online:p.online}))})
 }
 function start(r){
- r.id=crypto.randomUUID();r.wins=[0,0];r.round=r.racing?7:0;r.failed=false
+ r.id=crypto.randomUUID();r.wins=[0,0];r.round=r.gp?10:r.racing?7:0;r.failed=false
  for(const p of r.players)if(p){p.xp=p.rounds=0;p.saved=p.ready=false}
  startRound(r)
 }
@@ -52,7 +53,7 @@ export class WorldRoom {
    return Response.json({key})
   }
   if(path==='/list')return Response.json({visitors:[...this.plaza.people.values()].filter(p=>!p.space).length,rooms:rooms.filter(r=>!r.private&&connected(r).length&&r.phase!=='end').map(r=>({
-   racing:r.racing,code:r.code,count:connected(r).length,phase:r.phase,round:r.round,watchers:r.watchers.size,join:r.phase==='lobby'&&r.players.some(p=>!p)
+   gp:r.gp,racing:r.racing,code:r.code,count:connected(r).length,phase:r.phase,round:r.round,watchers:r.watchers.size,join:r.phase==='lobby'&&r.players.some(p=>!p)
   }))})
   const r=rooms.find(r=>[data.id,data.peer].every(id=>r.players.some(p=>p?.id===id)))
   if(path==='/block'){
@@ -87,11 +88,11 @@ export class WorldRoom {
    if(p.ws||!allowed(r))return close(ws,'Already playing. Close the other tab first.')
   }else{
    if(t.mode==='resume')return close(ws,'Your seat has expired.')
-   if(t.mode==='quick')r=rooms.find(r=>!!r.racing===!!t.racing&&!r.private&&r.phase==='lobby'&&r.players.includes(null)&&allowed(r))
+   if(t.mode==='quick')r=rooms.find(r=>!!r.gp===!!t.gp&&!!r.racing===!!t.racing&&!r.private&&r.phase==='lobby'&&r.players.includes(null)&&allowed(r))
    if(t.mode==='join'&&(!r||!allowed(r)||r.phase!=='lobby'||!r.players.includes(null)))return close(ws,'Room full, unavailable or in progress.')
    if(!r||['private','public'].includes(t.mode)){
     r=this.createRoom(t.mode==='private')
-    if(r)r.racing=!!t.racing
+    if(r){r.racing=!!t.racing;r.gp=!!t.gp}
     if(!r)return close(ws,'All rooms busy. Try again soon.')
    }
    const slot=r.reserved?r.reserved.indexOf(t.id):r.players.indexOf(null),idx=r.roster.indexOf(t.avatar)
@@ -159,7 +160,7 @@ export class WorldRoom {
    if(r.phase==='play'){
     advance(r,dt,now)
     all(r,{type:'frame',...r.game})
-    if(r.game.time<20)continue
+    if(r.game.time<seconds(r.round))continue
     finishRound(r)
     if(r.phase==='end'){
      r.saving=true
@@ -170,7 +171,7 @@ export class WorldRoom {
     }
     state(r)
    }else if(now>=r.until){
-    if(r.phase==='count'){r.phase='play';r.until=now+20000;all(r,{type:'frame',...r.game})}
+    if(r.phase==='count'){r.phase='play';r.until=now+seconds(r.round)*1000;all(r,{type:'frame',...r.game})}
     else if(r.phase==='break'){r.round++;startRound(r)}
     else {this.remove(r);continue}
     state(r)

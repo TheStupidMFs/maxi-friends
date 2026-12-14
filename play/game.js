@@ -1,9 +1,12 @@
+import {seconds,place,lap} from './grand-prix.js?v=gp1'
+import {grandPrix,badge} from './gp-view.js?v=gp1'
+let gp=false
 import {horizon} from './horizon.js?v=r2'
 import {track,preview} from './race-view.js?v=r2'
 let course,seed=0,racing=false,beat=-1,feedback=''
-const leg=()=>round>=7?round-6:round+1
-const series=()=>round>=7?'Race '+leg()+' / 3':'Arena '+leg()+' / 7'
-import {rounds,startRound,advance} from './circuit.js?v=r2'
+const leg=()=>round>=10?round-9:round>=7?round-6:round+1
+const series=()=>round>=10?"Grand Prix "+leg()+" / 3":round>=7?'Race '+leg()+' / 3':'Arena '+leg()+' / 7'
+import {rounds,startRound,advance} from './circuit.js?v=gp1'
 import {arenas,art} from './arenas.js?v=r2'
 import * as T from './three.js'
 import {GLTFLoader} from './three.js'
@@ -138,7 +141,9 @@ function layout(){
  board.visible=playing&&round<7;lobby.visible=!playing
  if(course)course.root.visible=playing&&round>=7
  $('labels').hidden=round>=7
- if(playing&&round>=7&&duo){const c=$('sky').getContext('2d');c.fillStyle='#110d29';c.fillRect(0,0,w,h)}
+ if(playing&&round>=7&&(duo||round>=10)){const c=$('sky').getContext('2d');const sky=c.createLinearGradient(0,0,0,h*.56)
+  sky.addColorStop(0,'#191348');sky.addColorStop(.51,'#ed6354');sky.addColorStop(.79,'#ffbc5c');sky.addColorStop(1,'#251644')
+  c.fillStyle=round===12?sky:'#110d29';c.fillRect(0,0,w,h)}
  if(board.visible)horizon($('sky').getContext('2d'),round,w,h)
  portrait=playing&&tall
  let a=w/h,view=playing?(portrait?Math.max(11.65/a,19.8):Math.max(15.6/a,h<550?14:13.2)):tall?Math.max(4.85/a,5.55):Math.max(4.4,9.6/a)
@@ -174,14 +179,16 @@ beam.material.transparent=true;beam.material.opacity=.1;beam.material.depthWrite
 const keys=new Set(),sticks=[null,null],labels=Array.from($('labels').children)
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function reset(){
- remaining=20;elapsed=0;points=[0,0];activeTime=0
+ remaining=seconds(round);elapsed=0;points=[0,0];activeTime=0
  course?.dispose();course=null;beat=-1;feedback=''
- if(round>=7)course=track(scene,round)
+ if(round>=10)course=grandPrix(scene,round)
+ else if(round>=7)course=track(scene,round)
  else arena.change(round)
+ $('progressGP').hidden=round<10
  previousLocks=0
  $('plus0').hidden=$('plus1').hidden=true
  team.forEach((p,i)=>{
-  p.m=p.jump=0;p.group.scale.setScalar(round>=7?1:.85);p.group.position.set(i<2?-4.7:4.7,0,i%2?2:-2);p.obj.rotation.y=0
+  p.driver=null;p.m=p.jump=0;p.group.scale.setScalar(round>=7?1:.85);p.group.position.set(i<2?-4.7:4.7,0,i%2?2:-2);p.obj.rotation.y=0
   p.x=p.group.position.x;p.z=p.group.position.z;p.vx=p.vz=0
  })
  stars.forEach((s,i)=>{
@@ -233,7 +240,7 @@ function game(dt){
   burst[i]=false
  })
  advance(local,dt,now)
- elapsed=local.game.time;remaining=20-elapsed;activeTime=local.players[0].active
+ elapsed=local.game.time;remaining=seconds(round)-elapsed;activeTime=local.players[0].active
 }
 function dash(i){
  if(phase==='play'&&(!online||slot>=0))burst[i]=true
@@ -290,7 +297,7 @@ function home(){
  $('play').hidden=true;$('intro').hidden=$('top').hidden=false
  layout()
 }
-function localGame(){document.body.classList.add('inside');users=[];matches=[];round=chosen===-2?7:chosen<0?0:chosen;wins=[0,0];earned=0;unlocked=false;topics=prompts.slice().sort(()=>Math.random()-.5);setup(0)}
+function localGame(){document.body.classList.add('inside');users=[];matches=[];round=chosen===-3?10:chosen===-2?7:chosen<0?0:chosen;wins=[0,0];earned=0;unlocked=false;topics=prompts.slice().sort(()=>Math.random()-.5);setup(0)}
 function setup(i){
  phase='setup'
  const choices=window.cast.map((d,k)=>k===roster[0]&&i?'':'<option value="'+k+'" '+(k===roster[i]?'selected':'')+'>'+d.name+'</option>').join('')
@@ -313,9 +320,15 @@ function setup(i){
 }
 function briefing(){
  phase='brief';reset();layout();$('intro').hidden=$('top').hidden=true;$('play').hidden=false;$('big').textContent=''
- modal('<small>'+series()+' · 20 seconds</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+'</p><div class="card"><small>Gold team</small><h3>P1 · '+team[0].d.name+'</h3><h3>'+(duo?'P2':'Bot')+' · '+team[1].d.name+'</h3><p class="sub">'+(duo?'P1 drags on the left or uses WASD. P2 drags on the right or uses arrows.'+(round>=7?' P1 races on top, P2 below. Turn sideways for left and right views.':'')+'':'Drag to steer, or move with WASD or arrows. Press Space or tap Dash for a burst of speed.')+'</p></div><button class="go" id="ready">Start round →</button><button class="back" id="exit">Leave match</button>')
+ modal('<small>'+series()+(round>=10?' · 2 laps':' · 20 seconds')+'</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+(round>=10?' Places score 5 / 3 / 2 / 1 for your team.':'')+'</p><div class="card"><small>Gold team</small><h3>P1 · '+team[0].d.name+'</h3><h3>'+(duo?'P2':'Bot')+' · '+team[1].d.name+'</h3><p class="sub">'+(duo?'P1 drags on the left or uses WASD. P2 drags on the right or uses arrows.'+(round>=7?' P1 races on top, P2 below. Turn sideways for left and right views.':'')+'':'Drag to steer, or move with WASD or arrows. Press Space or tap Dash for a burst of speed.')+'</p></div><button class="go" id="ready">Start round →</button><button class="back" id="exit">Leave match</button>')
  $('ready').onclick=()=>{hide();phase='count';countdown=2.45;clear();previous=performance.now();tone(320)}
  $('exit').onclick=home
+}
+function standings(g){
+ if(round<10||!g?.bodies?.[0]?.m)return ''
+ const focus=online?slot:0
+ const rows=g.bodies.map((p,i)=>({p,i})).sort((a,b)=>place(g,a.p)-place(g,b.p))
+ return '<div class="gpResults">'+rows.map(({p,i})=>'<div class="'+(i<2?'gold':'pink')+'"><strong>'+place(g,p)+' · '+(i===focus?'YOU':duo&&i===1?'P2':esc(window.cast[roster[i]].name))+'</strong><span>'+(p.done?p.done.toFixed(2)+'s':Math.floor(p.m)+'m')+'</span></div>').join('')+'</div>'
 }
 function finish(){
  phase='break';clear();let win=points[0]>points[1],tie=points[0]===points[1]
@@ -327,7 +340,13 @@ function finish(){
  let headline=tie?'Tie game':win?'Gold wins!':'Pink wins'
  let recap='<small>Round '+leg()+' · '+points[0]+' to '+points[1]+' · +'+bonus+' XP</small><h2>'+headline+'</h2>'
  if(!bonus)recap+='<p class="sub">Move for at least a second to earn round XP.</p>'
- if(chosen>=0||round===6||round===9){finale(recap);return}
+ if(round>=10){
+  const g=local.game,p=g.bodies[0],key='gp.time.'+round
+  let best=0
+  try{best=Number(localStorage.getItem(key));if(p.done&&activeTime>=1&&(!best||p.done<best))localStorage.setItem(key,p.done)}catch{}
+  recap+=standings(g)+(p.done&&activeTime>=1&&(!best||p.done<best)?'<small>Personal best!</small>':best?'<small>Best · '+best.toFixed(2)+'s</small>':'')
+ }
+ if(chosen>=0||round===6||round===9||round===12){finale(recap);return}
  if(!duo){
   modal(recap+'<p>Up next · '+rounds[round+1][0]+'</p><button class="go" id="next">Next arena →</button><button class="back" id="exit">Lobby</button>')
   $('next').onclick=next;$('exit').onclick=home;return
@@ -378,14 +397,14 @@ function frame(now){
  }
  if(['end','break','pause'].includes(phase)&&!online)return
  team.forEach((p,i)=>{
-  let run=phase==='play'&&Math.hypot(p.vx,p.vz)>1
-  animate(p,run,run?dt*1.15:board.visible?0:dt*.66)
+  let run=round<10&&phase==='play'&&Math.hypot(p.vx,p.vz)>1
+  animate(p,run,course?.root.visible&&round>=10?0:run?dt*1.15:board.visible?0:dt*.66)
   if(board.visible){
    vec.copy(p.group.position);vec.y=p.group.position.y+1.8;vec.project(cam)
    labels[i].style.transform='translate('+((vec.x+1)*w*.5)+'px,'+((1-vec.y)*h*.5)+'px) translate(-50%,-100%)'
   }
  })
- if(course?.root.visible)course.draw(renderer,team,online?Math.max(slot,0):0,duo,w,h,seed)
+ if(course?.root.visible)course.draw(renderer,team,online?Math.max(slot,0):0,duo,w,h,round>=10?team[0].clock||0:seed)
  else renderer.render(scene,cam)
 }
 
@@ -411,22 +430,28 @@ function stats(){
  api('/world/me').then(d=>$('account').textContent=d.xp+' XP · Profile').catch(()=>{})
 }
 function practice(){
- back('<small>Local play · '+xp+' XP</small><h2>Choose your game</h2><p class="sub">Pick one game or a series. Local XP stays on this device.</p><div class="courts"><button data-map="-1" aria-pressed="true">Party · 7 arenas</button><button data-map="-2">Race Cup · 3 tracks</button>'+rounds.map((r,i)=>'<button data-map="'+i+'"><canvas width="280" height="200"></canvas>'+r[0]+'</button>').join('')+'</div><p class="sub" id="rule">20 seconds per arena. Gold team vs. pink.</p><div class="flex"><button id="solo" class="go">Play solo</button><button id="duo">Two players</button></div>')
+ back('<small>Local play · '+xp+' XP</small><h2>Choose your game</h2><p class="sub">Pick a series or one track. Local XP stays here.</p><div class="leagues"><button data-map="-1" aria-pressed="true">Party</button><button data-map="-2">Sprints</button><button data-map="-3">Grand Prix</button></div><div class="courts">'+rounds.map((r,i)=>'<button data-map="'+i+'"><canvas width="280" height="200"></canvas>'+r[0]+'</button>').join('')+'</div><p class="sub" id="rule">20 seconds per arena. Gold team vs. pink.</p><div class="flex"><button id="solo" class="go">Play solo</button><button id="duo">Two players</button></div>')
  chosen=-1
  for(const b of document.querySelectorAll('[data-map]')){
   const k=Number(b.dataset.map),c=b.querySelector('canvas')
-  if(c){const g=c.getContext('2d');g.scale(.2,.2);if(k>=7)preview(k,g);else art(k,g,{safe:[1,8,10],paint:Array.from({length:70},(_,i)=>i%10<3?1:i%10>6?2:0)})}
+  if(c){const g=c.getContext('2d');g.scale(.2,.2);if(k>=10)badge(k,g);else if(k>=7)preview(k,g);else art(k,g,{safe:[1,8,10],paint:Array.from({length:70},(_,i)=>i%10<3?1:i%10>6?2:0)})}
   b.onclick=()=>{
    chosen=k
+   if(k<0)for(const tile of document.querySelectorAll('.courts button')){
+    const n=+tile.dataset.map
+    tile.hidden=k!==(n<7?-1:n<10?-2:-3)
+   }
    for(const a of document.querySelectorAll('[data-map]'))a.setAttribute('aria-pressed',String(a===b))
-   $('rule').textContent=k===-2?'Three 20s sprints. Drag left or right. Team distance wins.':rounds[k]?.[1]||'20 seconds per arena. Gold team vs. pink.'
+   $('rule').textContent=k===-3?'Maxi Mart → STUCK → Bitcoin Mountain. Two laps each. Finishers earn 5, 3, 2 or 1 point for their team.':k===-2?'Three 20s sprints. Drag left or right. Team distance wins.':rounds[k]?.[1]||'20 seconds per arena. Gold team vs. pink.'
   }
  }
+ document.querySelector('[data-map="-1"]').click()
  for(const id of ['solo','duo'])$(id).onclick=()=>{duo=id==='duo';localGame()}
 }
 $('practice').onclick=practice
-$('race').onclick=()=>{practice();document.querySelector('[data-map="-2"]').click()}
-$('help').onclick=()=>back('<small>Link Up · How to play</small><h2>Gold vs. pink</h2><p>Drag anywhere, use WASD or the arrow keys. Dash with Space, or Enter for player two. Win the most 20-second rounds to win the circuit.</p><p>Ready up with 2–4 players. The first two team up. Bots fill empty spots. Choose a quick answer between games to break the ice.</p><p class="sub">Move for at least 1.5 seconds per round to earn 10 World XP, plus 5 for a win. Two players must each complete three active rounds and stay through the finish. Only full public seven-round matches count for weekly ranks. World XP is separate from holder rewards.</p><p class="sub">Public games allow spectators to watch gameplay only. Team voice is optional. Chat includes all players. Use Chat to mute, report or block.</p><p><a href="/play/reach-the-maxi/">Reach the Maxi ↗</a> · <a href="/district/#events">Weekly Cup ↗</a></p>')
+$('gp').onclick=()=>{practice();document.querySelector('[data-map="-3"]').click()}
+function openSprints(){practice();document.querySelector('[data-map="-2"]').click()}
+$('help').onclick=()=>back('<small>Link Up · How to play</small><h2>Gold vs. pink</h2><p>Drag anywhere, use WASD or the arrow keys. Dash with Space, or Enter for player two. Win the most rounds to take the series. Grand Prix runs two laps per circuit. Auto-accelerate, steer into a bend and release to boost. Finishers score 5, 3, 2 or 1 point for their team.</p><p>Ready up with 2–4 players. The first two team up. Bots fill empty spots. Choose a quick answer between games to break the ice.</p><p class="sub">Move for at least 1.5 seconds per round to earn 10 World XP, plus 5 for a win. Two players must each complete three active rounds and stay through the finish. Only full public seven-round matches count for weekly ranks. World XP is separate from holder rewards.</p><p class="sub">Public games allow spectators to watch gameplay only. Team voice is optional. Chat includes all players. Use Chat to mute, report or block.</p><p><a href="/play/reach-the-maxi/">Reach the Maxi ↗</a> · <a href="/district/#events">Weekly Cup ↗</a></p>')
 function peerButtons(container,peers){
  container.innerHTML=peers.map(p=>'<div class="member"><span>'+(p.public?'<a href="'+openProfile(p.id)+'">'+esc(p.name)+'</a>':esc(p.name))+'</span><button data-peer="'+p.id+'" '+(p.sent&&!p.invited?'disabled':'')+'>'+(p.sent&&p.invited?'Open Inbox':p.sent?'Requested':p.invited?'Accept':'Connect')+'</button></div>').join('')
  container.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
@@ -462,7 +487,7 @@ function browse(){
   try{
    const d=await api('/world/list')
    if(!target.isConnected)return
-   target.innerHTML=d.rooms.map(r=>'<div class="member"><span><b>'+r.code+' · '+r.count+'/4</b><br>'+(r.phase==='lobby'?(r.racing?'Race Cup':'Party circuit'):rounds[r.round][0]+' · '+r.watchers+' watching')+'</span><button data-code="'+r.code+'" '+(r.join?'data-join':r.phase==='lobby'?'disabled':'')+'>'+(r.join?'Join':r.phase==='lobby'?'Full':'Watch')+'</button></div>').join('')||'<p>No public games yet. Start a room or practice while you wait.</p>'
+   target.innerHTML=d.rooms.map(r=>'<div class="member"><span><b>'+r.code+' · '+r.count+'/4</b><br>'+(r.phase==='lobby'?(r.gp?'Grand Prix':r.racing?'Race Cup':'Party circuit'):rounds[r.round][0]+' · '+r.watchers+' watching')+'</span><button data-code="'+r.code+'" '+(r.join?'data-join':r.phase==='lobby'?'disabled':'')+'>'+(r.join?'Join':r.phase==='lobby'?'Full':'Watch')+'</button></div>').join('')||'<p>No public games yet. Start a room or practice while you wait.</p>'
    target.querySelectorAll('button').forEach(b=>b.onclick=()=>b.hasAttribute('data-join')?pick('join',b.dataset.code):connect('watch',b.dataset.code))
   }catch{target.textContent='Rooms unavailable. Retrying…'}
   if(target.isConnected)setTimeout(()=>target.isConnected&&refresh(),6000)
@@ -476,8 +501,8 @@ function pick(mode,code=''){
  if(code)history.replaceState(null,'','?room='+code)
  if(!auth())return
  const label=mode==='quick'?'Quick play':code?'Room '+code:mode==='private'?'Invite only':'Public room'
- back('<small>'+label+'</small><h2>Pick your MF.</h2>'+(code?'':'<label>Game<select id="series"><option>Party circuit · 7 arenas</option><option value="race">Race Cup · 3 tracks · Unranked</option></select></label>')+'<label>Character<select id="skin">'+window.cast.map((c,i)=>'<option value="'+i+'" '+(i===Number(localStorage.getItem('world.skin'))?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label><p class="sub">'+(mode==='private'?'Only people with your code can join.':'If your character is taken, you’ll get another one.')+' Your public profile name appears to players. Microphone starts off.</p><button class="go" id="enter">'+(mode==='private'?'Create private room':mode==='public'?'Start a room':'Join room')+' →</button>')
- $('enter').onclick=()=>{racing=$('series')?.value==='race';localStorage.setItem('world.skin',$('skin').value);connect(mode,code)}
+ back('<small>'+label+'</small><h2>Pick your MF.</h2>'+(code?'':'<label>Game<select id="series"><option>Party circuit · 7 arenas</option><option value="race">Sprints · Unranked</option><option value="gp">Grand Prix · 3 circuits · Unranked</option></select></label>')+'<label>Character<select id="skin">'+window.cast.map((c,i)=>'<option value="'+i+'" '+(i===Number(localStorage.getItem('world.skin'))?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label><p class="sub">'+(mode==='private'?'Only people with your code can join.':'If your character is taken, you’ll get another one.')+' Your public profile name appears to players. Microphone starts off.</p><button class="go" id="enter">'+(mode==='private'?'Create private room':mode==='public'?'Start a room':'Join room')+' →</button>')
+ $('enter').onclick=()=>{gp=$('series')?.value==='gp';racing=gp||$('series')?.value==='race';localStorage.setItem('world.skin',$('skin').value);connect(mode,code)}
 }
 function quit(){
  version++;online=false
@@ -499,7 +524,7 @@ async function connect(mode,code='',retry=0){
  modal('<small>MAXI World</small><h2>'+(retry?'Reconnecting…':'Joining…')+'</h2><button id="cancel" class="back">Cancel</button>')
  $('cancel').onclick=quit
  try{
-  const {key}=await api('/world/enter',{mode,code,racing,avatar:Number(localStorage.getItem('world.skin'))})
+  const {key}=await api('/world/enter',{mode,code,racing,gp,avatar:Number(localStorage.getItem('world.skin'))})
   if(version!==v)return
   const socket=ws=new WebSocket(endpoint,['maxi',key])
   const timeout=setTimeout(()=>{if(socket.readyState===0)socket.close()},7000)
@@ -547,7 +572,7 @@ function showRoom(r,v){
  const self=r.players[slot]
  if(r.phase==='lobby'){
   phase='setup';layout()
-  modal('<small>'+(r.private?'Invite only':'Public')+' · '+(r.racing?'Race Cup':'Party circuit')+'</small><div class="member"><span><h2>'+r.code+'</h2></span><button id="invite">Copy invite</button></div><div class="card" id="roster">'+seats()+'</div><p class="sub">Everyone ready starts the match with 2–4 players. Bots fill empty spots. The first two players team up.</p><button class="go" id="ready">'+(self.ready?'Ready ✓ · Undo':'Ready up →')+'</button>')
+  modal('<small>'+(r.private?'Invite only':'Public')+' · '+(r.gp?'Grand Prix':r.racing?'Race Cup':'Party circuit')+'</small><div class="member"><span><h2>'+r.code+'</h2></span><button id="invite">Copy invite</button></div><div class="card" id="roster">'+seats()+'</div><p class="sub">Everyone ready starts the match with 2–4 players. Bots fill empty spots. The first two players team up.</p><button class="go" id="ready">'+(self.ready?'Ready ✓ · Undo':'Ready up →')+'</button>')
   $('ready').disabled=team.some((p,i)=>p.d!==window.cast[roster[i]])||!team.length
   $('invite').onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+'/play/?room='+r.code);notice('Invite copied')}catch{notice('Share the code '+r.code)}}
   readyButton()
@@ -563,13 +588,13 @@ function showRoom(r,v){
  const timer='<span id="remaining"></span>'
  if(r.phase==='count'){
   snapshot=null
-  modal('<small>'+series()+' · '+(slot<0?'Watching':slot<2?'Gold team':'Pink team')+'</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+'</p><div class="tip">'+(slot<0?'Spectator view':'Move · Drag or WASD / Dash · Tap or Space')+'<strong>Starts in '+timer+'</strong></div>')
+  modal('<small>'+series()+' · '+(slot<0?'Watching':slot<2?'Gold team':'Pink team')+'</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+'</p><div class="tip">'+(slot<0?'Spectator view':round>=10?'Two laps · Steer into turns, release to boost · 5/3/2/1 pts':'Move · Drag or WASD / Dash · Tap or Space')+'<strong>Starts in '+timer+'</strong></div>')
  }else if(r.phase==='break'){
   const q=prompts[round%prompts.length],s=r.scores
-  modal('<small>Round '+leg()+' · '+s[0]+' – '+s[1]+'</small><h2>'+(s[0]===s[1]?'Tie game':s[0]>s[1]?'Gold wins!':'Pink wins!')+'</h2>'+(slot<0?'':'<div class="tip"><small>Quick pick · Share in chat</small><strong>'+q[0]+'</strong><div class="flex"><button id="a">'+q[1]+'</button><button id="b">'+q[2]+'</button></div></div>')+'<p>Next up · '+rounds[round+1][0]+' in '+timer+'</p>')
+  modal('<small>Round '+leg()+' · '+s[0]+' – '+s[1]+'</small><h2>'+(s[0]===s[1]?'Tie game':s[0]>s[1]?'Gold wins!':'Pink wins!')+'</h2>'+standings(snapshot)+(slot<0?'':'<div class="tip"><small>Quick pick · Share in chat</small><strong>'+q[0]+'</strong><div class="flex"><button id="a">'+q[1]+'</button><button id="b">'+q[2]+'</button></div></div>')+'<p>Next up · '+rounds[round+1][0]+' in '+timer+'</p>')
   if(slot>=0)for(const id of ['a','b'])$(id).onclick=()=>{send({type:'chat',text:'My pick · '+$(id).textContent});$('a').disabled=$('b').disabled=true}
  }else if(r.phase==='end'&&self){
-  modal('<small>Final · Gold '+wins[0]+' – '+wins[1]+' Pink</small><h2>'+(wins[0]===wins[1]?'Match tied':wins[0]>wins[1]?'Gold takes it!':'Pink takes it!')+'</h2><p>'+(r.saving?'Saving…':r.failed?'Could not save this match.':self.saved?'+'+self.xp+' World XP':'No XP · Two players must finish three active rounds each.')+'</p><div id="contacts"></div><p class="sub">Mutual connections open in Inbox. Room closes in '+timer+'</p><button class="go" id="ready" '+(r.saving?'disabled':'')+'>'+(self.ready?'Ready ✓ · Undo':'Rematch')+'</button>')
+  modal('<small>Final · Gold '+wins[0]+' – '+wins[1]+' Pink</small><h2>'+(wins[0]===wins[1]?'Match tied':wins[0]>wins[1]?'Gold takes it!':'Pink takes it!')+'</h2>'+standings(snapshot)+'<p>'+(r.saving?'Saving…':r.failed?'Could not save this match.':self.saved?'+'+self.xp+' World XP':'No XP · Two players must finish three active rounds each.')+'</p><div id="contacts"></div><p class="sub">Mutual connections open in Inbox. Room closes in '+timer+'</p><button class="go" id="ready" '+(r.saving?'disabled':'')+'>'+(self.ready?'Ready ✓ · Undo':'Rematch')+'</button>')
   const target=$('contacts')
   if(self.saved)api('/world/me').then(d=>{if(target.isConnected)peerButtons(target,d.peers.filter(p=>r.players.some(o=>o?.id===p.id))) }).catch(()=>target.textContent='Find your crew under Recent.')
   readyButton()
@@ -595,10 +620,10 @@ function renderOnline(dt){
  showGame(snapshot,1-Math.exp(-dt*20))
 }
 function showGame(g,ease){
- const tick=Math.floor(g.time*[3,4,4,3.5,4.8,5,4.5,5,5.5,3.6][round])
+ const tick=Math.floor(g.time*[3,4,4,3.5,4.8,5,4.5,5,5.5,3.6,4.4,5.3,4.7][round])
  if(tick!==beat&&phase==='play'){
   beat=tick
-  const key=[196,110,147,165,98,131,123,82,110,196][round]
+  const key=[196,110,147,165,98,131,123,82,110,196,165,98,147][round]
   const step=[0,7,12,3,0,10,7,15][(tick+round)%8]
   tone(key*2**(step/12),.14,key*2**(step/12),.026)
   if(!(tick%4))tone(155,.15,47,.05)
@@ -608,16 +633,23 @@ function showGame(g,ease){
   team.forEach((p,i)=>{
    const b=g.bodies[i]
    p.m+=(b.m-p.m)*ease;p.x+=(b.x-p.x)*ease
-   p.vx=b.v;p.vz=-10;p.obj.rotation.y=pi-b.v*.035
-   p.jump=b.dash?.45*Math.sin(b.dash*8.26):0
+   p.vx=b.v;p.vz=-10;p.obj.rotation.y=round>=10?pi:pi-b.v*.035
+   p.driver=b;p.clock=g.time
+   p.jump=round>=10?1.52*Math.sin(b.jump*pi/.91):b.dash?.45*Math.sin(b.dash*8.26):0
    p.halo.scale.setScalar(b.boost||b.dash?1.5:1)
   })
   const driver=i=>{
-   const b=g.bodies[i],rank=1+g.bodies.filter(o=>o.m>b.m).length
+   const b=g.bodies[i],rank=place(g,b)
+   if(round>=10)return rank+['','st','nd','rd','th'][rank]+' · '+(b.done?b.done.toFixed(2)+'s':'Lap '+(b.m>=lap?2:1)+'/2')
    return rank+['','st','nd','rd','th'][rank]+' · '+Math.floor(b.m)+'m'
   }
   const i=online?Math.max(slot,0):0,b=g.bodies[i]
-  const msg=b.hit?'STALLED':b.dash?'DASH':b.boost?'BOOST'+(round===7?' ×'+b.chain:''):''
+  if(round>=10)g.bodies.forEach((body,n)=>{
+   const dot=$('progressGP').children[n]
+   dot.style.left=body.m/(lap*2)*100+'%'
+   dot.classList.toggle('driver',n===i)
+  })
+  const msg=round>=10?(b.done?'FINISH':b.flash?b.notice:b.drift>.47?'RELEASE':''):b.hit?'STALLED':b.dash?'DASH':b.boost?'BOOST'+(round===7?' ×'+b.chain:''):''
   if(msg!==feedback){feedback=msg;if(msg)tone(b.hit?180:455,.18,b.hit?65:890)}
   $('info').textContent=duo?'P1 '+driver(0)+' / P2 '+driver(1):rounds[round][0]+' · '+driver(i)+(msg?' · '+msg:'')
  }else{
@@ -678,7 +710,7 @@ function showGame(g,ease){
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('score').querySelectorAll('b')[i].animate([{scale:1.24},{scale:1}],{duration:235})
   tone(i?230:580,.1,i?130:1050)
  })
- points=g.scores.slice();remaining=Math.max(0,20-t);score()
+ points=g.scores.slice();remaining=Math.max(0,seconds(round)-t);score()
  $('score').firstElementChild.textContent='Gold '+points[0]
  $('time').classList.toggle('urgent',remaining<=5)
 }
@@ -806,7 +838,8 @@ const party=new URLSearchParams(location.search).get('party')
 if(/^[A-Z0-9]{6}$/.test(party||'')&&sessionStorage.getItem('plaza.party')===party&&token()){
  sessionStorage.removeItem('plaza.party');history.replaceState(null,'','/play/?game=linkup');connect('join',party)
 }else if(/^[A-Z0-9]{6}$/.test(invite||party||''))pick('join',invite||party)
-else if(new URLSearchParams(location.search).get('arena')==='race')$('race').click()
+else if(new URLSearchParams(location.search).get('arena')==='gp')$('gp').click()
+else if(new URLSearchParams(location.search).get('arena')==='race')openSprints()
 else if(new URLSearchParams(location.search).get('arena')==='24'){
  practice()
  document.querySelector('[data-map="1"]').click()
