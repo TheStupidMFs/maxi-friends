@@ -1,0 +1,58 @@
+const accepted = new Set('BTC ETH SOL BNB USDC USDT XRP DOGE ADA AVAX LINK DOT'.split(' '))
+const headlineFeed = 'https://www.coindesk.com/arc/outboundfeeds/rss/'
+const decode = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").trim()
+
+export async function headlines() {
+  const result = await fetch(headlineFeed,{signal:AbortSignal.timeout(5000),cf:{cacheEverything:true,cacheTtl:600}})
+  if (!result.ok) throw Error('News unavailable')
+  const entries = (await result.text()).match(/<item\b[^>]*>[\s\S]*?<\/item>/gi) || []
+  return entries.flatMap(item=>{
+    const read = tag => decode(item.match(new RegExp('<'+tag+'[^>]*>([\\s\\S]*?)</'+tag+'>','i'))?.[1]||'')
+    const title = read('title'), url = read('link'), date = Date.parse(read('pubDate'))
+    if(!title || !/^https:\/\/(www\.)?coindesk\.com\//i.test(url) || !Number.isFinite(date) || date>Date.now() || /sponsored|press release/i.test(item)) return []
+    const assets = Object.entries({BTC:'Bitcoin|BTC',ETH:'Ethereum|ETH|Ether',SOL:'Solana|SOL',DOGE:'Dogecoin|DOGE',XRP:'XRP|Ripple',AVAX:'AVAX|Avalanche',ADA:'Cardano|ADA',BNB:'BNB',USDC:'USDC',USDT:'Tether|USDT',DOT:'Polkadot',LINK:'Chainlink'})
+      .filter(([,pattern])=>new RegExp('\\b('+pattern+')\\b','i').test(title)).map(([k])=>k)
+    return [{title,url,source:'CoinDesk',published:new Date(date).toISOString(),assets}]
+  }).slice(0,20)
+}
+
+export async function extras(request,url,env,cors,helpers) {
+  const {json,requireSession,readJson,httpError,portalRole,securityRateLimit}=helpers
+  const path = url.pathname
+  if (path==='/market/headlines' && request.method==='GET') {
+    try {
+      const stories = await headlines()
+      const symbol = url.searchParams.get('asset')
+      return json({success:true,items:stories.filter(s=>!symbol || s.assets.includes(symbol)).slice(0,3)},200,cors)
+    } catch {return json({success:false,error:'Headlines temporarily unavailable.'},503,cors)}
+  }
+  if (!['/stream/alerts','/market/identity'].includes(path)) return null
+  const db=env.DB
+  if (path==='/stream/alerts') {
+    const me=await requireSession(request,env)
+    const id=Number(url.searchParams.get('id'))
+    if (!Number.isSafeInteger(id)||id<=0) throw httpError(400,'Invalid profile.')
+    const row=await db.prepare('SELECT notifications FROM maxi_people_follows WHERE follower_employee_id=? AND target_employee_id=?').bind(me.employee_id,id).first()
+    return json({success:true,mine:Number(me.employee_id)===id,following:!!row,alerts:!!row?.notifications},200,cors)
+  }
+  await db.prepare(`CREATE TABLE IF NOT EXISTS mf_identity(employee_id INTEGER PRIMARY KEY,banner TEXT NOT NULL,snapshot TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run()
+  const target=Number(url.searchParams.get('id'))
+  const me=request.method==='GET' && target ? null : await requireSession(request,env)
+  const id=Number(me?.employee_id||target)
+  if(!Number.isSafeInteger(id)||id<1) throw httpError(400,'Invalid profile.')
+  if(request.method==='POST') {
+    await securityRateLimit(request,env,'profile-share',24,600)
+    const b=await readJson(request)
+    const banner=String(b.banner||'')
+    if(banner && !/^#[a-f0-9]{6}$/i.test(banner)) throw httpError(400,'Select a banner colour.')
+    const items=b.publish===true && Array.isArray(b.items) ? b.items : []
+    const normalized=items.map(o=>({symbol:String(o.symbol||'').toUpperCase(),percent:Number(o.percent)}))
+    if(normalized.length>8 || normalized.some(o=>!accepted.has(o.symbol)||!Number.isInteger(o.percent)||o.percent<=0) ||
+      (normalized.length && (normalized.reduce((a,x)=>a+x.percent,0)!==100 || new Set(normalized.map(o=>o.symbol)).size!==normalized.length)))
+      throw httpError(400,'Use distinct assets and whole percentages adding to 100.')
+    await db.prepare(`INSERT INTO mf_identity(employee_id,banner,snapshot) VALUES(?,?,?) ON CONFLICT(employee_id) DO UPDATE SET banner=excluded.banner,snapshot=excluded.snapshot,updated_at=CURRENT_TIMESTAMP`)
+      .bind(id,banner,JSON.stringify(normalized)).run()
+  }
+  const profile=await db.prepare(`SELECT i.banner,i.snapshot,i.updated_at FROM mf_identity i JOIN employees e ON e.id=i.employee_id WHERE i.employee_id=? AND e.status='ACTIVE'`).bind(id).first()
+  return json({success:true,id,banner:profile?.banner||'',items:JSON.parse(profile?.snapshot||'[]'),updatedAt:profile?.updated_at||null},200,cors)
+}

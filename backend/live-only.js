@@ -1,0 +1,71 @@
+// Only Stream inputs provisioned for this site qualify. A previously retained
+// recording and anything started before this policy are out of scope.
+const cutoff = Date.parse('2026-12-14T02:22:00Z')
+const retained = 'a16e2d8f09c417110291466dc590fdab'
+const uid = /^[a-f0-9]{32}$/i
+
+export function deletable(input, video) {
+  return uid.test(input) && uid.test(video?.uid) && video.uid !== input &&
+    video.uid !== retained && (!video.liveInput || video.liveInput === input) &&
+    Date.parse(video.created) >= cutoff && ['ready', 'error'].includes(video.status?.state)
+}
+
+async function stream(env, path, method = 'GET') {
+  const url = 'https://api.cloudflare.com/client/v4/accounts/' + env.CLOUDFLARE_ACCOUNT_ID + '/stream/' + path
+  const res = await fetch(url, { method, headers: {Authorization:'Bearer ' + env.CLOUDFLARE_STREAM_API_TOKEN}, signal:AbortSignal.timeout(8000) })
+  if (method === 'DELETE' && [204,404].includes(res.status)) return
+  const data = await res.json().catch(() => null)
+  if (!res.ok || !data?.success) throw Error('Stream maintenance failed (' + res.status + ')')
+  return data.result
+}
+
+async function announce(db, row, video) {
+  // One in-app alert per opted-in follower per live video. Atomic with deduplication.
+  await db.batch([
+    db.prepare(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type,target_id)
+      SELECT f.follower_employee_id,'stream_live',?,?,'profile',f.target_employee_id
+      FROM maxi_people_follows f LEFT JOIN maxi_notification_preferences p ON p.employee_id=f.follower_employee_id
+      WHERE f.target_employee_id=? AND f.notifications=1 AND COALESCE(p.voice,1)=1
+      AND COALESCE(p.team_level,'')!='muted' AND NOT EXISTS(SELECT 1 FROM maxi_announced_live WHERE video=?)`)
+      .bind(row.display_name + ' is live',row.notification_message || row.title || 'Join the stream on Maxi Friends.',row.employee_id,video),
+    db.prepare('INSERT OR IGNORE INTO maxi_announced_live(video) VALUES(?)').bind(video),
+  ])
+}
+
+export async function maintainStreams(env, minute) {
+  const db = env.DB
+  if (!env.CLOUDFLARE_STREAM_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) throw Error('Missing Stream configuration')
+  const {results} = await db.prepare(`SELECT c.live_input_uid,c.employee_id,c.status,a.status approval,e.display_name,p.title,p.notification_message,p.audience
+    FROM creator_stream_channels c LEFT JOIN creator_stream_access a ON a.employee_id=c.employee_id
+    LEFT JOIN employees e ON e.id=c.employee_id LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id ORDER BY c.employee_id`).all()
+  if (!results.length) return
+  const offset = (minute * 12) % results.length
+  let deleted = 0, errors = 0, active = 0
+  for (const row of results.concat(results).slice(offset,offset+Math.min(12,results.length))) {
+    const input = row.live_input_uid
+    if (!uid.test(input)) continue
+    try {
+      const videos = await stream(env,'live_inputs/' + input + '/videos')
+      if (!Array.isArray(videos)) throw Error('Invalid video list')
+      for (const video of videos) {
+        if (deleted + errors >= 12) break
+        try {
+          if (deletable(input,video)) {
+            // Recheck ownership and final state independently before irreversible deletion.
+            const current = await stream(env,video.uid)
+            if (current?.uid !== video.uid || current.liveInput !== input || !deletable(input,current)) continue
+            await stream(env,video.uid,'DELETE')
+            deleted++
+          } else if (video.status?.state === 'live-inprogress' && uid.test(video.uid) &&
+              row.status !== 'disabled' && row.approval === 'approved' && (!row.audience || row.audience === 'Everyone')) {
+            active++
+            await db.prepare('CREATE TABLE IF NOT EXISTS maxi_announced_live(video TEXT PRIMARY KEY)').run()
+            if (!await db.prepare('SELECT 1 FROM maxi_announced_live WHERE video=?').bind(video.uid).first()) await announce(db,row,video.uid)
+          }
+        } catch { errors++ }
+      }
+    } catch { errors++ }
+  }
+  console.log('Stream maintenance', { deleted, errors, active })
+  if (errors) throw Error('Stream maintenance incomplete. Retrying on next tick.')
+}

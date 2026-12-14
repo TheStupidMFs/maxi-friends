@@ -51,7 +51,8 @@
     if (!channel) return;
     if (channel.title) byId('studio-title').value = channel.title;
     if (channel.category) byId('studio-category').value = channel.category;
-    if (channel.audience) byId('studio-audience').value = channel.audience;
+    const next = new Date(channel.nextShow);
+    if (next > new Date()) byId('next-show').value = new Date(+next - next.getTimezoneOffset()*60000).toISOString().slice(0,16);
     if (channel.notificationMessage) byId('studio-message').value = channel.notificationMessage;
     byId('preview-title').textContent = channel.title || byId('studio-title').value || 'Your channel';
     const previewAvatar = document.querySelector('.preview-meta img');
@@ -207,7 +208,7 @@
     event.currentTarget.textContent = showing ? 'Show' : 'Hide';
   });
   byId('save-details').addEventListener('click', async event => {
-    const details = { title: byId('studio-title').value.trim(), category: byId('studio-category').value, audience: byId('studio-audience').value, notificationMessage: byId('studio-message').value.trim() };
+    const details = { nextShow: byId('next-show').value ? new Date(byId('next-show').value).toISOString() : null, title: byId('studio-title').value.trim(), category: byId('studio-category').value, audience: byId('studio-audience').value, notificationMessage: byId('studio-message').value.trim() };
     const button = event.currentTarget; button.disabled = true;
     byId('save-status').textContent = 'Saving…';
     try {

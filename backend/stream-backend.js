@@ -1,9 +1,12 @@
+import {extras} from './social.js'
 import { handleMarketDataRoute } from './market-data.js'
 
 const CF_API = 'https://api.cloudflare.com/client/v4'
 
 export async function handleCreatorStreamRoute(request, url, env, cors, helpers) {
   const { requireSession, optionalSession, requireModerator, json, httpError, readJson, portalRole } = helpers
+  const extra = await extras(request,url,env,cors,helpers)
+  if (extra) return extra
   const marketResponse = await handleMarketDataRoute(request, url, env, cors, { json })
   if (marketResponse) return marketResponse
   const path = url.pathname
@@ -25,6 +28,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
 
   if (path === '/market/community' && request.method === 'GET') {
     await ensureMarketSocialTables(env.DB)
+    await ensureTables(env.DB)
     const symbol = marketSymbol(url.searchParams.get('asset'), httpError)
     const tag = `%$${symbol}%`
     const [posts, watchCount, streams] = await Promise.all([
@@ -33,20 +37,21 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
         WHERE p.status='active' AND UPPER(p.body) LIKE ? ORDER BY p.created_at DESC LIMIT 24`).bind(tag).all(),
       env.DB.prepare(`SELECT COUNT(*) count FROM maxi_market_watchlists WHERE symbol=?`).bind(symbol).first(),
       env.DB.prepare(`SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,
-        e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message
+        e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show
         FROM creator_stream_channels c
         JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
         JOIN employees e ON e.id=c.employee_id
         LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id
-        WHERE c.status <> 'disabled' AND (UPPER(COALESCE(p.title,'')) LIKE ? OR UPPER(COALESCE(p.category,'')) LIKE ?)
+        WHERE c.status <> 'disabled' AND COALESCE(p.audience,'Everyone')='Everyone' AND (UPPER(COALESCE(p.title,'')) LIKE ? OR UPPER(COALESCE(p.category,'')) LIKE ?)
         ORDER BY c.updated_at DESC LIMIT 12`).bind(`%${symbol}%`, '%MARKET%').all(),
     ])
-    const live = await Promise.all((streams.results || []).map(row => checkChannel(row, env, httpError)))
+    const tagged = text => new RegExp('(?:^|[^a-z0-9_])\\$'+symbol+'(?![a-z0-9_])','i').test(text || '')
+    const live = await Promise.all((streams.results || []).filter(row=>tagged(row.title) || row.category===symbol).map(row => checkChannel(row, env, httpError)))
     return json({
       success: true,
       symbol,
       watchCount: Number(watchCount?.count || 0),
-      posts: (posts.results || []).map((row) => ({
+      posts: (posts.results || []).filter(row=>tagged(row.body)).map((row) => ({
         id: Number(row.id), body: row.body, mediaUrl: row.media_url || '', createdAt: row.created_at,
         author: row.display_name || 'Maxi', username: row.app_username || '', employeeId: Number(row.employee_id), avatarUrl: row.primary_nft_image || '',
       })),
@@ -68,6 +73,9 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     await ensureMarketSocialTables(env.DB)
     const body = await readJson(request)
     const asset = watchlistAsset(body, httpError)
+    if (asset.chainId || asset.tokenAddress) {
+      if (!/^[a-z0-9-]{1,32}$/.test(asset.chainId) || !/^[a-z0-9._-]{2,120}$/i.test(asset.tokenAddress) || asset.assetKey!==asset.chainId+':'+asset.tokenAddress) throw httpError(400,'Choose a valid contract.')
+    } else if(asset.assetKey!==asset.symbol || !MARKET_SYMBOLS.has(asset.symbol)) throw httpError(400,'Unknown asset.')
     const watching = Boolean(body.watching)
     if (watching) {
       await env.DB.prepare(`INSERT INTO maxi_market_watchlists(employee_id,symbol,asset_symbol,asset_name,chain_id,token_address,image_url,is_public,created_at)
@@ -110,12 +118,12 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     await ensureTables(env.DB)
     const rows = await env.DB.prepare(
       `SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,
-              e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message
+              e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show
        FROM creator_stream_channels c
        JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
        JOIN employees e ON e.id=c.employee_id
        LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id
-       WHERE c.status <> 'disabled'
+       WHERE c.status <> 'disabled' AND COALESCE(p.audience,'Everyone')='Everyone'
        ORDER BY c.updated_at DESC LIMIT 100`,
     ).all()
     const channels = await Promise.all((rows.results || []).map(row => checkChannel(row, env, httpError)))
@@ -200,12 +208,16 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     const title = clean(body.title, 100)
     const category = clean(body.category, 40) || 'Live'
     const audience = clean(body.audience, 30) || 'Everyone'
+    if (audience !== 'Everyone') throw httpError(400,'Only public live broadcasts are supported.')
+    const nextShow = body.nextShow ? new Date(body.nextShow) : null
+    if (nextShow && !Number.isFinite(nextShow.getTime())) throw httpError(400,'Choose a valid date.')
     const notification = clean(body.notificationMessage, 180)
     await env.DB.prepare(`INSERT INTO creator_stream_profiles(employee_id,title,category,audience,notification_message,updated_at)
       VALUES(?,?,?,?,?,CURRENT_TIMESTAMP)
       ON CONFLICT(employee_id) DO UPDATE SET title=excluded.title,category=excluded.category,audience=excluded.audience,
       notification_message=excluded.notification_message,updated_at=CURRENT_TIMESTAMP`)
       .bind(session.employee_id, title, category, audience, notification).run()
+    if (body.nextShow !== undefined) await env.DB.prepare('INSERT INTO mf_show_times(employee_id,starts_at) VALUES(?,?) ON CONFLICT(employee_id) DO UPDATE SET starts_at=excluded.starts_at').bind(session.employee_id,nextShow?.toISOString()||null).run()
     const channel = await channelFor(env.DB, session.employee_id)
     return json({ success: true, channel: channel ? publicChannel(channel) : { title, category, audience, notificationMessage: notification } }, 200, cors)
   }
@@ -362,6 +374,7 @@ function watchlistRow(row) {
 async function ensureTables(db) {
   if (!db) throw Object.assign(new Error('D1 database binding DB is not configured.'), { status: 500 })
   await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS mf_show_times(employee_id INTEGER PRIMARY KEY, starts_at TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS creator_stream_access (
       employee_id INTEGER PRIMARY KEY,status TEXT NOT NULL DEFAULT 'pending',approved_by INTEGER,
       approved_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`),
@@ -441,7 +454,7 @@ async function requireApproved(db, session, portalRole, httpError) {
 }
 
 async function channelFor(db, employeeId) {
-  return db.prepare(`SELECT c.*,e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message
+  return db.prepare(`SELECT c.*,e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show
     FROM creator_stream_channels c JOIN employees e ON e.id=c.employee_id
     LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id WHERE c.employee_id=?`).bind(employeeId).first()
 }
@@ -550,7 +563,7 @@ function publicChannel(row, input = null) {
     isLive: enabled && ['connected', 'reconnected', 'live', 'active'].includes(state),
     enabled, statusSource: state ? 'input' : 'unknown',
     customerCode: code || 'ko2dihwrdhm1mxrf', title: row.title || '', category: row.category || 'Live',
-    audience: row.audience || 'Everyone', notificationMessage: row.notification_message || '',
+    nextShow: row.next_show || null, audience: row.audience || 'Everyone', notificationMessage: row.notification_message || '',
     keysRotatedAt: input?.keysRotatedAt || row.keys_rotated_at || null,
   }
 }

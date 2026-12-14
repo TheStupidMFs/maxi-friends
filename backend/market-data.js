@@ -130,8 +130,10 @@ async function searchDexAssets(query) {
     const current = byToken.get(key)
     if (!current || Number(normalized.liquidityUsd || 0) > Number(current.liquidityUsd || 0)) byToken.set(key, normalized)
   }
+  const needle=query.replace(/^\$/,'').toUpperCase()
+  const rank=a=>a.tokenAddress===query || (/^0x/i.test(query)&&a.tokenAddress.toUpperCase()===needle) ? 0 : a.symbol===needle ? 1 : a.name.toUpperCase()===needle ? 2 : 3
   const assets = [...byToken.values()]
-    .sort((a, b) => Number(b.liquidityUsd || 0) - Number(a.liquidityUsd || 0))
+    .sort((a, b) => rank(a)-rank(b) || Number(b.liquidityUsd || 0) - Number(a.liquidityUsd || 0))
     .slice(0, 20)
   return { success: true, source: 'DEX Screener', sourceUrl: 'https://dexscreener.com/', updatedAt: new Date().toISOString(), assets }
 }
@@ -368,6 +370,16 @@ async function fetchMarketOverview() {
     } catch (coinPaprikaError) {
       console.warn('CoinPaprika market refresh failed; trying Coinbase', coinPaprikaError)
       core = await fetchCoinbase(headers)
+      try {
+        const res=await fetch(COINPAPRIKA_API+'/global',{headers,signal:AbortSignal.timeout(2500),cf:{cacheEverything:true,cacheTtl:180}})
+        if(res.ok){
+          const g=await res.json()
+          if(g.market_cap_usd>0) {
+            core.global={marketCapUsd:g.market_cap_usd,volume24hUsd:g.volume_24h_usd,btcDominance:g.bitcoin_dominance_percentage,marketCapChange24h:g.market_cap_change_24h}
+            core.source+=' + CoinPaprika'
+          }
+        }
+      } catch { /* Individual quotes remain available. */ }
     }
   }
   const sentiment = normalizeSentiment(await sentimentPromise)
