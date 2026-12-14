@@ -16,7 +16,7 @@ for(const x of [-.55,.6]){
   }))
   assert.equal(p.y,peak)
   assert.equal(p.falls,0)
-  assert.equal(p.steps,x<0?150:138)
+  assert.equal(p.steps,x<0?300:276)
   assert.equal(p.bolts,2)
  })
 }

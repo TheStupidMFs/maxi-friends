@@ -68,3 +68,13 @@ dialog button,dialog a{display:block;width:100%;text-align:center;padding:12px 0
  #hud{margin:7px 3vw 0}#grip{margin:3px 3vw}
 }
 #results{position:absolute;bottom:var(--b);left:50%;translate:-50% 0}
+#camp{position:absolute;top:calc(var(--t) + 52px);right:5vw;background:#102432ed;border:1px solid #fff5;border-radius:24px;padding:0 15px;color:#fff}
+#camp.shared{color:var(--mint)}
+#palette{display:flex;gap:12px;margin:12px 0}
+#palette button{width:46px;height:46px;border-radius:50%;border:3px solid transparent;margin:0}
+#palette button[aria-pressed=true]{border-color:white;box-shadow:0 0 0 2px #172c38,inset 0 0 0 3px #172c38}
+#content .secondary{background:#ffffff12;border-radius:15px}
+#content #notice{color:var(--gold);margin:8px 0}
+#content button:disabled{opacity:.5}
+#content #trail{font-size:13px;color:var(--mint)}
+@media(max-height:560px){#camp{top:60px;right:3vw}}

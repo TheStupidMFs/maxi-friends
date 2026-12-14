@@ -1,3 +1,4 @@
+import {expedition} from './expedition.js'
 import {prepare} from './access.js'
 import {install} from './shift.js'
 import {worn} from './hq.js'
@@ -66,6 +67,7 @@ export async function world(req,url,env,cors,h){
  }
  if(req.method!=='POST'||!body)fail(404,'Unknown game action')
  await h.securityRateLimit(req,env,'world-'+(watch?'watch':id),35,60)
+ if(action==='expedition'){await prepare(db);return ok(await expedition(db,id,body))}
  if(action==='enter'){
   if(!watch){
    await prepare(db)

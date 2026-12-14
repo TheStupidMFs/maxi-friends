@@ -1,13 +1,13 @@
 // The same surface functions drive contact, rock placement and the camera.
-export const pitch=20, peak=120, terrace=3.6
-export const names=['The Floor','Cedar Spine','Split Rock','Resistance Ridge','The Exposure','Last Light','MAX Peak']
+export const pitch=20, peak=240, terrace=3.6
+export const names=['The Floor','Cedar Spine','Split Rock','Resistance Ridge','The Exposure','Last Light','High Camp','Blue Ice','The Chimney','Cloud Sea','North Face','The Crown','MAX Peak']
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 export const mix=(a,b,t)=>a+(b-a)*t
 export const wall=(n,y,x)=>-n*terrace-.21*y+.29*Math.sin(x*.73+n)+.16*Math.sin(y*.9+x*.36)
-export const width=n=>7.4-n*.4
+export const width=n=>7.4-Math.min(n,6)*.4
 export const landing=n=>wall(n,n*pitch,0)
-export const groundEdge=n=>n===0?14:n===6?3.2:terrace
-export const surface=(n,x)=>n===6?landing(n)-3:wall(n,n*pitch,x)
+export const groundEdge=n=>n===0?14:n===12?3.2:terrace
+export const surface=(n,x)=>n===12?landing(n)-3:wall(n,n*pitch,x)
 export function makePitch(n){
  const nodes=[]
  const base=n*pitch
@@ -17,8 +17,8 @@ export function makePitch(n){
    // One longer move per exposed traverse. Both lines rejoin on a rest shelf.
    if(line===1&&(row%12===6))continue
    const phase=row%12/12
-   const sweep=Math.sin(phase*Math.PI)*(1+n*.045)
-   const x=Math.sin(row*Math.PI/12)*(n%2?-.68:.68)+line*sweep*(2.1+.63*Math.sin(phase*7+n))+(row%2?.15:0)
+   const sweep=Math.sin(phase*Math.PI)*(1+Math.min(6,n)*.045)
+   const x=(n>=6?.42*Math.sin(phase*Math.PI*3)*Math.cos(n):0)+Math.sin(row*Math.PI/12)*(n%2?-.68:.68)+line*sweep*(2.1+.63*Math.sin(phase*7+n))+(row%2?.15:0)
    const y=base+1.55+row*.74
    const rest=junction||line<0&&row%6===0
    nodes.push({row,line,x,y,z:wall(n,y,x)+.21,rest,step:row%12===7&&line===1})
@@ -26,7 +26,7 @@ export function makePitch(n){
  }
  return nodes
 }
-export const routes=Array.from({length:6},(_,n)=>makePitch(n))
+export const routes=Array.from({length:12},(_,n)=>makePitch(n))
 export const options=p=>routes[p.n]?.filter(q=>{
  if(!p.hold)return q.row===0
  const d=q.row-p.hold.row
@@ -36,8 +36,9 @@ export function choose(p,steer){
  const list=options(p)
  return list.find(o=>o.line===(steer>.31?1:-1))||list[0]
 }
+export const lookouts=[{n:3,x:4.1},{n:6,x:-3.85},{n:9,x:3.85}]
 export function start(n=0){
- return {n,x:0,y:n*pitch,z:n===0?8:landing(n)+2.15,mode:'walk',grip:100,hold:null,anchor:null,
+ return {n,stamps:0,x:0,y:n*pitch,z:n===0?8:landing(n)+2.15,mode:'walk',grip:100,hold:null,anchor:null,
   bolts:2,clock:0,v:0,angle:0,dist:0,stride:0,falls:0,clips:0,best:n*pitch,time:0,high:n,
   wait:0,flash:'',notice:0,paused:false,steps:0,air:0}
 }
@@ -60,7 +61,7 @@ export function slip(p){
 }
 export function recover(p){
  const state=start(p.n)
- Object.assign(p,{...state,best:p.best,falls:p.falls,clips:p.clips,time:p.time,steps:p.steps,
+ Object.assign(p,{...state,stamps:p.stamps,best:p.best,falls:p.falls,clips:p.clips,time:p.time,steps:p.steps,
   bolts:p.bolts,anchor:p.anchor})
  if(p.anchor){Object.assign(p,target(p.anchor));p.hold=p.anchor;p.mode='cling'}
  say(p,p.anchor?'Rope caught you':'Back on the ledge')
@@ -69,7 +70,7 @@ function move(p,q){
  p.from={x:p.x,y:p.y,z:p.z};p.prev=p.hold;p.to=target(q);p.hold=q
  p.duration=q.step?.83:(q.line===1?.49:.78)+Math.abs(p.x-q.x)*.18
  p.steps++;p.hand=(p.x-q.x>.1?-1:p.x-q.x<-.1?1:p.steps%2?1:-1)
- p.grip=Math.max(0,p.grip-(q.step?14:q.line===1?5.6+p.n*.35:7.5+p.n*.7+Math.abs(q.x-p.x)*2.3))
+ p.grip=Math.max(0,p.grip-(q.step?14:q.line===1?5.6+Math.min(5,p.n)*.35:7.5+Math.min(5,p.n)*.7+Math.abs(q.x-p.x)*2.3))
  stage(p,'reach')
 }
 export function tick(p,dt,input={}){
@@ -91,6 +92,14 @@ export function tick(p,dt,input={}){
   p.y=p.n*pitch+p.air
   const back=surface(p.n,p.x)
   p.z=clamp(p.z,back+.72,landing(p.n)+groundEdge(p.n)-.53)
+  const k=lookouts.findIndex(a=>a.n===p.n)
+  if(k>=0&&!(p.stamps&(1<<k))){
+   const x=lookouts[k].x
+   if(Math.abs(x-p.x)<.74&&Math.abs(p.z-landing(p.n)-2)<1.35){
+    p.stamps|=1<<k
+    say(p,'Lookout found · '+p.stamps.toString(2).replaceAll('0','').length+' / 3')
+   }else if(p.notice<=0)say(p,x>0?'Explore right for a lookout →':'← Explore left for a lookout')
+  }
   p.grip=Math.min(100,p.grip+dt*42)
   if((up>.2||tap||action)&&p.z-back<1.68){
    if(Math.abs(p.x)<1.48){
@@ -99,8 +108,8 @@ export function tick(p,dt,input={}){
   }
  }else if(p.mode==='cling'){
   const q=p.hold
-  if(q.rest&&(p.n===0||up<.2))p.grip=Math.min(100,p.grip+dt*41)
-  else p.grip=Math.max(0,p.grip-dt*(1.8+p.n*.25))
+  if(q.rest&&(p.n===0||up<.2))p.grip=Math.min(100,p.grip+dt*(input.weather===1?53:41))
+  else p.grip=Math.max(0,p.grip-dt*(1.8+(input.weather===-1?.75:0)+Math.min(5,p.n)*.25))
   if(!p.grip){slip(p);return}
   if(q.row===24){
    p.from=target(q);p.to={x:0,y:(p.n+1)*pitch,z:wall(p.n,(p.n+1)*pitch,0)-1.36}
@@ -125,7 +134,7 @@ export function tick(p,dt,input={}){
    if(fall){recover(p);return}
    if(mantle){
     p.n++;p.hold=p.anchor=null;p.grip=100;p.bolts=2;p.walking=false;p.angle=0
-    p.wait=.32;p.high=p.n;p.best=p.y;stage(p,p.n===6?'summit':'walk')
+    p.wait=.32;p.high=p.n;p.best=p.y;stage(p,p.n===12?'summit':'walk')
     say(p,names[p.n]+' · '+p.n*pitch+' m')
    }else{
     stage(p,'cling');p.wait=p.hold.rest?.51:.105

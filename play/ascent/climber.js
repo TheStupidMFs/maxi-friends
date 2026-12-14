@@ -1,13 +1,13 @@
 import * as T from '../three.js'
 import {figure} from '../figure.js?v=studio1'
-import {clamp,mix} from './climb.js?v=peak1'
+import {clamp,mix} from './climb.js?v=peak2'
 const V=(...a)=>new T.Vector3(...a)
 const pi=Math.PI,down=V(0,-1,0)
 const clips=new Map()
-export async function climber(index){
+export async function climber(index,guest=false){
  const d=window.cast[index]
  if(!clips.has(index))clips.set(index,figure({...d,url:'../'+d.url},1.85).catch(e=>{clips.delete(index);throw e}))
- const rig=await clips.get(index),model=rig.model,root=new T.Group()
+ const rig=guest?await figure({...d,url:"../"+d.url},1.85):await clips.get(index),model=rig.model,root=new T.Group()
  root.add(model)
  const hips=model.getObjectByName('hips'),neck=model.getObjectByName('neck')
  const unit=model.scale.x,parts=[]
