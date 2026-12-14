@@ -1,11 +1,11 @@
 // External payment and sign-in credentials stay in Worker secrets.
-const returnUrl='https://maxifriends.com/shop/'
+const returnUrl=env=>env.SHOP_SANDBOX===true?'https://maxi-shop-test.foolyonsol.workers.dev/shop/':'https://maxifriends.com/shop/'
 const fail=(message,status=409)=>{throw Object.assign(Error(message),{status})}
 const enc=new TextEncoder()
 export function providers(env){
  const auth=env.SHOP_AUTH_DOMAIN
  const login=/^[a-z0-9.-]+\.auth0\.com$/.test(auth||'') && env.SHOP_AUTH_CLIENT
- const mode=env.SHOP_STRIPE_MODE
+ const mode=env.SHOP_SANDBOX===true?'test':env.SHOP_STRIPE_MODE
  const cards=['test','live'].includes(mode) && env.SHOP_STRIPE_KEY?.startsWith('sk_'+mode+'_') &&
    env.SHOP_WEBHOOK_SECRET?.startsWith('whsec_') && (mode==='test'||env.SHOP_LIVE_APPROVED==='yes')
  return {login:login?{domain:auth,client:env.SHOP_AUTH_CLIENT}:null,cards:cards?mode:null}
@@ -15,12 +15,13 @@ export async function identity(env,body){
  if(!login || !body.code || !body.verifier) fail('Sign-in is unavailable.',401)
  const base='https://'+login.domain
  const res=await fetch(base+'/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({grant_type:'authorization_code',client_id:login.client,code:body.code,code_verifier:body.verifier,redirect_uri:returnUrl})})
+  body:JSON.stringify({grant_type:'authorization_code',client_id:login.client,code:body.code,code_verifier:body.verifier,redirect_uri:returnUrl(env)})})
  const token=await res.json()
  if(!res.ok||!token.access_token) fail('Please sign in again.',401)
  const user=await fetch(base+'/userinfo',{headers:{Authorization:'Bearer '+token.access_token}})
  const profile=await user.json()
  if(!user.ok || !profile.sub || profile.email_verified!==true) fail('Verify your email before signing in.',401)
+ if(env.SHOP_SANDBOX===true && (!profile.email || !env.SHOP_TEST_EMAILS?.split(',').map(s=>s.trim().toLowerCase()).includes(profile.email.toLowerCase())))fail('Use an approved test account.',403)
  return base+'|'+profile.sub
 }
 async function stripe(env,path,params,account,key){
@@ -44,7 +45,7 @@ export async function onboard(env,db,owner,mode,existing){
  const ready=!!(account.charges_enabled && account.payouts_enabled && account.capabilities?.card_payments==='active')
  await db.prepare('UPDATE shop_sellers SET ready=? WHERE owner=? AND mode=?').bind(+ready,owner,mode).run()
  if(ready) return {ready}
- const link=await stripe(env,'account_links',{account:id,type:'account_onboarding',refresh_url:returnUrl+'?setup=retry',return_url:returnUrl+'?setup=done'})
+ const link=await stripe(env,'account_links',{account:id,type:'account_onboarding',refresh_url:returnUrl(env)+'?setup=retry',return_url:returnUrl(env)+'?setup=done'})
  return {url:link.url}
 }
 export async function checkout(env,db,o){
@@ -60,7 +61,7 @@ export async function checkout(env,db,o){
    'line_items[0][price_data][product_data][name]':o.title,'line_items[0][quantity]':'1',
    'payment_method_types[0]':'card','payment_intent_data[application_fee_amount]':Math.round(o.cents/20),
    'payment_intent_data[metadata][order]':o.id,
-   success_url:returnUrl+'?orders=paid',cancel_url:returnUrl+'?orders=cancel'
+   success_url:returnUrl(env)+'?orders=paid',cancel_url:returnUrl(env)+'?orders=cancel'
  },o.account,'shop-order-'+o.id)
  if(!s.url || s.status!=='open') fail('Check your order status before continuing.')
  const saved=await db.prepare("UPDATE shop_orders SET session=? WHERE id=? AND status='checkout' AND (session='' OR session=?)").bind(s.id,o.id,s.id).run()

@@ -1,0 +1,22 @@
+import {mkdir,copyFile,readFile,writeFile} from 'node:fs/promises'
+import {fileURLToPath} from 'node:url'
+process.chdir(fileURLToPath(new URL('.',import.meta.url)))
+await mkdir('public/shop',{recursive:true})
+await mkdir('public/assets/headers',{recursive:true})
+for(const file of ['assets/maxi.svg','assets/maxi-wordmark.svg','assets/headers/market-v2.png','shop/shop.css'])
+ await copyFile('../../'+file,'public/'+file)
+const api='https://maxi-friends-beta.foolyonsol.workers.dev'
+const html=(await readFile('../../shop/index.html','utf8')).replaceAll(api,'')
+ .replace('<title>', '<meta name="robots" content="noindex,nofollow"><title>Sandbox · ')
+ .replace('<body>', '<body><div role="note" class="sandbox">TEST SHOP · Use test accounts and test cards only</div>')
+ .replace('href="/"','href="https://maxifriends.com/"').replace('href="/work"','href="https://maxifriends.com/work"')
+ .replaceAll('href="/support/"','href="https://maxifriends.com/support/"')
+ .replace('href="/terms/"','href="https://maxifriends.com/terms/"').replace('href="/privacy/"','href="https://maxifriends.com/privacy/"')
+await writeFile('public/shop/index.html',html)
+await writeFile('public/shop/shop.css',(await readFile('public/shop/shop.css','utf8'))+'\n.sandbox{background:#ffda32;color:#111b34;text-align:center;font:bold 13px Arial;padding:12px}')
+const js=(await readFile('../../shop/shop.js','utf8')).replace(api+'/shop/','/api/shop/')
+ .replace("btn('wallet','Use my wallet','','primary')","data?.login?'':'Hosted sign-in is awaiting configuration.'")
+ .replaceAll('href="/support/"','href="https://maxifriends.com/support/"')
+if(js.includes(api)||js.includes('Use my wallet'))throw Error('Unexpected production reference')
+await writeFile('public/shop/shop.js',js)
+await writeFile('public/_redirects','/ /shop/ 302\n')

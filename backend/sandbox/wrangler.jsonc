@@ -1,0 +1,9 @@
+{
+  "name": "maxi-shop-test",
+  "main": "worker.js",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_date": "2026-09-14",
+  "assets": {"directory":"./public","run_worker_first":["/api/*"]},
+  "d1_databases": [{"binding":"DB"}]
+}
