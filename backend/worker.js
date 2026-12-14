@@ -1,3 +1,4 @@
+import {reserve,recordAndSend,finish,credit} from './job-ledger.js'
 import {gather,runGather} from "./gather.js"
 import {observe} from './health.js'
 import {ownedArtwork} from './collectibles.js'
@@ -11346,7 +11347,7 @@ function buildVaultPayoutInstructions(cfg, signerAddress, vaultAta, toWallet, to
     ixMemo(memo),
   ]
 }
-async function sendUsdcFromVault(env, cfg, { toWallet, amountRaw, memo }) {
+async function prepareVaultPayout(env, cfg, { toWallet, amountRaw, memo }) {
   if (!isBase58Address(toWallet)) throw httpError(400, 'Payout wallet address is invalid.')
   const signer = await loadVaultSigner(env, cfg)
   const vaultAta = await associatedTokenAddress(signer.address, cfg.usdcMint)
@@ -11386,14 +11387,8 @@ async function sendUsdcFromVault(env, cfg, { toWallet, amountRaw, memo }) {
   })
   const signature = await signer.sign(message)
   const wire = bytesToBase64(concatBytes(compactU16(1), signature, message))
-  const txSignature = String(
-    await x402Rpc(cfg, 'sendTransaction', [
-      wire,
-      { encoding: 'base64', skipPreflight: false, preflightCommitment: 'confirmed', maxRetries: 0 },
-    ]),
-  )
   return {
-    signature: txSignature,
+    signature: base58Encode(signature),
     wire,
     lastValidBlockHeight: Number(latest?.value?.lastValidBlockHeight || 0),
     vaultTokenAccount: vaultAta,
@@ -11425,6 +11420,7 @@ async function x402SignatureStatus(cfg, signature) {
   const r = await x402Rpc(cfg, 'getSignatureStatuses', [[signature], { searchTransactionHistory: true }])
   const st = r?.value?.[0]
   if (!st) return { found: false }
+  if (st.confirmationStatus !== "finalized") return {found:true,confirmed:false}
   if (st.err) return { found: true, failed: true, error: JSON.stringify(st.err) }
   return { found: true, confirmed: ['confirmed', 'finalized'].includes(String(st.confirmationStatus || '')) }
 }
@@ -12054,7 +12050,8 @@ async function ensureJobEscrowTables(db) {
       )
       .run()
   } catch (error) {
-    console.warn('funding signature index not created (duplicate rows?)', error?.message || error)
+    console.error('Funding uniqueness check unavailable')
+    throw error
   }
   await db
     .prepare(
@@ -12172,13 +12169,15 @@ async function vaultLedger(env, cfg) {
     `SELECT COALESCE(SUM(CAST(i.platform_fee_raw AS INTEGER)),0) v FROM maxi_job_payment_intents i JOIN maxi_jobs j ON j.funded_intent_id=i.id WHERE j.funding_status='released'`,
   ).first()
   const inflight = await env.DB.prepare(
-    `SELECT COALESCE(SUM(CAST(amount_raw AS INTEGER)),0) v FROM maxi_job_payouts WHERE status='sent'`,
+    `SELECT COALESCE(SUM(CAST(amount_raw AS INTEGER)),0) v FROM maxi_job_payouts WHERE status IN ('pending','sent','review')`,
   ).first()
   const swept = await env.DB.prepare(
     `SELECT COALESCE(SUM(CAST(amount_raw AS INTEGER)),0) v FROM maxi_job_payouts WHERE kind='sweep' AND status='confirmed'`,
   ).first()
   const liabilitiesRaw = BigInt(liabilities?.v || 0) + BigInt(inflight?.v || 0)
-  const availableRaw = usdcRaw > liabilitiesRaw ? usdcRaw - liabilitiesRaw : 0n
+  const surplus = usdcRaw > liabilitiesRaw ? usdcRaw - liabilitiesRaw : 0n
+  const earned = BigInt(fees?.v||0)-BigInt(swept?.v||0)
+  const availableRaw = earned < 0n ? 0n : earned < surplus ? earned : surplus
   return {
     tokenAccount,
     tokenAccountExists: exists,
@@ -12559,16 +12558,7 @@ async function markJobFunded(env, cfg, intent, { signature, payer, method, verif
     await logEscrowEvent(env, { jobId: intent.job_id, intentId: intent.id, event: 'signature_reuse_blocked', detail: { signature, otherIntent: reused.id } })
     throw httpError(409, 'That on-chain payment already funded another job.')
   }
-  await env.DB
-    .prepare(
-      `UPDATE maxi_job_payment_intents SET status='funded',funding_signature=?,payer_wallet=?,funding_method=?,settled_at=?,onchain_verified_at=?,last_error='',pending_payload='',updated_at=CURRENT_TIMESTAMP WHERE id=?`,
-    )
-    .bind(signature, payer || '', method, now, verified ? now : null, intent.id)
-    .run()
-  await env.DB
-    .prepare(`UPDATE maxi_jobs SET funding_status='funded',funded_intent_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
-    .bind(intent.id, intent.job_id)
-    .run()
+  await credit(env.DB,intent,{signature,payer,method,verified},now)
   await addActivity(
     env.DB,
     intent.employer_employee_id,
@@ -12633,7 +12623,7 @@ async function fundJobWithX402(request, url, env, cors) {
     throw httpError(409, `This funding quote is ${intent.status}. Request a new quote.`)
   if (intent.expires_at && Date.parse(intent.expires_at) < Date.now()) {
     await env.DB
-      .prepare(`UPDATE maxi_job_payment_intents SET status='expired',updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+      .prepare(`UPDATE maxi_job_payment_intents SET status='expired',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='quote_created'`)
       .bind(intent.id)
       .run()
     throw httpError(410, 'This funding quote expired. Request a new quote.')
@@ -12742,33 +12732,18 @@ async function fundJobWithX402(request, url, env, cors) {
   }
   const verifiedPayer = inspection.payer || (isBase58Address(verify.data?.payer) ? String(verify.data.payer) : '')
   // Claim the job so two settlements can never race each other.
-  const claim = await env.DB
-    .prepare(
-      `UPDATE maxi_jobs SET funding_status='funding',updated_at=CURRENT_TIMESTAMP WHERE id=? AND funding_status='unfunded'`,
-    )
-    .bind(intent.job_id)
-    .run()
-  if (!Number(claim.meta?.changes || 0)) throw httpError(409, 'This job is already being funded.')
-  // The signed payload and its blockhash let recovery ask the facilitator again (it returns the recorded outcome)
-  // and prove when the payment can no longer land.
-  await env.DB
-    .prepare(
-      `UPDATE maxi_job_payment_intents SET status='settling',payer_wallet=?,pending_signature='',pending_blockhash=?,pending_payload=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`,
-    )
-    .bind(verifiedPayer, String(inspection.recentBlockhash || ''), JSON.stringify(facilitatorBody).slice(0, 20000), intent.id)
-    .run()
+  const [claim] = await env.DB.batch([
+    env.DB.prepare(`UPDATE maxi_jobs SET funding_status='funding',funded_intent_id=?,updated_at=CURRENT_TIMESTAMP
+      WHERE id=? AND funding_status='unfunded' AND EXISTS(SELECT 1 FROM maxi_job_payment_intents WHERE id=? AND status='quote_created')`)
+      .bind(intent.id,intent.job_id,intent.id),
+    env.DB.prepare(`UPDATE maxi_job_payment_intents SET status='settling',payer_wallet=?,pending_signature='',pending_blockhash=?,pending_payload=?,updated_at=CURRENT_TIMESTAMP
+      WHERE id=? AND status='quote_created' AND EXISTS(SELECT 1 FROM maxi_jobs WHERE id=? AND funding_status='funding' AND funded_intent_id=?)`)
+      .bind(verifiedPayer,String(inspection.recentBlockhash || ''),JSON.stringify(facilitatorBody).slice(0,20000),intent.id,intent.job_id,intent.id)
+  ])
+  if(!claim.meta.changes) throw httpError(409,'This job is already being funded.')
   await logEscrowEvent(env, { jobId: intent.job_id, intentId: intent.id, event: 'settling', detail: { payer: verifiedPayer, version, source } })
   const revert = async (reason) => {
-    await env.DB
-      .prepare(`UPDATE maxi_jobs SET funding_status='unfunded',updated_at=CURRENT_TIMESTAMP WHERE id=? AND funding_status='funding'`)
-      .bind(intent.job_id)
-      .run()
-    await env.DB
-      .prepare(
-        `UPDATE maxi_job_payment_intents SET status='quote_created',last_error=?,pending_payload='',pending_blockhash='',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='settling'`,
-      )
-      .bind(`settle: ${reason}`.slice(0, 500), intent.id)
-      .run()
+    await resetSettlement(env.DB,intent,'settle: '+reason)
     await logEscrowEvent(env, { jobId: intent.job_id, intentId: intent.id, event: 'settle_failed', detail: { reason } })
   }
   const settlingResponse = (message) =>
@@ -12868,18 +12843,18 @@ async function fundJobWithX402(request, url, env, cors) {
       deposit = { status: 'pending' }
     }
   }
-  if (deposit.status === 'verified' && deposit.payer) payer = deposit.payer
+  if (deposit.status !== 'verified' || !signature) {
+    await env.DB.prepare("UPDATE maxi_job_payment_intents SET pending_signature=?,last_error=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='settling'")
+      .bind(signature,'Awaiting deposit verification: '+deposit.status,intent.id).run()
+    return settlingResponse('Checking your deposit. Do not pay again.')
+  }
+  if (deposit.payer) payer = deposit.payer
   await markJobFunded(env, cfg, intent, {
     signature,
     payer,
     method: `x402-v${version}`,
     verified: deposit.status === 'verified',
   })
-  if (deposit.status === 'mismatch' || deposit.status === 'failed' || deposit.status === 'memo_mismatch')
-    await env.DB
-      .prepare(`UPDATE maxi_job_payment_intents SET last_error=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
-      .bind(`onchain: ${deposit.status} ${deposit.error || deposit.received || ''}`.slice(0, 500), intent.id)
-      .run()
   const settlement = { success: true, transaction: signature, network: requirement.network, payer }
   const settlementHeader = bytesToBase64(utf8Bytes(JSON.stringify(settlement)))
   return jsonWithHeaders(
@@ -12926,6 +12901,16 @@ async function findMemoTaggedDeposit(env, cfg, intent) {
   return null
 }
 // A settlement whose HTTP answer was lost: look for the deposit on-chain, otherwise free the job again.
+async function resetSettlement(db,intent,reason) {
+  await db.batch([
+    db.prepare(`UPDATE maxi_jobs SET funding_status='unfunded',funded_intent_id='',updated_at=CURRENT_TIMESTAMP
+      WHERE id=? AND funding_status='funding' AND funded_intent_id IN ('',?) AND EXISTS(
+        SELECT 1 FROM maxi_job_payment_intents WHERE id=? AND status='settling' AND pending_signature='')`)
+      .bind(intent.job_id,intent.id,intent.id),
+    db.prepare(`UPDATE maxi_job_payment_intents SET status='quote_created',last_error=?,pending_payload='',pending_blockhash='',updated_at=CURRENT_TIMESTAMP
+      WHERE id=? AND status='settling' AND pending_signature=''`).bind(String(reason).slice(0,500),intent.id)
+  ])
+}
 async function recoverStuckSettlement(env, cfg, intent) {
   const age = Date.now() - parseDbTime(intent.updated_at)
   const payer = intent.payer_wallet
@@ -12978,22 +12963,8 @@ async function recoverStuckSettlement(env, cfg, intent) {
     return 'pending'
   }
   if (blockhashExpired === false) return 'pending'
-  if (blockhashExpired === null && age < X402_SETTLE_GRACE_MS) return 'pending'
-  await env.DB
-    .prepare(`UPDATE maxi_jobs SET funding_status='unfunded',updated_at=CURRENT_TIMESTAMP WHERE id=? AND funding_status='funding'`)
-    .bind(intent.job_id)
-    .run()
-  await env.DB
-    .prepare(
-      `UPDATE maxi_job_payment_intents SET status='quote_created',pending_payload='',last_error=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='settling'`,
-    )
-    .bind(
-      blockhashExpired
-        ? 'payment expired without landing on Solana; cleared so the hirer can pay again'
-        : 'settlement unconfirmed; cleared so the hirer can pay again',
-      intent.id,
-    )
-    .run()
+  if (blockhashExpired === null || intent.pending_signature) return 'pending'
+  await resetSettlement(env.DB,intent,'Payment expired without landing on Solana.')
   await logEscrowEvent(env, { jobId: intent.job_id, intentId: intent.id, event: 'settlement_reverted', detail: { blockhashExpired } })
   return 'reverted'
 }
@@ -13021,13 +12992,6 @@ async function recoverDirectDeposit(env, cfg, intent) {
   }
   if (tagged) {
     const { signature, deposit } = tagged
-    const claim = await env.DB
-      .prepare(
-        `UPDATE maxi_jobs SET funding_status='funding',updated_at=CURRENT_TIMESTAMP WHERE id=? AND funding_status='unfunded'`,
-      )
-      .bind(intent.job_id)
-      .run()
-    if (!Number(claim.meta?.changes || 0)) return 'none'
     await markJobFunded(env, cfg, intent, { signature, payer: deposit.payer || '', method: 'direct-recovered', verified: true })
     await logEscrowEvent(env, { jobId: intent.job_id, intentId: intent.id, event: 'direct_deposit_recovered', detail: { signature } })
     return 'recovered'
@@ -13080,13 +13044,6 @@ async function confirmDirectJobFunding(request, env, cors) {
   const memoMatches = (deposit.memos || []).some((m) => intentMemoTags(intent.id).some((tag) => String(m).includes(tag)))
   if (!memoMatches && deposit.payer !== s.wallet_address)
     throw httpError(400, 'That transaction is not linked to this quote (memo missing and payer is not your wallet).')
-  const claim = await env.DB
-    .prepare(
-      `UPDATE maxi_jobs SET funding_status='funding',updated_at=CURRENT_TIMESTAMP WHERE id=? AND funding_status='unfunded'`,
-    )
-    .bind(intent.job_id)
-    .run()
-  if (!Number(claim.meta?.changes || 0)) throw httpError(409, 'This job is already being funded.')
   await markJobFunded(env, cfg, intent, {
     signature,
     payer: deposit.payer || s.wallet_address,
@@ -13137,6 +13094,15 @@ async function jobEscrowSnapshot(env, cfg, jobId) {
     .all()
   return { job, intent, payouts: payouts.results || [], worker, events: events.results || [] }
 }
+async function holdForReview(env,p) {
+  const reason='Uncertain payment. Reconcile against vault history before taking action.'
+  const change=await env.DB.prepare("UPDATE maxi_job_payouts SET status='review',error=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status=?").bind(reason,p.id,p.status).run()
+  if(change.meta.changes){
+    await logEscrowEvent(env,{jobId:p.job_id,payoutId:p.id,event:'payout_review'})
+    await notifyManager(env,'Maxi Friends · Payment review required',`<p>Payment #${p.id}. ${reason}</p>`)
+  }
+  return {...p,status:'review',error:reason}
+}
 async function reconcilePayout(env, cfg, payout) {
   if (payout.status !== 'sent' || !payout.tx_signature) return payout
   const st = await x402SignatureStatus(cfg, payout.tx_signature)
@@ -13145,22 +13111,12 @@ async function reconcilePayout(env, cfg, payout) {
   if (!st.found && payout.last_valid_block_height) {
     const height = Number(await x402Rpc(cfg, 'getBlockHeight', [{ commitment: 'confirmed' }]))
     if (height > Number(payout.last_valid_block_height) + 150)
-      return failPayout(env, payout, 'Transaction expired before confirmation. Try the payout again.')
+      return holdForReview(env, payout)
   }
   return payout
 }
 async function failPayout(env, payout, error) {
-  await env.DB
-    .prepare(`UPDATE maxi_job_payouts SET status='failed',error=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
-    .bind(String(error).slice(0, 500), payout.id)
-    .run()
-  if (Number(payout.job_id))
-    await env.DB
-      .prepare(
-        `UPDATE maxi_jobs SET funding_status='funded',updated_at=CURRENT_TIMESTAMP WHERE id=? AND funding_status IN ('releasing','refunding')`,
-      )
-      .bind(payout.job_id)
-      .run()
+  if (!await finish(env.DB,payout,false,error)) return env.DB.prepare('SELECT * FROM maxi_job_payouts WHERE id=?').bind(payout.id).first()
   await logEscrowEvent(env, { jobId: payout.job_id, payoutId: payout.id, event: 'payout_failed', detail: { kind: payout.kind, error: String(error) } })
   await notifyManager(
     env,
@@ -13170,21 +13126,8 @@ async function failPayout(env, payout, error) {
   return { ...payout, status: 'failed', error: String(error) }
 }
 async function finalizePayout(env, cfg, payout) {
-  await env.DB
-    .prepare(`UPDATE maxi_job_payouts SET status='confirmed',error='',updated_at=CURRENT_TIMESTAMP WHERE id=?`)
-    .bind(payout.id)
-    .run()
+  if (!await finish(env.DB,payout,true)) return env.DB.prepare('SELECT * FROM maxi_job_payouts WHERE id=?').bind(payout.id).first()
   if (payout.kind === 'release') {
-    await env.DB
-      .prepare(`UPDATE maxi_jobs SET funding_status='released',status='paid',updated_at=CURRENT_TIMESTAMP WHERE id=?`)
-      .bind(payout.job_id)
-      .run()
-    await env.DB
-      .prepare(
-        `UPDATE maxi_job_applications SET status='paid',updated_at=CURRENT_TIMESTAMP WHERE job_id=? AND employee_id=? AND status IN ('accepted','submitted','completed')`,
-      )
-      .bind(payout.job_id, payout.to_employee_id)
-      .run()
     if (payout.to_employee_id)
       await addActivity(
         env.DB,
@@ -13216,13 +13159,6 @@ async function finalizePayout(env, cfg, payout) {
       .all()
     for (const review of fiveStarReviews.results || [])
       await awardFiveStarCareerXp(env.DB, payout.job_id, review.author_employee_id, review.target_employee_id)
-  } else if (payout.kind === 'refund') {
-    await env.DB
-      .prepare(
-        `UPDATE maxi_jobs SET funding_status='refunded',status=CASE WHEN status='open' THEN 'closed' ELSE status END,updated_at=CURRENT_TIMESTAMP WHERE id=?`,
-      )
-      .bind(payout.job_id)
-      .run()
   }
   await logEscrowEvent(env, { jobId: payout.job_id, payoutId: payout.id, event: 'payout_confirmed', detail: { kind: payout.kind, signature: payout.tx_signature, amountRaw: String(payout.amount_raw) } })
   if (cfg.notifyFunding && payout.kind !== 'sweep')
@@ -13310,40 +13246,22 @@ async function executeVaultPayout(env, cfg, { job, intent, kind, toWallet, toEmp
     throw httpError(503, 'Vault payouts are not enabled yet (MAXI_JOB_VAULT_SECRET_KEY is missing).')
   if (BigInt(amountRaw) <= 0n) throw httpError(400, 'Payout amount must be positive.')
   const jobId = Number(job?.id || 0)
-  if (jobId) {
-    const claimStatus = kind === 'refund' ? 'refunding' : 'releasing'
-    const claim = await env.DB
-      .prepare(`UPDATE maxi_jobs SET funding_status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND funding_status='funded'`)
-      .bind(claimStatus, jobId)
-      .run()
-    if (!Number(claim.meta?.changes || 0))
-      throw httpError(409, 'A payout for this job is already in progress or finished. Check the funding status.')
-  }
-  const inserted = await env.DB
-    .prepare(
-      `INSERT INTO maxi_job_payouts(job_id,intent_id,kind,to_employee_id,to_wallet,amount_raw,status,initiated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,'pending',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
-    )
-    .bind(jobId, intent?.id || '', kind, toEmployeeId || null, toWallet, String(amountRaw), initiatedBy)
-    .run()
-  const payoutId = Number(inserted.meta?.last_row_id || 0)
+  const payoutId = await reserve(env.DB,{job:jobId,intent:intent?.id||'',kind,employee:toEmployeeId||null,wallet:toWallet,amount:amountRaw,actor:initiatedBy})
   await logEscrowEvent(env, { jobId, intentId: intent?.id || '', payoutId, event: `${kind}_started`, actor: initiatedBy, detail: { toWallet, amountRaw: String(amountRaw) } })
   let sent
   try {
-    sent = await sendUsdcFromVault(env, cfg, {
+    sent = await prepareVaultPayout(env, cfg, {
       toWallet,
       amountRaw: BigInt(amountRaw),
       memo: jobId ? `maxi-job:${jobId}:${kind}:${payoutId}` : `maxi-fees:${kind}:${payoutId}`,
     })
   } catch (error) {
-    await failPayout(env, { id: payoutId, job_id: jobId, kind, amount_raw: String(amountRaw), to_wallet: toWallet }, error?.message || String(error))
+    await failPayout(env, { id: payoutId, job_id: jobId, intent_id:intent?.id||'', kind, amount_raw: String(amountRaw), to_wallet: toWallet }, error?.message || String(error))
     throw httpError(Number(error?.status || 502), `Payout could not be sent: ${error?.message || error}`)
   }
-  await env.DB
-    .prepare(
-      `UPDATE maxi_job_payouts SET status='sent',tx_signature=?,last_valid_block_height=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`,
-    )
-    .bind(sent.signature, sent.lastValidBlockHeight, payoutId)
-    .run()
+  await recordAndSend(env.DB,payoutId,sent,wire=>x402Rpc(cfg,'sendTransaction',[
+    wire,{encoding:'base64',skipPreflight:false,preflightCommitment:'confirmed',maxRetries:0}
+  ]))
   await logEscrowEvent(env, { jobId, intentId: intent?.id || '', payoutId, event: 'payout_sent', detail: { signature: sent.signature } })
   let payout = await env.DB.prepare(`SELECT * FROM maxi_job_payouts WHERE id=?`).bind(payoutId).first()
   const confirmation = await confirmWithRebroadcast(cfg, sent)
@@ -13368,8 +13286,7 @@ async function releaseJobPayout(request, env, cors) {
 }
 // Payouts move real USDC out of the vault: only against a funding transaction that Solana has finalized.
 async function requireFinalizedFunding(cfg, intent) {
-  const seenAt = parseDbTime(intent.onchain_verified_at) || parseDbTime(intent.settled_at)
-  if (seenAt && Date.now() - seenAt > 2 * 60 * 1000) return
+  if (!intent.funding_signature) throw httpError(409,'Missing funding record.')
   const statuses = await x402Rpc(cfg, 'getSignatureStatuses', [[intent.funding_signature], { searchTransactionHistory: true }])
   const status = statuses?.value?.[0]
   if (!status) throw httpError(409, 'The funding payment is not visible on Solana yet. Try again in a few seconds.')
@@ -13455,7 +13372,7 @@ async function performRefund(env, cfg, cors, snap, initiatedBy) {
   if (!intent || intent.status !== 'funded') throw httpError(409, 'No settled funding was found for this job.')
   let payer = intent.payer_wallet
   await requireFinalizedFunding(cfg, intent)
-  if (!isBase58Address(payer)) {
+  if (!intent.onchain_verified_at || !isBase58Address(payer)) {
     const deposit = await verifyVaultDeposit(cfg, intent.funding_signature, intent.total_raw, intentMemoTags(intent.id))
     if (deposit.status !== 'verified' || !deposit.payer)
       throw httpError(409, 'The original payer wallet could not be determined yet. Try again shortly.')
@@ -13644,8 +13561,8 @@ async function reconcileEscrow(env, trigger = 'cron') {
     .prepare(`SELECT * FROM maxi_job_payouts WHERE status='pending' AND created_at < datetime('now','-10 minutes') LIMIT 50`)
     .all()
   for (const p of stuckPending.results || []) {
-    await failPayout(env, p, 'Payout never left the Worker (interrupted before broadcast). Retry it.')
-    summary.payoutsFailed++
+    await holdForReview(env,p)
+    summary.alerts.push('Review payment '+p.id)
   }
   const settling = await env.DB
     .prepare(
