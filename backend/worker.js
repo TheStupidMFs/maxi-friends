@@ -1,3 +1,4 @@
+import {gather,runGather} from "./gather.js"
 import {observe} from './health.js'
 import {ownedArtwork} from './collectibles.js'
 import {floorReview,floorImage} from './floor-tools.js'
@@ -80,6 +81,7 @@ export default {
       return
     }
     const work = Promise.all([
+      runGather(env,{ensureNotificationTables}).catch(()=>console.error("Gather refresh failed")),
       reconcileEscrow(env, 'cron').catch((error) => console.error('x402 reconcile failed', error)),
       reconcileOre(env).catch((error) => console.error('ORE reconcile failed', error)),
     ])
@@ -91,6 +93,7 @@ export default {
 // Routing table (v0.7.0+: split out of fetch() so thrown errors are caught and returned as JSON).
 async function routeRequest(request, env, cors) {
     const url = new URL(request.url)
+    if(url.pathname.startsWith("/gather/"))return gather(request,url,env,cors,{requireSession,optionalSession,json,readJson,securityRateLimit,ensureNotificationTables})
     const streamResponse = await handleCreatorStreamRoute(request, url, env, cors, {
       requireSession, optionalSession, requireModerator, json, httpError, readJson, portalRole, securityRateLimit,
     })

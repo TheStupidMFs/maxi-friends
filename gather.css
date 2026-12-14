@@ -1,0 +1,80 @@
+.gs {
+ --ink:#191510;--mute:#685f54;--rule:#e6e0d6;--accent:#153fd1;--wheat:#fff8e6;
+ font:500 14px/1.46 system-ui,sans-serif;color:var(--ink);letter-spacing:normal;
+ text-align:left;text-transform:none;min-width:0;overflow-wrap:anywhere;
+}
+.gs * {box-sizing:border-box}
+.gs .gs-btn,.gs a,.gs summary {cursor:pointer;touch-action:manipulation}
+.gs a {color:var(--accent);text-decoration:none;font-weight:700}
+.gs a:hover {text-decoration:underline}
+.gs .gs-btn {
+ display:inline-flex;align-items:center;justify-content:center;background:white;border:1px solid #d9d4ca;
+ font:700 13px/1.25 system-ui,sans-serif;color:var(--ink);padding:9px 13px;min-height:39px;max-width:100%;
+ border-radius:10px;letter-spacing:normal;text-transform:none;box-shadow:none;width:auto;white-space:normal
+}
+.gs .gs-btn.gs-main {background:var(--accent);border-color:var(--accent);color:white}
+.gs .gs-btn.gs-yellow {background:#ffda32;border-color:#f5c914}
+.gs .gs-btn.gs-subtle {background:transparent;border-color:transparent;color:var(--accent)}
+.gs .gs-btn:hover {border-color:var(--ink);box-shadow:0 2px 0 var(--ink)}
+.gs .gs-btn:disabled {opacity:.6;cursor:wait}
+.gs :focus-visible {outline:3px solid #b84202;outline-offset:2px}
+.gs-actions,.gs-row,.gs-room,.gs-inline {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.gs-room {padding:12px 0}
+.gs-faces {display:flex;padding-left:6px}
+.gs-faces:empty {display:none}
+.gs-faces .gs-face {margin-left:-6px}
+.gs a.gs-face {display:grid;place-items:center;flex:0 0 35px;width:35px;height:35px;border:2px solid #fff;background:#ffe98b;border-radius:50%;overflow:hidden}
+.gs .gs-face img {height:100%;width:100%;object-fit:cover}
+.gs-row {padding:10px 0;gap:10px;border-bottom:1px solid var(--rule)}
+.gs-row>div {flex:1 1 90px;min-width:0}
+.gs-row>b,.gs-row>.gs-btn {margin-left:auto}
+.gs.gs-dialog {width:min(490px,calc(100vw - 24px));max-width:none;margin:auto;border:1px solid #dfd8cd;box-shadow:0 15px 90px #18110840;
+ padding:0;border-radius:19px;background:#fffdf9;max-height:88vh;max-height:88dvh;overscroll-behavior:contain}
+.gs-dialog[open]{display:flex;flex-direction:column}
+.gs-dialog::backdrop{background:#14110f66}
+body:has(.gs-dialog[open]) {overflow:hidden}
+.gs-dialog>header {display:flex;align-items:center;justify-content:space-between;padding:18px 20px 15px;gap:10px;border-bottom:1px solid var(--rule)}
+.gs-dialog>header .gs-btn {font-size:23px;border-radius:50%;width:43px;height:43px;padding:0}
+.gs-dialog h2,.gs-dialog h3 {font:850 26px/1.1 system-ui,sans-serif;letter-spacing:-.045em;margin:2px 0;text-transform:none;color:var(--ink)}
+.gs-dialog h3 {font-size:18px;margin:0 0 12px;letter-spacing:-.025em}
+.gs-dialog small {display:block;font:600 12px/1.5 system-ui;color:var(--mute)}
+.gs-dialog>header small,.gs-card>small {color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.gs-body {padding:18px 20px 26px;overflow-y:auto;overscroll-behavior:contain;min-height:102px}
+.gs-section {margin-top:22px}
+.gs-section:first-child {margin-top:0}
+.gs-card {padding:16px;background:white;border:1px solid var(--rule);border-radius:14px;margin:12px 0}
+.gs-card>div,.gs-card>strong {display:block;font-size:13px;color:var(--mute);margin:6px 0}
+.gs-card>.gs-actions {display:flex;margin:12px 0 0}
+.gs-card>strong {color:var(--ink)}
+.gs-dialog p {margin:10px 0;white-space:pre-wrap;line-height:1.5;font-size:15px;color:var(--ink);font-weight:500}
+.gs-dialog .gs-note {font-size:14px;color:var(--mute)}
+.gs-dialog form {display:grid;gap:14px;margin:14px 0}
+.gs-dialog label {display:block;font-size:14px;font-weight:750}
+.gs-dialog [hidden]{display:none!important}
+.gs-dialog :is(input,select,textarea){display:block;margin-top:7px;padding:11px 10px;border:1px solid #bcb4a7;border-radius:8px;background:white;color:var(--ink);min-width:0;width:100%;font:500 16px/1.35 system-ui}
+.gs-dialog textarea {min-height:96px;resize:vertical}
+.gs-dialog form .gs-btn {min-height:44px}
+.gs-status:not(:empty) {padding:15px 20px;background:var(--wheat);font-weight:650}
+.gs-dialog summary {padding:12px 0;font-weight:700;min-height:44px}
+.gs-bars {display:flex;height:130px;align-items:end;gap:3px;border-bottom:1px solid var(--ink);margin-bottom:8px}
+.gs-bars i {flex:1;background:var(--accent);border-radius:4px 4px 0 0}
+.gs-bars i:last-child {background:#ecad00}
+.gs-shortcuts,.gs-profile {padding:9px 18px}
+.gs-sidebar {margin-bottom:10px}
+.gs-sidebar .gs-btn {padding:8px 10px;font-size:12px}
+.gs-live {display:flex;justify-content:flex-end;padding:0 0 12px}
+.gs-market {padding-bottom:12px}
+.gs-clock,.gs-menu,.gs-studio {padding:12px 0}
+.gs-inline {margin:8px 0}
+@media(max-width:650px){
+ .gs.gs-dialog{width:100%;border:0;border-radius:19px 19px 0 0;margin:auto 0 0;max-height:90dvh;padding-bottom:env(safe-area-inset-bottom)}
+ .gs .gs-btn {min-height:44px;padding:9px 11px}
+ .gs-dialog>header,.gs-body {padding:15px}
+ .gs-live {justify-content:flex-start}
+ .gs-actions {gap:6px}
+ .gs-dialog .gs-actions .gs-btn {padding-inline:10px}
+ .gs-room .gs-btn {flex-grow:1}
+}
+.gs-dialog .gs-share input {display:inline-block;width:auto;margin-right:6px}
+.gs-new {padding:0 14px 0 48px;border-bottom:1px solid var(--rule)}
+.gs .gs-chip {display:inline-flex;align-items:center;min-height:44px;padding:9px 17px;border-radius:12px;background:#fff2b9;color:#191510}

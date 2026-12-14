@@ -339,7 +339,7 @@ function marketSymbol(value, httpError) {
   return symbol
 }
 
-async function ensureMarketSocialTables(db) {
+export async function ensureMarketSocialTables(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS maxi_market_watchlists(
     employee_id INTEGER NOT NULL,
     symbol TEXT NOT NULL,
@@ -390,7 +390,7 @@ function watchlistRow(row) {
   }
 }
 
-async function ensureTables(db) {
+export async function ensureTables(db) {
   if (!db) throw Object.assign(new Error('D1 database binding DB is not configured.'), { status: 500 })
   await db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS mf_show_times(employee_id INTEGER PRIMARY KEY, starts_at TEXT)`),
