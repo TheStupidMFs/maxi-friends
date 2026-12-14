@@ -27,21 +27,18 @@ export async function identity(env,body){
 async function stripe(env,path,params,account,key){
  if(!providers(env).cards) fail('Card checkout is unavailable.')
  const headers={Authorization:'Bearer '+env.SHOP_STRIPE_KEY.trim()}
- if(params) headers['Content-Type']='application/x-www-form-urlencoded'
+ const v2=path==='accounts'||path==='account_links'
+ if(v2)headers['Stripe-Version']='2026-11-18.endive'
+ if(params) headers['Content-Type']=v2?'application/json':'application/x-www-form-urlencoded'
  if(account) headers['Stripe-Account']=account
  if(key) headers['Idempotency-Key']=key
- const result=await fetch('https://api.stripe.com/v1/'+path,{method:params?'POST':'GET',headers,
-   body:params?new URLSearchParams(params):undefined,signal:AbortSignal.timeout(15000)})
+ const result=await fetch('https://api.stripe.com/'+(v2?'v2/core/':'v1/')+path,{method:params?'POST':'GET',headers,
+   body:params?(v2?JSON.stringify(params):new URLSearchParams(params)):undefined,signal:AbortSignal.timeout(15000)})
  if(!result.ok && env.SHOP_SANDBOX===true){
   const err=(await result.json().catch(()=>({}))).error||{}
   const stage=path==='account'?'sandbox identity':path==='accounts'?'seller creation':path==='account_links'?'onboarding link':path.startsWith('accounts/')?'seller status':'checkout'
   if(result.status===401)fail('Stripe rejected the sandbox API key. Check SHOP_STRIPE_KEY.')
   if(/signed up for connect|enable connect|connect platform|connect settings/i.test(err.message||''))fail('Stripe Connect setup is required in this sandbox.')
-  if(path==='accounts' && result.status===400 && err.type==='invalid_request_error'){
-   // Only public guidance for a static account creation request. Exclude provider identifiers and URLs.
-   const guidance=String(err.message||'').replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+|\S*_[a-zA-Z0-9_]{5,}\S*|[a-zA-Z0-9]{20,}|\d{5,}/gi,'…').slice(0,320)
-   if(guidance)fail('Stripe sandbox onboarding: '+guidance)
-  }
   const code=/^[a-z][a-z_]{2,50}$/.test(err.code||'')?err.code:result.status===403?'permission denied':err.type==='invalid_request_error'?'invalid request':'request failed'
   fail('Stripe test '+stage+': '+result.status+' ('+code+').')
  }
@@ -60,7 +57,11 @@ export async function onboard(env,db,owner,mode,existing){
  let id=existing
  if(!id){
   const test=env.SHOP_SANDBOX===true
-  const a=await stripe(env,'accounts',test?{type:'standard',country:'US'}:{type:'standard'},null,(test?'shop-test-standard-us-':'shop-account-')+owner+'-'+mode)
+  const a=await stripe(env,'accounts',{
+   dashboard:'full',defaults:{responsibilities:{fees_collector:'stripe',losses_collector:'stripe'}},
+   ...(test?{identity:{country:'us'}}:{}),
+   configuration:{merchant:{capabilities:{card_payments:{requested:true}}}}
+  },null,'shop-v2-'+owner+'-'+mode)
   await db.prepare('INSERT OR IGNORE INTO shop_sellers(owner,mode,account) VALUES(?,?,?)').bind(owner,mode,a.id).run()
   id=(await db.prepare('SELECT account FROM shop_sellers WHERE owner=? AND mode=?').bind(owner,mode).first()).account
  }
@@ -68,7 +69,7 @@ export async function onboard(env,db,owner,mode,existing){
  const ready=!!(account.charges_enabled && account.payouts_enabled && account.capabilities?.card_payments==='active')
  await db.prepare('UPDATE shop_sellers SET ready=? WHERE owner=? AND mode=?').bind(+ready,owner,mode).run()
  if(ready) return {ready}
- const link=await stripe(env,'account_links',{account:id,type:'account_onboarding',refresh_url:returnUrl(env)+'?setup=retry',return_url:returnUrl(env)+'?setup=done'})
+ const link=await stripe(env,'account_links',{account:id,use_case:{type:'account_onboarding',account_onboarding:{configurations:['merchant'],refresh_url:returnUrl(env)+'?setup=retry',return_url:returnUrl(env)+'?setup=done'}}})
  return {url:link.url}
 }
 export async function checkout(env,db,o){
