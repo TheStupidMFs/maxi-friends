@@ -60,8 +60,19 @@ export async function access(req,url,env,cors,h){
      q('INSERT INTO mf_challenges SELECT ?,?,?,?,0 WHERE NOT EXISTS (SELECT 1 FROM mf_challenges WHERE subject=?)',id,identity,proof,now+600000,identity)
     ])
     if(!sent.meta.changes)fail(429,'Wait a minute before requesting another code.')
-    const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from,to:[address],subject:'MAXI Friends sign-in code',text:'Your code is '+code+'. It expires in 10 minutes. Never share it. Ignore this email if you did not request it.'})})
-    if(!r.ok)fail(503,'Email unavailable. Try later.')
+    const text='Your MAXI Friends sign-in code is '+code+'. It expires in 10 minutes. Never share your code. If you did not request it, ignore this email.'
+    const html=`<div style="background:#fffaf1;padding:26px;font:16px/1.5 Arial,sans-serif;color:#161821"><div style="max-width:440px;margin:auto"><strong style="color:#1647bd">MAXI FRIENDS</strong><h1 style="font-size:26px">Your sign-in code</h1><div style="text-align:center;background:#ffda35;border-radius:14px;padding:16px 4px;font:bold 28px monospace;letter-spacing:3px">${code}</div><p>Enter this code in the MAXI Friends tab where you requested it. It expires in 10 minutes.</p><p>Never share this code. If you didn’t request it, ignore this email.</p></div></div>`
+    try{
+     const r=await fetch('https://api.resend.com/emails',{
+      method:'POST',signal:AbortSignal.timeout(7500),
+      headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({from,to:[address],subject:'Your MAXI Friends sign-in code',text,html})
+     })
+     if(!r.ok)throw Error()
+    }catch{
+     await q('DELETE FROM mf_challenges WHERE ticket=?',id).run()
+     fail(503,'We couldn’t send the email. Try again later.')
+    }
     return ok({ticket:id})
    }
    const proof=await hash(env.RESEND_API_KEY+ticket+String(b.code||''))

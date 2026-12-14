@@ -29,24 +29,52 @@
   sessionStorage.removeItem('maxi.auth.return')
   location.replace(next.startsWith('/')&&new URL(next,location.origin).origin===location.origin?next:'/')
  }
- function email(){
-  draw('Sign in by email','<p>Use the same sign-in method each time. Wallet and Google accounts stay separate.</p><form><label>Email<input type="email" name="email" autocomplete="email" required maxlength="254"></label><button>Send code</button></form>')
+ let pendingMail
+ function email(edit=false){
+  if(!edit&&pendingMail&&pendingMail.until>Date.now())return checkMail(pendingMail)
+  draw('Sign in by email','<p>We’ll send a one-time code. Your first sign-in creates a private profile. If you already use a wallet, continue with it to keep your membership.</p><form><label>Email<input type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required maxlength="254"></label><button>Send code</button></form>'+btn('v6back','Other sign-in options','soft'))
+  $('#v6back').onclick=()=>signIn()
   const f=panel.querySelector('form')
+  if(pendingMail)f.elements.email.value=pendingMail.address
   f.onsubmit=ev=>{
    ev.preventDefault()
-   const email=f.elements.email.value
+   const address=f.elements.email.value.trim().toLowerCase()
+   if(pendingMail?.address===address&&pendingMail.until>Date.now())return checkMail(pendingMail)
+   sendCode(f.querySelector('button'),address)
+  }
+ }
+ function sendCode(button,address){
+  action(button,async()=>{
+   const {ticket}=await api('/access/code',{email:address})
+   if(!ticket)throw Error('Please try again.')
+   pendingMail={address,ticket,until:Date.now()+600000}
+   if(button.isConnected&&panel.open)checkMail(pendingMail)
+  })
+ }
+ function checkMail(mail){
+  draw('Check your email','<p>Enter the latest 8-digit code sent to <strong>'+e(mail.address)+'</strong>. It expires in 10 minutes.</p><form><label>Sign-in code<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" required placeholder="8 digits"></label><button>Continue</button></form><p>Check spam if it hasn’t arrived. Never share your code.</p>'+btn('v6again','Send a new code','soft')+btn('changeMail','Change email','soft'))
+  const again=$('#v6again'),f=panel.querySelector('form'),input=f.elements.code
+  function countdown(){
+   if(!again.isConnected||!panel.open)return
+   const seconds=Math.ceil((mail.until-540000-Date.now())/1000)
+   again.disabled=seconds>0
+   again.textContent=seconds>0?'Resend in '+seconds+'s':'Send a new code'
+   if(seconds>0)setTimeout(countdown,1000)
+  }
+  countdown()
+  input.oninput=()=>{input.value=input.value.replace(/[^0-9]/g,'').slice(0,8)}
+  again.onclick=()=>{if(!f.querySelector('button').disabled)sendCode(again,mail.address)}
+  $('#changeMail').onclick=()=>email(true)
+  f.onsubmit=event=>{
+   event.preventDefault()
+   if(again.disabled&&Date.now()>=mail.until-540000)return
    action(f.querySelector('button'),async()=>{
-    const {ticket}=await api('/access/code',{email})
-    if(!f.isConnected||!panel.open)return
-    draw('Check your email','<p>Enter the 8-digit code sent to '+e(email)+'. It expires in 10 minutes.</p><form><input name="code" aria-label="Email code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" required maxlength="8"><button>Continue</button></form>'+btn('changeMail','Change email','soft'))
-    $('#changeMail').onclick=()=>window.setTimeout(()=>signIn(true),0)
-    const g=panel.querySelector('form')
-    g.onsubmit=event=>{event.preventDefault();action(g.querySelector('button'),async()=>enter(await api('/access/verify',{email,ticket,code:g.elements.code.value})))}
+    const result=await api('/access/verify',{email:mail.address,ticket:mail.ticket,code:input.value})
+    if(f.isConnected&&panel.open)enter(result)
    })
   }
  }
- function signIn(mail=false){
-  if(mail)return email()
+ function signIn(){
   if(!sessionStorage.getItem('maxi.auth.return'))sessionStorage.setItem('maxi.auth.return',location.pathname+location.search+location.hash)
   draw('Welcome to MAXI','<p>Meet collaborators, follow markets and join the World. Returning members should use their original sign-in method.</p>'+btn('v6wallet','Continue with wallet')+'<div id="otherMethods"></div><p class="hint">New sign-in methods create separate profiles. Never share a seed phrase or a sign-in code.</p>'+btn('v6browse','Keep browsing','soft'))
   $('#v6wallet').onclick=()=>{sessionStorage.setItem('maxi.guest.signin','1');location.assign('/')}
@@ -54,7 +82,7 @@
   const host=$('#otherMethods')
   api('/access/methods').then(d=>{
    if(!host.isConnected||!panel.open)return
-   if(d.email){host.innerHTML=btn('v6email','Continue with email','soft');$('#v6email').onclick=email}
+   if(d.email){host.innerHTML=btn('v6email','Continue with email','soft');$('#v6email').onclick=()=>email()}
    if(d.client){
     const google=async()=>{
      const {ticket}=await api('/access/nonce',{})

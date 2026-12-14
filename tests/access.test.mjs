@@ -97,3 +97,24 @@ test('Google requires verified signature, audience and single-use nonce',async t
  assert.ok((await run()).token)
  await assert.rejects(run(),{status:400})
 })
+test('failed delivery allows retry, a resend cancels the old ticket and expired codes fail',async t=>{
+ let attempts=0,code
+ t.mock.method(globalThis,'fetch',async(_,options)=>{
+  const mail=JSON.parse(options.body)
+  assert.deepEqual(mail.to,['member@example.org'])
+  code=mail.text.match(/\d{8}/)[0]
+  assert.ok(mail.html.includes(code))
+  return Response.json({},{status:++attempts===1?503:200})
+ })
+ const {call,db}=fixture({RESEND_API_KEY:'mock',LOGIN_FROM:'login@example.org'})
+ const email='Member@example.org'
+ const send=()=>call('code',1,{email})
+ await assert.rejects(send(),{status:503})
+ const first={...await send(),code,email}
+ db.exec('UPDATE mf_challenges SET expires=expires-61000')
+ const second={...await send(),code,email}
+ await assert.rejects(call('verify',1,first),{status:400})
+ db.exec('UPDATE mf_challenges SET expires=0')
+ await assert.rejects(call('verify',1,second),{status:400})
+ assert.equal(db.prepare('SELECT count(*) n FROM mf_logins').get().n,0)
+})

@@ -50,3 +50,4 @@ body:has(.mf-pane6[open]),body:has(.mf-menu[open]){overflow:hidden}
  #desk .ticket .rule{margin-top:7px;padding-top:6px}
  #desk #punch{margin-top:13px;padding-block:12px}
 }
+dialog.mf-pane6 strong{overflow-wrap:anywhere}dialog.mf-pane6 button:disabled{opacity:.65;cursor:wait}dialog.mf-pane6 input[name=code]{font:700 22px monospace!important;letter-spacing:.12em;text-align:center}
