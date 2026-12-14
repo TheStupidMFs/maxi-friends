@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "backend/**"
+      - "markets/pools.js"
       - ".github/workflows/deploy-maxi-friends-backend.yml"
 
 permissions:
@@ -27,7 +28,10 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
+      - name: Verify Worker revision
+        working-directory: .
+        run: node --test tests/*.mjs
       - name: Install backend dependencies
         run: npm install
       - name: Deploy production Worker

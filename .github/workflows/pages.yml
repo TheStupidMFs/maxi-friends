@@ -23,6 +23,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify site revision
+        run: node --test tests/*.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Serve direct social links on Pages
@@ -31,15 +36,21 @@ jobs:
             mkdir -p "$route"
             cp index.html "$route/index.html"
           done
-          # The existing 404 shell handles new profiles between releases.
-          if curl -fsS --max-time 12 https://maxi-friends-beta.foolyonsol.workers.dev/discovery -o "$RUNNER_TEMP/people.json"; then
-            while read -r id; do
-              if [[ "$id" =~ ^[0-9]{1,12}$ ]]; then
-                mkdir -p "people/$id"
-                cp index.html "people/$id/index.html"
-              fi
-            done < <(jq -r '.items[:500][]?.employeeId' "$RUNNER_TEMP/people.json")
-          fi
+          for route in people teams; do
+            api=discovery
+            field=employeeId
+            if [[ "$route" == teams ]]; then api=teams; field=id; fi
+            if curl -fsS --retry 1 --max-time 12 "https://maxi-friends-beta.foolyonsol.workers.dev/$api" -o "$RUNNER_TEMP/$route.json"; then
+              while read -r id; do
+                if [[ "$id" =~ ^[0-9]{1,12}$ ]]; then
+                  mkdir -p "$route/$id"
+                  cp index.html "$route/$id/index.html"
+                fi
+              done < <(jq -r --arg key "$field" '.items[]? | .[$key]' "$RUNNER_TEMP/$route.json")
+            fi
+          done
+          # Ship only the public website.
+          rm -rf backend tests
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
