@@ -30,13 +30,29 @@
     return `<${path?'a href="'+path+'"':'button type="button" data-more'} class="mf-item ${active?'selected':''}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[label]}"/></svg><span>${label}</span></${path?'a':'button'}>`
   }
   const primary=item('Floor','/')+item('Live','/live/')+item('Markets','/markets/')+item('Watchlist','/markets/?watchlist=1')
+  document.addEventListener('error',event=>{
+    if(event.target.matches?.('.floor-post .post-avatar img'))event.target.classList.add('mf-offline')
+  },true)
+  document.addEventListener('load',event=>{
+    if(event.target.matches?.('.floor-post .post-avatar img'))event.target.classList.remove('mf-offline')
+  },true)
   const menu=document.createElement('dialog')
   menu.className='mf-menu'
   menu.setAttribute('aria-label','More destinations')
   menu.innerHTML='<form method="dialog"><b>More</b><button aria-label="Close menu">×</button></form>'+[['Profile','/profile'],['Inbox','/inbox'],['Alerts','/alerts'],['Work','/work'],['Quick Find','/quick-find'],['Teams','/teams'],['Creator Studio','/creator-studio/'],['Calendar','/calendar'],['Wallet','/wallet']].map(([name,path])=>'<a href="'+path+'">'+name+'</a>').join('')
   document.body.append(menu)
   document.addEventListener('click',e=>{
-    if(e.target.closest('[data-more]'))menu.showModal()
+    if(e.target.closest('[data-more]')){
+      menu.querySelector('.mf-exit')?.remove()
+      if(token()&&$('.signout')){
+        const exit=document.createElement('button')
+        exit.className='mf-exit mf-action'
+        exit.textContent='Sign out'
+        exit.onclick=()=>{menu.close();$('.signout')?.click()}
+        menu.append(exit)
+      }
+      menu.showModal()
+    }
     if(e.target===menu||e.target.closest('.mf-menu a'))menu.close()
   })
   async function news(container,symbol=''){

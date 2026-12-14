@@ -67,11 +67,11 @@
   function marketItemsMarkup() {
     return (market?.assets || [])
       .map(
-        (asset) => `<button type="button" class="market-quote" data-market-open aria-label="Open Market Pulse for ${escapeHtml(asset.name)}">
+        (asset) => `<a class="market-quote" href="/markets/?asset=${encodeURIComponent(asset.symbol)}" aria-label="View ${escapeHtml(asset.name)}">
           <b>${escapeHtml(asset.symbol)}</b>
           <span>${money(asset.priceUsd)}</span>
           <em class="${direction(asset.change24h)}">${percent(asset.change24h)}</em>
-        </button>`,
+        </a>`,
       )
       .join('')
   }
@@ -159,6 +159,7 @@
       <section role="dialog" aria-modal="true" aria-labelledby="market-drawer-title">
         <div class="market-drawer-head"><div><small>MAXI FRIENDS</small><h2 id="market-drawer-title">Market Pulse</h2></div><button type="button" data-market-close aria-label="Close">×</button></div>
         <div class="market-drawer-body">${overviewMarkup(true)}</div>
+        <div class="mf-mini-brief"><a class="mf-action main" href="/markets/">Open Markets →</a><div class="mf-interest"></div><div class="mf-news"></div></div>
         <p class="market-disclaimer">Market information may be delayed and is provided for informational purposes only. Nothing on Maxi Friends is financial advice.</p>
       </section>`
     document.body.appendChild(drawer)
@@ -177,8 +178,14 @@
     ensureDrawer()
     const drawer = document.querySelector('.maxi-market-drawer')
     drawer.hidden = false
+    for(const cls of ['.mf-news','.mf-interest']){
+      const original=document.querySelector('.mf-discovery '+cls)
+      const dest=drawer.querySelector(cls)
+      if(original)dest.innerHTML=original.innerHTML
+    }
+    drawer.querySelectorAll('.market-global div').forEach(el=>{if(el.querySelector('dd').textContent==='—')el.remove()})
     document.body.classList.add('market-drawer-open')
-    drawer.querySelector('[data-market-close]')?.focus()
+    drawer.querySelector('.market-drawer-head button')?.focus()
   }
 
   function closeDrawer() {

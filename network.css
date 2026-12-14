@@ -81,7 +81,7 @@
 .asset-table :is(td,th):nth-child(4),.asset-table :is(td,th):nth-child(7){display:none}
 .market-layout,.asset-detail-grid{grid-template-columns:minmax(0,1fr)}
 }
-@media(max-width:900px){
+@media(max-width:920px){
 body:not(.maxi-wallet-signin) .mf-bottom{position:fixed;bottom:0;left:0;right:0;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));background:#fffdf9;border-top:1px solid #dbd6ce;z-index:55;padding:4px 4px calc(env(safe-area-inset-bottom) + 4px);box-sizing:border-box}
 .mf-bottom .mf-item{font:700 11px/1.1 Arial,sans-serif;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;gap:4px;min-height:52px;padding:0;text-decoration:none;color:#393631;cursor:pointer}
 .mf-bottom .mf-item.selected{color:#1546c4!important;background:#eaf1ff!important}
@@ -151,3 +151,26 @@ body:not(.maxi-wallet-signin) .mf-bottom{position:fixed;bottom:0;left:0;right:0;
   .market-tape a{flex-shrink:0}
   .mf-schedule a{font-size:12px;padding:8px;margin:0}
 }
+@media(min-width:1261px){
+ .parity-shell .discovery-rail{display:flex;flex-direction:column;min-width:0;position:static}
+ .parity-shell .discovery-rail .maxi-market-rail{order:-1}
+ .parity-shell .discovery-rail .mf-discovery{margin:0}
+ .parity-shell .discovery-rail>.rail-section{flex-shrink:0}
+}
+@media(min-width:681px) and (max-width:920px){
+ .parity-shell .sidebar{display:none}
+ .parity-shell{display:block;padding-bottom:80px}
+ .parity-shell .main-column{margin:auto;width:100%}
+
+}
+.market-quote{text-decoration:none}
+.market-global:empty{display:none}
+.market-drawer-head button{width:44px;height:44px}
+.maxi-market-drawer>section{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.mf-mini-brief{margin-top:14px}
+.mf-mini-brief .mf-news,.mf-mini-brief .mf-interest{margin-top:16px}
+.mf-mini-brief div:empty{display:none}
+.floor-post .post-avatar{border-radius:50%;background:#f5f2ea url('/assets/maxi-friends-icon-192.png') center/cover no-repeat}
+.floor-post .post-avatar img{background-color:transparent}
+.floor-post .post-avatar img.mf-offline{opacity:0}
+.mf-menu a:focus-visible,.mf-menu button:focus-visible,.mf-item:focus-visible{outline:3px solid #1651d7}
