@@ -25,13 +25,14 @@
     Markets:'M3 17L10 10L14 14L21 6M15 6H21V12',
     Watchlist:'M12 3L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z',
     Inbox:'M3 4H21V18H9L3 22ZM7 9H17M7 13H14',
+    Play:'M7 5h10q3 0 4 5l1 7q0 5-5 1l-2-2H9l-2 2q-5 4-5-1l1-7q1-5 4-5M6 11h4m-2-2v4m7-1h.1m2-2h.1',
     More:'M4 12h1m6 0h1m6 0h1'
   }
   function item(label,path){
     const active=path===(location.pathname==='/markets/'&&location.search.includes('watchlist=1')?'/markets/?watchlist=1':location.pathname)
     return `<${path?'a href="'+path+'"':'button type="button" data-more'} class="mf-item ${active?'selected':''}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[label]}"/></svg><span>${label}</span></${path?'a':'button'}>`
   }
-  const primary=item('Floor','/')+item('Live','/live/')+item('Markets','/markets/')+item('Watchlist','/markets/?watchlist=1')
+  const primary=item('Floor','/')+item('Live','/live/')+item('Markets','/markets/')+item('Play','/play/')
   document.addEventListener('error',event=>{
     if(event.target.matches?.('.floor-post .post-avatar img'))event.target.classList.add('mf-offline')
   },true)
@@ -43,6 +44,7 @@
   menu.setAttribute('aria-label','More destinations')
   const draw=path=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
   const destinations=[
+    ['Watchlist','/markets/?watchlist=1',icons.Watchlist],
     ['Profile','/profile','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0'],
     ['Inbox','/inbox',icons.Inbox],
     ['Alerts','/alerts','M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
@@ -204,7 +206,7 @@
     if(nav?.querySelector('a[href="/profile"]')&&!nav.querySelector('.mf-extra')){
       const extra=document.createElement('div')
       extra.className='mf-extra'
-      extra.innerHTML=item('Watchlist','/markets/?watchlist=1')+item('Inbox','/inbox')
+      extra.innerHTML=item('Play','/play/')+item('Watchlist','/markets/?watchlist=1')+item('Inbox','/inbox')
       nav.querySelector('a[href="/profile"]')?.before(extra)
       nav.insertAdjacentHTML('beforeend',item('More',''))
     }

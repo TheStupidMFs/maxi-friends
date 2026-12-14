@@ -1,3 +1,5 @@
+import {world} from './world.js'
+export {WorldRoom} from './world-room.js'
 import {shop} from './shop.js'
 import {reserve,recordAndSend,finish,credit} from './job-ledger.js'
 import {gather,runGather} from "./gather.js"
@@ -95,6 +97,7 @@ export default {
 // Routing table (v0.7.0+: split out of fetch() so thrown errors are caught and returned as JSON).
 async function routeRequest(request, env, cors) {
     const url = new URL(request.url)
+    if(url.pathname.startsWith('/world/'))return world(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ensureJobsTables,ensureConversation})
     // No new deposits. Keep status, confirmation of prior transfers, refunds and release available.
     if(['/jobs/funding-quote','/jobs/fund','/jobs/x402/blockhash','/jobs/verify-paid'].includes(url.pathname))
       throw httpError(410,'Job funding is closed. Discuss terms directly in Inbox.')
@@ -3724,6 +3727,7 @@ async function listMessages(request, env, cors) {
         WHEN 'job' THEN (SELECT title FROM maxi_jobs WHERE id=c.context_id)
         WHEN 'service' THEN (SELECT title FROM maxi_services WHERE id=c.context_id)
         WHEN 'team' THEN (SELECT name FROM maxi_teams WHERE id=c.context_id)
+        WHEN 'world' THEN 'MAXI WORLD · LINK UP'
         WHEN 'match' THEN 'QUICK FIND MATCH'
         ELSE 'DIRECT CONVERSATION' END context_title,
       CASE c.context_type
@@ -3731,6 +3735,7 @@ async function listMessages(request, env, cors) {
         WHEN 'job' THEN (SELECT brief FROM maxi_jobs WHERE id=c.context_id)
         WHEN 'service' THEN (SELECT description FROM maxi_services WHERE id=c.context_id)
         WHEN 'team' THEN (SELECT bio FROM maxi_teams WHERE id=c.context_id)
+        WHEN 'world' THEN 'You connected after a game on the Plaza rooftop.'
         WHEN 'match' THEN 'You both showed interest. Start building.'
         ELSE '' END context_description
       FROM maxi_conversations c

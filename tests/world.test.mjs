@@ -1,0 +1,110 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {memory} from './memory-db.js'
+import {world,saveMatch} from '../backend/world.js'
+import {WorldRoom} from '../backend/world-room.js'
+import {advance,startRound,finishRound} from '../backend/world-game.js'
+
+function fixture(){
+ const db=memory()
+ db.db.exec("CREATE TABLE employees(id INTEGER PRIMARY KEY,display_name TEXT,app_username TEXT,is_public INTEGER,status TEXT)")
+ for(let i=1;i<=5;i++)db.db.prepare("INSERT INTO employees VALUES(?,?,?,?, 'ACTIVE')").run(i,'Name '+i,'id'+i,i===4?0:1)
+ const server=new WorldRoom({waitUntil(){}},{DB:db})
+ const env={DB:db,WORLD:{idFromName:x=>x,get:()=>({fetch:(u,o)=>server.fetch(new Request(u,o))})}}
+ const chats=[]
+ async function call(path,id,body){
+  const url=new URL('https://example.com/world/'+path)
+  const req=new Request(url,{method:body?'POST':'GET'})
+  return world(req,url,env,{},{
+   requireSession(){if(!id)throw Error('login');return {employee_id:id,expires_at:'2099-01-01'}},
+   securityRateLimit(){},readJson:()=>body,json:d=>d,ensureJobsTables(){},
+   ensureConversation(db,...args){chats.push(args);return {id:28}}
+  })
+ }
+ function join(id,mode='quick',code='',blocked=[]){
+  const messages=[],ws={messages,addEventListener(){},send:s=>messages.push(JSON.parse(s)),close(n,s){this.reason=s}}
+  server.enter(ws,{id,mode,code,blocked,name:'Player '+id,avatar:0,expires:Date.now()+30000})
+  clearInterval(server.timer);server.timer=null
+  return ws
+ }
+ return {db,server,chats,call,join}
+}
+
+test('World requires a session for seats and ignores client identity and score',async()=>{
+ const {call,server}=fixture()
+ await assert.rejects(call('enter',null,{mode:'quick'}),/login/)
+ const {key}=await call('enter',1,{mode:'quick',id:5,name:'Fake',avatar:45,xp:999})
+ const t=server.tickets.get(key)
+ assert.equal(t.name,'Name 1');assert.equal(t.id,1);assert.equal(t.avatar,0);assert.equal(t.xp,undefined)
+ await assert.rejects(call('link',1,{peer:2}),/Play a match/)
+})
+test('Private rooms stay out of discovery. Blocks, duplicate joins and spectators cannot take seats',async()=>{
+ const {call,server,join}=fixture()
+ const a=join(1,'private'),code=a.messages[0].code
+ assert.deepEqual((await call('list')).rooms,[])
+ assert.ok(join(0,'watch',code).reason)
+ assert.ok(join(2,'join',code,[1]).reason)
+ assert.ok(join(1).reason)
+ join(2,'join',code)
+ const r=server.rooms.get(code)
+ assert.equal(r.players[1].id,2)
+ server.drop(r,r.players[1],false)
+ assert.equal(join(2,'resume',code).messages[0].slot,1)
+ await call('report',1,{peer:2,code,reason:'Inappropriate messages'})
+ await call('block',1,{peer:2})
+ assert.equal(r.players[0],null)
+})
+test('Only teammates who opted in can signal. Spectators never receive names, chat or signals',()=>{
+ const {join,server}=fixture()
+ const [a,b,c,d]=[1,2,3,4].map(id=>join(id)),code=a.messages[0].code,r=server.rooms.get(code)
+ const act=(i,type,rest={})=>server.action(r,r.players[i],{type,...rest},Date.now())
+ for(let i=0;i<4;i++)act(i,'ready')
+ const viewer=join(0,'watch',code)
+ act(0,'voice',{on:true});act(0,'signal',{data:'secret'})
+ assert.ok(!b.messages.some(m=>m.type==='signal'))
+ act(1,'voice',{on:true});act(0,'signal',{data:'secret'})
+ act(0,'chat',{text:'hello'})
+ assert.equal(b.messages.at(-2).data,'secret')
+ for(const ws of [c,d,viewer])assert.ok(!ws.messages.some(m=>m.type==='signal'))
+ assert.doesNotMatch(JSON.stringify(viewer.messages),/hello|Player|secret/)
+ assert.equal(new Set(r.roster).size,4)
+})
+test('All five games finish with bounded movement, no client-provided results and no idle XP',()=>{
+ const {server,join}=fixture()
+ const r=server.rooms.get(join(1).messages[0].code);join(2)
+ for(let round=0;round<5;round++){
+  r.round=round;startRound(r);r.phase='play'
+  server.action(r,r.players[0],{type:'move',x:99,z:0,score:1000},Date.now())
+  assert.equal(r.players[0].input,null)
+  for(let i=0;i<250;i++){
+   r.players[0].input={x:Math.cos(i/10),z:Math.sin(i/10),at:Date.now()}
+   advance(r,.08,Date.now())
+  }
+  assert.ok(r.game.bodies.every(p=>Math.abs(p.x)<=6.25&&Math.abs(p.z)<=4.15))
+  finishRound(r)
+ }
+ assert.equal(r.phase,'end');assert.equal(r.players[1].xp,0)
+ assert.ok(r.players[0].xp>=50&&r.players[0].xp<=75)
+})
+test('Results are idempotent. Private and incomplete games never rank. Contact requires reciprocal consent',async()=>{
+ const {db,call,chats}=fixture()
+ await call('me',1)
+ const r={id:'first',private:true,wins:[3,2],players:[1,2,3,4].map((id,slot)=>({id,slot,rounds:5,xp:65,ws:{}}))}
+ await saveMatch(db,r);await saveMatch(db,r)
+ assert.equal((await call('me',1)).xp,65)
+ assert.deepEqual((await call('board')).board,[])
+ r.private=false;r.id='second';r.players[3].rounds=2
+ await saveMatch(db,r)
+ assert.deepEqual((await call('board')).board,[])
+ r.id='third';r.players[3].rounds=5
+ await saveMatch(db,r)
+ assert.equal((await call('board')).board.length,3)
+ assert.equal((await call('me',1)).peers.find(x=>x.id===4).name,'Player')
+ assert.equal((await call('link',1,{peer:2})).pending,true)
+ assert.equal(chats.length,0)
+ assert.equal((await call('link',2,{peer:1})).chat,28)
+ assert.deepEqual(chats,[[2,1,'world',1]])
+ await call('block',1,{peer:2})
+ await assert.rejects(call('link',2,{peer:1}),/unavailable/)
+ assert.ok(!(await call('me',2)).peers.some(p=>p.id===1))
+})

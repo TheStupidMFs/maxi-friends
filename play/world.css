@@ -1,0 +1,76 @@
+#top{position:relative;display:flex;align-items:center;gap:34px;padding:0 max(24px,calc((100vw - 1320px)/2));height:70px;background:#fffdf8;color:#161311;border-bottom:1px solid #ddd7cd}
+#top nav{display:flex;align-items:center;gap:27px}
+#top a{color:#615d55;text-decoration:none;font:bold 13px Arial}
+#top a:hover,#top a.active{color:#1457e8}
+#top a.active{border-bottom:3px solid;padding:24px 0 21px}
+#top img{width:108px;display:block}
+#account{margin-left:auto;background:#ffdf41;color:#14110f;padding:9px 16px;font-size:14px;min-height:38px;border:1.5px solid #151311}
+#tools,#controls{position:absolute;display:flex;gap:7px;right:4%;top:91px;align-items:center}
+#tools button,#controls button,#fine button,#fine a{font-size:13px;background:#100a2cca;min-height:36px;border-radius:22px;border:1px solid #ffffff45;padding:9px 14px;text-decoration:none;color:white;font-weight:bold}
+#fine button,#fine a{background:transparent;border:0;padding:6px;color:#f4eeff;text-decoration:underline;text-underline-offset:3px}
+#fine{text-align:center;margin-top:4px}
+#intro{padding-top:100px;align-items:safe center}
+.modes{margin:9px 0 0}
+.modes button{font-size:15px;padding:9px}
+#online{margin-top:20px}
+body.inside #tools,body.inside #top,body.inside.inside .mf-bottom,body:has(#overlay:not([hidden])) .mf-bottom{display:none!important}
+#controls{position:fixed;top:auto;bottom:max(14px,env(safe-area-inset-bottom));right:0;left:0;justify-content:center;z-index:6}
+#controls button{background:#21163d;box-shadow:0 3px 10px #0006;min-height:42px}
+#controls #mic.on{background:var(--mint);color:#190d2f}
+#controls #out{color:#ff9eb7}
+body:has(#controls:not([hidden])) #overlay{padding-bottom:84px}
+body:has(#controls:not([hidden])) #hint{bottom:68px}
+body:has(#controls:not([hidden])) .pad{bottom:96px}
+#social{width:min(94vw,455px);background:#17102c;color:white;border:1px solid #836ab5;border-radius:20px;padding:16px}
+#social::backdrop{background:#090324ac}
+#social button,.panel button:not(.go,.back){font-size:14px;padding:10px}
+#social .flex,#panel .flex{margin:7px 0}
+#say input,#people span,.member span{flex:1;min-width:0;overflow-wrap:anywhere}
+#say button,#done{flex:0 0 74px}
+#log{height:24vh;overflow:auto;overflow-wrap:anywhere;padding:12px;background:#0f0b20;border-radius:10px;font-size:14px}
+#log div{margin:4px 0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:15%;max-width:95%;width:max-content;overflow-wrap:anywhere;font-weight:bold;background:#0e0927;color:white;padding:10px 18px;border-radius:16px;z-index:10;pointer-events:none}
+#panel a{color:var(--mint);font-weight:bold}
+.member{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:14px}
+.member strong{color:var(--gold)}
+.member.pink strong{color:var(--pink)}
+#people button{font-size:12px;min-height:34px;padding:7px}
+#roster{padding:10px 14px}
+#code{text-transform:uppercase;letter-spacing:.1em}
+#panel .warn{color:#ffbbcb}
+#labels i.me{outline:2px solid white;z-index:1}
+@media(max-width:920px){
+ #top{height:54px;padding:0 16px}#top nav{display:none}#top img{width:87px}
+ #tools{top:65px;right:12px;gap:4px}#tools button{padding:7px 10px;font-size:12px}
+ #intro{padding-bottom:calc(73px + env(safe-area-inset-bottom))}
+}
+@media(max-aspect-ratio:4/5){
+ #tools{left:0;right:0;justify-content:center}
+ #intro{padding-top:0}
+ #intro section{padding-top:calc(117px + env(safe-area-inset-top));padding-bottom:0}
+ #intro h1{font-size:min(17vw,8vh);margin-top:4px}
+ #intro p{max-width:310px;font-size:14px}
+ #online{margin-top:12px;padding:11px}
+ #intro .modes button{min-height:41px}
+ #intro .modes{margin:7px 0 0}
+ #fine{margin:0}
+}
+@media(max-height:660px){
+ #intro p{visibility:hidden;line-height:0}
+ #tools{top:61px}
+ #intro section{padding-top:100px}
+ #intro small{display:none}
+ #intro h1{font-size:8vh}
+}
+@media(max-height:550px){
+ #top{height:44px}#tools{top:49px}
+ #intro section{padding-top:8px}#intro{padding-top:80px}#fine button,#fine a{padding:3px}
+ #controls{justify-content:end;right:8px;bottom:5px}
+ #hint{display:none}
+}
+@media(max-aspect-ratio:4/5){
+ #intro{align-items:stretch}
+ #intro section{padding-top:109px}
+ #intro p{background:linear-gradient(90deg,transparent,#100929c9,transparent);padding-top:6px}
+ #intro .choices{flex:none}
+}

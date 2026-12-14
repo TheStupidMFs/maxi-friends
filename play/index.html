@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MAXI World • Link Up</title>
+<link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="./game.css"><link rel="stylesheet" href="/network.css?v=more2"><link rel="stylesheet" href="/gather.css?v=g1"><link rel="stylesheet" href="./world.css">
+<body><script src="/account-guard.js?v=r2"></script>
+<canvas id="sky"></canvas><div id="view"></div>
+<div id="intro"><section><small>MAXI World &nbsp; / &nbsp; Plaza rooftop</small><h1>LINK<br><em>UP!</em></h1>
+<p>Five mini-games. Two teams. Meet someone new between rounds.</p>
+<div class="choices"><button id="online" class="go">Quick play →</button>
+<div class="modes"><button id="rooms">Browse rooms</button><button id="host">Invite friends</button></div>
+<div id="fine"><button id="practice">Practice</button> &nbsp;·&nbsp; <a href="/play/reach-the-maxi/">Reach the Maxi ↗</a></div>
+</div>
+</section></div>
+<div id="top">
+<a class="brand" href="/"><img src="/assets/maxi-wordmark.svg" alt="Maxi Friends"></a>
+<nav><a href="/">Floor</a><a href="/live/">Live</a><a class="active" href="/play/">Play</a><a href="/markets/">Markets</a><a href="/work">Work</a><a href="/teams">Teams</a><a href="/inbox">Inbox</a></nav>
+<button id="account">Sign in</button></div>
+<nav class="live-mobile-nav" hidden></nav>
+<div id="tools"><button id="weekly">Weekly ranks</button><button id="recent">Recent</button><button id="help">How to</button><button id="audio">Sound off</button><div id="xp" hidden></div></div>
+<div id="play" hidden><div id="labels"><i></i><i></i><i></i><i></i></div>
+<div id="hud"><div id="score"><b></b><span id="time"></span><b></b></div><div id="info"></div><button id="pause" aria-label="Pause game">Ⅱ</button></div>
+<div class="pad" id="p0"><b>P1</b></div><div class="pad" id="p1"><b>P2</b></div>
+<div id="big"></div><div id="hint"></div></div>
+<div id="overlay" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div id="controls" hidden><button id="mic">Team voice</button><button id="talk">Chat</button><button id="out">Leave</button></div>
+<dialog id="social"><div class="flex"><h3>Room chat</h3><button id="done">Close</button></div><div id="people"></div><div id="log" aria-live="polite"></div>
+<form id="say" class="flex"><input name="message" maxlength="120" placeholder="Say something…" required autocomplete="off"><button>Send</button></form>
+<div class="flex" id="emotes"><button>GG</button><button>🔥</button><button>🙌</button><button>😂</button></div></dialog>
+<audio id="speaker" autoplay></audio><div id="toast" role="status" hidden></div>
+<script src="/network.js?v=world1"></script><script src="/gather.js?v=g2"></script><script src="./cast.js"></script>
+<script type="module" src="./game.js"></script></body></html>
