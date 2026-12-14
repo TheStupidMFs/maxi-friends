@@ -22,23 +22,55 @@
   function ensureModal() {
     let modal = document.querySelector('.guest-auth-modal');
     if (modal) return modal;
-    modal = document.createElement('div');
+    modal = document.createElement('dialog');
     modal.className = 'guest-auth-modal';
-    modal.hidden = true;
+    modal.setAttribute('aria-labelledby', 'guest-auth-title');
+    modal.setAttribute('aria-describedby', 'guest-auth-info');
     modal.innerHTML = `
-      <button class="guest-auth-backdrop" type="button" aria-label="Close sign-in"></button>
-      <section role="dialog" aria-modal="true" aria-labelledby="guest-auth-title">
-        <button class="guest-auth-close" type="button" aria-label="Close">×</button>
-        <small>JOIN THE NETWORK</small>
-        <h2 id="guest-auth-title">Sign in to participate.</h2>
-        <p>Connect your Solana wallet to post, follow people and save your watchlist.</p>
-        <button class="guest-auth-primary" type="button">SIGN IN WITH WALLET →</button>
-        <button class="guest-auth-secondary" type="button">KEEP BROWSING</button>
-        <span>Free sign-in · No transaction · Never share your seed phrase</span>
-      </section>`;
+      <div class="guest-auth-grip">
+        <img src="/assets/maxi-wordmark.svg" width="82" height="29" alt="Maxi Friends">
+        <button class="guest-auth-close" type="button" aria-label="Close sign-in">
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M4 16 16 4" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+      </div>
+      <div class="guest-art" aria-hidden="true">
+        <svg viewBox="0 0 300 90" fill="none">
+          <path d="M5 65 47 43 68 51 114 26 174 48 218 26 244 37 292 8m-16 1 16-1-3 16" stroke="#1943dc" stroke-width="3" stroke-linejoin="round"/>
+          <path fill="#ffd328" d="M59 0q1 16 15 16-14 1-15 16-1-15-16-16Q58 16 59 0M245 47q2 13 14 14-12 1-14 14-1-13-14-14 13-1 14-14"/>
+        </svg>
+        <img src="/assets/Icy.jpg" alt=""><img src="/assets/Fooly.jpg" alt=""><img src="/assets/konrad.jpg" alt="">
+      </div>
+      <h2 id="guest-auth-title" tabindex="-1" autofocus>Join the <em>Floor.</em></h2>
+      <p id="guest-auth-info">Connect your Solana wallet to post, follow friends and save your watchlist.</p>
+      <button class="guest-auth-primary" type="button">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14q0 2 2 2h15v-5m0-9v4m1 0h-5a2.5 2.5 0 0 0 0 5h5z"/></svg>
+        Sign in with wallet
+      </button>
+      <button class="guest-auth-secondary" type="button">Keep browsing</button>
+      <small>Free sign-in · No transaction<br>Never share your seed phrase.</small>`;
     document.body.appendChild(modal);
-    const close = () => { modal.hidden = true; document.body.classList.remove('guest-modal-open'); };
-    modal.querySelector('.guest-auth-backdrop').addEventListener('click', close);
+    const close = () => modal.close();
+    const grip = modal.querySelector('.guest-auth-grip');
+    let start;
+    grip.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || e.button !== 0 || e.target.closest('button')) return;
+      start = e.clientY;
+      grip.setPointerCapture(e.pointerId);
+    });
+    grip.addEventListener('pointermove', e => {
+      if (start != null && grip.hasPointerCapture(e.pointerId)) {
+        modal.style.transform = 'translateY(' + Math.max(0, e.clientY - start) + 'px)';
+      }
+    });
+    grip.addEventListener('pointerup', e => {
+      if (start != null && grip.hasPointerCapture(e.pointerId) && e.clientY - start > 65) close();
+    });
+    grip.addEventListener('lostpointercapture', () => { start = null; modal.style.transform = ''; });
+    modal.addEventListener('click', e => {
+      if (e.target !== modal) return;
+      const r = modal.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
+    });
     modal.querySelector('.guest-auth-close').addEventListener('click', close);
     modal.querySelector('.guest-auth-primary').addEventListener('click', openSignIn);
     modal.querySelector('.guest-auth-secondary').addEventListener('click', close);
@@ -46,9 +78,7 @@
   }
 
   function showPrompt() {
-    const modal = ensureModal();
-    modal.hidden = false;
-    document.body.classList.add('guest-modal-open');
+    ensureModal().showModal();
   }
 
   function decorateApp() {
