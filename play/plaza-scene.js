@@ -232,6 +232,16 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace){
   for(let i=0;i<6;i++)box(d*15,.61,6-i*2,1.95,1.22,1.92,purple)
   for(const x of [3.75,6.6,9.45])box(x*d,.16,-3.85,1.84,.25,.53,ink)
  }
+ // The sidewalk recorder shares the website's daily attendance.
+ box(4.6,.12,2,1.96,.24,1.05,ink)
+ box(4.6,1.17,2,1.54,2.08,.76,blue)
+ box(4.6,1.3,2.37,1.42,1.76,.12,ink)
+ box(4.6,2.49,2,2.27,.65,.86,ink)
+ sign('CLOCK IN',4.6,2.5,2.45,2.2,.55,'#14142a','#ffdf46',true)
+ glow(4.6,1.73,2.45,1.12,.53,.04,0xd8fcf2)
+ sign('M A X I',4.6,1.75,2.48,1,.38,'#142248','#d8fcf2')
+ glow(4.6,1.12,2.46,.95,.1,.03,yellow)
+ orb(4.6,.7,2.48,.13,0x80ffd9)
  for(const {geo,lit,items} of solids.values()){
   const batch=new T.InstancedMesh(geo,lit?new T.MeshBasicMaterial():new T.MeshLambertMaterial(),items.length)
   items.forEach(([matrix,c],i)=>{batch.setMatrixAt(i,matrix);batch.setColorAt(i,new T.Color(c))})
@@ -340,6 +350,8 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace){
     const [u,v]=world(a.person.x,1,a.person.z)
     if(Math.abs(x-u)<unit*.57&&Math.abs(y-v)<unit)return onPerson(id)
    }
+   const [rx,ry]=world(4.6,1.42,2.42)
+   if(Math.abs(x-rx)<unit*1.1&&Math.abs(y-ry)<unit*1.43)return onPlace('desk')
    for(const [place,pos] of placeBoxes){
     const [u,v]=world(pos,0,-3.5)
     if(Math.abs(x-u)<unit*4.4&&y<v)return onPlace(place)

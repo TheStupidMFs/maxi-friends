@@ -44,6 +44,7 @@
   menu.setAttribute('aria-label','More destinations')
   const draw=path=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
   const destinations=[
+    ['Morning Shift','/shift/','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2'],
     ['Watchlist','/markets/?watchlist=1',icons.Watchlist],
     ['Profile','/profile','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0'],
     ['Inbox','/inbox',icons.Inbox],
@@ -192,6 +193,11 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
+  if(document.getElementById('root')){
+    const css=document.createElement('link');css.rel='stylesheet';css.href='/shift/connect.css'
+    const app=document.createElement('script');app.src='/shift/connect.js'
+    document.head.append(css,app)
+  }
   function mount(){
     const dock=$('.mobile-dock,.market-mobile-nav,.live-mobile-nav')
     if(dock&&!$('.mf-bottom')){

@@ -97,3 +97,13 @@
 }
 @media(max-width:480px){.exchange-clock{display:none}}
 @media(max-width:370px){#overview-panel .wire-head strong{font-size:10px}#overview-panel .wire-stat{font-size:9px;padding:4px}}
+
+#breadth{margin:6px 0 15px;border:1px solid #dedbd2;border-radius:15px;background:#fffdf7;padding:14px;font:13px Arial;color:#363636}
+#breadth div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px}
+#breadth .br-scale{height:8px;border-radius:7px;overflow:hidden;background:#ccc9bf;margin:12px 0 7px;gap:0}
+.br-scale i{height:100%;background:#118465}
+.br-scale i+i{background:#d64b38}
+#breadth a{font-weight:bold;color:#1047b8}
+#breadth strong:first-child{color:#12684e}
+#breadth strong:last-child{color:#a13627}
+#breadth small{display:block;margin-top:7px;color:#666}

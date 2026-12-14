@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#fffaf1">
     <meta name="description" content="The crypto market, according to the Maxis. Live prices, watchlists, conversations and creators.">
 
-    <link rel="stylesheet" href="/markets/markets.css?v=exchange1">
+    <link rel="stylesheet" href="/markets/markets.css?v=shift1">
     <link rel="stylesheet" href="/markets/premium.css?v=2">
     <link rel="stylesheet" href="/markets/watchlist.css?v=1">
     <title>Markets — Maxi Friends</title>
@@ -43,7 +43,7 @@
         <div class="market-layout">
           <section class="asset-section">
             <header class="section-head"><div><small>ESTABLISHED ASSETS</small><h2>Market board</h2></div><div class="board-tools"><select id="asset-sort" aria-label="Sort assets"><option value="rank">Market cap</option><option value="change24h">24h movers</option><option value="change7d">7d movers</option><option value="volume">Volume</option></select><button id="watchlist-filter" type="button" aria-pressed="false">My watchlist</button></div></header>
-            <div class="asset-table-wrap"><table class="asset-table"><thead><tr><th>#</th><th>Asset</th><th>Price</th><th>1H</th><th>24H</th><th>7D</th><th>Market cap</th><th>24h volume</th><th>7D chart</th><th>Maxi watch</th><th><span class="sr-only">Favorite</span></th></tr></thead><tbody id="asset-list"><tr><td colspan="11"><div class="loading-line">Loading established assets…</div></td></tr></tbody></table></div>
+            <div id="breadth" hidden></div><div class="asset-table-wrap"><table class="asset-table"><thead><tr><th>#</th><th>Asset</th><th>Price</th><th>1H</th><th>24H</th><th>7D</th><th>Market cap</th><th>24h volume</th><th>7D chart</th><th>Maxi watch</th><th><span class="sr-only">Favorite</span></th></tr></thead><tbody id="asset-list"><tr><td colspan="11"><div class="loading-line">Loading established assets…</div></td></tr></tbody></table></div>
             <div id="asset-empty" class="empty-state" hidden>No assets match that search.</div>
           </section>
 
@@ -61,6 +61,6 @@
     <footer class="market-footer"><b>MAXI FRIENDS</b><p>Market information may be delayed and is provided for informational purposes only. Nothing on Maxi Friends is financial advice.</p><a href="/">BACK TO THE FLOOR →</a></footer>
     <nav class="market-mobile-nav" aria-label="Mobile navigation"><a href="/">Floor</a><a href="/live/">Live</a><a class="active" href="/markets/">Markets</a><a href="/quick-find">Quick</a><a href="/teams">Teams</a></nav>
     <div id="market-toast" class="market-toast" role="status" aria-live="polite"></div>
-    <script src="/account-guard.js?v=r2"></script><script src="/network.js?v=world1"></script><script type="module" src="/markets/markets.js?v=exchange1"></script>
+    <script src="/account-guard.js?v=r2"></script><script src="/network.js?v=shift1"></script><script type="module" src="/markets/markets.js?v=shift1"></script>
   </body>
 </html>

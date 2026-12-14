@@ -314,6 +314,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     visible.disconnect()
     jobs.length=0
     const assets = filteredAssets()
+    renderBreadth(assets)
     const trendBySymbol = new Map(state.trends.map((trend) => [trend.symbol, trend]))
     $('#asset-empty').hidden = assets.length > 0
     $('#asset-empty').textContent=state.watchOnly&&!state.query?(state.watchError?'Your watchlist is temporarily unavailable.':'Star a coin to save it here. Your list starts private.'):'No established assets match.'
@@ -348,6 +349,19 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
       row.quote=assets[i]
       if(row.quote.chainId||!row.quote.sparkline?.length)visible.observe(row)
     })
+  }
+
+  function renderBreadth(assets) {
+    const el = $('#breadth')
+    const changes = assets.filter(a=>!a.chainId && finite(a.change24h)).map(a=>Number(a.change24h))
+    const n = changes.length
+    el.hidden = !n || !!state.query.trim()
+    if(el.hidden)return
+    const up = changes.filter(x=>x>0).length, down=changes.filter(x=>x<0).length
+    const source = state.assetsUpdatedAt ? new Date(state.assetsUpdatedAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : ''
+    el.innerHTML = '<div><b>'+ (state.watchOnly?'Watchlist':'Board')+' · 24h</b> '+(state.assetsStale?'Delayed · ':'')+source+'<a href="/shift/">Morning Shift →</a></div>'+
+      '<div class="br-scale" aria-hidden="true"><i style="width:'+up*100/n+'%"></i><i style="width:'+down*100/n+'%"></i></div>'+
+      '<div><strong>'+up+' rising</strong><span>'+(n-up-down)+' flat</span><strong>'+down+' falling</strong></div><small>Established assets with reported changes only</small>'
   }
 
   function renderMovers() {

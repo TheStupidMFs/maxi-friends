@@ -1,0 +1,23 @@
+.shift-banner,.shift-cv{box-sizing:border-box;font:14px/1.4 Arial,sans-serif;text-align:left;color:#17191e;overflow-wrap:anywhere}
+.floor-main .shift-banner{padding:13px 18px;display:flex;gap:13px;align-items:center;border-bottom:1px solid #dedbd4;background:#f5f6fb;text-decoration:none}
+.shift-banner i{display:block;background:#1746aa;width:32px;height:32px;flex:none;position:relative;border-radius:10px}
+.shift-banner i:after{content:'';position:absolute;inset:6px;border:2px solid #fff;border-radius:100%}
+.shift-banner i:before{content:'';position:absolute;top:10px;left:15px;height:6px;width:5px;border:solid #ffdf46;border-width:0 0 2px 2px}
+.shift-banner b,.shift-banner span{display:block}.shift-banner span{color:#575c69;font-size:12px}
+.shift-banner strong{color:#1445b8;margin-left:auto;white-space:nowrap;font-size:13px}
+.shift-cv{margin:0 16px 12px;display:grid;gap:10px}
+.shift-cv:empty{display:none}
+.shift-links{display:flex;gap:7px;flex-wrap:wrap}
+.shift-cv :is(a,summary){color:#1246bd;font-weight:bold;cursor:pointer;text-decoration:none}
+.shift-links a,.shift-cv button{background:#eef2fa;border-radius:10px;padding:10px 12px;font-size:13px;border:0;font-weight:bold}
+.shift-cv section,.shift-cv details,.shift-shop{border:1px solid #ded9cd;border-radius:16px;padding:15px;background:#fffefa}
+.shift-cv p{margin:6px 0 0;font-size:15px;white-space:pre-line;color:inherit}
+.shift-cv small{font:bold 11px monospace;text-transform:uppercase;letter-spacing:.07em}
+.shift-cv .shift-shop{background:#232329;color:white;padding:22px}
+.shift-cv .shift-shop.cobalt{background:#173e93}.shift-cv .shift-shop.jade{background:#124f46}.shift-cv .shift-shop.rose{background:#873449}
+.shift-cv .shift-shop h3{font-size:24px;letter-spacing:-.04em;color:white;margin:12px 0 5px}
+.shift-shop a{color:#ffdf44;display:block;margin-top:15px}
+.shift-cv form{display:grid;gap:8px;margin:12px 0}
+.shift-cv form :is(input,textarea){box-sizing:border-box;width:100%;font:16px Arial;padding:11px;background:white;border:1px solid #ddd;border-radius:8px}
+.shift-cv button{cursor:pointer;color:#fff;background:#1643ad}
+.shift-shop img{display:block;border-radius:12px;margin-bottom:14px}

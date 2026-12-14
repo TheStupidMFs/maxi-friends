@@ -1,4 +1,4 @@
-import {createPlaza} from './plaza-scene.js'
+import {createPlaza} from './plaza-scene.js?v=shift1'
 const $=id=>document.getElementById(id)
 const {api,esc,login,token}=window.MF
 const url='wss://maxi-friends-beta.foolyonsol.workers.dev/world/socket'
@@ -200,17 +200,18 @@ function walk(x,z){
 }
 function visit(place){
  if($('sheet').open)close()
- keys.clear();walk({arcade:8.65,club:0,exchange:-8.65}[place],-2.6)
+ keys.clear();if(place==='desk')walk(4.6,3.7);else walk({arcade:8.65,club:0,exchange:-8.65}[place],-2.6)
  going=place
 }
 function destination(place){
+ if(place==='desk')return location.assign('/shift/')
  if(place==='club')return club()
  if(place==='arcade')return exitGame()
  sheet('exchange','The Exchange','<p>Find a collaborator, offer a skill or join a team. Discuss the details in your Inbox.</p>'+link('/work','Browse Work')+link('/quick-find','Quick Find')+link('/teams','Explore Teams')+link('/markets/','Markets'))
 }
 $('map').onclick=()=>{
- sheet('map','Go somewhere',line('toClub','The Club','Live screen')+line('toArcade','Link Up','Games')+line('toExchange','The Exchange','Work + Teams'))
- for(const name of ['Club','Arcade','Exchange'])$('to'+name).onclick=()=>visit(name.toLowerCase())
+ sheet('map','Go somewhere',line('toDesk','Morning Shift','Clock in')+line('toClub','The Club','Live screen')+line('toArcade','Link Up','Games')+line('toExchange','The Exchange','Work + Teams'))
+ for(const name of ['Desk','Club','Arcade','Exchange'])$('to'+name).onclick=()=>visit(name.toLowerCase())
 }
 $('arcadeBtn').onclick=()=>visit('arcade')
 addEventListener('keydown',e=>{
@@ -229,12 +230,12 @@ function frame(t){
  if(x||z)walk(me.x+x*.82,me.z+z*.82)
  if(pending&&t-lastWalk>=105){lastWalk=t;pending=false;send({type:'walk',x:me.tx,z:me.tz})}
  stage.frame(t)
- const near=me.z< -1.6&&Math.abs(me.x)<10.9?(me.x< -5?'exchange':me.x>5?'arcade':'club'):null
+ const near=Math.hypot(me.x-4.6,me.z-2)<1.9?'desk':me.z< -1.6&&Math.abs(me.x)<10.9?(me.x< -5?'exchange':me.x>5?'arcade':'club'):null
  const door=$('door')
  if(!near||going)door.hidden=true
  else if(door.hidden||door.dataset.place!==near){
   door.hidden=false;door.dataset.place=near
-  door.textContent={club:'Watch at the Club',exchange:'Enter the Exchange',arcade:'Play Link Up'}[near]+' →'
+  door.textContent={desk:'Morning Shift',club:'Watch at the Club',exchange:'Enter the Exchange',arcade:'Play Link Up'}[near]+' →'
   door.onclick=()=>destination(near)
  }
  if(going&&Math.hypot(me.x-me.tx,me.z-me.tz)<.12){
