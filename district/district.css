@@ -1,0 +1,25 @@
+#desk{padding-top:24px}
+.district{background:linear-gradient(107deg,#0a2056,#194dcc);color:white;display:flex;position:relative;border-radius:22px;overflow:hidden;isolation:isolate}
+.district>div{padding:38px;z-index:1}
+.district svg{position:absolute;bottom:0;right:0;height:100%;max-width:51%;object-fit:contain}
+.district p{margin:12px 0 22px;color:#f6f5ff}.district h1 span{color:#ffdc36}
+.district .btn{color:#191919;background:#ffda38}.district .light{background:#fffaf1}
+#results{margin-top:22px}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:14px;margin:14px 0 26px}
+#results h2{font-size:26px;margin:18px 0 8px}#results h3{font-size:23px;letter-spacing:-.04em;line-height:1.15;margin:9px 0}
+#results p,#pitch p{font-size:14px;color:#595754;margin:8px 0 15px;white-space:pre-line}
+#results .suite{padding:0;overflow:hidden}
+#results article{display:flex;flex-direction:column;overflow-wrap:anywhere;min-width:0}
+.suite header{background:#202237;color:white;padding:22px;min-height:114px}
+.suite header img{float:right;border-radius:10px;margin-left:8px}
+.suite header.jade{background:#14534c}.suite header.cobalt{background:#1e45a8}.suite header.rose{background:#96374c}
+#results .suite header small{color:inherit}
+.suite>div{padding:6px 22px 20px}.suite>div:last-child,#results .inline{margin-top:auto}
+#results .inline{flex-wrap:wrap;gap:7px}#results .btn{padding:10px 13px;font-size:13px}
+#results .filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.filters button{border:none;background:#eae7dd;font-size:13px;border-radius:20px;font-weight:700;padding:9px 14px}.filters .active{background:#1845ac;color:white}
+#results #find{display:flex;gap:9px;align-items:center;margin:8px 0}#find input{margin:0;min-width:0;flex:1}
+#pitch{border:0;background:#fffdf5;color:#191919;width:min(450px,94vw);border-radius:18px;padding:25px}#pitch::backdrop{background:#101229aa}#pitch output{color:#a42b22}
+#results .pane .row{gap:6px;flex-wrap:wrap}#results .pane .row span{margin-left:auto}
+#desk .sections{gap:clamp(10px,3vw,30px);font-size:clamp(12px,3.3vw,15px)}
+@media(max-width:780px){.district>div{padding:25px}.district svg{height:auto;max-width:44%;right:-4%}.district p{max-width:57%}}
+@media(max-width:520px){.district>div{padding:20px 14px}.district svg{right:-12%;bottom:21%;max-width:59%}.district h1{font-size:38px}.district p{font-size:13px}.district .inline{gap:5px}.district .btn{padding:8px 12px}.district small{font-size:9px!important}#desk .sections{justify-content:space-between;gap:4px}#results .pane{padding:18px}#results .suite{padding:0}}

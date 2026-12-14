@@ -1,3 +1,4 @@
+import {district,spaceInfo} from "./district.js"
 import {shift} from './shift.js'
 import {world} from './world.js'
 export {WorldRoom} from './world-room.js'
@@ -98,8 +99,9 @@ export default {
 // Routing table (v0.7.0+: split out of fetch() so thrown errors are caught and returned as JSON).
 async function routeRequest(request, env, cors) {
     const url = new URL(request.url)
+    if(url.pathname.startsWith('/district/'))return district(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ownedNfts,sha256,ensureJobsTables,ensureConversation,ensureDiscoveryTables})
     if(url.pathname.startsWith('/shift/'))return shift(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,pacificDate,ownedNfts,sha256,ensureDiscoveryTables,ensureJobsTables,ensureMaxiCalendarTables})
-    if(url.pathname.startsWith('/world/'))return world(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ensureJobsTables,ensureConversation})
+    if(url.pathname.startsWith('/world/'))return world(request,url,env,cors,{space:key=>spaceInfo(env,{ownedNfts,sha256},key),requireSession,json,readJson,securityRateLimit,ensureJobsTables,ensureConversation})
     // No new deposits. Keep status, confirmation of prior transfers, refunds and release available.
     if(['/jobs/funding-quote','/jobs/fund','/jobs/x402/blockhash','/jobs/verify-paid'].includes(url.pathname))
       throw httpError(410,'Job funding is closed. Discuss terms directly in Inbox.')
@@ -3729,6 +3731,7 @@ async function listMessages(request, env, cors) {
         WHEN 'job' THEN (SELECT title FROM maxi_jobs WHERE id=c.context_id)
         WHEN 'service' THEN (SELECT title FROM maxi_services WHERE id=c.context_id)
         WHEN 'team' THEN (SELECT name FROM maxi_teams WHERE id=c.context_id)
+        WHEN 'district' THEN 'THE DISTRICT · PROJECT'
         WHEN 'world' THEN 'MAXI WORLD · LINK UP'
         WHEN 'match' THEN 'QUICK FIND MATCH'
         ELSE 'DIRECT CONVERSATION' END context_title,
@@ -3737,6 +3740,7 @@ async function listMessages(request, env, cors) {
         WHEN 'job' THEN (SELECT brief FROM maxi_jobs WHERE id=c.context_id)
         WHEN 'service' THEN (SELECT description FROM maxi_services WHERE id=c.context_id)
         WHEN 'team' THEN (SELECT bio FROM maxi_teams WHERE id=c.context_id)
+        WHEN 'district' THEN 'Your pitch was accepted. Discuss details directly.'
         WHEN 'world' THEN 'You connected after a game on the Plaza rooftop.'
         WHEN 'match' THEN 'You both showed interest. Start building.'
         ELSE '' END context_description

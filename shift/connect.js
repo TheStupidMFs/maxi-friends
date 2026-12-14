@@ -56,6 +56,21 @@
     banner.querySelector('strong').textContent=d.active?'Read →':'Clock in →'
    })
   }
+  if(floor&&$('.shift-banner')&&!$('.district-shortcut')){
+   $('.shift-banner').insertAdjacentHTML('afterend','<a href="/district/" class="district-shortcut" style="display:flex;justify-content:space-between;padding:12px 16px;background:#fff9e6;color:#202237;font-size:13px"><b>The District</b> Studios, projects & meetups →</a>')
+  }
+  const shortcut=$('.district-shortcut')
+  if(shortcut&&token()&&shortcut.dataset.checked!=='yes'){
+   shortcut.dataset.checked='yes'
+   api('/district/pending').then(({total})=>{
+    if(total&&shortcut.isConnected){
+     shortcut.href='/district/#projects'
+     shortcut.innerHTML='<b>The District</b> '+Number(total)+' new project request'+(total===1?'':'s')+' →'
+    }
+   }).catch(()=>{})
+  }
+  const work=$('.work-direct')
+  if(work&&!work.querySelector('.district-work'))work.insertAdjacentHTML('beforeend','<a class="district-work" href="/district/#projects">Project requests &amp; completed work →</a>')
   const page=$('.profile-page'),identity=page?.querySelector('.profile-identity')
   if(!identity)return
   const own=page.classList.contains('own-profile')
@@ -65,7 +80,7 @@
   old?.remove()
   const zone=document.createElement('div')
   zone.className='shift-cv';zone.dataset.key=key;identity.after(zone)
-  if(own)zone.innerHTML='<div class="shift-links">'+link('/shift/#resume','Edit résumé')+link('/shift/#membership','Membership')+link('/shift/','My desk')+'</div>'
+  if(own)zone.innerHTML='<div class="shift-links">'+link('/shift/#resume','Edit résumé')+link('/shift/#membership','Membership')+link('/shift/','My desk')+link('/district/#projects','Projects')+'</div>'
   Promise.resolve(own?status():null).then(d=>{
    const id=own?d?.person.id:Number(key)
    if(!id)return
@@ -73,6 +88,12 @@
     if(!zone.isConnected)return
     zone.insertAdjacentHTML('beforeend',publish(r))
     if(!own&&token())recommend(zone,id)
+    const member=id
+    return api('/district/history?id='+member).then(x=>{
+      if(!zone.isConnected)return
+      const actions=(x.home?link('/play/?space=h'+member,'Visit '+x.home):'')+(own?link('/district/#space','My space'):link('/district/?pitch='+member,'Pitch a project'))
+      zone.insertAdjacentHTML('afterbegin','<div class="shift-links">'+actions+'</div>'+x.jobs.map(item=>section('Completed on MAXI Work',e(item.title)+' · '+link('/people/'+item.peer,item.name))).join('')+x.history.map(item=>section('Both members confirmed · '+item.kind,e(item.title)+' · '+link('/people/'+item.peer,item.name))).join(''))
+    })
    })
   }).catch(()=>{})
  }

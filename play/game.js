@@ -434,7 +434,9 @@ function frame(now){
 const {api,token,login,esc}=window.MF
 const endpoint='wss://maxi-friends-beta.foolyonsol.workers.dev/world/socket'
 rounds.push(['Special delivery','Grab a parcel on mint. Bring it to the gold pad for two points. Repeat!','Mint pickup → gold delivery'],
- ['Switchback','Race to the lit pad. The light switches every 2½ seconds. Each teammate on it scores.','Follow the lit pad'])
+ ['Switchback','Race to the lit pad. The light switches every 2½ seconds. Each teammate on it scores.','Follow the lit pad'],
+ ['Lease rush','Hold either pad for a point each beat. Rivals can contest it by stepping in. Pads move every four seconds.','Hold uncontested pads'],
+ ['Night deposit','Collect a star, then run into the spotlight in the middle. Bank as many as you can. A + means you have a star.','Carry stars to the middle'])
 let online=false,slot=-1,ws,room,snapshot,version=0,loaded='',expires=0,toastTimer,nextMove=0
 const muted=new Set()
 const notice=(text)=>{clearTimeout(toastTimer);$('toast').textContent=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,3300)}
@@ -595,7 +597,7 @@ function showRoom(r,v){
  const timer='<span id="remaining"></span>'
  if(r.phase==='count'){
   snapshot=null
-  modal('<small>Round '+(round+1)+' / 5 · '+(slot<0?'Watching':slot<2?'Gold team':'Pink team')+'</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+'</p><div class="tip">'+(slot<0?'Spectator view':'Drag to move · WASD or arrows')+'<strong>Starts in '+timer+'</strong></div>')
+  modal('<small>Round '+(round+1)+' / 7 · '+(slot<0?'Watching':slot<2?'Gold team':'Pink team')+'</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+'</p><div class="tip">'+(slot<0?'Spectator view':'Drag to move · WASD or arrows')+'<strong>Starts in '+timer+'</strong></div>')
  }else if(r.phase==='break'){
   const q=prompts[round],s=r.scores
   modal('<small>Round '+(round+1)+' · '+s[0]+' – '+s[1]+'</small><h2>'+(s[0]===s[1]?'Tie game':s[0]>s[1]?'Gold wins!':'Pink wins!')+'</h2>'+(slot<0?'':'<div class="tip"><small>Quick pick · Share in chat</small><strong>'+q[0]+'</strong><div class="flex"><button id="a">'+q[1]+'</button><button id="b">'+q[2]+'</button></div></div>')+'<p>Next up · '+rounds[round+1][0]+' in '+timer+'</p>')
@@ -615,12 +617,13 @@ setInterval(updateTimer,250)
 function positionTeam(){
  if(!team.length)return
  reset()
- $('info').textContent=(round+1)+'/5 · '+rounds[round][2]
+ if(round===6){spot.visible=true;stars.forEach(s=>s.visible=true)}
+ $('info').textContent=(round+1)+'/7 · '+rounds[round][2]
  $('hint').textContent=slot<0?'Spectating':(slot<2?'Gold':'Pink')+' · Drag to move or use WASD'
  if(slot<0)$('p0').hidden=true
  labels.forEach((l,i)=>l.classList.toggle('me',slot===i))
  pads.forEach((s,i)=>{
-  s.visible=[1,3,4].includes(round)
+  s.visible=[1,3,4,5].includes(round)
   for(const o of s.children.slice(0,2))o.material.color.set(round===3&&i?gold:mint)
  })
 }
@@ -639,7 +642,7 @@ function renderOnline(dt){
   const caption=name+(b.load?' +':'')
   if(labels[i].textContent!==caption)labels[i].textContent=caption
  })
- if(round===0)stars.forEach((s,i)=>{s.position.set(g.goals[i].x,0,g.goals[i].z);s.children[0].rotation.z=g.time*1.8+i})
+ if(round===0||round===6)stars.forEach((s,i)=>{s.position.set(g.goals[i].x,0,g.goals[i].z);s.children[0].rotation.z=g.time*1.8+i})
  else if(round===2)spot.position.set(g.goals[0].x,0,g.goals[0].z)
  else pads.forEach((s,i)=>{s.position.set(g.goals[i].x,0,g.goals[i].z);s.visible=round!==4||Math.floor(g.time/2.5)%2===i})
  points=g.scores;remaining=Math.max(0,20-g.time);score()

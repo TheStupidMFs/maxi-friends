@@ -1,4 +1,5 @@
-import {createPlaza} from './plaza-scene.js?v=shift1'
+import {nearby} from './nearby.js'
+import {createPlaza} from './plaza-scene.js?v=d2'
 const $=id=>document.getElementById(id)
 const {api,esc,login,token}=window.MF
 const url='wss://maxi-friends-beta.foolyonsol.workers.dev/world/socket'
@@ -12,7 +13,28 @@ function notice(text){
  clearTimeout(noticeTimer);$('alert').hidden=false;$('alert').textContent=text
  noticeTimer=setTimeout(()=>$('alert').hidden=true,3300)
 }
-try{stage=createPlaza($('town'),$('screen'),$('tags'),person,walk,visit)}
+const params=new URLSearchParams(location.search)
+const audio=nearby({send,me,people,muted,notice})
+let room=null
+if(params.has('space')){
+ try{
+  room=(await api('/district/space?key='+encodeURIComponent(params.get('space')))).room
+  document.querySelector('#badge span').textContent='SPACE'
+  const poster=document.querySelector('#poster b')
+  poster.textContent=room.name
+  if(room.name.length>10)poster.style.fontSize=room.name.length>24?'6cqw':'10cqw'
+  if(room.logo){
+   const logo=new Image()
+   logo.src=room.logo;logo.alt=room.name;logo.style.cssText='max-width:45%;max-height:58%;border-radius:12%'
+   poster.replaceWith(logo)
+  }
+  $('joinPlaza').textContent='Join room'
+  $('walkTip').textContent='Open Places for studio details'
+ }catch{
+  location.replace('/district/');throw Error('Space unavailable')
+ }
+}
+try{stage=createPlaza($('town'),$('screen'),$('tags'),person,walk,visit,room)}
 catch(e){
  console.error(e)
  $('town').innerHTML='<div style="position:absolute;top:35%;text-align:center;width:100%;padding:12px">3D requires WebGL 2. Enable hardware acceleration to walk around the Plaza.<br><br><a style="color:#ffe442" href="/live/">Watch Live</a> · <a style="color:#ffe442" href="/work">Explore Work</a></div>'
@@ -24,6 +46,9 @@ function sheet(key,title,body){
  keys.clear();mode=key
  $('contents').innerHTML='<small>MAXI World &nbsp; / &nbsp; Plaza</small><h2>'+esc(title)+'</h2>'+body
  if(!$('sheet').open)$('sheet').showModal()
+ if(room&&['join','me','chat','people'].includes(key)){
+  for(const el of $('contents').querySelectorAll('p,h2,small'))el.textContent=el.textContent.replaceAll('Plaza','room').replaceAll('the square','this room')
+ }
  $('sheet').scrollTop=0
 }
 $('dismiss').onclick=close
@@ -34,7 +59,8 @@ $('sheet').onclose=()=>{mode='';paintScreen()}
 const line=(id,name,hint='→')=>'<button class="line" id="'+id+'"><span>'+esc(name)+'</span><small>'+esc(hint)+'</small></button>'
 const link=(url,name)=>'<a class="line" href="'+url+'">'+esc(name)+' <span>↗</span></a>'
 function update(){
- $('joinPlaza').textContent=me.id?'Online ✓':joining?'Connecting…':'Join Plaza'
+ audio.update()
+ $('joinPlaza').textContent=me.id?'Online ✓':joining?'Connecting…':room?'Join room':'Join Plaza'
  $('joinPlaza').classList.toggle('joined',!!me.id)
  $('joinPlaza').disabled=joining
  $('population').textContent=me.id?(people.size+1)+' here':visitorCount?visitorCount+' online':'People'
@@ -64,10 +90,10 @@ function directory(){
  if(!me.id)return joinPrompt()
  sheet('people','Here now',Array.from(people.values(),p=>line('visitor'+p.id,p.name,window.cast[p.avatar].name)).join('')||'<p>You’re first here. Invite a friend to meet you in the Plaza.</p>')
  for(const p of people.values())$('visitor'+p.id).onclick=()=>person(p.id)
- $('contents').insertAdjacentHTML('beforeend',line('copyPlaza','Copy Plaza link'))
+ $('contents').insertAdjacentHTML('beforeend',line('copyPlaza',room?'Copy room link':'Copy Plaza link'))
  $('copyPlaza').onclick=async()=>{
-  try{await navigator.clipboard.writeText(location.origin+'/play/');$('copyPlaza').textContent='Copied!'}
-  catch{$('copyPlaza').textContent=location.origin+'/play/'}
+  try{await navigator.clipboard.writeText(location.origin+'/play/'+(room?'?space='+room.key:''));$('copyPlaza').textContent='Copied!'}
+  catch{$('copyPlaza').textContent=location.origin+'/play/'+(room?'?space='+room.key:'')}
  }
 }
 $('population').onclick=directory
@@ -75,12 +101,12 @@ function person(id){
  if(id===me.id)return wardrobe()
  const p=people.get(id)
  if(!p)return
- sheet('person',p.name,'<p>'+esc(window.cast[p.avatar].name)+' · Plaza</p><button class="go" id="invitePlayer">Invite to Link Up →</button>'+(p.public?link('/people/'+id,'View profile'):'')+'<div class="row"><button id="quiet">'+(muted.has(id)?'Unmute':'Mute')+'</button><button id="flag">Report</button><button id="ignore">Block</button></div>')
+ sheet('person',p.name,'<p>'+esc(window.cast[p.avatar].name)+' · Plaza</p><button class="go" id="invitePlayer">Invite to Link Up →</button>'+(p.public?link('/people/'+id,'View profile')+link('/district/?pitch='+id,'Pitch a project'):'')+'<div class="row"><button id="quiet">'+(muted.has(id)?'Unmute':'Mute')+'</button><button id="flag">Report</button><button id="ignore">Block</button></div>')
  $('invitePlayer').dataset.id=id
  $('invitePlayer').onclick=()=>{close();send({type:'invite',peer:id})}
  $('quiet').onclick=()=>{
   if(muted.has(id))muted.delete(id)
-  else{muted.add(id);const tag=$('tags').querySelector('[data-person="'+id+'"]');if(tag)delete tag.dataset.speech}
+  else{muted.add(id);audio.forget(id);const tag=$('tags').querySelector('[data-person="'+id+'"]');if(tag)delete tag.dataset.speech}
   close()
  }
  $('flag').onclick=async()=>{
@@ -134,11 +160,12 @@ function speech(m){
  }
 }
 function depart(id){
- people.delete(id);stage.remove(id)
+ audio.forget(id);people.delete(id);stage.remove(id)
  if(mode==='person'&&$('invitePlayer')?.dataset.id===String(id)){close();notice('This player left the Plaza.')}
  if(waiting===id)offer(0)
 }
 function disconnect(){
+ audio.stop()
  send({type:'leave'});ws?.close();ws=null
  joining=false;offer(0);log.length=0;pending=false
  if(me.id){stage.remove(me.id);me.id=0;stage.actor(me,true)}
@@ -154,7 +181,7 @@ async function join(){
  if(joining||me.id)return
  joining=true;update()
  try{
-  const {key}=await api('/world/enter',{mode:'plaza',avatar:me.avatar})
+  const {key}=await api('/world/enter',{mode:'plaza',space:room?.key,avatar:me.avatar})
   const socket=ws=new WebSocket(url,['maxi',key])
   setTimeout(()=>{if(ws===socket&&joining)socket.close()},9500)
   socket.onmessage=e=>{
@@ -167,6 +194,7 @@ async function join(){
    if(m.type==='arrived'){arrived(m.person);update()}
    if(m.type==='gone'){depart(m.id);update()}
    if(m.type==='walk'&&people.has(m.id))Object.assign(people.get(m.id),m)
+   if(m.type==='audio')audio.play(m)
    if(m.type==='say')speech(m)
    if(m.type==='notice')notice(m.text)
    if(m.type==='offer'){
@@ -189,7 +217,7 @@ async function join(){
 async function count(){
  if(document.hidden)return
  try{
-  const d=await api('/world/list');visitorCount=Number(d.visitors)||0
+  const d=await api('/world/list');visitorCount=room?0:Number(d.visitors)||0
   $('arcadeBtn').title=d.rooms?.length?d.rooms.length+' public rooms · Play or spectate':'Host or join a game'
   if(!me.id)update()
  }catch{}
@@ -204,13 +232,15 @@ function visit(place){
  going=place
 }
 function destination(place){
+ if(room&&place==='exchange')return location.assign('/district/')
  if(place==='desk')return location.assign('/shift/')
  if(place==='club')return club()
  if(place==='arcade')return exitGame()
- sheet('exchange','The Exchange','<p>Find a collaborator, offer a skill or join a team. Discuss the details in your Inbox.</p>'+link('/work','Browse Work')+link('/quick-find','Quick Find')+link('/teams','Explore Teams')+link('/markets/','Markets'))
+ sheet('exchange','The Exchange','<p>Find a collaborator, offer a skill or join a team. Discuss the details in your Inbox.</p>'+link('/district/','Browse the District')+link('/work','Browse Work')+link('/quick-find','Quick Find')+link('/teams','Explore Teams')+link('/markets/','Markets'))
 }
 $('map').onclick=()=>{
- sheet('map','Go somewhere',line('toDesk','Morning Shift','Clock in')+line('toClub','The Club','Live screen')+line('toArcade','Link Up','Games')+line('toExchange','The Exchange','Work + Teams'))
+ const details=room?'<p>'+esc(room.description)+'</p>'+link('/people/'+room.owner,'Hosted by '+room.host)+link('/district/?pitch='+room.owner,'Pitch a project')+link('/play/','Back to Plaza'):''
+ sheet('map',room?room.name:'Go somewhere',details+link('/district/','Business directory')+link('/district/#events','Meetups & MAXI Cup')+line('toDesk','Morning Shift','Clock in')+line('toClub','The Club','Live screen')+line('toArcade','Link Up','Games')+line('toExchange','The Exchange','Work + Teams'))
  for(const name of ['Desk','Club','Arcade','Exchange'])$('to'+name).onclick=()=>visit(name.toLowerCase())
 }
 $('arcadeBtn').onclick=()=>visit('arcade')
@@ -230,7 +260,7 @@ function frame(t){
  if(x||z)walk(me.x+x*.82,me.z+z*.82)
  if(pending&&t-lastWalk>=105){lastWalk=t;pending=false;send({type:'walk',x:me.tx,z:me.tz})}
  stage.frame(t)
- const near=Math.hypot(me.x-4.6,me.z-2)<1.9?'desk':me.z< -1.6&&Math.abs(me.x)<10.9?(me.x< -5?'exchange':me.x>5?'arcade':'club'):null
+ const near=!room&&Math.hypot(me.x-4.6,me.z-2)<1.9?'desk':me.z< -1.6&&Math.abs(me.x)<10.9?(me.x< -5?'exchange':me.x>5?'arcade':'club'):null
  const door=$('door')
  if(!near||going)door.hidden=true
  else if(door.hidden||door.dataset.place!==near){
@@ -266,7 +296,7 @@ async function refresh(){
  if(document.hidden)return
  try{
   const d=await api('/stream/channels')
-  const all=d.channels.filter(c=>c.plazaCast===true&&c.audience==='Everyone'&&c.enabled!==false&&/^[a-z0-9]+$/i.test(c.customerCode)&&/^[a-z0-9_-]+$/i.test(c.uid))
+  const all=d.channels.filter(c=>(room?c.studioCast:c.plazaCast)===true&&c.audience==='Everyone'&&c.enabled!==false&&/^[a-z0-9]+$/i.test(c.customerCode)&&/^[a-z0-9_-]+$/i.test(c.uid))
   live=all.filter(c=>c.isLive===true).sort((a,b)=>a.uid.localeCompare(b.uid))
   upcoming=all.filter(c=>!c.isLive&&Date.parse(c.nextShow)>Date.now()).sort((a,b)=>Date.parse(a.nextShow)-Date.parse(b.nextShow))
   signal=upcoming.length?'Next · '+upcoming[0].displayName:'The Club · Between shows'
@@ -292,6 +322,8 @@ if(stage){
  },{root:$('town')}).observe($('screen'))
  stage.actor(me,true);requestAnimationFrame(frame)
  refresh();count()
+ if(room)notice('Hosted by '+room.host)
+ if(['club','exchange'].includes(params.get('meet')))visit(params.get('meet'))
  setInterval(()=>{send({type:'ping'});paintScreen()},10000)
  setInterval(()=>{refresh();count()},30000)
  document.addEventListener('visibilitychange',()=>{keys.clear();paintScreen();if(!document.hidden)refresh()})

@@ -1,7 +1,7 @@
 // One shared square per WorldRoom. Only signed-in, opted-in visitors appear.
 const send=(p,msg)=>{try{p.ws.send(JSON.stringify(msg))}catch{}}
 const close=(ws,why)=>{try{ws.close(4000,why)}catch{}}
-const canSee=(a,b)=>!!a&&!!b&&!a.blocked.has(b.id)&&!b.blocked.has(a.id)
+const canSee=(a,b)=>!!a&&!!b&&a.space===b.space&&!a.blocked.has(b.id)&&!b.blocked.has(a.id)
 const limit=(v,n)=>Math.max(-n,Math.min(n,v))
 const position=p=>({id:p.id,x:p.x,z:p.z,tx:p.tx,tz:p.tz})
 const profile=p=>({...position(p),name:p.name,avatar:p.avatar,public:p.public})
@@ -20,16 +20,16 @@ export class Plaza {
   const a=this.people.get(id),b=this.people.get(peer)
   if(a)a.blocked.add(peer)
   if(b)b.blocked.add(id)
-  if(a&&b){this.cancel(a,b);send(a,{type:'gone',id:peer});send(b,{type:'gone',id})}
+  if(a&&b&&a.space===b.space){this.cancel(a,b);send(a,{type:'gone',id:peer});send(b,{type:'gone',id})}
  }
  broadcast(p,msg){
   for(const other of this.people.values())if(canSee(p,other))send(other,msg)
  }
  enter(ws,t){
   if(!t.id||this.people.has(t.id)||[...this.host.rooms.values()].some(r=>r.players.some(p=>p?.id===t.id)))return close(ws,'You already have a seat. Close the other tab or try again in 25 seconds.')
-  if(this.people.size>=20)return close(ws,'This Plaza is full. Try again soon.')
+  if(this.people.size>=100||[...this.people.values()].filter(p=>p.space===(t.space||'')).length>=20)return close(ws,'This Plaza is full. Try again soon.')
   const now=Date.now(),x=this.people.size?Math.random()*7-3.5:0
-  const p={ws,id:t.id,name:t.name,avatar:t.avatar,public:!!t.public,blocked:new Set(t.blocked),expires:t.expires,
+  const p={ws,space:t.space||'',id:t.id,name:t.name,avatar:t.avatar,public:!!t.public,blocked:new Set(t.blocked),expires:t.expires,
    x,tx:x,z:2,tz:2,at:now,last:now,rate:0,window:now}
   const people=[]
   for(const q of this.people.values()){
@@ -44,10 +44,10 @@ export class Plaza {
    if(this.people.get(p.id)!==p)return
    const time=Date.now()
    if(time-p.window>=1000){p.window=time;p.rate=0}
-   if(typeof e.data!=='string'||e.data.length>768||++p.rate>20)return this.drop(p)
+   if(typeof e.data!=='string'||e.data.length>1650||++p.rate>42)return this.drop(p)
    let m
    try{m=JSON.parse(e.data)}catch{return}
-   if(!m?.type)return
+   if(!m?.type||time>=p.expires)return
    p.last=time
    this.action(p,m,time)
   })
@@ -74,6 +74,16 @@ export class Plaza {
  }
  action(p,m,now){
   if(m.type==='leave')return this.drop(p)
+  if(m.type==='listen'){p.listening=m.on===true;return}
+  if(m.type==='audio'&&p.listening&&typeof m.data==='string'&&m.data.length===1368&&/^[A-Za-z0-9+/]{1366}==$/.test(m.data)&&now-(p.audio||0)>=55){
+   p.audio=now;move(p,now)
+   for(const q of this.people.values()){
+    if(p===q||!q.listening||q.expires<=now||!canSee(p,q))continue
+    move(q,now)
+    if(Math.hypot(p.x-q.x,p.z-q.z)<5)send(q,{type:'audio',id:p.id,data:m.data})
+   }
+   return
+  }
   if(m.type==='walk'&&Number.isFinite(m.x)&&Number.isFinite(m.z)&&now-(p.walk||0)>=65){
    move(p,now);p.walk=now;p.tx=limit(m.x,11.5);p.tz=Math.max(-3,Math.min(6,m.z))
    this.broadcast(p,{type:'walk',...position(p)})

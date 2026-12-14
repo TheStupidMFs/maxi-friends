@@ -1,0 +1,78 @@
+import {districtFixture} from './district-fixture.js'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+const pitch={peer:2,title:'New record',kind:'Partnership',description:'Private proposal'}
+test('Both collaborators must agree before work is listed. Either can retract',async()=>{
+ const {request:r}=districtFixture()
+ await assert.rejects(r(1,'pitch',{...pitch,peer:3}))
+ await r(1,'pitch',pitch)
+ assert.equal((await r(2,'pending')).total,1)
+ await assert.rejects(r(1,'pitch',pitch))
+ await assert.rejects(r(1,'project',{action:'accept',id:1}))
+ await assert.rejects(r(3,'project',{action:'confirm',id:1}))
+ await r(2,'project',{action:'accept',id:1})
+ assert.equal((await r(1,'me')).projects[0].chat,22)
+ await r(1,'project',{action:'confirm',id:1})
+ assert.equal((await r(0,'history?id=1')).history.length,0)
+ await r(2,'project',{action:'confirm',id:1})
+ const h=await r(0,'history?id=2')
+ assert.equal(h.history[0].title,pitch.title)
+ assert.equal(JSON.stringify(h).includes('Private proposal'),false)
+ await r(1,'project',{action:'hide',id:1})
+ assert.equal((await r(0,'history?id=2')).history.length,0)
+})
+test('Rooms require public listings and a public profile. Listings follow ownership and keep stable URLs on edit',async()=>{
+ const {request:r,call,state}=districtFixture()
+ const h={title:'Artist loft',layout:'Apartment',theme:'jade'}
+ await r(1,'home',h)
+ await assert.rejects(r(0,'space?key=h1'))
+ await r(1,'home',{...h,published:true});await r(3,'home',{...h,published:true})
+ assert.equal((await r(0,'space?key=h1')).room.name,h.title)
+ await assert.rejects(r(0,'space?key=h3'))
+ const b={name:'Art studio',description:'Album design',key:'keyabc',published:true}
+ await call(1,'business',b)
+ const publicView=await r(0,'browse?q=art')
+ assert.equal(publicView.spaces.length,1);assert.equal(publicView.homes.length,1)
+ assert.doesNotMatch(JSON.stringify(publicView),/wallet-one|keyabc|Secret/)
+ await call(1,'business',{...b,name:'Art studio 2'})
+ assert.equal((await r(0,'space?key=b1')).room.name,'Art studio 2')
+ state.owner='wallet-two'
+ assert.equal((await r(0,'browse')).spaces.length,0)
+ await assert.rejects(r(0,'space?key=b1'))
+})
+test('Matching uses private goals without publishing them and respects blocks',async()=>{
+ const {DB,request:r,call}=districtFixture()
+ await call(1,'resume',{specialty:'creative',goal:'Private plan'})
+ const b=await r(1,'browse')
+ assert.ok(b.jobs[0].match.includes('creative'))
+ assert.doesNotMatch(JSON.stringify(await r(2,'browse')),/Private plan/)
+ DB.db.exec("INSERT INTO world_social VALUES(2,1,'block')")
+ assert.equal((await r(1,'browse')).people.length,0)
+ await assert.rejects(r(1,'pitch',pitch))
+})
+test('Cup counts best five ranked results, no private players. RSVP is idempotent',async()=>{
+ const {DB,request:r}=districtFixture()
+ const x=await r(0,'events'),event=x.events[0].key
+ for(let n=0;n<7;n++)DB.db.prepare('INSERT INTO world_results VALUES(?,?,?,?,?,?)').run('r'+n,1,90,1,n%2,Date.now())
+ DB.db.prepare('INSERT INTO world_results VALUES(?,?,?,?,?,?)').run('x',3,120,1,1,Date.now())
+ for(let n=0;n<2;n++)await r(1,'rsvp',{event,going:true})
+ const y=await r(1,'events')
+ assert.equal(y.cup.length,1);assert.equal(y.cup[0].games,5);assert.equal(y.cup[0].wins,3)
+ assert.equal(y.events[0].going,1)
+ await r(1,'rsvp',{event,going:false})
+ assert.equal((await r(1,'events')).events[0].going,0)
+})
+test('Work records require actual completed jobs, both participants and revocable approval',async()=>{
+ const {request:r,DB}=districtFixture()
+ DB.db.exec("INSERT INTO maxi_job_applications VALUES(10,1,5,'completed')")
+ const body={action:'share',id:10}
+ await assert.rejects(r(1,'record',body))
+ DB.db.exec("UPDATE maxi_jobs SET status='completed' WHERE id=5")
+ await assert.rejects(r(3,'record',body))
+ await r(1,'record',body)
+ assert.equal((await r(0,'history?id=1')).jobs.length,0)
+ await r(2,'record',body)
+ assert.equal((await r(0,'history?id=2')).jobs[0].title,'Album design')
+ await r(1,'record',{action:'withdraw',id:10})
+ assert.equal((await r(0,'history?id=2')).jobs.length,0)
+})

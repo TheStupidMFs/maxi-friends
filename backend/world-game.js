@@ -16,14 +16,16 @@ export function startRound(r){
  r.game={bodies:Array.from({length:4},(_,i)=>({x:i<2?-4.7:4.7,z:i%2?2:-2,load:false})),
   goals:[],scores:[0,0],time:0}
  const g=r.game
- if(r.round===0)for(let i=0;i<8;i++)g.goals.push(target(g.goals))
+ if(r.round===0||r.round===6)for(let i=0;i<8;i++)g.goals.push(target(g.goals))
  else if(r.round===2)g.goals=[{x:0,z:0}]
  else g.goals=pair()
  for(const p of r.players)if(p){p.input=null;p.active=0}
 }
 function auto(g,i,k){
  const pos=g.bodies[i],other=g.bodies[i^1],a=g.goals
- if(k===0)return a.reduce((b,o)=>dist(o,pos)<dist(b,pos)?o:b)
+ if(k===5)return a[i%2]
+ if(k===6&&pos.load)return {x:0,z:0}
+ if(k===0||k===6)return a.reduce((b,o)=>dist(o,pos)<dist(b,pos)?o:b)
  if(k===1)return a[dist(other,a[0])<dist(other,a[1])?1:0]
  if(k===3)return a[+pos.load]
  if(k===4)return a[Math.floor(g.time/2.5)%2]
@@ -45,6 +47,26 @@ export function advance(r,dt,now){
   p.x=nx;p.z=nz
  })
  // Resolve pickups by distance, independent of team iteration order.
+ if(k===5){
+  // Each uncontested pad earns a point per beat. Shift both pads every four seconds.
+  if(pulse)for(const pad of a){
+   const sides=new Set()
+   g.bodies.forEach((p,i)=>{if(dist(p,pad)<1.53)sides.add(i>>1)})
+   if(sides.size===1)g.scores[[...sides][0]]++
+  }
+  if(Math.floor(g.time/4)!==Math.floor((g.time-dt)/4))g.goals=pair()
+ }
+ if(k===6){
+  for(let i=0;i<4;i++){
+   const p=g.bodies[i]
+   if(p.load&&Math.hypot(p.x,p.z)<2.1){g.scores[i>>1]+=2;p.load=false}
+  }
+  a.forEach((s,j)=>{
+   if(Math.hypot(s.x,s.z)<2.6){a[j]=target([{x:0,z:0}],2.8);return}
+   const hit=g.bodies.filter(p=>!p.load&&dist(s,p)<.9).sort((a,b)=>dist(s,a)-dist(s,b))[0]
+   if(hit){hit.load=true;a[j]=target([...a,...g.bodies],1.1)}
+  })
+ }
  if(k===0)a.forEach((s,j)=>{
   let best=-1,d=.88
   g.bodies.forEach((p,i)=>{if(dist(s,p)<d){best=i;d=dist(s,p)}})
@@ -72,6 +94,6 @@ export function finishRound(r){
  r.players.forEach((p,i)=>{
   if(p?.ws&&p.active>=1.5){p.xp+=10+((i>>1)===win?5:0);p.rounds++}
  })
- r.phase=r.round===4?'end':'break'
+ r.phase=r.round===6?'end':'break'
  r.until=Date.now()+(r.phase==='end'?90000:9500)
 }

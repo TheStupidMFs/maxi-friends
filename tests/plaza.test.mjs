@@ -7,11 +7,11 @@ import {ensureTables,handleCreatorStreamRoute} from '../backend/stream-backend.j
 function setup(t){
  const server=new WorldRoom({waitUntil(){}},{})
  t.after(()=>{clearInterval(server.timer);clearInterval(server.plaza.timer)})
- const join=(id,blocked=[],mode='plaza',code='')=>{
+ const join=(id,blocked=[],mode='plaza',code='',space='')=>{
   const events={},messages=[]
   const ws={messages,send:s=>messages.push(JSON.parse(s)),close(n,s){this.reason=s},
    addEventListener(k,f){events[k]=f},emit(m){events.message({data:JSON.stringify(m)})}}
-  server.enter(ws,{id,mode,code,name:'MF '+id,blocked,expires:Date.now()+200000,avatar:2})
+  server.enter(ws,{id,mode,code,space,name:'MF '+id,blocked,expires:Date.now()+200000,avatar:2})
   return ws
  }
  return {server,join}
@@ -89,6 +89,23 @@ test('Casting requires an approved creator and explicit opt-in. The directory fo
  await query({title:'Title only'})
  const live=(await query()).channels[0]
  assert.equal(live.plazaCast,true);assert.equal(live.isLive,true)
- await query({plazaCast:false})
+ await query({plazaCast:false,studioCast:true})
+ assert.equal((await query()).channels[0].studioCast,true)
  assert.equal((await query()).channels[0].plazaCast,false)
+})
+
+test('Nearby audio requires opt-in, same room, distance and no blocks',t=>{
+ const {server,join}=setup(t)
+ const a=join(1),b=join(2),c=join(3,[],'plaza','','h1'),d=join(4,[1])
+ const packet={type:'audio',data:btoa('a'.repeat(1024))}
+ for(const x of [a,c,d])x.emit({type:'listen',on:true})
+ const count=x=>x.messages.filter(m=>m.type==='audio').length
+ a.emit(packet);assert.equal(count(b),0)
+ b.emit({type:'listen',on:true})
+ const p=server.plaza.people.get(1),q=server.plaza.people.get(2)
+ p.audio=0;a.emit(packet)
+ assert.deepEqual([b,c,d].map(count),[1,0,0])
+ q.x=q.tx=10;p.audio=0;a.emit(packet);assert.equal(count(b),1)
+ a.emit({type:'say',text:'Hello'})
+ assert.equal(c.messages.length,1)
 })

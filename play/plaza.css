@@ -81,3 +81,8 @@
 @media(prefers-reduced-motion:reduce){#poster b{animation:none}}
 #door{position:absolute;bottom:93px;left:50%;transform:translateX(-50%)!important;white-space:nowrap;color:#211032;background:#57f6de;box-shadow:0 4px 0 #322362;font-size:14px}
 @media(max-height:550px){#door{bottom:55px}}
+#nearby{pointer-events:auto;background:#110e28ed;color:white;padding:11px 15px;border-radius:20px;font-size:13px}
+#nearby.hot{background:#bc2340;color:white}
+#squareHead:has(#nearby:not([hidden])) #joinPlaza{margin-left:auto;margin-right:6px}
+#poster b{overflow-wrap:anywhere;max-width:95%}
+@media(max-width:570px){#nearby{padding:10px;font-size:12px}#squareHead:has(#nearby:not([hidden])) #badge span{display:none}#squareHead:has(#nearby:not([hidden])) #badge{padding:0}}

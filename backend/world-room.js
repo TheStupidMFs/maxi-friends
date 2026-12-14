@@ -47,7 +47,7 @@ export class WorldRoom {
    this.tickets.set(key,{...data,deadline:now+20000})
    return Response.json({key})
   }
-  if(path==='/list')return Response.json({visitors:this.plaza.people.size,rooms:rooms.filter(r=>!r.private&&connected(r).length&&r.phase!=='end').map(r=>({
+  if(path==='/list')return Response.json({visitors:[...this.plaza.people.values()].filter(p=>!p.space).length,rooms:rooms.filter(r=>!r.private&&connected(r).length&&r.phase!=='end').map(r=>({
    code:r.code,count:connected(r).length,phase:r.phase,round:r.round,watchers:r.watchers.size,join:r.phase==='lobby'&&r.players.some(p=>!p)
   }))})
   const r=rooms.find(r=>[data.id,data.peer].every(id=>r.players.some(p=>p?.id===id)))

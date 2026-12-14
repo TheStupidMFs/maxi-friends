@@ -69,10 +69,10 @@ test('Only teammates who opted in can signal. Spectators never receive names, ch
  assert.doesNotMatch(JSON.stringify(viewer.messages),/hello|Player|secret/)
  assert.equal(new Set(r.roster).size,4)
 })
-test('All five games finish with bounded movement, no client-provided results and no idle XP',()=>{
+test('All seven games finish with bounded movement, no client-provided results and no idle XP',()=>{
  const {server,join}=fixture()
  const r=server.rooms.get(join(1).messages[0].code);join(2)
- for(let round=0;round<5;round++){
+ for(let round=0;round<7;round++){
   r.round=round;startRound(r);r.phase='play'
   server.action(r,r.players[0],{type:'move',x:99,z:0,score:1000},Date.now())
   assert.equal(r.players[0].input,null)
@@ -84,7 +84,7 @@ test('All five games finish with bounded movement, no client-provided results an
   finishRound(r)
  }
  assert.equal(r.phase,'end');assert.equal(r.players[1].xp,0)
- assert.ok(r.players[0].xp>=50&&r.players[0].xp<=75)
+ assert.ok(r.players[0].xp>=70&&r.players[0].xp<=105)
 })
 test('Results are idempotent. Private and incomplete games never rank. Contact requires reciprocal consent',async()=>{
  const {db,call,chats}=fixture()

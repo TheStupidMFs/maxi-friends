@@ -95,7 +95,7 @@ function tileArt(){
   }
  })
 }
-export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace){
+export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,120)
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false})
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.55))
@@ -242,6 +242,62 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace){
  sign('M A X I',4.6,1.75,2.48,1,.38,'#142248','#d8fcf2')
  glow(4.6,1.12,2.46,.95,.1,.03,yellow)
  orb(4.6,.7,2.48,.13,0x80ffd9)
+ if(room){
+  // Keep the existing rig, lights and camera, replace the outdoor set.
+  solids.clear()
+  for(const obj of [...scene.children])if(obj.isMesh){scene.remove(obj);obj.material.map?.dispose();obj.material.dispose();obj.geometry.dispose()}
+  const accent={rose:0xe85d71,jade:0x1dbda4,cobalt:0x4075ff,ink:0x776997}[room.theme]||blue
+  const cozy=room.category==='Apartment',shop=room.key.startsWith('b')
+  const wood=cozy?0xc48962:0x595678
+  const wall=cozy?0x513254:0x242348
+  box(0,-.28,1.2,26,.52,12.9,ink)
+  for(let i=-12;i<=12;i++)box(i,-.06,1.2,.98,.1,12.82,i%2?wood:cozy?0xad765e:0x504e75)
+  box(0,0,1.65,10,.035,6.6,accent);box(0,.021,1.65,9.78,.03,6.38,ink)
+  for(const z of [-1.26,4.56])glow(0,.042,z,9.27,.012,.05,accent)
+  box(0,3.55,-5.36,26,7.2,.58,wall)
+  box(0,3.18,-4.92,8.5,5.56,.36,ink)
+  for(const y of [.4,5.97,7.12])glow(0,y,-4.67,y===7.12?26:8.5,.06,.07,accent)
+  sign(room.name,0,6.55,-4.95,8.65,1.01,'#fff6d8','#171631',true)
+  for(const side of [-1,1]){
+   const x=8.45*side
+   box(12.8*side,2.25,1,.4,4.6,12.6,wall)
+   glow(12.8*side,4.59,1,.4,.09,12.6,accent)
+   box(x,3.9,-4.94,7.4,5.1,.14,ink)
+   for(let i=-3;i<=3;i++){
+    const h=1.3+((i+7)*17%5)*.57
+    box(x+i,1.55+h/2,-4.79,.94,h,.1,i%2?0x314373:0x354b86)
+    for(let j=0;j<h-.5;j+=.52)glow(x+i,1.85+j,-4.72,.57,.16,.04,(j+i)%2<1?0xffc18a:0x6facef)
+   }
+   for(const i of [-3.7,0,3.7])box(x+i,3.8,-4.63,.14,5.6,.12,wall)
+   for(let i=-2;i<=2;i++){
+    const u=x+i*1.42
+    box(u,6.8,-3.8,.045,1,.045,ink);orb(u,6.26,-3.8,.14,cream)
+   }
+   sign(side<0?'DISTRICT':'LINK UP',x,5.4,-4.54,4.7,.79,'#fff1cc','#18152e')
+   if(cozy){
+    box(x,.68,-3.85,5.2,1.35,.53,accent)
+    for(let i=-1;i<=1;i++)box(x+i*1.55,.37,-3.25,1.5,.74,1.22,accent)
+    for(const i of [-1,1])box(x+i*2.47,.48,-3.3,.44,.96,1.53,cream)
+   }else{
+    box(x,.49,-3.64,5.1,.98,1.23,wall);box(x,1,-3.64,5.4,.14,1.36,cream)
+    glow(x,.77,-3,5.05,.05,.04,accent)
+    for(let j=-1;j<=1;j++){
+     box(x+j*1.64,1.58,-3.7,1.29,1,.12,ink)
+     glow(x+j*1.64,1.6,-3.62,1.14,.81,.055,accent)
+     for(let i=0;i<3;i++)glow(x+j*1.64-.15,1.8-i*.16,-3.58,.61-i*.12,.046,.04,cream)
+    }
+   }
+   for(const z of [-2.89,5.58]){
+    box(side*11.45,.4,z,.84,.8,.84,cream)
+    for(let i=-2;i<=2;i++)box(side*11.45+i*.22,1.48,z,.24,2-Math.abs(i)*.32,.44,i%2?0x2c9378:0x84bf72,-i*.23)
+   }
+  }
+  if(shop&&room.logo){
+   const logo=new T.TextureLoader().load(room.logo)
+   logo.colorSpace=T.SRGBColorSpace
+   plane(logo,2.45,2.45,-8.45,3.52,-4.47)
+  }
+ }
  for(const {geo,lit,items} of solids.values()){
   const batch=new T.InstancedMesh(geo,lit?new T.MeshBasicMaterial():new T.MeshLambertMaterial(),items.length)
   items.forEach(([matrix,c],i)=>{batch.setMatrixAt(i,matrix);batch.setColorAt(i,new T.Color(c))})
@@ -251,7 +307,7 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  const bulbs=new T.InstancedMesh(ballGeo,new T.MeshBasicMaterial({color:0xfffcce}),7)
  const bulbPose=new T.Object3D()
- bulbPose.scale.setScalar(.091);bulbs.frustumCulled=false;scene.add(bulbs)
+ bulbPose.scale.setScalar(.091);bulbs.frustumCulled=false;if(!room)scene.add(bulbs)
  const actors=new Map()
  function actor(person,self){
   const id=person.id
@@ -351,7 +407,7 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace){
     if(Math.abs(x-u)<unit*.57&&Math.abs(y-v)<unit)return onPerson(id)
    }
    const [rx,ry]=world(4.6,1.42,2.42)
-   if(Math.abs(x-rx)<unit*1.1&&Math.abs(y-ry)<unit*1.43)return onPlace('desk')
+   if(!room&&Math.abs(x-rx)<unit*1.1&&Math.abs(y-ry)<unit*1.43)return onPlace('desk')
    for(const [place,pos] of placeBoxes){
     const [u,v]=world(pos,0,-3.5)
     if(Math.abs(x-u)<unit*4.4&&y<v)return onPlace(place)

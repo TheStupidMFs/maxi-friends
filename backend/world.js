@@ -61,7 +61,12 @@ export async function world(req,url,env,cors,h){
   if(!['plaza','watch','quick','public','private','join','resume'].includes(mode)||(['join','resume','watch'].includes(mode)&&!/^[A-Z0-9]{6}$/.test(code)))fail(400,'Check the six-character room code.')
   const user=watch?null:await db.prepare('SELECT display_name,app_username,is_public FROM employees WHERE id=?').bind(id).first()
   const blocked=watch?[]:(await db.prepare("SELECT player,peer FROM world_social WHERE (player=? OR peer=?) AND state='block'").bind(id,id).all()).results.map(p=>p.player===id?p.peer:p.player)
-  const ticket=await send('ticket',{mode,code,id,blocked,public:!!user?.is_public,name:user?name(user):'',avatar:Number.isInteger(avatar)&&avatar>=0&&avatar<13?avatar:0,expires:watch?Date.now()+900000:Date.parse(s.expires_at)})
+  const space=mode==='plaza'&&typeof body.space==='string'?body.space:''
+  if(space){
+   const info=await h.space(space)
+   if(!info||blocked.includes(info.owner))fail(403,'Space unavailable.')
+  }
+  const ticket=await send('ticket',{mode,space,code,id,blocked,public:!!user?.is_public,name:user?name(user):'',avatar:Number.isInteger(avatar)&&avatar>=0&&avatar<13?avatar:0,expires:watch?Date.now()+900000:Date.parse(s.expires_at)})
   if(!ticket.key)fail(429,'Busy right now. Try again soon.')
   return ok(ticket)
  }

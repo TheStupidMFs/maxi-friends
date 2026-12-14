@@ -8,7 +8,7 @@ const schema=[
  'shift_credit(author INTEGER,recipient INTEGER,project TEXT,skill TEXT,body TEXT,accepted INTEGER,PRIMARY KEY(author,recipient))',
  'shift_business(license TEXT PRIMARY KEY,owner INTEGER,content TEXT,published INTEGER)'
 ]
-async function install(db){
+export async function install(db){
  if(ready.has(db))return
  await db.batch(schema.map(s=>db.prepare('CREATE TABLE IF NOT EXISTS '+s)))
  ready.add(db)
@@ -32,7 +32,7 @@ export function attendance(days,today){
 function offset(date,n){return new Date(Date.parse(date+'T12:00:00Z')+n*86400000).toISOString().slice(0,10)}
 const publicUser="e.status='ACTIVE' AND e.is_public=1"
 const parseSkills=s=>{try{return JSON.parse(s).filter(x=>typeof x==='string')}catch{return []}}
-const words=s=>[...new Set(String(s).toLowerCase().match(/[a-z0-9+#]{3,}/g)||[])].filter(x=>!['for','and','the','with','looking','work','open','new','our','from','are','you','can'].includes(x))
+export const words=s=>[...new Set(String(s).toLowerCase().match(/[a-z0-9+#]{3,}/g)||[])].filter(x=>!['for','and','the','with','looking','work','open','new','our','from','are','you','can'].includes(x))
 export function rank(items,terms){
  return items.map(item=>{
   const hay=words(Object.values(item).join(' '))
@@ -120,7 +120,7 @@ export async function shift(req,url,env,cors,h){
   if(typeof logo!=='string'||logo.length>24000||(logo&&!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(logo)))fail(400,'Choose a smaller logo image.')
   const data={logo,name:str(body.name,60),description:str(body.description,240),url:link(body.url),category:str(body.category,36),theme:typeof body.theme==='string'&&Object.hasOwn(themes,body.theme)?body.theme:'ink'}
   if(!data.name||!data.description)fail(400,'Add a business name and a description.')
-  await query('INSERT OR REPLACE INTO shift_business VALUES(?,?,?,?)',key,id,JSON.stringify(data),+(body.published===true)).run()
+  await query('INSERT INTO shift_business VALUES(?,?,?,?) ON CONFLICT(license) DO UPDATE SET owner=excluded.owner,content=excluded.content,published=excluded.published',key,id,JSON.stringify(data),+(body.published===true)).run()
   return ok({})
  }
  if(path==='resume'){
