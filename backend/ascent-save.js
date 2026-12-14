@@ -11,6 +11,7 @@ function canonical(s){
     !Number.isFinite(s.grip)||s.grip<0||s.grip>100||
     !Number.isFinite(s.best)||s.best<s.n*20||s.best>peak)invalid()
  if(!int(s.tea??0,0,2)||!int(s.met??0,0,2097151)||!int(s.stocked??-1,-1,s.n))invalid()
+ if(!int(s.caves??0,0,2097151)||!int(s.rescues??0,0,2097151)||!int(s.mission??-1,-1,20))invalid()
  const holds=s.n===levels?[]:makePitch(s.n)
  function key(a){
   if(a===null)return null
@@ -20,7 +21,7 @@ function canonical(s){
  const hold=key(s.hold),anchor=key(s.anchor)
  if(anchor&&(!hold||anchor[0]>hold[0]))invalid()
  const {n,stamps,skin,steps,clips,falls,bolts,time,grip,best,camp}=s
- return {n,stamps,skin,steps,clips,falls,bolts,time,grip,best,hold,anchor,tea:s.tea??0,met:s.met??0,stocked:s.stocked??-1,camp:{n:camp.n,color:camp.color}}
+ return {n,stamps,skin,steps,clips,falls,bolts,time,grip,best,hold,anchor,caves:s.caves??0,rescues:s.rescues??0,mission:s.mission??-1,tea:s.tea??0,met:s.met??0,stocked:s.stocked??-1,camp:{n:camp.n,color:camp.color}}
 }
 let initialized
 async function init(db){

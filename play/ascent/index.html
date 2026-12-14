@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Reach the Maxi · MAXI World</title>
-<meta name="theme-color" content="#102835"><link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="peak.css?v=peak4">
+<meta name="theme-color" content="#102835"><link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="peak.css?v=peak5">
 </head>
 <body>
 <canvas id="view" aria-label="Third-person alpine climbing game"></canvas>
 <div id="vignette"></div>
 <div id="menu">
- <header><a href="/" aria-label="Maxi Friends home"><img src="/assets/maxi-wordmark.svg" alt="MAXI"></a><a class="pill" href="../?game=linkup">Arcade</a></header>
+ <header><a href="/" aria-label="Maxi Friends home"><img src="/assets/maxi-wordmark.svg" alt="MAXI"></a><a class="pill" hidden id="members" href="../?venue=summit">Summit Club</a><a class="pill" href="../?game=linkup">Arcade</a></header>
  <section><small>21 STAGES &nbsp; / &nbsp; 21,000 M</small><h1>REACH THE<br><em>MAXI</em></h1></section>
  <footer>
  <div id="cast"><button id="prev" aria-label="Previous climber">‹</button><strong id="who"></strong><button id="next" aria-label="Next climber">›</button></div>
@@ -22,12 +22,16 @@
  <button id="camp">Camp</button><div id="grip"><small>GRIP</small><div><i id="energy"></i></div></div>
  <small id="leg"></small><div id="scale"><i></i><b></b></div>
  <div id="markers"></div>
- <div id="message" role="status"></div>
+ <div id="storm" hidden></div><div id="message" role="status"></div>
  <div id="buttons"><button id="look" aria-label="Look around">View</button><button id="clip">Clip ×2</button><button id="jump">Jump</button></div>
  <button id="visit" hidden>Shelter</button><div id="stick"><i></i></div>
+</div>
+<div hidden id="outing">
+ <div id="objective"><small id="missionTitle"></small><div id="missionText" role="status"></div></div>
+ <div id="fieldActions"><div id="fieldTools"></div><button id="leaveField" class="pill">Back to trail</button></div>
 </div>
 <button hidden id="results" class="pill">Summit results</button>
 <dialog id="sheet"><div id="content"></div></dialog>
 <script src="../cast.js?v=studio1"></script>
-<script type="module" src="game.js?v=peak4"></script>
+<script type="module" src="game.js?v=peak5"></script>
 </body></html>

@@ -323,7 +323,8 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room,reus
   // Keep the existing rig, lights and camera, replace the outdoor set.
   solids.clear()
   for(const obj of [...scene.children])if(obj.isMesh){scene.remove(obj);obj.material.map?.dispose();obj.material.dispose();obj.geometry.dispose()}
-  const accent={rose:0xe85d71,jade:0x1dbda4,cobalt:0x4075ff,ink:0x776997}[room.theme]||blue
+  const summit=room.city==='summit'
+  const accent=summit?0xf2b44b:{rose:0xe85d71,jade:0x1dbda4,cobalt:0x4075ff,ink:0x776997}[room.theme]||blue
   const cozy=room.category==='Apartment',shop=room.key.startsWith('b')
   const wood=cozy?0xc48962:0x595678
   const wall=cozy?0x513254:0x242348
@@ -334,13 +335,20 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room,reus
   box(0,3.55,-5.36,26,7.2,.58,wall)
   box(0,3.18,-4.92,8.5,5.56,.36,ink)
   for(const y of [.4,5.97,7.12])glow(0,y,-4.67,y===7.12?26:8.5,.06,.07,accent)
-  sign(room.name,0,6.55,-4.95,8.65,1.01,'#fff6d8','#171631',true)
+  sign(summit?'★   MAX PEAK   ★':room.name,0,6.55,-4.95,8.65,1.01,'#fff6d8','#171631',true)
   for(const side of [-1,1]){
    const x=8.45*side
    box(12.8*side,2.25,1,.4,4.6,12.6,wall)
    glow(12.8*side,4.59,1,.4,.09,12.6,accent)
    box(x,3.9,-4.94,7.4,5.1,.14,ink)
-   for(let i=-3;i<=3;i++){
+   if(summit){
+    // Snow caps behind the lodge windows.
+    for(let i=-2;i<=2;i++){
+     const y=2.5+.37*Math.cos(i*3+side)
+     box(x+i*1.27,y,-4.82,2.32,2.32,.06,0x839fb9,pi/4)
+     box(x+i*1.27,y+.99,-4.75,.92,.92,.04,0xfff4dd,pi/4)
+    }
+   }else for(let i=-3;i<=3;i++){
     const h=1.3+((i+7)*17%5)*.57
     box(x+i,1.55+h/2,-4.79,.94,h,.1,i%2?0x314373:0x354b86)
     for(let j=0;j<h-.5;j+=.52)glow(x+i,1.85+j,-4.72,.57,.16,.04,(j+i)%2<1?0xffc18a:0x6facef)
@@ -382,6 +390,17 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room,reus
     for(let j=-2;j<=2;j++)box(side*3.28+j*.13,1.55,-3.2,.14,.8-Math.abs(j)*.18,.23,j%2?0x52984e:0x83c884,-j*.34)
     for(let i=0;i<4;i++)box(0,.056,1.65+side*(1.8+i*.26),9.2,.013,.09,i%2?accent:0xedac61)
    }
+  }
+  if(summit){
+   for(const s of [-1,1]){
+    const x=s*5.23
+    box(x,1.42,-3.82,1.63,2.83,1.12,0x382633)
+    for(let j=0;j<4;j++)box(x,1.92+j*.33,-3.27,1.67,.3,.12,j%2?0x8c5860:0x945f49)
+    box(x,1.67,-3.2,1.9,.15,.3,0xd9a564)
+    for(let i=-2;i<=2;i++)box(x+i*.23,.69,-3.17,.24,.91-Math.abs(i)*.22,.25,i%2?0xff7625:0xffcf52,i*.13,true)
+    sign('21K',x,2.39,-3.13,1.45,.63,'#ffe99c','#3f2933')
+   }
+   for(let i=-10;i<=10;i++)glow(i,.052,5.2,.63,.025,.07,0xffc647)
   }
   if(room.key==='city-heights'){
    for(const side of [-1,1]){

@@ -1,7 +1,7 @@
 import * as T from '../three.js'
-import {climber} from './climber.js?v=peak4'
-import {landing} from './climb.js?v=peak4'
-import {hut,visitor,stop} from './lodge.js?v=peak4'
+import {climber} from './climber.js?v=peak5'
+import {landing} from './climb.js?v=peak5'
+import {hut,visitor,stop} from './lodge.js?v=peak5'
 
 // Bake the timber, trim, bulbs, stones and logs into a single draw per prop.
 function prop(build){

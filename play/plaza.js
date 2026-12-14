@@ -1,6 +1,6 @@
 import {downtown,venue} from './city.js?v=block1'
 import {nearby} from './nearby.js'
-import {createPlaza} from './plaza-scene.js?v=studio1'
+import {createPlaza} from './plaza-scene.js?v=peak5'
 const $=id=>document.getElementById(id)
 const {api,esc,login,token}=window.MF
 const url='wss://maxi-friends-beta.foolyonsol.workers.dev/world/socket'
@@ -48,7 +48,17 @@ if(office){
  const session=originalSession
  setInterval(checkOffice,1200);addEventListener('pageshow',checkOffice)
 }else if(params.has('venue')){
- room=venue(params.get('venue'))
+ if(params.get('venue')==='summit'){
+  const access=originalSession&&await api('/world/summit').catch(()=>null)
+  if(!access?.member||token()!==originalSession){
+   document.body.replaceChildren()
+   location.replace('/play/ascent/?club=locked')
+   await new Promise(()=>{})
+  }
+  room={key:'summit-lodge',city:'summit',name:'Summit Club',label:'MAXI',theme:'ink',category:'Apartment',wings:['FIRESIDE','THE TRAIL']}
+  addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+  addEventListener('storage',()=>{if(token()!==originalSession)location.replace('/play/ascent/')})
+ }else room=venue(params.get('venue'))
 }else if(params.has('space')){
  try{
   room=(await api('/district/space?key='+encodeURIComponent(params.get('space')))).room
@@ -72,6 +82,7 @@ function sheet(key,title,body){
  if(room&&['join','me','chat','people'].includes(key)){
   for(const el of $('contents').querySelectorAll('p,h2,small'))el.textContent=el.textContent.replaceAll('Plaza','room').replaceAll('the square','this room')
  }
+ if(room?.city==='summit')$('contents').querySelector('small').textContent='MAXI World / Summit Club'
  $('sheet').scrollTop=0
 }
 $('dismiss').onclick=close
@@ -287,6 +298,14 @@ function officeMenu(){
  sheet('hq','Private office','<p>'+esc(personal.rank)+' · '+personal.balance+' virtual MAXI Bucks</p>'+link('/shift/','Morning briefing')+link('/shift/#money','Portfolio & goals')+link('/shift/#career','Projects & career')+link('/shift/#networkHQ','My network')+link('/shift/#myWorld','Friends & events')+link('/shift/#progressHQ','Missions')+link('/shift/#store','Store & furnishings')+link('/play/?plaza=1','Leave for the Plaza'))
 }
 function destination(place){
+ if(room?.city==='summit'){
+  if(place==='exchange')return me.id?chat():joinPrompt()
+  if(place==='arcade')return location.assign('/play/ascent/')
+  sheet('summit','Summit Club','<p>21,000 meters up. Every member here has earned MAXI status. Join the room to meet other finishers.</p>'+line('summitTalk',me.id?'Room chat':'Join the room')+line('summitReturn','Return to the mountain'))
+  $('summitTalk').onclick=()=>me.id?chat():joinPrompt()
+  $('summitReturn').onclick=()=>location.assign('/play/ascent/')
+  return
+ }
  if(office)return officeTerminal(place)
  Promise.resolve(city.use(place)).catch(err=>notice(err.message))
 }
@@ -310,7 +329,7 @@ function decorate(){
  const poster=$('poster')
  poster.className=room?.city||''
  const title=document.createElement('b'),top=document.createElement('span')
- top.textContent=room?.city?'★   DOWNTOWN   ★':'★   MAXI FRIENDS   ★'
+ top.textContent=room?.city==='summit'?'★   MAXI WORLD   ★':room?.city?'★   DOWNTOWN   ★':'★   MAXI FRIENDS   ★'
  title.textContent=room?.name||'THE PLAZA'
  title.style.fontSize=room?.name?.length>14?'7cqw':room?'12cqw':'16cqw'
  if(room?.logo){
@@ -388,7 +407,7 @@ function player(c){
 function paintScreen(){
  if(office)return
  const c=live.length?live[Math.floor(Date.now()/120000)%live.length]:null
- const feature={exchange:'Employee 000 · Archive',heights:'Knock · Leave a note',studio:'The missing take · Chapter 01',arcade:'Link Up · Seven games'}[room?.city]
+ const feature={summit:'MEMBERS ONLY  /  21,000 M',exchange:'Employee 000 · Archive',heights:'Knock · Leave a note',studio:'The missing take · Chapter 01',arcade:'Link Up · Seven games'}[room?.city]
  $('broadcast').textContent=feature||(room?.preview?'Private preview':signal)
  const target=!feature&&!room?.preview&&c&&screenVisible&&mode!=='club'&&!document.hidden?c.uid:''
  if(target===active)return

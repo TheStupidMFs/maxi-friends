@@ -1,4 +1,4 @@
-import {checkpoint} from './ascent-save.js'
+import {checkpoint,summitStatus} from './ascent-save.js'
 import {expedition} from './expedition.js'
 import {prepare} from './access.js'
 import {install} from './shift.js'
@@ -48,6 +48,11 @@ export async function world(req,url,env,cors,h){
  const body=req.method==='POST'?await h.readJson(req,2048):{}
  const watch=action==='enter'&&body?.mode==='watch'
  const s=watch?null:await h.requireSession(req,env),id=Number(s?.employee_id||0)
+ if(action==='summit'&&req.method==='GET'){
+  await prepare(db)
+  if(!await summitStatus(db,id,true)||await db.prepare('SELECT 1 FROM mf_timeouts WHERE target=? AND until>?').bind(id,Date.now()).first())fail(403,'Earn MAXI status at 21,000 m to enter.')
+  return ok({member:true})
+ }
  if(action==='friends'&&req.method==='GET'){
   await install(db)
   const {results}=await db.prepare(`SELECT e.id,e.display_name name FROM world_social a JOIN world_social b ON b.peer=a.player AND b.player=a.peer
@@ -81,7 +86,9 @@ export async function world(req,url,env,cors,h){
   const user=watch?null:await db.prepare('SELECT display_name,app_username,is_public FROM employees WHERE id=?').bind(id).first()
   const blocked=watch?[]:(await db.prepare("SELECT player,peer FROM world_social WHERE (player=? OR peer=?) AND state='block'").bind(id,id).all()).results.map(p=>p.player===id?p.peer:p.player)
   const space=mode==='plaza'&&typeof body.space==='string'?body.space:''
-  if(space&&!['city-club','city-exchange','city-arcade','city-heights','city-studio'].includes(space)){
+  if(space==='summit-lodge'){
+   if(!await summitStatus(db,id,true))fail(403,'Earn MAXI status at 21,000 m to enter.')
+  }else if(space&&!['city-club','city-exchange','city-arcade','city-heights','city-studio'].includes(space)){
    const info=await h.space(space)
    if(!info||blocked.includes(info.owner))fail(403,'Space unavailable.')
   }

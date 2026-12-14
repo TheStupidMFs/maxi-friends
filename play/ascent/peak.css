@@ -104,3 +104,22 @@ dialog.fireside small,.logbook{color:#ffcd71;font-weight:bold;font-size:12px}
 .logbook{margin:8px 0;line-height:1.5}
 .logbook summary{cursor:pointer;font-size:14px;padding:6px 0}
 .logbook p{font-size:14px}
+#members{background:#ffcf47;color:#122442;font-size:13px;padding:12px}
+#storm{position:absolute;right:4%;top:calc(30% - 59px);padding:5px 10px;background:#243154e8;color:#f8e4a5;border-radius:16px;font-size:12px;font-weight:800}
+#outing{position:absolute;inset:0;text-align:center;pointer-events:none}
+#objective,#fieldActions{position:absolute;left:50%;transform:translateX(-50%);width:min(92%,370px);padding:15px;border-radius:20px;background:#0c1831de;border:1px solid #fff4}
+#objective{top:var(--t)}
+#missionTitle{color:#ffdb72}
+#missionText{font-weight:700;margin-top:5px}
+#fieldActions{bottom:var(--b);pointer-events:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+#fieldTools{display:contents}
+.gemKeys{display:flex;width:100%;gap:6px}
+.gemKeys button{flex:1;background:#47eadd;color:#131d35;border-radius:13px}
+.gemKeys button:nth-child(2){background:#ffb843}
+.gemKeys button:last-child{background:#f078d9}
+#ropeTrack{height:17px;width:96%;position:relative;background:linear-gradient(90deg,#526187 33%,#facc54 33% 67%,#526187 67%);border-radius:9px;margin:7px}
+#cursor{position:absolute;top:-6px;height:29px;width:7px;transform:translateX(-50%);background:white;box-shadow:0 1px 6px #101829;border-radius:4px}
+@media(max-height:550px){#storm{top:116px}#objective{left:2%;transform:none;width:27%;font-size:12px}#fieldActions{left:auto;right:2%;width:25%;transform:none;padding:8px}.gemKeys{flex-direction:column}.gemKeys button,#fieldActions button{font-size:12px;min-height:35px;padding:6px}#fieldActions .primary{height:42px}}
+
+.gemKeys button.lit{outline:3px solid white;box-shadow:0 0 20px #fff;transform:translateY(-5px)}
+#play:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 30%,#537ea14a 70%,#bfdff894);opacity:var(--squall,0)}

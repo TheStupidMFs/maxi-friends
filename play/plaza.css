@@ -112,3 +112,7 @@
 @media(max-width:570px){.cityPill{top:64px;font-size:12px;padding:6px 12px}#sheet{padding:18px}#sheet .line{padding:12px}#sheet .districtMap .line{min-height:62px}}
 @media(max-height:510px){.cityPill{top:49px;min-height:32px}}
 #returnCity:not([hidden]) + #chapterBtn{left:auto;right:3%}
+
+#poster.summit{background:radial-gradient(circle at 76% 26%,#ffdfa1 0 6%,transparent 6.5%),linear-gradient(154deg,transparent 0 69%,#36426a 69.4% 77%,#1c2444 77.4%),linear-gradient(210deg,transparent 0 66%,#4a5985 66.4% 76%,#252e50 76.4%),linear-gradient(#13152e,#744f84 58%,#ffa86a)}
+#poster.summit b{color:#fff1ca;text-shadow:0 .18em #412144;animation:none}
+#poster.summit strong{color:white;background:#211936;padding:.4em 1em;border-radius:2em}

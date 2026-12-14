@@ -1,5 +1,5 @@
 import * as T from '../three.js'
-import {region,levels,lookouts,wall,landing,width,routes,pitch,peak,clamp} from './climb.js?v=peak4'
+import {region,levels,lookouts,wall,landing,width,routes,pitch,peak,clamp} from './climb.js?v=peak5'
 const V=(...args)=>new T.Vector3(...args),pi=Math.PI
 const sun=V(-.84,.48,.48).normalize()
 const rock=['#835852','#936657','#b77d59','#c29072','#98726c','#776476']
@@ -14,6 +14,7 @@ const skyVert=`
 const skyFrag=`
 varying vec3 ray;
 uniform float night;
+uniform float storm;
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float noise(vec2 p){
  vec2 u=fract(p);u=u*u*(3.-2.*u);vec2 i=floor(p);
@@ -30,14 +31,14 @@ void main(){
  col+=vec3(1.,.61,.2)*(pow(l,20.)*.32+pow(l,230.)*.55+smoothstep(.998,.9985,l));
  float star=step(.997,hash(floor(d.xy*710.)))*smoothstep(.04,.24,h);
  col=mix(col,col*vec3(.22,.26,.48)+vec3(.08,.06,.14)+star*.65,night);
- gl_FragColor=vec4(col,1.);
+ gl_FragColor=vec4(mix(col,vec3(.17,.24,.38)+.13*billow,storm*.87),1.);
 }`
 export function mountain(scene){
  let seed=86538
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const pick=a=>a[Math.floor(rand()*a.length)]
  scene.fog=new T.FogExp2('#ebbda8',.00295)
- const sky=new T.Mesh(new T.SphereGeometry(790,48,32),new T.ShaderMaterial({side:T.BackSide,uniforms:{night:{value:0}},depthWrite:false,vertexShader:skyVert,fragmentShader:skyFrag}))
+ const sky=new T.Mesh(new T.SphereGeometry(790,48,32),new T.ShaderMaterial({side:T.BackSide,uniforms:{storm:{value:0},night:{value:0}},depthWrite:false,vertexShader:skyVert,fragmentShader:skyFrag}))
  sky.renderOrder=-5;scene.add(sky)
  let xyz=[],colors=[]
  const paint=new T.Color(),normal=V(),edge=V(),cache=new Map()
@@ -312,14 +313,19 @@ export function mountain(scene){
  for(let i=0;i<points.length;i++)points[i]=rand()*25-12.5
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(points,3))
  const dust=new T.Points(geometry,new T.PointsMaterial({color:0xfff0bb,size:.027,transparent:true,opacity:.75,depthWrite:false}));scene.add(dust)
+ const stormColor=new T.Color(0x889bbc)
  let previous=0
- return (camera,time,weather=0,stamps=0)=>{
+ return (camera,time,weather=0,stamps=0,storm=0,reduced=false)=>{
+  sky.material.uniforms.storm.value=storm
+  scene.fog.density=.00295+storm*.043
+  scene.fog.color.setHex(0xebbda8).lerp(stormColor,storm)
+  dust.material.color.setHex(storm>0?0xeaf6ff:0xfff0bb)
   beacons.forEach((m,i)=>{
    m.rotation.y=time*1.66;m.position.y=lookouts[i].n*pitch+1.29+.09*Math.sin(time*3)
    m.material.color.set(stamps&(1<<i)?0x56ffda:0xffdc43)
   })
   const motion=Math.min(6,60*(time-previous));previous=time
-  dust.material.size=weather===-1?.085:camera.position.y>89?.048:.027
+  dust.material.size=storm*.07+(weather===-1?.061:camera.position.y>89?.048:.027)
   stream(camera.position.y)
   // Keep the distant skyline around the current ridge, independently of the local cliffs.
   const lift=Math.max(0,camera.position.y-154)
@@ -337,8 +343,8 @@ export function mountain(scene){
   dust.position.copy(camera.position)
   for(let i=0;i<count;i++){
    const k=i*3
-   points[k]=((points[k]+12.5+(weather===-1?.103:.017)*motion)%25)-12.5
-   points[k+1]=((points[k+1]+37.5-motion*(camera.position.y>78?.026:.006))%25)-12.5
+   points[k]=((points[k]+12.5+(reduced?.012:storm*.14+(weather===-1?.103:.017))*motion)%25)-12.5
+   points[k+1]=((points[k+1]+37.5-motion*(reduced?.008:storm*.085+(camera.position.y>78?.026:.006)))%25)-12.5
   }
   geometry.attributes.position.needsUpdate=true
  }
