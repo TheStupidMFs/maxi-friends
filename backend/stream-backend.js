@@ -33,7 +33,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     const tag = `%$${symbol}%`
     const contract = url.searchParams.get('key')
     const watchKey = contract && contract.includes(':') ? cleanAssetKey(contract,httpError) : marketSymbol(symbol,httpError)
-    const [posts, watchCount, streams] = await Promise.all([
+    const [posts, watchCount, streams, people] = await Promise.all([
       env.DB.prepare(`SELECT p.id,p.employee_id,p.body,p.media_url,p.created_at,e.display_name,e.app_username,e.primary_nft_image
         FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id
         WHERE p.status='active' AND UPPER(p.body) LIKE ? ORDER BY p.created_at DESC LIMIT 24`).bind(tag).all(),
@@ -46,12 +46,21 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
         LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id
         WHERE c.status <> 'disabled' AND COALESCE(p.audience,'Everyone')='Everyone' AND (UPPER(COALESCE(p.title,'')) LIKE ? OR UPPER(COALESCE(p.category,'')) LIKE ?)
         ORDER BY c.updated_at DESC LIMIT 12`).bind(`%${symbol}%`, '%MARKET%').all(),
+      env.DB.prepare(`SELECT e.id,e.display_name,e.app_username,e.primary_nft_image,d.headline,d.looking_for,a.employee_id avatar
+        FROM maxi_market_watchlists w JOIN employees e ON e.id=w.employee_id
+        LEFT JOIN maxi_discovery_profiles d ON d.employee_id=e.id
+        LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id
+        WHERE w.symbol=? AND w.is_public=1 AND e.status='ACTIVE'
+        ORDER BY w.created_at DESC,e.id DESC LIMIT 6`).bind(watchKey).all().catch(()=>null),
     ])
-    const tagged = text => new RegExp('(?:^|[^a-z0-9_])\\$'+symbol+'(?![a-z0-9_])','i').test(text || '')
+    const tagged = text => new RegExp('(?:^|[^a-z0-9_])\\$'+symbol.replaceAll('.','\\.')+'(?![a-z0-9_])','i').test(text || '')
     const live = await Promise.all((streams.results || []).filter(row=>tagged(row.title) || row.category===symbol).map(row => checkChannel(row, env, httpError)))
     return json({
       success: true,
       symbol,
+      people: people?.results?.map(x=>({id:Number(x.id),name:x.display_name||x.app_username||'Maxi',
+        intro:x.looking_for?'Looking for '+x.looking_for:x.headline||'',
+        avatar:x.avatar?url.origin+'/profile/avatar/public?employeeId='+Number(x.id):x.primary_nft_image||''}))??null,
       watchCount: Number(watchCount?.count || 0),
       posts: (posts.results || []).filter(row=>tagged(row.body)).map((row) => ({
         id: Number(row.id), body: row.body, mediaUrl: row.media_url || '', createdAt: row.created_at,
@@ -318,7 +327,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
 const MARKET_SYMBOLS = new Set(['BTC','ETH','SOL','USDT','USDC','XRP','BNB','DOGE','ADA','AVAX','LINK','DOT'])
 function marketSymbol(value, httpError) {
   const symbol = String(value || '').trim().replace(/^\$/, '').toUpperCase()
-  if (!/^[A-Z0-9]{1,20}$/.test(symbol)) throw httpError(400, 'Choose a supported market asset.')
+  if (!/^[A-Z0-9._-]{1,24}$/.test(symbol)) throw httpError(400, 'Choose a supported market asset.')
   return symbol
 }
 

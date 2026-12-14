@@ -1,3 +1,4 @@
+import {ownedArtwork} from './collectibles.js'
 import {floorReview,floorImage} from './floor-tools.js'
 import { maintainStreams } from './live-only.js'
 import { handleCreatorStreamRoute } from './stream-backend.js'
@@ -337,6 +338,21 @@ async function routeRequest(request, env, cors) {
     if (url.pathname === '/profile' && request.method === 'POST' && /^Bearer\s/.test(request.headers.get('Authorization') || ''))
       return updateMarketplaceProfile(request, env, cors)
     if (url.pathname === '/profile/intent' && request.method === 'POST') return setProfileIntent(request, env, cors)
+    if (url.pathname === '/profile/collectibles' && request.method === 'GET') {
+      const s=await requireSession(request,env)
+      await securityRateLimit(request,env,'profile-collectibles',30,60)
+      const page=Number(url.searchParams.get('page')||1)
+      if(!Number.isSafeInteger(page)||page<1||page>10000)throw httpError(400,'Invalid page.')
+      const limit=60
+      const result=await fetch('https://mainnet.helius-rpc.com/?api-key='+encodeURIComponent(env.HELIUS_API_KEY),{
+        method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(7500),
+        body:JSON.stringify({jsonrpc:'2.0',id:'artwork',method:'getAssetsByOwner',
+          params:{ownerAddress:s.wallet_address,page,limit,displayOptions:{showFungible:false,showNativeBalance:false}}})
+      }).then(r=>r.ok?r.json():null).catch(()=>null)
+      const items=result?.result?.items
+      if(!Array.isArray(items))throw httpError(503,'NFT images are temporarily unavailable.')
+      return json({success:true,items:ownedArtwork(items,s.wallet_address),more:items.length===limit},200,cors)
+    }
     if (url.pathname === '/profile/avatar' && request.method === 'POST') return updateProfileAvatar(request, env, cors)
     if (url.pathname === '/profile/banner' && request.method === 'POST') return updateProfileBanner(request, env, cors)
     if (url.pathname === '/profile/avatar/public' && request.method === 'GET') return publicProfileAvatar(url, env, cors)

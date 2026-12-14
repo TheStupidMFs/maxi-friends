@@ -1,3 +1,4 @@
+import {poolURL,poolHistory} from '../markets/pools.js'
 const COINGECKO_API = 'https://api.coingecko.com/api/v3'
 const COINPAPRIKA_API = 'https://api.coinpaprika.com/v1'
 const COINBASE_API = 'https://api.exchange.coinbase.com'
@@ -27,18 +28,13 @@ const CURATED_ASSETS = [
 export async function handleMarketDataRoute(request, url, env, cors, helpers) {
   if(url.pathname==='/market/pool' && request.method==='GET'){
     const {json}=helpers
-    const {chain,pool,range}=Object.fromEntries(url.searchParams)
-    const periods={'1d':['minute',15,96],'7d':['hour',1,168],'30d':['hour',4,180],'1y':['day',1,365]}
-    if(!Object.hasOwn(periods,range)||!chain||!pool||!/^[a-z0-9-]{1,30}$/.test(chain)||!/^[a-zA-Z0-9_-]{20,120}$/.test(pool))
-      return json({success:false,error:'Invalid pool.'},400,cors)
-    const network=({ethereum:'eth',bsc:'bsc',polygon:'polygon_pos',arbitrum:'arbitrum',avalanche:'avax',optimism:'optimism'})[chain]||chain
-    const [period,aggregate,limit]=periods[range]
+    const params=Object.fromEntries(url.searchParams)
+    let endpoint
+    try {endpoint=poolURL(params)} catch {return json({success:false,error:'Invalid pool.'},400,cors)}
     try {
-      const res=await fetch('https://api.geckoterminal.com/api/v2/networks/'+network+'/pools/'+pool+'/ohlcv/'+period+'?aggregate='+aggregate+'&limit='+limit+'&currency=usd&token=base',{cf:{cacheEverything:true,cacheTtl:300},signal:AbortSignal.timeout(6000)})
-      const data=await res.json()
-      const points=data.data.attributes.ohlcv_list.map(r=>({timestamp:r[0]*1000,price:Number(r[4])})).filter(x=>x.price>0&&Number.isFinite(x.timestamp)).sort((a,b)=>a.timestamp-b.timestamp)
-      if(!res.ok||points.length<2)throw Error()
-      return json(historyPayload({id:pool,name:'Pool'},range,points,'GeckoTerminal','https://www.geckoterminal.com/'),200,cors)
+      const res=await fetch(endpoint,{headers:{Accept:'application/json'},cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':180,'400-599':0}},signal:AbortSignal.timeout(4200)})
+      if(!res.ok)throw Error()
+      return json(poolHistory(await res.json(),params),200,cors)
     }catch{return json({success:false,error:'No recent pool history available.'},503,cors)}
   }
   if (!['/market/overview', '/market/assets', '/market/history', '/market/search'].includes(url.pathname) || request.method !== 'GET') return null
@@ -122,7 +118,7 @@ async function searchDexAssets(query) {
     const tokens=new Map((data.included||[]).map(x=>[x.id,x.attributes]))
     pairs=(data.data||[]).map(p=>{
       const a=p.attributes, baseToken=tokens.get(p.relationships.base_token.data.id)
-      return {baseToken,chainId:p.id.split('_')[0],pairAddress:a.address,dexId:p.relationships.dex?.data?.id,
+      return {baseToken,chainId:({eth:'ethereum',polygon_pos:'polygon',avax:'avalanche',cro:'cronos',ftm:'fantom'})[p.id.slice(0,-a.address.length-1)]||p.id.slice(0,-a.address.length-1),pairAddress:a.address,dexId:p.relationships.dex?.data?.id,
         priceUsd:a.base_token_price_usd,liquidity:{usd:a.reserve_in_usd},priceChange:a.price_change_percentage,
         volume:a.volume_usd,marketCap:a.market_cap_usd,info:{imageUrl:baseToken?.image_url}}
     })
@@ -158,6 +154,10 @@ async function searchDexAssets(query) {
       unverified: true,
     }
     const current = byToken.get(key)
+    if(current){
+      normalized.image ||= current.image
+      current.image ||= normalized.image
+    }
     if (!current || Number(normalized.liquidityUsd || 0) > Number(current.liquidityUsd || 0)) byToken.set(key, normalized)
   }
   const needle=query.replace(/^\$/,'').toUpperCase()
