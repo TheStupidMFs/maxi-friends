@@ -27,6 +27,7 @@ export async function identity(env,body){
 async function stripe(env,path,params,account,key){
  if(!providers(env).cards) fail('Card checkout is unavailable.')
  const headers={Authorization:'Bearer '+env.SHOP_STRIPE_KEY.trim()}
+ if(params) headers['Content-Type']='application/x-www-form-urlencoded'
  if(account) headers['Stripe-Account']=account
  if(key) headers['Idempotency-Key']=key
  const result=await fetch('https://api.stripe.com/v1/'+path,{method:params?'POST':'GET',headers,
@@ -36,6 +37,11 @@ async function stripe(env,path,params,account,key){
   const stage=path==='account'?'sandbox identity':path==='accounts'?'seller creation':path==='account_links'?'onboarding link':path.startsWith('accounts/')?'seller status':'checkout'
   if(result.status===401)fail('Stripe rejected the sandbox API key. Check SHOP_STRIPE_KEY.')
   if(/signed up for connect|enable connect|connect platform|connect settings/i.test(err.message||''))fail('Stripe Connect setup is required in this sandbox.')
+  if(path==='accounts' && result.status===400 && err.type==='invalid_request_error'){
+   // Only public guidance for a static account creation request. Exclude provider identifiers and URLs.
+   const guidance=String(err.message||'').replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+|\S*_[a-zA-Z0-9_]{5,}\S*|[a-zA-Z0-9]{20,}|\d{5,}/gi,'…').slice(0,320)
+   if(guidance)fail('Stripe sandbox onboarding: '+guidance)
+  }
   const code=/^[a-z][a-z_]{2,50}$/.test(err.code||'')?err.code:result.status===403?'permission denied':err.type==='invalid_request_error'?'invalid request':'request failed'
   fail('Stripe test '+stage+': '+result.status+' ('+code+').')
  }
@@ -53,7 +59,8 @@ export async function onboard(env,db,owner,mode,existing){
  await checkSandbox(env)
  let id=existing
  if(!id){
-  const a=await stripe(env,'accounts',{type:'standard'},null,'shop-account-'+owner+'-'+mode)
+  const test=env.SHOP_SANDBOX===true
+  const a=await stripe(env,'accounts',test?{type:'standard',country:'US'}:{type:'standard'},null,(test?'shop-test-standard-us-':'shop-account-')+owner+'-'+mode)
   await db.prepare('INSERT OR IGNORE INTO shop_sellers(owner,mode,account) VALUES(?,?,?)').bind(owner,mode,a.id).run()
   id=(await db.prepare('SELECT account FROM shop_sellers WHERE owner=? AND mode=?').bind(owner,mode).first()).account
  }

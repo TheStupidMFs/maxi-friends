@@ -75,3 +75,25 @@ test('provider errors never disclose raw Stripe messages',async t=>{
  t.mock.method(globalThis,'fetch',async()=>Response.json({error:{message:'private text',code:'resource_missing'}},{status:400}))
  await assert.rejects(checkout({...cfg,SHOP_TEST_PLATFORM_HASH:'different'},memory(),{}),e=>e.message.includes('resource_missing')&&!e.message.includes('private text'))
 })
+test('seller setup uses explicit form encoding and a stable sandbox account key',async t=>{
+ const {onboard}=await import('../backend/shop-provider.js')
+ const env={...cfg}
+ const db=memory()
+ db.db.exec('CREATE TABLE shop_sellers(owner,mode,account,ready)')
+ const calls=[]
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  calls.push(url)
+  if(url.endsWith('/accounts')){
+   assert.equal(opts.headers['Content-Type'],'application/x-www-form-urlencoded')
+   assert.equal(opts.body.get('type'),'standard')
+   assert.equal(opts.body.get('country'),'US')
+   assert.equal(opts.headers['Idempotency-Key'],'shop-test-standard-us-buyer-test')
+   return Response.json({id:'acct_fixture'})
+  }
+  if(url.endsWith('/account_links'))return Response.json({url:'https://connect.stripe.com/test'})
+  return Response.json({charges_enabled:false})
+ })
+ const result=await onboard(env,db,'buyer','test',null)
+ assert.equal(calls.length,3)
+ assert.equal(result.url,'https://connect.stripe.com/test')
+})
