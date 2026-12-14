@@ -12,7 +12,8 @@ async function check(t, playback, input, studio = false) {
   const requests = []
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
     requests.push([url, opts.headers])
-    const data = url.endsWith('/lifecycle') ? playback : input && { success: true, result: input }
+    const result = url.endsWith('/videos') ? playback : input
+    const data = result && { success: true, result }
     if (!data) throw new Error('network down')
     return Response.json(data)
   })
@@ -20,18 +21,21 @@ async function check(t, playback, input, studio = false) {
   const result = await handleCreatorStreamRoute(req, new URL(req.url), env, {}, {
     json: data => data, requireSession: async () => ({employee_id: 1}), portalRole: async () => 'manager',
   })
-  assert.equal(requests[0][0], 'https://customer-test.cloudflarestream.com/abc/lifecycle')
-  assert.equal(requests[0][1].Authorization, undefined)
+  assert.ok(requests.some(([url]) => url === 'https://api.cloudflare.com/client/v4/accounts/test/stream/live_inputs/abc/videos'))
+  for (const [url, headers] of requests) {
+    assert.equal(new URL(url).hostname, 'api.cloudflare.com')
+    assert.equal(headers.Authorization, 'Bearer test-only')
+  }
   assert.ok(!JSON.stringify(result).includes('private-key'))
   return studio ? result.channel : result.channels[0]
 }
 
 test('playback is live even if input metadata lags', async t => {
-  const channel = await check(t, { isInput:true, live:true }, {status:'disconnected'}, true)
+  const channel = await check(t, [{status:{state:'live-inprogress'}}], {status:'disconnected'}, true)
   assert.equal(channel.isLive, true)
 })
 test('confirmed idle playback wins over a stale input connection', async t => {
-  const channel = await check(t, { isInput:true, live:false }, {status:{current:{state:'connected'}}}, true)
+  const channel = await check(t, [{status:{state:'ready'}}], {status:{current:{state:'connected'}}}, true)
   assert.equal(channel.isLive, false)
   assert.equal(channel.inputState, 'starting')
 })
@@ -50,4 +54,7 @@ test('unreachable checks are distinct from offline', async t => {
 })
 test('reconnecting alone is insufficient evidence of an active broadcast', async t => {
   assert.equal((await check(t, null, {status:'reconnecting'})).isLive, false)
+})
+test('an input with no broadcasts is idle', async t => {
+  assert.equal((await check(t, [])).inputState, 'disconnected')
 })

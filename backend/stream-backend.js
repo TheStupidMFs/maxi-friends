@@ -485,16 +485,19 @@ function clean(value, max) {
   return String(value || '').replace(/[<>]/g, '').trim().slice(0, max)
 }
 
-// Use the same per-input lifecycle as the player. Never send credentials to the playback host.
-async function playbackStatus(channel) {
-  const url = `https://customer-${channel.customerCode}.cloudflarestream.com/${encodeURIComponent(channel.uid)}/lifecycle`
-  const response = await fetch(url, {
-    headers: { Referer: 'https://maxifriends.com/', Origin: 'https://maxifriends.com' },
-    signal: AbortSignal.timeout(3500), redirect: 'error',
-  })
-  if (!response.ok) return null
-  const data = await response.json()
-  return data?.isInput === true && typeof data.live === 'boolean' ? data : null
+// The newest video for an automatic live input is the active broadcast, if any.
+// Only cache the boolean, never the Stream response or OBS credentials.
+async function playbackStatus(channel, env, httpError) {
+  const uid = encodeURIComponent(channel.uid)
+  const cache = globalThis.caches?.default
+  const key = 'https://maxi-friends-beta.foolyonsol.workers.dev/_broadcast/' + uid
+  const cached = await cache?.match(key).catch(() => null)
+  if (cached) return cached.json()
+  const videos = await cloudflare(env, `/stream/live_inputs/${uid}/videos`, { signal: AbortSignal.timeout(4000) }, httpError)
+  if (!Array.isArray(videos) || (videos.length && !videos[0]?.status?.state)) return null
+  const status = { live: videos[0]?.status?.state === 'live-inprogress' }
+  if (cache) await cache.put(key, Response.json(status, { headers: { 'Cache-Control': 'public, max-age=5' } })).catch(() => {})
+  return status
 }
 
 async function checkChannel(row, env, httpError, studio = false) {
@@ -502,14 +505,14 @@ async function checkChannel(row, env, httpError, studio = false) {
   if (!base.enabled) return base
   const getInput = () => cloudflare(env, `/stream/live_inputs/${base.uid}`, { signal: AbortSignal.timeout(3200) }, httpError).catch(() => null)
   const [playback, diagnostics] = await Promise.all([
-    playbackStatus(base).catch(() => null), studio ? getInput() : null,
+    playbackStatus(base, env, httpError).catch(() => null), studio ? getInput() : null,
   ])
   const input = studio || playback ? diagnostics : await getInput()
   const channel = publicChannel(row, input)
   if (playback && channel.enabled) {
     const receiving = channel.isLive
     channel.isLive = playback.live
-    channel.inputState = playback.live ? 'live' : receiving ? 'starting' : input ? channel.inputState : 'disconnected'
+    channel.inputState = playback.live ? 'live' : receiving ? 'starting' : input && channel.inputState !== 'checking' ? channel.inputState : 'disconnected'
     channel.statusSource = 'playback'
   }
   return channel
@@ -517,7 +520,7 @@ async function checkChannel(row, env, httpError, studio = false) {
 
 function publicChannel(row, input = null) {
   const raw = input?.status
-  const state = String(raw?.current?.state || raw?.state || (typeof raw === 'string' ? raw : '')).toLowerCase()
+  const state = String(raw?.current?.state || raw?.state || (typeof raw === 'string' ? raw : '') || (input?.uid && raw == null ? 'disconnected' : '')).toLowerCase()
   const enabled = row.status !== 'disabled' && input?.enabled !== false
   const code = /^https:\/\/customer-([a-z0-9]+)\.cloudflarestream\.com\//i.exec(row.playback_hls || row.playback_dash || '')?.[1]
   return {
