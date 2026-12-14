@@ -94,7 +94,7 @@ test('seller setup uses Accounts v2 and a stable sandbox account key',async t=>{
    return Response.json({id:'acct_fixture'})
   }
   if(url.endsWith('/v2/core/account_links')){
-   assert.deepEqual(JSON.parse(opts.body).use_case.account_onboarding.configurations,['merchant'])
+   assert.equal(JSON.parse(opts.body).use_case.account_onboarding.return_url,'https://maxi-shop-test.foolyonsol.workers.dev/shop/?setup=done')
    return Response.json({url:'https://connect.stripe.com/test'})
   }
   return Response.json({charges_enabled:false})

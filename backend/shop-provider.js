@@ -69,7 +69,7 @@ export async function onboard(env,db,owner,mode,existing){
  const ready=!!(account.charges_enabled && account.payouts_enabled && account.capabilities?.card_payments==='active')
  await db.prepare('UPDATE shop_sellers SET ready=? WHERE owner=? AND mode=?').bind(+ready,owner,mode).run()
  if(ready) return {ready}
- const link=await stripe(env,'account_links',{account:id,use_case:{type:'account_onboarding',account_onboarding:{configurations:['merchant'],refresh_url:returnUrl(env)+'?setup=retry',return_url:returnUrl(env)+'?setup=done'}}})
+ const link=await stripe(env,'account_links',{account:id,use_case:{type:'account_onboarding',account_onboarding:{refresh_url:returnUrl(env)+'?setup=retry',return_url:returnUrl(env)+'?setup=done'}}})
  return {url:link.url}
 }
 export async function checkout(env,db,o){
