@@ -12,7 +12,9 @@
 
   function continueAsGuest() {
     sessionStorage.removeItem(SIGNIN_KEY);
-    const destination = sessionStorage.getItem(RETURN_KEY) || '/';
+    sessionStorage.removeItem('mf.pendingWatch');
+    let destination = sessionStorage.getItem(RETURN_KEY) || '/';
+    if (protectedRoutes.test(destination) || destination.includes('watchlist=1')) destination = '/';
     sessionStorage.removeItem(RETURN_KEY);
     window.location.assign(destination);
   }
@@ -106,18 +108,20 @@
   }
 
   const protectedRoutes = /^\/(inbox|holder-chat|profile|connections|career|wallet|alerts|clock-in|manager|creator-studio)(\/|$)/;
-  const protectedAction = /^(post|reply|comment|like|repost|apply|join|follow|unfollow|interested|skip|pass|message|inquire|clock in|start creating|create|publish|fund|hire|book|save|bookmark|send|connect wallet|notify me)/i;
+  const protectedAction = /^(offer a service|my work desk|post|reply|comment|like|repost|apply|join|follow|unfollow|interested|skip|pass|message|inquire|clock in|start creating|create|publish|fund|hire|book|save|bookmark|send|connect wallet|notify me)/i;
 
   document.addEventListener('click', event => {
     if (!isGuest()) return;
     const target = event.target.closest('a,button');
     if (!target || target.closest('.guest-auth-modal') || target.matches('[data-guest-signin],.guest-browse-button')) return;
+    if(target.matches('.reply-action'))return;
     const href = target.getAttribute('href') || '';
     const label = (target.textContent || '').trim().replace(/\s+/g, ' ');
-    const protectedSelector = target.matches('.clock-button,.top-icon,.top-profile,.profile-chip,.signout,.composer button,.follow-back,.send-button,.post-actions button,.post-action,.quick-actions button,.team-actions button,.profile-actions button');
+    const protectedSelector = target.matches('.clock-button,.top-icon,.top-profile,.profile-chip,.signout,.composer button,.comments-panel footer button,.follow-back,.send-button,.post-actions button,.post-action,.quick-actions button,.team-actions button,.profile-actions button');
     if (protectedRoutes.test(href) || protectedSelector || protectedAction.test(label)) {
       event.preventDefault();
       event.stopPropagation();
+      if(target.closest('.mf-menu'))target.closest('.mf-menu').close()
       showPrompt();
     }
   }, true);

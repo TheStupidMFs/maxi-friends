@@ -1,0 +1,158 @@
+(() => {
+  const endpoint='https://maxi-friends-beta.foolyonsol.workers.dev'
+  const $ = s=>document.querySelector(s)
+  const token=()=>localStorage.getItem('maxi.employee.session.v1')
+  const esc=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
+  const api=async(path,body)=>{
+    const res=await fetch(endpoint+path,{method:body?'POST':'GET',headers:{...(token()?{Authorization:'Bearer '+token()}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(10000)})
+    const data=await res.json()
+    if(!res.ok||!data.success)throw Error(data.error||'Please try again.')
+    return data
+  }
+  const login=()=>{
+    sessionStorage.setItem('maxi.auth.return',location.pathname+location.search+location.hash)
+    sessionStorage.setItem('maxi.guest.signin','1')
+    location.assign('/')
+  }
+  const major='BTC ETH SOL USDC USDT ADA DOGE XRP BNB LINK DOT AVAX'.split(' ')
+  const coin=s=>'/markets/?'+(major.includes(s.toUpperCase())?'asset=':'search=')+encodeURIComponent(s)
+  const linkCoins=text=>esc(text).replace(/(^|[^\w$])\$([a-z0-9]{1,20})\b/gi,(_,space,s)=>space+'<a class="mf-tag" href="'+coin(s)+'">$'+s.toUpperCase()+'</a>')
+  const icons={
+    Floor:'M3 10L12 3L21 10V21H15V14H9V21H3Z',
+    Live:'M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
+    Markets:'M3 17L10 10L14 14L21 6M15 6H21V12',
+    Watchlist:'M12 3L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z',
+    Inbox:'M3 4H21V18H9L3 22ZM7 9H17M7 13H14',
+    More:'M4 12h1m6 0h1m6 0h1'
+  }
+  function item(label,path){
+    const active=path===(location.pathname==='/markets/'&&location.search.includes('watchlist=1')?'/markets/?watchlist=1':location.pathname)
+    return `<${path?'a href="'+path+'"':'button type="button" data-more'} class="mf-item ${active?'selected':''}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[label]}"/></svg><span>${label}</span></${path?'a':'button'}>`
+  }
+  const primary=item('Floor','/')+item('Live','/live/')+item('Markets','/markets/')+item('Watchlist','/markets/?watchlist=1')
+  const menu=document.createElement('dialog')
+  menu.className='mf-menu'
+  menu.setAttribute('aria-label','More destinations')
+  menu.innerHTML='<form method="dialog"><b>More</b><button aria-label="Close menu">×</button></form>'+[['Profile','/profile'],['Inbox','/inbox'],['Alerts','/alerts'],['Work','/work'],['Quick Find','/quick-find'],['Teams','/teams'],['Creator Studio','/creator-studio/'],['Calendar','/calendar'],['Wallet','/wallet']].map(([name,path])=>'<a href="'+path+'">'+name+'</a>').join('')
+  document.body.append(menu)
+  document.addEventListener('click',e=>{
+    if(e.target.closest('[data-more]'))menu.showModal()
+    if(e.target===menu||e.target.closest('.mf-menu a'))menu.close()
+  })
+  async function news(container,symbol=''){
+    try{
+      const {items}=await api('/market/headlines'+(symbol?'?asset='+encodeURIComponent(symbol):''))
+      container.innerHTML='<strong>Headlines</strong>'+items.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}<small>${esc(x.source)} · ${new Date(x.published).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></a>`).join('')
+      if(!items.length)container.remove()
+    }catch{container.textContent='Headlines temporarily unavailable.'}
+  }
+  async function alerts(button,id){
+    let following=false, alerts=false
+    if(token()){
+      try{
+        const data=await api('/stream/alerts?id='+id)
+        if(data.mine){button.remove();return}
+        following=data.following
+        alerts=data.alerts
+      }catch{button.textContent='Sign in for alerts';button.onclick=login;return}
+    }
+    function label(){button.textContent=alerts?'Live alerts on':following?'Notify me':'Follow + notify';button.setAttribute('aria-pressed',String(alerts))}
+    label()
+    button.onclick=async()=>{
+      if(!token())return login()
+      button.disabled=true
+      try{
+        const result=await api('/discovery/follow',{targetEmployeeId:id,following:true,notifications:!alerts})
+        alerts=result.notifications
+        following=result.following
+        label()
+      }catch{button.textContent='Retry alerts'}
+      finally{button.disabled=false}
+    }
+  }
+  window.MF={api,esc,login,coin,linkCoins,news,alerts,major,token}
+  function mount(){
+    const dock=$('.mobile-dock,.market-mobile-nav,.live-mobile-nav')
+    if(dock&&!$('.mf-bottom')){
+      const bar=document.createElement('nav')
+      bar.className='mf-bottom'
+      bar.setAttribute('aria-label','Main menu')
+      bar.innerHTML=primary+item('More','')
+      document.body.append(bar)
+    }
+    if(!dock)$('.mf-bottom')?.remove()
+    const nav=$('.primary-nav')
+    if(nav?.querySelector('a[href="/profile"]')&&!nav.querySelector('.mf-extra')){
+      const extra=document.createElement('div')
+      extra.className='mf-extra'
+      extra.innerHTML=item('Watchlist','/markets/?watchlist=1')+item('Inbox','/inbox')
+      nav.querySelector('a[href="/profile"]')?.before(extra)
+      nav.insertAdjacentHTML('beforeend',item('More',''))
+    }
+    const sign=$('.guest-create')
+    if(sign&&sign.textContent!=='Sign in')sign.textContent='Sign in'
+    const rail=$('.discovery-rail')
+    if(rail&&!rail.querySelector('.mf-discovery')){
+      const zone=document.createElement('section')
+      zone.className='mf-discovery'
+      zone.innerHTML='<div class="mf-saved"></div><div class="mf-interest"></div><div class="mf-news">Loading headlines…</div>'
+      rail.prepend(zone)
+      news(zone.lastElementChild)
+      api('/market/trends').then(data=>{
+        if(!data.trends?.length)return
+        zone.querySelector('.mf-interest').innerHTML='<strong>On the Floor</strong>'+data.trends.slice(0,4).map(x=>`<a href="${coin(x.symbol)}"><b>$${esc(x.symbol)}</b> ${Number(x.postCount)} posts · ${Number(x.watcherCount)} watching</a>`).join('')
+      }).catch(()=>{})
+      if(token()){
+        const identity=token()
+        api('/market/watchlist').then(data=>{
+          if(!data.items.length||token()!==identity)return
+          zone.firstElementChild.innerHTML='<strong>My watchlist</strong><div>'+data.items.slice(0,6).map(x=>`<a href="${x.chainId?'/markets/?dex='+encodeURIComponent(x.assetKey):coin(x.symbol)}">$${esc(x.symbol)}</a>`).join('')+'</div>'
+        }).catch(()=>{})
+      }
+    }
+    if(!token()&&$('.mf-saved')?.children.length)$('.mf-saved').replaceChildren()
+    const feed=$('.feed')
+    if(feed){
+      for(const post of feed.querySelectorAll('.floor-post:not([data-market-ready])')){
+        const p=post.querySelector('p')
+        post.dataset.marketReady='1'
+        if(!p||!p.textContent.includes('$'))continue
+        const text=p.textContent
+        p.innerHTML=linkCoins(text)
+        const symbol=text.match(/(?:^|\W)\$([a-z0-9]{1,20})\b/i)?.[1]?.toUpperCase()
+        if(!major.includes(symbol))continue
+        const el=document.createElement('a')
+        el.className='mf-post-coin'
+        el.href=coin(symbol)
+        el.textContent='See $'+symbol+' conversation →'
+        p.after(el)
+        if(!window.mfQuotes)window.mfQuotes=api('/market/assets').catch(()=>null)
+        window.mfQuotes.then(d=>{
+          const asset=d?.assets?.find(a=>a.symbol===symbol)
+          if(!asset)return
+          const vals=(asset.sparkline||[]).filter(Number.isFinite)
+          const min=Math.min(...vals),delta=Math.max(...vals)-min||1
+          const path=vals.map((n,i)=>[i*110/(vals.length-1),28-25*(n-min)/delta].join(',')).join(' ')
+          el.innerHTML=`<b>$${symbol}</b><span>${Number(asset.priceUsd).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:4})}</span>${vals.length>1?'<svg viewBox="0 0 110 30" aria-label="Seven days"><polyline points="'+path+'"/></svg>':''}<small>${d.stale?'Delayed · ':''}${new Date(d.updatedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} ↗</small>`
+        })
+      }
+      const target=new URLSearchParams(location.search).get('post')
+      if(/^\d+$/.test(target)){
+        const match=feed.querySelector('[data-post="'+target+'"]')
+        if(match&&!match.dataset.focused){match.dataset.focused='1';match.scrollIntoView({block:'center'})}
+      }
+    }
+    const composer=$('.composer textarea')
+    const query=new URLSearchParams(location.search)
+    const draft=query.get('discuss')||''
+    if(composer&&!composer.value&&!composer.dataset.seeded&&/^[A-Z0-9]{1,20}$/.test(draft)){
+      composer.dataset.seeded='1'
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(composer,'$'+draft+' ')
+      composer.dispatchEvent(new Event('input',{bubbles:true}))
+      composer.focus()
+    }
+  }
+  let pending=false
+  new MutationObserver(()=>{if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;mount()})}}).observe(document.body,{childList:true,subtree:true})
+  mount()
+})()

@@ -66,6 +66,8 @@ export async function maintainStreams(env, minute) {
       }
     } catch { errors++ }
   }
+  await db.prepare('CREATE TABLE IF NOT EXISTS mf_stream_maintenance(id INTEGER PRIMARY KEY,checked_at TEXT,healthy INTEGER)').run()
+  await db.prepare('INSERT OR REPLACE INTO mf_stream_maintenance(id,checked_at,healthy) VALUES(1,?,?)').bind(new Date().toISOString(),errors?0:1).run()
   console.log('Stream maintenance', { deleted, errors, active })
   if (errors) throw Error('Stream maintenance incomplete. Retrying on next tick.')
 }

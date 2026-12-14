@@ -15,7 +15,7 @@ test('second check protects ongoing broadcasts and foreign assets',async t=>{
     if(init.method==='DELETE'){removed.push(url.split('/').pop());return new Response(null,{status:204})}
     return Response.json({success:true,result:url.endsWith('/videos')?[done,other,running]:url.endsWith(other.uid)?{...other,liveInput:null}:url.endsWith(running.uid)?{...running,status:{state:'live-inprogress'}}:done})
   })
-  await maintainStreams({CLOUDFLARE_ACCOUNT_ID:'test',CLOUDFLARE_STREAM_API_TOKEN:'test',DB:{prepare:()=>({all:async()=>({results:[{live_input_uid:input}]})})}},0)
+  await maintainStreams({CLOUDFLARE_ACCOUNT_ID:'test',CLOUDFLARE_STREAM_API_TOKEN:'test',DB:{prepare:()=>({run:async()=>{},bind:()=>({run:async()=>{}}),all:async()=>({results:[{live_input_uid:input}]})})}},0)
   assert.deepEqual(removed,[done.uid])
 })
 

@@ -122,7 +122,7 @@
   }
 
   function ensureMarketsNav() {
-    document.querySelectorAll('a[href="/live/"],a[href="/live"]').forEach((liveLink) => {
+    document.querySelectorAll('.primary-nav a[href="/live/"],.primary-nav a[href="/live"]').forEach((liveLink) => {
       const nav = liveLink.parentElement
       if (!nav || liveLink.closest('.maxi-live-stage')) return
       let link = nav.querySelector('a[href="/markets/"],a[href="/markets"]')

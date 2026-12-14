@@ -19,6 +19,10 @@ export async function headlines() {
 export async function extras(request,url,env,cors,helpers) {
   const {json,requireSession,readJson,httpError,portalRole,securityRateLimit}=helpers
   const path = url.pathname
+  if (path==='/stream/retention' && request.method==='GET') {
+    const row=await env.DB.prepare('SELECT checked_at,healthy FROM mf_stream_maintenance WHERE id=1').first().catch(()=>null)
+    return json({success:true,policy:'live-only',checkedAt:row?.checked_at||null,healthy:Boolean(row?.healthy && Date.now()-Date.parse(row.checked_at)<240000)},200,cors)
+  }
   if (path==='/market/headlines' && request.method==='GET') {
     try {
       const stories = await headlines()
@@ -54,5 +58,6 @@ export async function extras(request,url,env,cors,helpers) {
       .bind(id,banner,JSON.stringify(normalized)).run()
   }
   const profile=await db.prepare(`SELECT i.banner,i.snapshot,i.updated_at FROM mf_identity i JOIN employees e ON e.id=i.employee_id WHERE i.employee_id=? AND e.status='ACTIVE'`).bind(id).first()
-  return json({success:true,id,banner:profile?.banner||'',items:JSON.parse(profile?.snapshot||'[]'),updatedAt:profile?.updated_at||null},200,cors)
+  const communities=await db.prepare(`SELECT t.id,t.name FROM maxi_team_watchlist w JOIN maxi_teams t ON t.id=w.team_id JOIN employees e ON e.id=w.employee_id WHERE e.status='ACTIVE' AND w.employee_id=? AND w.is_public=1 AND t.status='active' ORDER BY w.updated_at DESC LIMIT 12`).bind(id).all().catch(()=>({results:[]}))
+  return json({success:true,id,communities:communities.results,banner:profile?.banner||'',items:JSON.parse(profile?.snapshot||'[]'),updatedAt:profile?.updated_at||null},200,cors)
 }

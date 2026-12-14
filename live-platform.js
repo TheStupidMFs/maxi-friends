@@ -31,9 +31,11 @@
       const selected = requested ? live.find(item => item.uid === requested) : live.find(item => item.uid === activeUid) || live[0];
       if (target?.inputState === 'checking' && activeUid === target.uid) throw new Error('Checking stream');
       if (!selected && (target?.inputState === 'checking' || (!requested && all.some(item => item.inputState === 'checking')))) throw new Error('Checking stream');
-      const key = JSON.stringify([live, requested && target?.displayName]);
+      const upcoming=all.filter(item=>!item.isLive&&Date.parse(item.nextShow)>Date.now()).sort((a,b)=>Date.parse(a.nextShow)-Date.parse(b.nextShow))
+      const key = JSON.stringify([live, upcoming, requested && target?.displayName]);
       if (directoryKey !== key || activeUid !== (selected?.uid || '')) {
         render(shell, selected, live, requested, target);
+        toolsForViewer(shell,selected,live,upcoming,requested && target);
         directoryKey = key;
       }
       lastConfirmed = Date.now();
@@ -43,6 +45,8 @@
         shell.querySelector('.live-player-badge')?.replaceChildren('CHECKING SIGNAL');
         return;
       }
+      document.body.classList.remove('mf-popout')
+      document.querySelector('.mf-schedule')?.remove()
       directoryKey = activeUid = '';
       clearInterval(chatTimer);
       document.querySelector('.live-directory')?.remove();
@@ -97,6 +101,61 @@
     shell.insertAdjacentElement('afterend', directory);
   }
 
+  let filter = 'All'
+  function toolsForViewer(shell, channel, live, upcoming, target) {
+    document.querySelector('.mf-schedule')?.remove()
+    if(upcoming.length) {
+      const panel=document.createElement('section')
+      panel.className='mf-schedule'
+      panel.innerHTML='<h2>Coming up</h2>'+upcoming.map(item=>`<div><a href="?channel=${encodeURIComponent(item.uid)}"><b>${escapeHtml(item.displayName)}</b> ${escapeHtml(item.title||item.category)} · ${new Date(item.nextShow).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</a><button class="mf-action">Get alerts</button></div>`).join('')
+      panel.querySelectorAll('button').forEach((b,i)=>MF.alerts(b,upcoming[i].employeeId))
+      shell.parentElement.append(panel)
+    }
+    if(channel && params.get('pop')==='1')document.body.classList.add('mf-popout')
+    else document.body.classList.remove('mf-popout')
+    const item=channel||target
+    const holder=shell.querySelector(channel?'.watch-content':'.live-empty-page')
+    if(item && holder && !holder.querySelector('.mf-buttons')){
+      const buttons=document.createElement('div')
+      buttons.className='mf-buttons'
+      buttons.innerHTML='<button class="mf-action">Get alerts</button><button class="mf-action">Copy channel link</button>'
+      MF.alerts(buttons.firstChild,item.employeeId)
+      const url=location.origin+'/live/?channel='+encodeURIComponent(item.uid)
+      buttons.lastChild.onclick=async e=>{
+        const b=e.currentTarget
+        try{await navigator.clipboard.writeText(url);b.textContent='Copied'}
+        catch{window.prompt('Copy channel link',url)}
+      }
+      if(channel){
+        const pop=document.createElement('button')
+        pop.className='mf-action'
+        pop.textContent='Pop out'
+        pop.onclick=()=>window.open(url+'&pop=1','_blank','noopener,width=800,height=450')
+        buttons.append(pop)
+        holder.querySelector('.stream-info').after(buttons)
+      }else holder.append(buttons)
+    }
+    const directory=document.querySelector('.live-directory')
+    if(!directory)return
+    const tags=live.map(x=>[x.category||'Live',...(x.title||'').toUpperCase().match(/\$[A-Z0-9]{1,20}\b/g)||[]])
+    const options=['All',...new Set(tags.flat())]
+    if(!options.includes(filter))filter='All'
+    const controls=document.createElement('div')
+    controls.className='mf-filters'
+    directory.querySelector('header').after(controls)
+    function apply(){
+      controls.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===filter)))
+      directory.querySelectorAll('.directory-card').forEach((card,i)=>card.hidden=filter!=='All'&&!tags[i].includes(filter))
+    }
+    for(const key of options){
+      const b=document.createElement('button')
+      b.textContent=key
+      b.onclick=()=>{filter=key;apply()}
+      controls.append(b)
+    }
+    apply()
+  }
+
   function chatMarkup(channel) {
     return `<aside class="live-chat" data-channel="${escapeHtml(channel.uid)}"><header><div><i></i><span><b>LIVE CHAT</b><small>Community conversation</small></span></div><button class="chat-close" type="button" aria-label="Collapse chat">×</button></header><div class="chat-log" role="log" aria-live="polite"><div class="chat-state">Opening live chat…</div></div><div class="chat-status" role="status"></div><form class="chat-composer"><textarea maxlength="280" rows="2" placeholder="Say something…" aria-label="Chat message"></textarea><div><span class="chat-count">0/280</span><button type="submit">SEND</button></div></form></aside>`;
   }
@@ -136,7 +195,7 @@
     const avatar = escapeHtml(message.avatarUrl || FALLBACK);
     const badge = message.verified ? '<em title="Maxi Verified">MAXI</em>' : '';
     const time = message.createdAt ? new Date(`${message.createdAt}Z`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    return `<article class="chat-message" data-message-id="${Number(message.id)}"><a href="/people/${Number(message.employeeId)}"><img src="${avatar}" alt=""></a><div><header><a href="/people/${Number(message.employeeId)}"><b>${escapeHtml(message.displayName)}</b></a>${badge}<time>${escapeHtml(time)}</time></header><p>${escapeHtml(message.body)}</p></div>${canModerate ? `<button class="chat-delete" type="button" data-delete="${Number(message.id)}" aria-label="Delete message">×</button>` : ''}</article>`;
+    return `<article class="chat-message" data-message-id="${Number(message.id)}"><a href="/people/${Number(message.employeeId)}"><img src="${avatar}" alt=""></a><div><header><a href="/people/${Number(message.employeeId)}"><b>${escapeHtml(message.displayName)}</b></a>${badge}<time>${escapeHtml(time)}</time></header><p>${MF.linkCoins(message.body)}</p></div>${canModerate ? `<button class="chat-delete" type="button" data-delete="${Number(message.id)}" aria-label="Delete message">×</button>` : ''}</article>`;
   }
 
   function startChat(channel) {

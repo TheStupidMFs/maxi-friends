@@ -38,7 +38,7 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
       const data=await res.json()
       const points=data.data.attributes.ohlcv_list.map(r=>({timestamp:r[0]*1000,price:Number(r[4])})).filter(x=>x.price>0&&Number.isFinite(x.timestamp)).sort((a,b)=>a.timestamp-b.timestamp)
       if(!res.ok||points.length<2)throw Error()
-      return json(historyPayload({id:pool},range,points,'GeckoTerminal','https://www.geckoterminal.com/'),200,cors)
+      return json(historyPayload({id:pool,name:'Pool'},range,points,'GeckoTerminal','https://www.geckoterminal.com/'),200,cors)
     }catch{return json({success:false,error:'No recent pool history available.'},503,cors)}
   }
   if (!['/market/overview', '/market/assets', '/market/history', '/market/search'].includes(url.pathname) || request.method !== 'GET') return null
@@ -134,7 +134,7 @@ async function searchDexAssets(query) {
     const chainId = String(pair?.chainId || '').trim().toLowerCase()
     const liquidityUsd = finiteOrNull(pair?.liquidity?.usd)
     const priceUsd = finiteOrNull(pair?.priceUsd)
-    if (!address || !chainId || priceUsd === null || (liquidityUsd || 0) < 5000) continue
+    if (!/^[a-z0-9._-]{2,120}$/i.test(address) || !/^[a-z0-9-]{1,32}$/.test(chainId) || !/^[a-z0-9._-]{1,24}$/i.test(token?.symbol||'') || !(priceUsd>0) || (liquidityUsd || 0) < 5000) continue
     const key = `${chainId}:${address}`
     const normalized = {
       id: key,
@@ -150,7 +150,7 @@ async function searchDexAssets(query) {
       change1h: finiteOrNull(pair?.priceChange?.h1),
       change24h: finiteOrNull(pair?.priceChange?.h24),
       change7d: null,
-      marketCapUsd: finiteOrNull(pair?.marketCap ?? pair?.fdv),
+      marketCapUsd: finiteOrNull(pair?.marketCap),
       volume24hUsd: finiteOrNull(pair?.volume?.h24),
       liquidityUsd,
       url: safeHttps(pair?.url),
