@@ -1,3 +1,4 @@
+import {terminal} from './terminal.js?v=t1'
 import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
 (() => {
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
@@ -246,7 +247,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     if (!state.watchOnly&&query&&state.dexQuery===query)assets.push(...state.dexAssets)
     if (state.watchOnly) assets = assets.filter((asset) => state.watchlist.has(assetKey(asset)))
     const key = state.sort
-    assets.sort((a, b) => key === 'rank' ? (Number(a.rank || 9999) - Number(b.rank || 9999)) : key === 'volume' ? Number(b.volume24hUsd || -Infinity) - Number(a.volume24hUsd || -Infinity) : Number(b[key] || -Infinity) - Number(a[key] || -Infinity))
+    assets.sort((a, b) => key === 'rank' ? (Number(a.rank || 9999) - Number(b.rank || 9999)) : key === 'volume' ? Number(b.volume24hUsd || -Infinity) - Number(a.volume24hUsd || -Infinity) : Number(b[key] ?? -Infinity) - Number(a[key] ?? -Infinity))
     return assets
   }
 
@@ -316,6 +317,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     jobs.length=0
     const assets = filteredAssets()
     renderBreadth(assets)
+    tools?.filter(!!state.query.trim()||state.watchOnly)
     const trendBySymbol = new Map(state.trends.map((trend) => [trend.symbol, trend]))
     $('#asset-empty').hidden = assets.length > 0
     $('#asset-empty').textContent=state.watchOnly&&!state.query?(state.watchError?'Your watchlist is temporarily unavailable.':'Star a coin to save it here. Your list starts private.'):'No established assets match.'
@@ -602,6 +604,10 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     node.dataset.symbol=asset.symbol
     room(asset,community)
     introduce(asset,community)
+    if(!asset.chainId&&!['USDT','USDC'].includes(asset.symbol)){
+      const coin=encodeURIComponent(asset.symbol)
+      node.querySelector('.premium-chart-panel').insertAdjacentHTML('afterend','<div class="tool-links"><a href="/markets/?tool=compare&coin='+coin+'">Compare returns ↗</a><a href="/markets/?tool=alerts&coin='+coin+'">Perp price alert ↗</a></div>')
+    }
   }
 
   function renderHistory(data) {
@@ -793,6 +799,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     if(cached&&state.posts.length)renderHistory(cached)
   }
 
+  let tools
   function bind() {
     $('#market-search')?.addEventListener('input', (event) => { state.query = event.target.value; state.sort='rank'; $('#asset-sort').value='rank'; searchDex(state.query) })
     $('#asset-sort')?.addEventListener('change', (event) => { state.sort = event.target.value; renderAssets() })
@@ -803,6 +810,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
 
   async function start() {
     bind()
+    if(!slug()&&!new URLSearchParams(location.search).has("dex"))tools=terminal({money,percent,escapeHtml,state,assetHref})
     const heading=$('.news-hold')
     heading.classList.add('mf-news')
     heading.textContent='Loading headlines…'

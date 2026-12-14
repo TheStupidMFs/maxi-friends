@@ -17,7 +17,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/maxi-touch.png">
 <link rel="stylesheet" href="/gather.css?v=g1">
 <script defer src="/gather.js?v=g2"></script>
-<link rel="stylesheet" href="/mobile.css?v=6"></head>
+<link rel="stylesheet" href="/mobile.css?v=6">
+<link rel="stylesheet" href="/markets/terminal.css?v=t1"></head>
   <body>
     <header class="market-topbar">
       <a class="market-brand" href="/" aria-label="Maxi Friends Floor">
@@ -34,10 +35,17 @@
     <main class="markets-shell">
       <section id="markets-home">
         <header class="markets-hero">
-          <div><small>MAXI FRIENDS</small><h1>Markets</h1><p>Track a coin. Meet the Maxis watching it.</p></div>
+          <div><small>MAXI FRIENDS</small><h1>Markets</h1><p>Track prices, compare performance and set alerts.</p></div>
           <div class="market-search-wrap"><label for="market-search">FIND A COIN</label><input id="market-search" type="search" placeholder="Name, ticker or contract address" autocomplete="off"><span id="freshness">Loading live data…</span><div id="dex-results" class="dex-results" hidden></div></div>
         </header>
 
+        <div id="research">
+          <nav aria-label="Market tools" id="tool-nav">
+            <button data-tool="spot" aria-pressed="true">Spot</button><button data-tool="perps">Perps</button><button data-tool="compare">Compare</button><button data-tool="alerts">Alerts <span id="level-count"></span></button>
+          </nav>
+          <div id="level-notice" role="status"></div>
+          <div id="tool-body"></div>
+        </div>
         <section id="overview-panel" class="overview-panel" aria-label="Market updates and headlines"><div class="loading-line">Opening the market…</div></section>
 
         <div class="market-layout">
@@ -61,6 +69,6 @@
     <footer class="market-footer"><b>MAXI FRIENDS</b><p>Market information may be delayed and is provided for informational purposes only. Nothing on Maxi Friends is financial advice.</p><a href="/">BACK TO THE FLOOR →</a></footer>
     <nav class="market-mobile-nav" aria-label="Mobile navigation"><a href="/">Floor</a><a href="/live/">Live</a><a class="active" href="/markets/">Markets</a><a href="/quick-find">Quick</a><a href="/teams">Teams</a></nav>
     <div id="market-toast" class="market-toast" role="status" aria-live="polite"></div>
-    <script src="/account-guard.js?v=6"></script><script src="/network.js?v=6"></script><script type="module" src="/markets/markets.js?v=shift1"></script>
+    <script src="/account-guard.js?v=6"></script><script src="/network.js?v=6"></script><script type="module" src="/markets/markets.js?v=t1"></script>
   </body>
 </html>
