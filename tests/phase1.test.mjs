@@ -112,8 +112,8 @@ test('one-year chart requests the missing days and retains only the requested wi
   const calls=[]
   t.mock.method(globalThis,'fetch',async url=>{
     calls.push(new URL(url))
-    const offset=calls.length===1?0:299
-    return Response.json(Array.from({length:offset?80:300},(_,i)=>[now-(offset+i)*86400,1,4,2,3,20]))
+    const offset=calls.length===1?0:349
+    return Response.json(Array.from({length:offset?20:350},(_,i)=>[now-(offset+i)*86400,1,4,2,3,20]))
   })
   const url=new URL('https://worker.test/market/history?asset=solana&range=1y')
   const data=await handleMarketDataRoute(new Request(url),url,{DB},{},{json:value=>value})
@@ -122,4 +122,9 @@ test('one-year chart requests the missing days and retains only the requested wi
   assert.equal(data.points.length,366)
   assert.equal(data.points.at(-1).timestamp-data.points[0].timestamp,365*86400000)
   assert.equal(data.partial,false)
+})
+
+test('350 daily bars never pass for a full year when backfill is unavailable',()=>{
+  const points=Array.from({length:350},(_,n)=>({timestamp:n*86400000,price:2}))
+  assert.equal(seriesPayload({},'1y',points,'test','',86400000).partial,true)
 })

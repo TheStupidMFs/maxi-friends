@@ -40,7 +40,7 @@ export function seriesPayload(asset,range,points,source,sourceUrl,stepMs,now=Dat
   const openUsd=hasCandles?first.open:first.price
   const gaps=stepMs && points.some((p,i)=>i && p.timestamp-points[i-1].timestamp>stepMs*1.5)
   return {success:true,asset,range,source,sourceUrl,points,hasCandles,stepMs,
-    updatedAt:new Date(last).toISOString(),partial:!!gaps||last-first.timestamp<windowMs*.95,
+    updatedAt:new Date(last).toISOString(),partial:!!gaps||last-first.timestamp+(stepMs||0)<windowMs,
     stale:now-last>2*(stepMs||windowMs/100),
     stats:{openUsd,currentUsd,highUsd:Math.max(...points.map(p=>hasCandles?p.high:p.price)),
       lowUsd:Math.min(...points.map(p=>hasCandles?p.low:p.price)),changePercent:(currentUsd-openUsd)/openUsd*100}}

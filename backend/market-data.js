@@ -7,7 +7,7 @@ const FEAR_GREED_API = 'https://api.alternative.me/fng/?limit=1&format=json'
 const DEXSCREENER_API = 'https://api.dexscreener.com/latest/dex'
 const CACHE_KEY = 'market-overview-v1'
 const ASSETS_CACHE_KEY = 'market-assets-v1'
-const HISTORY_CACHE_PREFIX = 'market-history-v4'
+const HISTORY_CACHE_PREFIX = 'market-history-v5'
 const FRESH_SECONDS = 90
 const ASSETS_FRESH_SECONDS = 180
 const HISTORY_FRESH_SECONDS = 300
@@ -210,8 +210,8 @@ async function fetchCoinbaseHistory(asset, range, headers) {
     {headers,cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':HISTORY_FRESH_SECONDS,'400-599':0}}})
   const rows=await get(url)
   let points=candles(rows,'coinbase')
-  // The default window is limited to 300 daily candles. Request only missing days.
-  if(range==='1y' && points.length && points.length<=300){
+  // The default response size varies by provider. Request only missing days.
+  if(range==='1y' && points.length){
     const first=points[0].timestamp
     const start=points.at(-1).timestamp-365*86400000
     if(first>start && first-start<300*86400000){
