@@ -1,7 +1,7 @@
 (() => {
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev';
   const SESSION = 'maxi.employee.session.v1';
-  const DETAILS = 'maxi.creator.liveDetails.v1';
+  localStorage.removeItem('maxi.creator.liveDetails.v1');
   const byId = id => document.getElementById(id);
   const token = localStorage.getItem(SESSION);
   let credentialsLoaded = false;
@@ -29,6 +29,7 @@
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(options.headers || {}) },
       cache: 'no-store',
     });
+    window.MFAccount?.checkResponse(token,response);
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.success === false) throw new Error(data.error || 'Creator Studio is unavailable.');
     return data;
@@ -50,6 +51,7 @@
   function applyChannel(channel) {
     if (!channel) return;
     if (channel.title) byId('studio-title').value = channel.title;
+    if (channel.audience) byId('studio-audience').value = channel.audience;
     if (channel.category) byId('studio-category').value = channel.category;
     const next = new Date(channel.nextShow);
     if (next > new Date()) byId('next-show').value = new Date(+next - next.getTimezoneOffset()*60000).toISOString().slice(0,16);
@@ -186,14 +188,6 @@
     try { await checkConnection(); }
     finally { button.disabled = false; button.textContent = 'Test OBS connection'; }
   });
-  try {
-    const details = JSON.parse(localStorage.getItem(DETAILS) || '{}');
-    if (details.title) byId('studio-title').value = details.title;
-    if (details.category) byId('studio-category').value = details.category;
-    if (details.audience) byId('studio-audience').value = details.audience;
-    if (details.message) byId('studio-message').value = details.message;
-    byId('preview-title').textContent = details.title || byId('studio-title').value;
-  } catch {}
   document.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', async () => {
     const input = byId(button.dataset.copy);
     if (!input.value) { button.textContent = 'Reveal first'; return; }
@@ -213,7 +207,6 @@
     byId('save-status').textContent = 'Saving…';
     try {
       const data = await api('/stream/creator/channel', { method: 'PATCH', body: JSON.stringify(details) });
-      localStorage.setItem(DETAILS, JSON.stringify({ ...details, message: details.notificationMessage }));
       byId('preview-title').textContent = data.channel?.title || details.title || 'Your channel';
       byId('save-status').textContent = 'Saved';
     } catch (error) { byId('save-status').textContent = error.message; }

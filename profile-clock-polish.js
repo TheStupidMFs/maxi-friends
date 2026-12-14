@@ -228,6 +228,7 @@
     button.className = "maxi-signout-button";
     button.textContent = "Sign out";
     button.addEventListener("click", () => {
+      if(window.MFAccount)return window.MFAccount.leave();
       localStorage.removeItem(TOKEN_KEY);
       sessionStorage.removeItem("maxi.guest.signin");
       sessionStorage.removeItem("maxi.auth.return");

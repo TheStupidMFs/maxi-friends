@@ -1,4 +1,4 @@
-import {poolURL,poolHistory,sameAddress} from './pools.js'
+import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
 (() => {
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
   const TOKEN_KEY = 'maxi.employee.session.v1'
@@ -30,7 +30,9 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
   const authHeaders = () => token() ? { Authorization: `Bearer ${token()}` } : {}
 
   async function api(path, options = {}) {
+    const session = path.startsWith('/market/watchlist') && token()
     const response = await fetch(`${API}${path}`, { ...options, headers: { ...(options.body ? {'Content-Type':'application/json'} : {}), ...(path.startsWith('/market/watchlist')?authHeaders():{}), ...(options.headers || {}) }, cache: 'no-store' })
+    window.MFAccount?.checkResponse(session,response)
     const data = await response.json().catch(() => ({}))
     if (!response.ok || data.success === false) throw new Error(data.error || 'Market data is temporarily unavailable.')
     return data
@@ -141,7 +143,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
     const cell=row.cells[8]
     if(!cell.offsetWidth||asset.sparkline?.length>1)return
     cell.innerHTML='<a class="chart-link" href="'+assetHref(asset)+'">View chart ↗</a>'
-    const id=asset.id+':7d'
+    const id=historyKey(asset,'7d')
     try{
       const data=state.history.get(id)||await priceHistory(asset,'7d')
       if(state.history.size>100)state.history.clear()
@@ -293,7 +295,14 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
     const address=asset.tokenAddress
     return `<button type="button" class="mf-copy" data-contract="${escapeHtml(address)}" title="${escapeHtml(address)}">Copy ${escapeHtml(address.slice(0,6))}…${escapeHtml(address.slice(-5))}</button>`
   }
+  const historyKey=(asset,range)=>[asset.id,asset.chainId,asset.tokenAddress,asset.pairAddress,range].join(':')
+  function xPositions(data) {
+    const start=data.points[0].timestamp,span=data.points.at(-1).timestamp-start
+    const pad=data.hasCandles?4:0
+    return data.points.map(p=>pad+(760-2*pad)*(p.timestamp-start)/span)
+  }
   function chartControls(node,data){
+    const xs=xPositions(data)
     const svg=node.querySelector('svg')
     if(!svg||data.points.length<2)return
     const panel=document.createElement('div')
@@ -310,7 +319,9 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
       if(!p)return
       label.textContent=new Date(p.timestamp).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',year:'numeric'})+' · '+money(p.price)
       slider.setAttribute('aria-valuetext',label.textContent)
-      cursor.setAttribute('x1',i*760/(data.points.length-1))
+      if(data.hasCandles && state.chartMode==='candles')label.textContent+='  ·  O '+money(p.open)+'  H '+money(p.high)+'  L '+money(p.low)+'  C '+money(p.close)
+      slider.setAttribute('aria-valuetext',label.textContent)
+      cursor.setAttribute('x1',xs[i])
       cursor.setAttribute('x2',cursor.getAttribute('x1'))
       slider.value=i
     }
@@ -322,7 +333,8 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
     slider.oninput=()=>point(Number(slider.value))
     svg.onpointermove=e=>{
       const box=svg.getBoundingClientRect()
-      point(Math.round((e.clientX-box.left)/box.width*(data.points.length-1)))
+      const x=(e.clientX-box.left)*760/box.width
+      point(xs.reduce((a,v,i)=>Math.abs(v-x)<Math.abs(xs[a]-x)?i:a,0))
     }
     point(data.points.length-1)
     panel.append(label,slider)
@@ -335,7 +347,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
       const at=Date.parse(post.createdAt.replace(' ','T').replace(/(\d\d:\d\d:\d\d)$/,'$1Z'))
       if(at<first||at>last||!Number.isFinite(at)||first>=last)continue
       const i=data.points.reduce((a,p,j)=>Math.abs(p.timestamp-at)<Math.abs(data.points[a].timestamp-at)?j:a,0)
-      const x=100*i/(data.points.length-1)
+      const x=100*(at-first)/(last-first)
       if(taken.some(n=>Math.abs(n-x)<8))continue
       taken.push(x)
       const pin=document.createElement('button')
@@ -425,11 +437,38 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
   function renderHistory(data) {
     const node = $('#history-chart')
     if (!node || !data?.points?.length) return
-    const prices = data.points.map((point) => point.price).filter(finite).map(Number)
-    const points = chartPoints(prices, 760, 250)
-    const stats = data.stats || {}
-    const fill = `0,250 ${points} 760,250`
-    node.innerHTML = `<div class="chart-summary"><strong class="${direction(stats.changePercent)}">${percent(stats.changePercent)}</strong><span>${data.partial?'Available history':escapeHtml(data.range.toUpperCase())} change</span><small>${data.stale?"Delayed · ":""}${relative(data.updatedAt)} · ${escapeHtml(data.source)}</small></div><svg class="asset-chart premium-chart" viewBox="0 0 760 260" role="img" aria-label="${escapeHtml(data.asset.name)} ${escapeHtml(data.range)} price history"><defs><linearGradient id="market-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1539d1" stop-opacity=".22"/><stop offset="1" stop-color="#1539d1" stop-opacity="0"/></linearGradient></defs><polygon points="${fill}" fill="url(#market-fill)"></polygon><polyline points="${points}"></polyline></svg><div class="history-stats"><div><span>OPEN</span><b>${money(stats.openUsd)}</b></div><div><span>HIGH</span><b>${money(stats.highUsd)}</b></div><div><span>LOW</span><b>${money(stats.lowUsd)}</b></div><div><span>LAST SAMPLE</span><b>${money(stats.currentUsd)}</b></div></div>`
+    const stats=data.stats, xs=xPositions(data), candles=data.hasCandles&&state.chartMode==='candles'
+    const max=candles?stats.highUsd:Math.max(...data.points.map(p=>p.price))
+    const min=candles?stats.lowUsd:Math.min(...data.points.map(p=>p.price))
+    const y=v=>max===min?125:10+230*(max-v)/(max-min)
+    const width=Math.max(1,Math.min(12,(data.stepMs||0)*530/(data.points.at(-1).timestamp-data.points[0].timestamp)))
+    let mark=''
+    if(candles){
+      mark=data.points.map((p,i)=>{
+        const color=p.close>=p.open?'#007851':'#b6343c',top=y(Math.max(p.open,p.close))
+        return `<line x1="${xs[i]}" x2="${xs[i]}" y1="${y(p.high)}" y2="${y(p.low)}" stroke="${color}" stroke-width="1.3"/><rect x="${xs[i]-width/2}" y="${top}" width="${width}" height="${Math.max(1.3,Math.abs(y(p.close)-y(p.open)))}" fill="${color}"/>`
+      }).join('')
+    }else{
+      const segments=[]
+      data.points.forEach((p,i)=>{
+        if(!i||data.stepMs&&p.timestamp-data.points[i-1].timestamp>data.stepMs*1.5)segments.push([])
+        segments.at(-1).push([xs[i],y(p.price)])
+      })
+      mark=segments.map(a=>a.length===1?`<circle cx="${a[0][0]}" cy="${a[0][1]}" r="3" fill="#1539d1"/>`:
+        `<polygon points="${a[0][0]},250 ${a.join(' ')} ${a.at(-1)[0]},250" fill="url(#market-fill)"/><polyline points="${a.join(' ')}"></polyline>`).join('')
+    }
+    const caption=data.hasCandles?({300000:'5 min',900000:'15 min',3600000:'1 hour',14400000:'4 hours',21600000:'6 hours',86400000:'1 day'}[data.stepMs]||''):'Sampled prices'
+    const mode=candles?'Candles':'Line'
+    node.innerHTML=`<div class="mf-mode"><span>${caption}${data.partial?' · Gaps or partial coverage':''}</span>
+      ${data.hasCandles?`<div role="group" aria-label="Chart style"><button data-mode="line" aria-pressed="${!candles}">Line</button><button data-mode="candles" aria-pressed="${candles}">Candles</button></div>`:''}</div>
+      <div class="chart-summary"><strong class="${direction(stats.changePercent)}">${percent(stats.changePercent)}</strong><span>${data.partial?'Available history':escapeHtml(data.range.toUpperCase())} change</span><small>${data.stale?"Delayed · ":""}${relative(data.updatedAt)} · ${escapeHtml(data.source)}</small></div>
+      <svg class="asset-chart premium-chart" viewBox="0 0 760 260" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(data.asset.name)} ${escapeHtml(data.range)} price history · ${mode}"><defs><linearGradient id="market-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1539d1" stop-opacity=".18"/><stop offset="1" stop-color="#1539d1" stop-opacity="0"/></linearGradient></defs>${mark}</svg>
+      <div class="history-stats"><div><span>${data.hasCandles?'OPEN':'FIRST SAMPLE'}</span><b>${money(stats.openUsd)}</b></div><div><span>${data.hasCandles?'HIGH':'SAMPLED HIGH'}</span><b>${money(stats.highUsd)}</b></div><div><span>${data.hasCandles?'LOW':'SAMPLED LOW'}</span><b>${money(stats.lowUsd)}</b></div><div><span>LAST SAMPLE</span><b>${money(stats.currentUsd)}</b></div></div>`
+    node.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+      state.chartMode=b.dataset.mode
+      renderHistory(data)
+      node.querySelector('[aria-pressed="true"]').focus({preventScroll:true})
+    })
     const dates=document.createElement('div')
     dates.className='chart-dates'
     for(const p of [data.points[0],data.points.at(-1)]){
@@ -451,7 +490,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
     const endpoint=poolURL(params)
     try {
       const data=await api('/market/pool?'+new URLSearchParams(params),{signal:AbortSignal.timeout(4900)})
-      if(!data.points?.length)throw Error()
+      if(!data.points?.length||data.chain!==params.chain||!sameAddress(data.pool,params.pool)||!sameAddress(data.token,params.token)||data.range!==range)throw Error()
       return data
     } catch {
       const res=await fetch(endpoint,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12500)})
@@ -486,19 +525,30 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
     list.innerHTML=community.people.length?community.people.map(x=>`<a href="/people/${Number(x.id)}"><span>${/^https:\/\//.test(x.avatar)?`<img alt="" loading="lazy" referrerpolicy="no-referrer" src="${escapeHtml(x.avatar)}">`:escapeHtml(x.name.slice(0,1))}</span><div><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.intro||'View profile')}</small></div>↗</a>`).join(''):'<p class="empty-copy">No public profiles yet. Only people who share this coin appear here.</p>'
   }
   async function loadHistory(asset, range = state.activeRange) {
+    const request=state.chartRequest=Symbol()
     state.activeRange = range
     document.querySelectorAll('[data-chart-range]').forEach((button) => button.classList.toggle('active', button.dataset.chartRange === range))
-    const key = `${asset.id}:${range}`
+    const key=historyKey(asset,range)
     const node = $('#history-chart')
-    if (state.history.has(key)) return renderHistory(state.history.get(key))
+    const previous=state.history.get(key)
+    if(previous && Date.now()-previous.fetchedAt<180000)return renderHistory(previous)
     if (node) node.innerHTML = `<div class="chart-loading">Loading ${range.toUpperCase()} market history…</div>`
     try {
       const data=await priceHistory(asset,range)
+      if(request!==state.chartRequest)return
+      data.fetchedAt=Date.now()
       data.asset={...data.asset,name:asset.name}
       state.history.set(key, data)
       if (state.activeAsset?.id === asset.id && state.activeRange === range) renderHistory(data)
     } catch (error) {
-      if(node&&node.isConnected&&state.activeRange===range)exchangeChart(node,asset,range)
+      if(request!==state.chartRequest||!node?.isConnected||state.activeRange!==range||state.activeAsset?.id!==asset.id)return
+      if(previous)renderHistory({...previous,stale:true})
+      else exchangeChart(node,asset,range)
+      const retry=document.createElement('button')
+      retry.textContent='Retry price history'
+      retry.className='mf-retry'
+      retry.onclick=()=>loadHistory(asset,range)
+      node.append(retry)
     }
   }
 
@@ -542,7 +592,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
     try { renderAssetDetail(asset, await api(`/market/community?asset=${encodeURIComponent(asset.symbol)}&key=${encodeURIComponent(assetKey(asset))}`,{signal:AbortSignal.timeout(14500)})) } catch { renderAssetDetail(asset, {unavailable:true}) }
     // Keep chart interactions intact while community data arrives.
     $('.premium-chart-panel').replaceWith(panel)
-    const cached=state.history.get(asset.id+':'+state.activeRange)
+    const cached=state.history.get(historyKey(asset,state.activeRange))
     if(cached&&state.posts.length)renderHistory(cached)
   }
 

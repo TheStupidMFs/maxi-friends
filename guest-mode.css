@@ -38,3 +38,19 @@ body.maxi-wallet-signin #root{min-height:100vh}
 .mf-entry :is(input,select,textarea){box-sizing:border-box;min-width:0;width:100%;border-radius:10px;border:1px solid #c9c4ba;background:#fff;color:inherit;font-family:inherit;line-height:1.4;padding:12px;font-size:16px}
 body:has(.mf-entrance) .mf-bottom{display:none!important}
 @media(max-width:480px){.mf-wordmark{font-size:22px;margin-bottom:32px}.mf-entry>p{max-width:330px;margin:24px auto 30px}.mf-entry h1{font-size:clamp(38px,11.6vw,54px)}}
+
+/* Account and author controls */
+.wallet-hero .holder-verification-card, .wallet-hero .holder-verification-card :is(span,b,strong,p,small) {color:#191612!important}
+.wallet-hero .holder-verification-card .verification-actions {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.wallet-hero .verification-actions :is(a,button) {font:700 14px/1.25 system-ui;min-height:44px;padding:11px 15px;display:inline-flex;align-items:center;text-transform:none}
+.wallet-hero .verification-actions a.mint-upgrade-link{background:transparent!important;color:#123cb1!important;border:1px solid #b7b2a5;box-shadow:none}
+.mf-holder-choice{max-width:min(410px,92vw);border:1px solid #ded9ce;padding:24px;border-radius:18px;background:#fffdf7;color:#171411}
+.mf-holder-choice::backdrop{background:#16130866}
+.mf-holder-choice h2{margin:0 0 18px}
+.mf-holder-choice :is(button,select){min-height:44px;background:#fff;border:1px solid #aaa396;border-radius:9px;padding:8px 12px;font-size:16px}
+.mf-holder-choice select{display:block;width:100%;margin-top:6px}
+.mf-holder-choice button[value=verify]{background:#123ecb;color:white}
+.team-feed .mf-author{display:block;width:44px;height:44px}
+.team-feed .mf-author img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.team-feed header a{font-weight:800;color:inherit;text-decoration:none}
+.team-feed header a:hover{text-decoration:underline}

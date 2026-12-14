@@ -72,7 +72,7 @@
       activeUid = '';
       clearInterval(chatTimer);
       const headline = requested ? (target ? `${escapeHtml(target.displayName)} is offline.` : 'Channel unavailable.') : 'No one is live right now.';
-      main.innerHTML = `<div class="live-empty-page"><img width="64" height="64" src="${escapeHtml(target?.avatarUrl || FALLBACK)}" alt=""><h2>${headline}</h2><p>${requested && !target ? 'Check the channel link or browse Live.' : 'This page updates automatically when the stream starts.'}</p><a href="${live.length || requested ? '/live/' : '/'}">${live.length || requested ? 'Browse Live' : 'Back to the Floor'} →</a></div>`;
+      main.innerHTML = `<div class="live-empty-page">${creatorPhoto(target,64)}<h2>${headline}</h2><p>${requested && !target ? 'Check the channel link or browse Live.' : 'This page updates automatically when the stream starts.'}</p><a href="${live.length || requested ? '/live/' : '/'}">${live.length || requested ? 'Browse Live' : 'Back to the Floor'} →</a></div>`;
       rail.innerHTML = `<div class="rail-head"><span>LIVE CHANNELS</span><b>${live.length} on air</b></div>${live.map(item => channelCard(item, false)).join('')}`;
       return;
     }
@@ -160,6 +160,13 @@
     return `<aside class="live-chat" data-channel="${escapeHtml(channel.uid)}"><header><div><i></i><span><b>LIVE CHAT</b><small>Community conversation</small></span></div><button class="chat-close" type="button" aria-label="Collapse chat">×</button></header><div class="chat-log" role="log" aria-live="polite"><div class="chat-state">Opening live chat…</div></div><div class="chat-status" role="status"></div><form class="chat-composer"><textarea maxlength="280" rows="2" placeholder="Say something…" aria-label="Chat message"></textarea><div><span class="chat-count">0/280</span><button type="submit">SEND</button></div></form></aside>`;
   }
 
+  async function chatFetch(url, options) {
+    const session = localStorage.getItem(SESSION);
+    const response = await fetch(url, options);
+    window.MFAccount?.checkResponse(session,response);
+    return response;
+  }
+
   function authHeaders() {
     const token = localStorage.getItem(SESSION);
     return token ? { Authorization: `Bearer ${token}` } : {};
@@ -168,7 +175,7 @@
   async function fetchChat(channel, append = false) {
     const log = document.querySelector('.chat-log');
     if (!log || activeUid !== channel.uid) return;
-    const response = await fetch(`${API}/stream/chat?channel=${encodeURIComponent(channel.uid)}${append && lastMessageId ? `&afterId=${lastMessageId}` : ''}`, { headers: authHeaders(), cache: 'no-store' });
+    const response = await chatFetch(`${API}/stream/chat?channel=${encodeURIComponent(channel.uid)}${append && lastMessageId ? `&afterId=${lastMessageId}` : ''}`, { headers: authHeaders(), cache: 'no-store' });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.success) throw new Error(data.error || 'Chat is unavailable.');
     if (!log.isConnected || activeUid !== channel.uid) return;
@@ -222,7 +229,7 @@
       form.querySelector('button').disabled = true;
       status.textContent = '';
       try {
-        const response = await fetch(`${API}/stream/chat`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: channel.uid, message }) });
+        const response = await chatFetch(`${API}/stream/chat`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: channel.uid, message }) });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.success) throw new Error(data.error || 'Message could not be sent.');
         textarea.value = '';
@@ -236,7 +243,7 @@
       if (!button) return;
       button.disabled = true;
       try {
-        const response = await fetch(`${API}/stream/chat/moderate`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: channel.uid, action: 'delete', messageId: Number(button.dataset.delete) }) });
+        const response = await chatFetch(`${API}/stream/chat/moderate`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: channel.uid, action: 'delete', messageId: Number(button.dataset.delete) }) });
         if (!response.ok) throw new Error('Message could not be removed.');
         button.closest('.chat-message')?.remove();
       } catch (error) { status.textContent = error.message; button.disabled = false; }
@@ -245,12 +252,19 @@
     chatTimer = setInterval(() => fetchChat(channel, true).catch(() => {}), 2500);
   }
 
+  function creatorPhoto(item, size=42) {
+    const id=Number(item?.employeeId)
+    const photo=`<img width="${size}" height="${size}" src="${escapeHtml(item?.avatarUrl || FALLBACK)}" alt="${escapeHtml(item?.displayName || 'Creator')}">`
+    return Number.isSafeInteger(id) && id>0 ? `<a class="creator-photo" href="/people/${id}" aria-label="${escapeHtml(item.displayName)} profile">${photo}</a>` : photo
+  }
+
   function channelCard(item, selected) {
-    return `<a class="channel-card${selected ? ' selected' : ''}" href="?channel=${encodeURIComponent(item.uid)}"><img src="${escapeHtml(item.avatarUrl || FALLBACK)}" alt=""><span><b>${escapeHtml(item.displayName || 'Creator')}</b><small>${escapeHtml(item.category || 'Live')}</small></span><i>LIVE</i></a>`;
+    return `<div class="channel-card${selected ? ' selected' : ''}">${creatorPhoto(item,43)}<a href="?channel=${encodeURIComponent(item.uid)}"><span><b>${escapeHtml(item.displayName || 'Creator')}</b><small>${escapeHtml(item.category || 'Live')}</small></span></a><i>LIVE</i></div>`;
   }
 
   function directoryCard(item) {
-    return `<a class="directory-card" href="?channel=${encodeURIComponent(item.uid)}"><div class="directory-thumb"><img src="${escapeHtml(item.avatarUrl || FALLBACK)}" style="width:100%;height:100%;object-fit:contain" alt="" loading="lazy"><span>LIVE</span></div><div><img src="${escapeHtml(item.avatarUrl || FALLBACK)}" alt=""><span><b>${escapeHtml(item.title || `${item.displayName} is live`)}</b><small>${escapeHtml(item.displayName)} · ${escapeHtml(item.category || 'Live')}</small></span></div></a>`;
+    const href='?channel='+encodeURIComponent(item.uid)
+    return `<article class="directory-card"><a class="directory-thumb" href="${href}" aria-label="Watch ${escapeHtml(item.displayName)} live"><img src="${escapeHtml(item.avatarUrl || FALLBACK)}" style="width:100%;height:100%;object-fit:contain" alt="" loading="lazy"><span>LIVE</span></a><div>${creatorPhoto(item)}<a href="${href}"><b>${escapeHtml(item.title || `${item.displayName} is live`)}</b><small>${escapeHtml(item.displayName)} · ${escapeHtml(item.category || 'Live')}</small></a></div></article>`;
   }
 
   function renderError(shell) {

@@ -95,13 +95,14 @@
   })
 
   const protectedRoutes = /^\/(inbox|holder-chat|profile|connections|career|wallet|alerts|clock-in|manager|creator-studio)(\/|$)/;
-  const protectedAction = /^(offer a service|my work desk|post|reply|comment|like|repost|apply|join|follow|unfollow|interested|skip|pass|message|inquire|clock in|start creating|create|publish|fund|hire|book|save|bookmark|send|connect wallet|notify me)/i;
+  const protectedAction = /^(request to join|offer a service|my work desk|post|reply|comment|like|repost|apply|join|follow|unfollow|interested|skip|pass|message|inquire|clock in|start creating|create|publish|fund|hire|book|save|bookmark|send|connect wallet|notify me)/i;
 
   document.addEventListener('click', event => {
     if (!isGuest()) return;
     const target = event.target.closest('a,button');
     if (!target || target.closest('.mf-entrance') || target.closest('.guest-auth-modal') || target.matches('[data-guest-signin],.guest-browse-button')) return;
-    if(target.matches('.reply-action'))return;
+    if(target.matches('.reply-action, .mint-upgrade-link, .sidebar-upgrade, a[target="_blank"]') || target.closest('.mf-holder-choice'))return;
+    if(/^\/people\/\d+/.test(target.getAttribute('href') || ''))return;
     const href = target.getAttribute('href') || '';
     const label = (target.textContent || '').trim().replace(/\s+/g, ' ');
     const protectedSelector = target.matches('.clock-button,.top-icon,.top-profile,.profile-chip,.signout,.composer button,.comments-panel footer button,.follow-back,.send-button,.post-actions button,.post-action,.quick-actions button,.team-actions button,.profile-actions button');

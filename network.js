@@ -4,7 +4,9 @@
   const token=()=>localStorage.getItem('maxi.employee.session.v1')
   const esc=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
   const api=async(path,body)=>{
+    const session=token()
     const res=await fetch(endpoint+path,{method:body?'POST':'GET',headers:{...(token()?{Authorization:'Bearer '+token()}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(10000)})
+    window.MFAccount?.checkResponse(session,res)
     const data=await res.json()
     if(!res.ok||!data.success)throw Error(data.error||'Please try again.')
     return data
@@ -55,12 +57,24 @@
     }
     if(e.target===menu||e.target.closest('.mf-menu a'))menu.close()
   })
+  let newsRead
   async function news(container,symbol=''){
+    if(!container.isConnected)return
+    clearTimeout(container.newsTimer)
+    if(document.hidden){container.newsTimer=setTimeout(()=>news(container,symbol),60000);return}
     try{
-      const {items}=await api('/market/headlines'+(symbol?'?asset='+encodeURIComponent(symbol):''))
+      const route='/market/headlines'+(symbol?'?asset='+encodeURIComponent(symbol):'')
+      if(!newsRead||route!==newsRead.route||Date.now()-newsRead.start>60000)newsRead={route,start:Date.now(),promise:api(route)}
+      const {items,stale,updatedAt}=await newsRead.promise
+      container.hidden=!items.length
       container.innerHTML='<strong>Headlines</strong>'+items.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}<small>${esc(x.source)} · ${new Date(x.published).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></a>`).join('')
-      if(!items.length)container.remove()
-    }catch{container.textContent='Headlines temporarily unavailable.'}
+      if(stale)container.querySelector('strong').textContent='Headlines · Delayed since '+new Date(updatedAt).toLocaleString()
+      container.newsTimer=setTimeout(()=>news(container,symbol),600000)
+    }catch{
+      newsRead=null
+      container.hidden=true
+      container.newsTimer=setTimeout(()=>news(container,symbol),120000)
+    }
   }
   async function alerts(button,id){
     let following=false, alerts=false
@@ -89,11 +103,12 @@
   // Only curated entries use symbols. DEX tokens always resolve by chain and contract.
   const marks={BTC:'btc-bitcoin',ETH:'eth-ethereum',SOL:'sol-solana',XRP:'xrp-xrp',USDC:'usdc-usd-coin',USDT:'usdt-tether',ADA:'ada-cardano',DOGE:'doge-dogecoin',BNB:'bnb-binance-coin',LINK:'link-chainlink',DOT:'dot-polkadot',AVAX:'avax-avalanche'}
   function coinImage(asset,trustSource=true){
-    const label=esc(asset.symbol?.slice(0,2)||'·')
+    const label=Array.from(String(asset.symbol||'').replace(/[^\p{L}\p{N}]/gu,'')).slice(0,2).join('').toUpperCase()||'·'
+    const mark='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#e9efff"/><text x="20" y="26" font-family="sans-serif" font-size="16" text-anchor="middle" font-weight="bold" fill="#1246b0">'+label+'</text></svg>')
     const key=asset.chainId?asset.chainId+':'+asset.tokenAddress:''
     const known=!key&&Object.hasOwn(marks,asset.symbol)?'https://static.coinpaprika.com/coin/'+marks[asset.symbol]+'/logo.png':''
     const src=trustSource&&/^https:\/\//i.test(asset.image||'')?asset.image:known
-    return `<img class="mf-token" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-key="${esc(key)}" data-fallback="${esc(known)}" data-text="${label}" src="${esc(src||'/assets/coin.svg')}">`
+    return `<img class="mf-token" alt="" width="32" height="32" data-mark="${mark}" style="background-image:url(${mark})!important;background-size:cover!important" loading="${['BTC','ETH','SOL'].includes(asset.symbol)?'eager':'lazy'}" decoding="async" referrerpolicy="no-referrer" data-key="${esc(key)}" data-fallback="${esc(known)}" data-text="${label}" src="${esc(src||mark)}">`
   }
   const iconRequests=new Map()
   async function recover(img){
@@ -101,10 +116,8 @@
     const d=img.dataset
     d.checked='1'
     const fail=()=>{
-      const mark=document.createElement('span')
-      mark.className='asset-mark'
-      mark.textContent=d.text
-      img.replaceWith(mark)
+      img.onerror=null
+      img.src=d.mark
     }
     let url=d.fallback
     if(d.key){
@@ -131,7 +144,10 @@
     return sameAddress(token,meta?.address)&&/^https:\/\//.test(meta.image_url)&&!meta.image_url.includes('missing')?meta.image_url:''
   }
   document.addEventListener('error',e=>recover(e.target),true)
-  document.addEventListener('load',e=>{if(e.target.matches?.('img.mf-token[src="/assets/coin.svg"]'))recover(e.target)},true)
+  document.addEventListener('load',e=>{const img=e.target
+    if(!img.matches?.('img.mf-token'))return
+    if(img.src===img.dataset.mark)recover(img)
+    else img.style.removeProperty('background-image')},true)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
   function mount(){
     const dock=$('.mobile-dock,.market-mobile-nav,.live-mobile-nav')
