@@ -4,6 +4,10 @@
   "workers_dev": true,
   "preview_urls": false,
   "compatibility_date": "2026-09-14",
+  "vars": {
+    "SHOP_AUTH_DOMAIN": "dev-frvnmwo5es3aw3xa.us.auth0.com",
+    "SHOP_AUTH_CLIENT": "udlnrpv2CxKWLNJ5KPTetH8asoLTuMax"
+  },
   "assets": {"directory":"./public","run_worker_first":["/api/*"]},
   "durable_objects": {"bindings":[{"name":"TEST_STORE","class_name":"TestShop"}]},
   "migrations": [{"tag":"v1","new_sqlite_classes":["TestShop"]}]

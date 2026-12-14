@@ -1,3 +1,4 @@
+import {providers} from '../shop-provider.js'
 import {shop} from '../shop.js'
 const urlBase='https://maxi-shop-test.foolyonsol.workers.dev'
 const reject=(status,message)=>{throw Object.assign(Error(message),{status})}
@@ -13,7 +14,10 @@ export const handleTest = {
    if(!url.pathname.startsWith('/api/shop/'))return json({error:'Not found'},404)
    url.pathname=url.pathname.slice(4)
    if(url.pathname!=='/shop/stripe' && request.method==='POST' && request.headers.get('Origin')!==urlBase)reject(403,'Test shop only.')
-   if(!env.SHOP_TEST_EMAILS?.trim())return json({success:true,items:[],orders:[],signed:false,cards:null,login:null,ready:false,manager:false},request.method==='GET'?200:403)
+   if(!env.SHOP_TEST_EMAILS?.trim()){
+    if(request.method==='GET'&&url.pathname==='/shop/browse')return json({success:true,items:[],orders:[],signed:false,cards:null,login:providers(env).login,ready:false,manager:false})
+    if(url.pathname!=='/shop/login')reject(403,'The test shop is closed.')
+   }
    const config={DB:env.DB,SHOP_STRIPE_MODE:'test',SHOP_STRIPE_KEY:env.SHOP_STRIPE_KEY,SHOP_WEBHOOK_SECRET:env.SHOP_WEBHOOK_SECRET,
      SHOP_AUTH_DOMAIN:env.SHOP_AUTH_DOMAIN,SHOP_AUTH_CLIENT:env.SHOP_AUTH_CLIENT,SHOP_TEST_EMAILS:env.SHOP_TEST_EMAILS,SHOP_SANDBOX:true}
    await env.DB.batch(['CREATE TABLE IF NOT EXISTS employees(id INTEGER PRIMARY KEY,status TEXT)',

@@ -53,3 +53,14 @@ test('sandbox handles requests through the isolated SQL adapter',async()=>{
  const res=await obj.fetch(new Request(base+'/api/shop/login',{method:'POST',headers:{Origin:base},body:'{}'}))
  assert.equal(res.status,401)
 })
+test('the sandbox can start hosted login but never issues access without approved testers',async t=>{
+ const env={...cfg,DB:memory(),SHOP_TEST_EMAILS:''}
+ const get=await sandbox.fetch(new Request(base+'/api/shop/browse'),env)
+ const publicPage=await get.json()
+ assert.equal(publicPage.login.client,cfg.SHOP_AUTH_CLIENT)
+ assert.equal(publicPage.cards,null)
+ t.mock.method(globalThis,'fetch',async url=>Response.json(url.endsWith('/oauth/token')?{access_token:'test'}:{sub:'example',email:'tester@example.org',email_verified:true}))
+ const res=await sandbox.fetch(new Request(base+'/api/shop/login',{method:'POST',headers:{Origin:base},body:JSON.stringify({code:'test',verifier:'fixture'})}),env)
+ assert.equal(res.status,403)
+ assert.equal(env.DB.prepare('SELECT count(*) AS n FROM shop_sessions').first().n,0)
+})
