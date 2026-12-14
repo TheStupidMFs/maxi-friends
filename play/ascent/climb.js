@@ -1,13 +1,17 @@
 // The same surface functions drive contact, rock placement and the camera.
-export const pitch=20, peak=240, terrace=3.6
-export const names=['The Floor','Cedar Spine','Split Rock','Resistance Ridge','The Exposure','Last Light','High Camp','Blue Ice','The Chimney','Cloud Sea','North Face','The Crown','MAX Peak']
+export const pitch=20, peak=21000, terrace=3.6
+export const levels=peak/pitch
+export const stages=['Cedar Spine','Red Canyon','Icefall','Gold Rush','The Narrows','Frostline','Cloud Sea','Night Watch','The Divide','Copper Gate','Wind Tunnel','Cold Storage','Thin Air','Ember Ridge','Black Ice','Moonrise','The Citadel','Afterglow','Whiteout','Last Light','The Crown']
+export const region=n=>Math.min(20,Math.floor(n/50))
+const foothills=['The Floor','Cedar Spine','Split Rock','Resistance Ridge','The Exposure','Last Light','High Camp','Blue Ice','The Chimney','Cloud Sea','North Face','The Crown','MAX Peak']
+export const names=Array.from({length:levels+1},(_,n)=>n===levels?'MAX Peak':n<12?foothills[n]:stages[region(n)])
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 export const mix=(a,b,t)=>a+(b-a)*t
 export const wall=(n,y,x)=>-n*terrace-.21*y+.29*Math.sin(x*.73+n)+.16*Math.sin(y*.9+x*.36)
 export const width=n=>7.4-Math.min(n,6)*.4
 export const landing=n=>wall(n,n*pitch,0)
-export const groundEdge=n=>n===0?14:n===12?3.2:terrace
-export const surface=(n,x)=>n===12?landing(n)-3:wall(n,n*pitch,x)
+export const groundEdge=n=>n===0?14:n===levels?3.2:terrace
+export const surface=(n,x)=>n===levels?landing(n)-3:wall(n,n*pitch,x)
 export function makePitch(n){
  const nodes=[]
  const base=n*pitch
@@ -15,18 +19,27 @@ export function makePitch(n){
   const junction=row%12===0
   for(const line of junction?[0]:[-1,1]){
    // One longer move per exposed traverse. Both lines rejoin on a rest shelf.
-   if(line===1&&(row%12===6))continue
+   const gap=n<12?6:4+((n*17+Math.floor(row/12)*3)%5)
+   if(line===1&&row%12===gap)continue
    const phase=row%12/12
    const sweep=Math.sin(phase*Math.PI)*(1+Math.min(6,n)*.045)
-   const x=(n>=6?.42*Math.sin(phase*Math.PI*3)*Math.cos(n):0)+Math.sin(row*Math.PI/12)*(n%2?-.68:.68)+line*sweep*(2.1+.63*Math.sin(phase*7+n))+(row%2?.15:0)
+   const drift=n<12?0:Math.sin(phase*Math.PI)*Math.sin(n*2.28+phase*5)*.43
+   const x=drift+(n>=6?.42*Math.sin(phase*Math.PI*3)*Math.cos(n):0)+Math.sin(row*Math.PI/12)*(n%2?-.68:.68)+line*sweep*(2.1+.63*Math.sin(phase*7+n))+(row%2?.15:0)
    const y=base+1.55+row*.74
    const rest=junction||line<0&&row%6===0
-   nodes.push({row,line,x,y,z:wall(n,y,x)+.21,rest,step:row%12===7&&line===1})
+   const cx=clamp(x,-4.35,4.35)
+   nodes.push({row,line,x:cx,y,z:wall(n,y,cx)+.21,rest,step:row%12===gap+1&&line===1})
   }
  }
  return nodes
 }
-export const routes=Array.from({length:12},(_,n)=>makePitch(n))
+// Build the hold graph only for pitches visited in this session.
+export const routes=new Array(levels)
+for(let n=0;n<levels;n++)Object.defineProperty(routes,n,{configurable:true,get(){
+ const nodes=makePitch(n)
+ Object.defineProperty(routes,n,{value:nodes})
+ return nodes
+}})
 export const options=p=>routes[p.n]?.filter(q=>{
  if(!p.hold)return q.row===0
  const d=q.row-p.hold.row
@@ -36,7 +49,7 @@ export function choose(p,steer){
  const list=options(p)
  return list.find(o=>o.line===(steer>.31?1:-1))||list[0]
 }
-export const lookouts=[{n:3,x:4.1},{n:6,x:-3.85},{n:9,x:3.85}]
+export const lookouts=[{n:3,x:4.1},{n:6,x:-3.85},{n:9,x:3.85},...stages.map((_,i)=>({n:i*50+25,x:i%2?-3.85:3.85}))]
 export function start(n=0){
  return {n,stamps:0,x:0,y:n*pitch,z:n===0?8:landing(n)+2.15,mode:'walk',grip:100,hold:null,anchor:null,
   bolts:2,clock:0,v:0,angle:0,dist:0,stride:0,falls:0,clips:0,best:n*pitch,time:0,high:n,
@@ -97,7 +110,7 @@ export function tick(p,dt,input={}){
    const x=lookouts[k].x
    if(Math.abs(x-p.x)<.74&&Math.abs(p.z-landing(p.n)-2)<1.35){
     p.stamps|=1<<k
-    say(p,'Lookout found · '+p.stamps.toString(2).replaceAll('0','').length+' / 3')
+    say(p,'Lookout found · '+p.stamps.toString(2).replaceAll('0','').length+' / '+lookouts.length)
    }else if(p.notice<=0)say(p,x>0?'Explore right for a lookout →':'← Explore left for a lookout')
   }
   p.grip=Math.min(100,p.grip+dt*42)
@@ -134,8 +147,8 @@ export function tick(p,dt,input={}){
    if(fall){recover(p);return}
    if(mantle){
     p.n++;p.hold=p.anchor=null;p.grip=100;p.bolts=2;p.walking=false;p.angle=0
-    p.wait=.32;p.high=p.n;p.best=p.y;stage(p,p.n===12?'summit':'walk')
-    say(p,names[p.n]+' · '+p.n*pitch+' m')
+    p.wait=.32;p.high=p.n;p.best=p.y;stage(p,p.n===levels?'summit':'walk')
+    say(p,(p.n%50?'':('Stage '+p.n/50+' complete · '))+names[p.n]+' · '+p.n*pitch+' m')
    }else{
     stage(p,'cling');p.wait=p.hold.rest?.51:.105
     if(!p.grip&&!p.hold.rest)slip(p)

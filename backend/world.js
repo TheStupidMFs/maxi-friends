@@ -1,3 +1,4 @@
+import {checkpoint} from './ascent-save.js'
 import {expedition} from './expedition.js'
 import {prepare} from './access.js'
 import {install} from './shift.js'
@@ -67,6 +68,7 @@ export async function world(req,url,env,cors,h){
  }
  if(req.method!=='POST'||!body)fail(404,'Unknown game action')
  await h.securityRateLimit(req,env,'world-'+(watch?'watch':id),35,60)
+ if(action==='expedition'&&['save','load'].includes(body.action))return ok(await checkpoint(db,id,body))
  if(action==='expedition'){await prepare(db);return ok(await expedition(db,id,body))}
  if(action==='enter'){
   if(!watch){

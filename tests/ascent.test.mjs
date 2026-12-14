@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {start,tick,clip,options,peak,routes,width} from '../play/ascent/climb.js'
 
 function until(p,goal,control=()=>({})){
- for(let i=0;i<36000&&!goal(p);i++)tick(p,1/60,control(p))
+ for(let i=0;i<2400000&&!goal(p);i++)tick(p,1/60,control(p))
  assert.ok(goal(p), 'stalled at '+p.y+' in '+p.mode)
 }
 const forward=()=>({up:1})
@@ -12,11 +12,11 @@ for(const x of [-.55,.6]){
   const p=start()
   until(p,p=>p.mode==='summit',p=>({
    x:p.mode==='walk'?0:x,up:p.hold?.rest&&p.grip<99?0:1,
-   action:p.hold?.line===1&&p.hold.row%12===5
+   action:p.hold?.line===1&&options(p)[0]?.step
   }))
   assert.equal(p.y,peak)
   assert.equal(p.falls,0)
-  assert.equal(p.steps,x<0?300:276)
+  assert.equal(p.steps,x<0?26250:24150)
   assert.equal(p.bolts,2)
  })
 }

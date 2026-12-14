@@ -1,9 +1,10 @@
-import {snapshot,restore,forecast} from './trail.js?v=peak2'
-import {parties,colors,notes,session,send,market} from './camp.js?v=peak2'
+import {journal} from './journal.js?v=peak3'
+import {snapshot,restore,forecast} from './trail.js?v=peak3'
+import {parties,colors,notes,session,send,market} from './camp.js?v=peak3'
 import * as T from '../three.js'
-import {climber} from './climber.js?v=peak2'
-import {mountain} from './mountain.js?v=peak2'
-import {start,tick,clip,choose,options,clamp,landing,names,pitch,peak} from './climb.js?v=peak2'
+import {climber} from './climber.js?v=peak3'
+import {mountain} from './mountain.js?v=peak3'
+import {start,tick,clip,choose,options,clamp,landing,names,pitch,peak,levels,region,stages,lookouts} from './climb.js?v=peak3'
 const $=id=>document.getElementById(id),canvas=$('view'),sheet=$('sheet')
 const V=(...a)=>new T.Vector3(...a),pi=Math.PI
 const roster=window.cast.map((d,i)=>d.key?i:-1).filter(i=>i>=0)
@@ -20,12 +21,12 @@ catch{
  throw Error('WebGL unavailable')
 }
 const landscape=mountain(scene),drawCamp=parties(scene)
-const slot='maxi.ascent.2',user=session()
-let suspended,weather=forecast(null),durable=false,lastStamp='',sharing=false,connected=false,people=[],mail=[]
-try{const data=JSON.parse(saved(slot,'null'));if(restore(data))suspended=data}catch{}
-let camp={n:-1,color:0}
-if(suspended&&Number.isInteger(suspended.camp?.n)&&suspended.camp.n>=-1&&suspended.camp.n<=suspended.n&&Number.isInteger(suspended.camp.color)&&colors[suspended.camp.color])camp=suspended.camp
+const user=session()
+let suspended,weather=forecast(null),lastStamp='',sharing=false,connected=false,people=[],mail=[]
+let ready=false,blocked=false
+const book=journal({user,session,send,valid:restore,storage:()=>localStorage,change:updateSave})
 
+let camp={n:-1,color:0}
 let w,h,portrait,density,quality=1
 function resize(){
  w=innerWidth;h=innerHeight;portrait=w<=h
@@ -56,7 +57,7 @@ async function select(id){
   if(serial!==request)return
   if(hero)scene.remove(hero.root)
   hero=next;scene.add(hero.root)
-  $('begin').textContent=label();$('begin').disabled=false
+  $('begin').textContent=label();$('begin').disabled=!ready
  }catch{
   if(serial===request){$('begin').textContent='Retry character';$('begin').disabled=false;hero=null}
  }finally{if(serial===request)changing=false}
@@ -157,18 +158,40 @@ function popup(html){
  if(gain)gain.gain.value=0
 }
 function close(){
+ if(blocked)return
  sheet.close();$('results').hidden=menu||p.mode!=='summit';last=performance.now()
  if(gain&&sound&&!menu)gain.gain.value=.22
 }
 sheet.oncancel=e=>{e.preventDefault();close()}
 function guide(){
- popup('<small>Field guide · Solo</small><h2>Read the rock.</h2><p><b>Move</b> with the lower left pad or WASD. Push farther to run. Drag the view to look around. Press View again to reset.</p><p><b>Climb</b> by moving up to the white holds. Tap a marked hold or steer upward. Bear left for rest shelves or right for gaps. Tap Leap or Space at a gap.</p><p><b>Release</b> on mint shelves to refill grip. Use Clip or E to set a safety rope. A slip sends you to your last clip or ledge. Two clips per section.</p><p>Progress saves at holds and ledges on this device. Open Camp on flat ground to pitch a tent. Shared players update every few seconds.</p><button class="primary" id="ok">Got it</button>')
+ popup('<small>Field guide · 21,000 m</small><h2>Read the rock.</h2><p><b>Move</b> with the lower left pad or WASD. Push farther to run. Drag the view to look around. Press View again to reset.</p><p><b>Climb</b> by moving up to the white holds. Tap a marked hold or steer upward. Bear left for rest shelves or right for gaps. Tap Leap or Space at a gap.</p><p><b>Release</b> on mint shelves to refill grip. Use Clip or E to set a safety rope. A slip sends you to your last clip or ledge. Two clips per section.</p><p>Climb 21 stages of 1,000 m. Each stage is roughly one daily session. Sign in for private account saves across devices. Use Save &amp; exit before switching devices. Open Camp on flat ground to pitch a tent. Shared players update every few seconds.</p><button class="primary" id="ok">Got it</button>')
  $('ok').onclick=close
+}
+function bindExit(){
+ updateSave()
+ $('base').onclick=async()=>{
+  const btn=$('base');btn.disabled=true;btn.textContent='Saving…'
+  await book.flush()
+  if(!btn.isConnected||book.conflict||!sheet.open)return
+  if(book.pending){btn.textContent='Retry save & exit';btn.disabled=false;return}
+  if(book.safe)home()
+ }
+}
+function milestone(){
+ const completed=p.n/50
+ tone(523,.7,1046)
+ popup('<small>'+Math.round(p.y).toLocaleString('en-US')+' m · Stage '+completed+' of 21</small><h2>'+stages[completed-1]+' cleared.</h2>'+
+  '<div class="segments">'+stages.map((_,i)=>i<completed?'<i class="full"></i>':'<i></i>').join('')+'</div>'+
+  '<p>Next up · '+stages[completed]+'<br>'+Math.floor(p.time/60)+' minutes climbed · '+p.falls+' falls</p>'+
+  '<span id="syncStatus"></span><button class="primary" id="base">Save &amp; exit</button>'+
+  '<button class="secondary" id="carry">Continue climbing</button><button id="setup">Open camp</button>')
+ $('carry').onclick=close;$('setup').onclick=campMenu
+ bindExit()
 }
 function pause(){
  if(sheet.open||menu||p.mode==='summit')return
  saveTrail(true)
- popup('<small>'+names[p.n]+' · '+Math.floor(p.y)+' m</small><h2>Take a breath.</h2><p>Highest point '+Math.floor(p.best)+' m · '+p.falls+' falls · '+p.clips+' clips</p><button id="resume" class="primary">Resume</button><button id="help">Controls & climbing</button><button id="sound">Sound '+(sound?'on':'off')+'</button><button id="base">Save &amp; exit</button><button id="return">Restart expedition</button>')
+ popup('<small>'+names[p.n]+' · '+Math.floor(p.y)+' m</small><h2>Take a breath.</h2>'+summary()+'<p>Highest point '+Math.floor(p.best)+' m · '+p.falls+' falls · '+p.clips+' clips</p><button id="resume" class="primary">Resume</button><button id="help">Controls & climbing</button><button id="sound">Sound '+(sound?'on':'off')+'</button><button id="base">Save &amp; exit</button><button id="return">Restart expedition</button>')
  $('resume').onclick=close;$('help').onclick=guide
  $('sound').onclick=()=>{
   sound=!sound;save('peak.sound',sound?'on':'off')
@@ -176,10 +199,9 @@ function pause(){
   if(gain)gain.gain.value=0
   $('sound').textContent='Sound '+(sound?'on':'off')
  }
- $('base').disabled=!durable
- $('base').onclick=home
+ bindExit()
  $('return').onclick=()=>{
-  popup('<small>End this attempt?</small><h2>Return to base?</h2><p>This clears your saved climb, tent and clips on this device. Remove any shared camp online from Camp.</p><button class="primary" id="stay">Keep climbing</button><button id="leave">Clear save</button>')
+  popup('<small>End this attempt?</small><h2>Return to base?</h2><p>This clears your climb, tent and clips '+(user?'across your signed-in devices':'on this device')+'. Remove any shared camp online from Camp.</p><button class="primary" id="stay">Keep climbing</button><button id="leave">Clear save</button>')
   $('stay').onclick=close;$('leave').onclick=clearTrail
  }
 }
@@ -192,18 +214,23 @@ function home(){
  $('camp').textContent='Camp';$('begin').textContent=label();$('menu').hidden=false;$('play').hidden=true
 }
 $('begin').onclick=()=>{
+ if(!ready){location.reload();return}
  if(changing)return
+ if(user!==session()){location.reload();return}
+ if(book.conflict){resolveConflict();return}
  if(!hero){select(index);return}
  enable();if(gain&&sound)gain.gain.value=.22
  save('world.skin',index)
  p=restore(suspended)||start();prevMode=p.mode;avg=.025;lastPaint=performance.now();menu=false;instant=true;center();resetInputs()
  $('menu').hidden=true;$('play').hidden=false;last=performance.now()
- saveTrail(true);tone(330,.33,660)
+ if(p.mode==='summit'){$('play').hidden=true;summit();return}
+ if(!suspended)saveTrail(true)
+ tone(330,.33,660)
 }
 $('results').onclick=summit
 function summit(){
  const t=Math.ceil(p.time)
- popup('<small>Expedition · 240 / 240 m</small><h2>MAX Peak.</h2><p>'+window.cast[index].name.split(' ·')[0]+' reached the summit in '+Math.floor(t/60)+'m '+t%60+'s.</p><p>'+p.steps+' moves · '+p.clips+' clips · '+p.falls+' falls · '+countStamps()+' / 3 lookouts</p><button class="primary" id="vista">Enjoy the view</button><button id="again">Climb again</button><a href="../?game=linkup">Arcade</a>')
+ popup('<small>Expedition · 21,000 / 21,000 m</small><h2>MAX Peak.</h2><p>'+window.cast[index].name.split(' ·')[0]+' reached the summit in '+Math.floor(t/3600)+'h '+Math.floor(t/60)%60+'m '+t%60+'s.</p><p>'+p.steps+' moves · '+p.clips+' clips · '+p.falls+' falls · '+countStamps()+' / 24 lookouts</p><button class="primary" id="vista">Enjoy the view</button><button id="again">Climb again</button><a href="../?game=linkup">Arcade</a>')
  $('vista').onclick=close;$('again').onclick=clearTrail
 }
 let sway=0,avg=.025,queued=0
@@ -225,7 +252,7 @@ function camera(dt){
   const a=p.mode==='summit'?pi+.28*Math.sin(time*.27):orbit+side
   const h=onWall?1.67+Math.abs(side)*1.63:1.95
   desired.set(p.x+Math.sin(a)*r,p.y+h+tilt*r,p.z+Math.cos(a)*r)
-  if(!onWall)desired.z=Math.max(desired.z,landing(p.n)+(p.n===12?-8:.48))
+  if(!onWall)desired.z=Math.max(desired.z,landing(p.n)+(p.n===levels?-8:.48))
   focus.set(p.x-side*.47,p.y+(onWall?1.29:1.18),p.z)
  }
  const blend=instant?1:1-Math.exp(-dt*8)
@@ -235,8 +262,10 @@ function camera(dt){
 function hud(input){
  const q=p.hold,next=choose(p,input.x)
  const climbing=p.mode==='cling',walking=p.mode==='walk'
- $('zone').textContent=names[p.n];$('alt').textContent=Math.floor(p.y)
- const progress=clamp(p.y/peak*100,0,100)+'%'
+ $('zone').textContent=names[p.n];$('alt').textContent=Math.floor(p.y).toLocaleString('en-US')
+ const leg=region(p.n)
+ $('leg').textContent='STAGE '+(leg+1)+' / 21'
+ const progress=clamp((p.y-leg*1000)/10,0,100)+'%'
  $('scale').firstChild.style.height=progress;$('scale').lastChild.style.bottom=progress
  $('energy').style.transform='scaleX('+p.grip/100+')'
  $('energy').style.background=p.grip<25?'#ff6f54':p.grip<50?'#ffda49':'var(--mint)'
@@ -283,19 +312,20 @@ function frame(now){
   if(!queued)pick=null
   saveTrail()
   if(prevMode!==p.mode){
+   if(p.mode==='walk'&&prevMode==='mantle'&&p.n%50===0)milestone()
    if(p.mode==='cling')tone(p.hold.rest?460:245,.11,135)
    if(p.mode==='fall')tone(235,.48,51)
    if(p.mode==='mantle')tone(330,.37,640)
    if(p.mode==='summit'){
     tone(440,.8,880);$('play').hidden=true
-    setTimeout(()=>{if(!menu&&p.mode==='summit')summit()},1800)
+    setTimeout(()=>{if(!menu&&!blocked&&p.mode==='summit')summit()},1800)
    }
    if(p.mode==='reach'&&prevMode==='walk')center()
    prevMode=p.mode
   }
   if(!drag){orbit*=Math.exp(-dt*2);tilt*=Math.exp(-dt*2)}
  }
- if(wind)wind.frequency.value=290+p.y*2+Math.sin(time*.9)*59
+ if(wind)wind.frequency.value=290+Math.min(580,p.y*.14)+Math.sin(time*.9)*59
  hero.update(p,dt,menu)
  camera(dt)
  landscape(cam,time,weather.level,p.stamps)
@@ -312,7 +342,7 @@ function frame(now){
   }
   pos.needsUpdate=true
  }
- if(!menu&&p.n<12)hud(control)
+ if(!menu&&p.n<levels)hud(control)
  avg+=(dt-avg)*.06
  if(!menu&&now-lastPaint>3600){
   if(avg>.039&&quality>.63){quality-=.13;resize()}
@@ -322,26 +352,25 @@ function frame(now){
 }
 canvas.onwebglcontextlost=e=>{e.preventDefault();pause()}
 canvas.onwebglcontextrestored=resize
-select(index);requestAnimationFrame(frame)
+boot();requestAnimationFrame(frame)
 
 function saveTrail(force=false){
- if(menu||!p)return
- if(p.mode==='summit'){
-  if(suspended){suspended=null;try{localStorage.removeItem(slot)}catch{}}
-  return
- }
+ if(menu||!p||blocked)return
+ if(p.mode==='summit'&&suspended?.n===levels)return
+ if(p.mode==='summit')force=true
  if(!force&&(!['walk','cling','mantle'].includes(p.mode)||lastStamp===p.n+'-'+p.steps+'-'+p.falls+'-'+p.clips+'-'+p.stamps))return
  lastStamp=p.n+'-'+p.steps+'-'+p.falls+'-'+p.clips+'-'+p.stamps
- suspended=snapshot(p,camp)
- try{localStorage.setItem(slot,JSON.stringify(suspended));durable=true}catch{durable=false}
+ suspended={...snapshot(p,camp),skin:index}
+ book.write(suspended)
+ if(force||p.mode==='walk')book.flush()
 }
 function label(){
  const resumed=restore(suspended)
- return resumed?'Continue · '+Math.floor(resumed.y)+' m':'Start ascent  ↑'
+ return resumed?.mode==='summit'?'View summit':resumed?'Continue · '+height(suspended):'Start ascent  ↑'
 }
 function clearTrail(){
  suspended=null;lastStamp='';camp.n=-1
- try{localStorage.removeItem(slot)}catch{}
+ book.write(null);book.flush()
  home();$('begin').textContent=label()
 }
 async function refresh(){
@@ -370,10 +399,10 @@ function countStamps(){return p.stamps.toString(2).replaceAll('0','').length}
 function campMenu(){
  saveTrail(true)
  const linked=!!user&&session()===user
- const canPitch=p.mode==='walk'&&p.n<12
- const title=canPitch?names[p.n]:names[Math.min(p.n,11)]
- popup('<small>Expedition · '+Math.floor(p.y)+' m / 240 m</small><h2>'+title+'</h2>'+
- '<div id="trail">'+weather.text+'<br>Lookouts '+countStamps()+' / 3 · 60, 120 and 180 m</div><p>'+(durable?'Saved on this device.':'Storage unavailable. Keep this tab open.')+' '+(camp.n<0?'No tent pitched.':'Tent at '+names[camp.n]+'.')+'</p>'+
+ const canPitch=p.mode==='walk'&&p.n<levels
+ const title=canPitch?names[p.n]:names[Math.min(p.n,levels-1)]
+ popup('<small>Expedition · '+Math.floor(p.y)+' m / 21,000 m</small><h2>'+title+'</h2>'+
+ summary()+'<div id="trail">'+weather.text+' · '+countStamps()+' / 24 lookouts</div><p>'+(camp.n<0?'No tent pitched.':'Tent at '+names[camp.n]+'.')+'</p>'+
  '<div id="palette"></div><button class="primary" id="pitch" '+(canPitch?'':'disabled')+'>'+(canPitch?camp.n===p.n?'Pack up tent':'Pitch tent here':'Pitch on a flat ledge')+'</button>'+
  '<button class="secondary" id="share">'+(sharing?'Stop sharing & remove camp online':linked?'Share mountain':'Sign in to share')+'</button>'+
  '<div id="notice"></div><div id="visitors"></div><button id="back">Back to climb</button>')
@@ -401,10 +430,8 @@ function campMenu(){
  }
  $('share').onclick=()=>{
   if(sharing){$('share').disabled=true;hide();return}
-  if(!linked){
-   sessionStorage.setItem('maxi.auth.return',location.pathname);sessionStorage.setItem('maxi.guest.signin','1');location.assign('/');return
-  }
-  popup('<small>Shared mountain</small><h2>Climb together?</h2><p>Signed-in players nearby can see your character, approximate in-game position and public display name. Private profiles appear as Climber. Tents and trail notes remain visible for up to seven days after your last update.</p><p>Stop sharing in Camp to remove your shared tent and notes. Progress stays on this device.</p><button id="join" class="primary">Share this session</button><button id="cancelShare">Go back</button>')
+  if(!linked){signIn();return}
+  popup('<small>Shared mountain</small><h2>Climb together?</h2><p>Signed-in players nearby can see your character, approximate in-game position and public display name. Private profiles appear as Climber. Tents and trail notes remain visible for up to seven days after your last update.</p><p>Stop sharing in Camp to remove your shared tent and notes. Account saves remain private.</p><button id="join" class="primary">Share this session</button><button id="cancelShare">Go back</button>')
   $('cancelShare').onclick=campMenu
   $('join').onclick=()=>{shared(true);connected=false;close();sync()}
  }
@@ -440,6 +467,99 @@ function campMenu(){
 }
 $('camp').onclick=campMenu
 addEventListener('pagehide',()=>saveTrail(true))
-addEventListener('storage',()=>{if(user!==session()){shared(false);if(sheet.open)close()}})
+addEventListener('storage',()=>{if(user!==session()){shared(false);location.reload()}})
 refresh();setInterval(()=>{if(!document.hidden)refresh()},180000)
 setInterval(()=>{if(sharing&&!menu&&performance.now()-lastSync>=5000)sync()},1000)
+
+function height(s){
+ return Math.floor(restore(s)?.y||0).toLocaleString('en-US')+' m'
+}
+function summary(){
+ const a=menu?restore(suspended)||start():p
+ const leg=region(a.n),meters=Math.floor(a.y),target=(leg+1)*1000
+ const next=lookouts.find((q,i)=>q.n>=a.n&&!(a.stamps&(1<<i)))
+ return '<div id="summary"><b>Stage '+(leg+1)+' / 21 · '+stages[leg]+'</b>'+
+  '<progress max="1000" value="'+clamp(meters-leg*1000,0,1000)+'"></progress>'+
+  Math.max(0,target-meters)+' m to '+target.toLocaleString('en-US')+' m'+
+  (next?'<br>Next lookout · '+(next.n*20).toLocaleString('en-US')+' m':'')+
+  '<span id="syncStatus">'+book.status()+'</span></div>'
+}
+function updateSave(){
+ $('journal').textContent=book.status()
+ if($('syncStatus'))$('syncStatus').textContent=book.status()
+ if($('base')&&!book.pending)$('base').disabled=!book.safe
+ if(book.conflict&&!blocked&&ready)resolveConflict()
+}
+function applyCheckpoint(){
+ suspended=book.current
+ const t=suspended?.camp
+ camp=t&&Number.isInteger(t.n)&&t.n>=-1&&t.n<=Math.min(suspended.n,levels-1)&&Number.isInteger(t.color)&&colors[t.color]?{...t}:{n:-1,color:0}
+ if(roster.includes(suspended?.skin))index=suspended.skin
+ lastStamp=''
+}
+async function boot(){
+ $('journal').disabled=true
+ $('prev').disabled=$('next').disabled=true
+ const original=index,model=select(index)
+ try{
+  await book.load()
+  applyCheckpoint()
+  await model
+  ready=true
+  if(original!==index)await select(index)
+  $('prev').disabled=$('next').disabled=$('journal').disabled=false
+  $('begin').textContent=hero?label():'Retry character'
+  $('begin').disabled=false
+  updateSave()
+  if(!book.conflict&&user){
+   if(!suspended&&book.guest())showJournal()
+   else if(book.pending)book.flush()
+  }
+ }catch{
+  $('journal').disabled=false;$('journal').textContent='Sign in again'
+  $('begin').disabled=false;$('begin').textContent='Retry account save'
+ }
+}
+function signIn(){
+ sessionStorage.setItem('maxi.auth.return',location.pathname)
+ sessionStorage.setItem('maxi.guest.signin','1')
+ location.assign('/')
+}
+function showJournal(){
+ if(!ready||!user){signIn();return}
+ if(book.conflict){resolveConflict();return}
+ const existing=book.guest()
+ popup('<small>Private expedition</small><h2>Your climb</h2>'+summary()+
+  '<p>Use the same account on another device. Choose Save &amp; exit before switching.</p>'+
+  (existing?'<button class="secondary" id="import">Import device climb · '+height(existing)+'</button>':'')+
+  (book.pending?'<button id="retry">Retry sync</button>':'')+'<button class="primary" id="done">Back</button>')
+ $('done').onclick=close
+ if($('retry'))$('retry').onclick=()=>book.flush()
+ if(existing)$('import').onclick=()=>{
+  popup('<small>Import device climb</small><h2>'+height(existing)+'</h2><p>This replaces your private account climb at '+height(book.current)+'. The original device save stays here.</p><button class="primary" id="confirmImport">Use device climb</button><button id="cancel">Cancel</button>')
+  $('cancel').onclick=close
+  $('confirmImport').onclick=()=>{
+   book.write({...existing,skin:roster.includes(existing.skin)?existing.skin:index,stamps:restore(existing).stamps})
+   applyCheckpoint();close();select(index);book.flush()
+  }
+ }
+}
+$('journal').onclick=showJournal
+function detail(s){
+ return s?height(s)+' · '+s.steps.toLocaleString('en-US')+' moves':'Restarted'
+}
+function resolveConflict(){
+ blocked=true
+ const remote=book.conflict.save
+ popup('<small>Two saved climbs</small><h2>Choose one</h2><p>Another device updated this account. The climb you choose will replace the other one.</p>'+
+  '<button class="primary" id="remote">Account · '+detail(remote)+'</button>'+
+  '<button class="secondary" id="mine">This device · '+detail(book.current)+'</button>')
+ for(const id of ['remote','mine'])$(id).onclick=()=>{
+  const mine=id==='mine'
+  book.choose(mine);blocked=false
+  if(!mine){applyCheckpoint();home();select(index)}
+  else{close();book.flush()}
+ }
+}
+setInterval(()=>{if(!document.hidden)book.flush()},10000)
+addEventListener('online',()=>book.flush())

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {memory} from './memory-db.js'
 import {expedition} from '../backend/expedition.js'
 import {snapshot,restore,forecast} from '../play/ascent/trail.js'
-import {start,tick,clip} from '../play/ascent/climb.js?v=peak2'
+import {start,tick,clip} from '../play/ascent/climb.js?v=peak3'
 const sync={action:'sync',skin:21,x:1,y:60,camp:3,color:2}
 const note={action:'note',peer:2,msg:1}
 function setup(){
@@ -41,7 +41,7 @@ test('withdrawal removes tent and messages, moderation and malformed data enforc
  await expedition(db,1,note)
  await expedition(db,1,{action:'hide'})
  assert.deepEqual(await expedition(db,2,sync),{people:[],notes:[]})
- for(const input of [{...sync,y:241},{...sync,x:NaN},{...sync,skin:2},{...sync,camp:12},{...note,msg:'text'}])await assert.rejects(expedition(db,1,input))
+ for(const input of [{...sync,y:21001},{...sync,x:NaN},{...sync,skin:2},{...sync,camp:1050},{...note,msg:'text'}])await assert.rejects(expedition(db,1,input))
  db.db.exec("INSERT INTO mf_timeouts VALUES(2,9999999999999)")
  await assert.rejects(expedition(db,2,sync))
 })
@@ -55,7 +55,7 @@ test('resume at stable rock with anchor across reloads',()=>{
  assert.equal(restored.hold,p.hold)
  assert.equal(restored.grip,p.grip)
  assert.equal(restored.bolts,1)
- assert.equal(restore({...s,n:13}),undefined)
+ assert.equal(restore({...s,n:1051}),undefined)
  assert.equal(restore({...s,hold:[89,1]}),undefined)
  tick(p,.016,{action:true})
  assert.equal(restore(snapshot(p,{})).hold,restored.hold)

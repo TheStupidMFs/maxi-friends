@@ -1,20 +1,25 @@
-import {routes,start,peak,landing} from './climb.js?v=peak2'
+import {routes,start,peak,landing,levels,lookouts} from './climb.js?v=peak3'
 const key=q=>q?[q.row,q.line]:null
 export function snapshot(p,camp){
- if(p.mode==='summit')return null
+
  const hold=p.mode==='fall'?p.anchor:p.mode==='reach'?p.prev:p.hold
  return {n:p.n,stamps:p.stamps,hold:key(hold),anchor:key(p.anchor),bolts:p.bolts,grip:p.grip,
   steps:p.steps,time:p.time,falls:p.falls,clips:p.clips,best:p.best,camp:{...camp}}
 }
 export function restore(s){
- if(!s||!Number.isInteger(s.n)||!routes[s.n])return
+ if(!s||!Number.isInteger(s.n)||s.n<0||s.n>levels)return
  const p=start(s.n)
- if(Number.isInteger(s.stamps))p.stamps=s.stamps&7
+ if(Number.isInteger(s.stamps))p.stamps=s.stamps&((1<<lookouts.length)-1)
  for(const k of ['steps','time','falls','clips','best','bolts','grip']){
   if(!Number.isFinite(s[k])||s[k]<0)return
   p[k]=s[k]
  }
  if(p.best>peak||p.bolts>2||p.grip>100||!Number.isInteger(p.bolts))return
+ if(s.n===levels){
+  if(s.hold||s.anchor||p.best!==peak)return
+  p.mode='summit'
+  return p
+ }
  const get=a=>routes[p.n].find(h=>h.row===a?.[0]&&h.line===a?.[1])
  p.hold=get(s.hold)||null;p.anchor=get(s.anchor)||null
  if((s.hold&&!p.hold)||(s.anchor&&!p.anchor)||p.anchor&&(!p.hold||p.anchor.row>p.hold.row))return

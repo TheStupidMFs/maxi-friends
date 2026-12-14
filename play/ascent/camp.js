@@ -1,6 +1,6 @@
 import * as T from '../three.js'
-import {landing,wall} from './climb.js?v=peak2'
-import {climber} from './climber.js?v=peak2'
+import {landing,wall} from './climb.js?v=peak3'
+import {climber} from './climber.js?v=peak3'
 export const colors=['#ff8839','#36e1be','#e65b99','#6389ff']
 export const notes=['See you at the top!','Left route has good rests.','I passed your camp!','Save a clip for the gap.']
 const api='https://maxi-friends-beta.foolyonsol.workers.dev'
@@ -9,7 +9,7 @@ export function session(){try{return localStorage.getItem('maxi.employee.session
 export async function send(action,extra={}){
  const token=session()
  if(!token)throw Error('Sign in first')
- const r=await fetch(api+'/world/expedition',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,...extra}),signal:AbortSignal.timeout(9000)})
+ const r=await fetch(api+'/world/expedition',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},keepalive:action==='save',body:JSON.stringify({action,...extra}),signal:AbortSignal.timeout(9000)})
  if(!r.ok||session()!==token)throw Error('Camp unavailable')
  return r.json()
 }

@@ -34,8 +34,8 @@ export async function expedition(db,id,b,now=Date.now()){
   return {}
  }
  if(b.action==='check')return {shared:!!await db.prepare('SELECT 1 FROM peak_people WHERE player=? AND seen>?').bind(id,cutoff).first()}
- if(b.action!=='sync'||!valid(b.skin,15,25)||!valid(b.color,0,3)||!valid(b.camp,-1,11)||
-  !Number.isFinite(b.x)||Math.abs(b.x)>8||!Number.isFinite(b.y)||b.y<0||b.y>240)fail()
+ if(b.action!=='sync'||!valid(b.skin,15,25)||!valid(b.color,0,3)||!valid(b.camp,-1,1049)||
+  !Number.isFinite(b.x)||Math.abs(b.x)>8||!Number.isFinite(b.y)||b.y<0||b.y>21000)fail()
  await db.prepare('INSERT OR REPLACE INTO peak_people(player,seen,x,y,skin,camp,color) VALUES(?,?,?,?,?,?,?)').bind(id,now,b.x,b.y,b.skin,b.camp,b.color).run()
  const rows=await db.prepare(`SELECT a.*,e.display_name,e.is_public FROM peak_people a ${visible}
  AND ((seen>? AND abs(y-?)<25) OR (camp>=0 AND seen>? AND abs(camp*20-?)<35)) ORDER BY seen DESC LIMIT 14`)

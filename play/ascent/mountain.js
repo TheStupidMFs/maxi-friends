@@ -1,5 +1,5 @@
 import * as T from '../three.js'
-import {lookouts,wall,landing,width,routes,pitch,peak,clamp} from './climb.js?v=peak2'
+import {region,levels,lookouts,wall,landing,width,routes,pitch,peak,clamp} from './climb.js?v=peak3'
 const V=(...args)=>new T.Vector3(...args),pi=Math.PI
 const sun=V(-.84,.48,.48).normalize()
 const rock=['#835852','#936657','#b77d59','#c29072','#98726c','#776476']
@@ -13,6 +13,7 @@ const skyVert=`
  }`
 const skyFrag=`
 varying vec3 ray;
+uniform float night;
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float noise(vec2 p){
  vec2 u=fract(p);u=u*u*(3.-2.*u);vec2 i=floor(p);
@@ -27,6 +28,8 @@ void main(){
  col=mix(col,vec3(1.,.9,.78),smoothstep(.49,.72,billow)*smoothstep(.02,.14,h)*.86);
  float l=max(0.,dot(d,normalize(vec3(-.09,.255,.97))));
  col+=vec3(1.,.61,.2)*(pow(l,20.)*.32+pow(l,230.)*.55+smoothstep(.998,.9985,l));
+ float star=step(.997,hash(floor(d.xy*710.)))*smoothstep(.04,.24,h);
+ col=mix(col,col*vec3(.22,.26,.48)+vec3(.08,.06,.14)+star*.65,night);
  gl_FragColor=vec4(col,1.);
 }`
 export function mountain(scene){
@@ -34,7 +37,7 @@ export function mountain(scene){
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const pick=a=>a[Math.floor(rand()*a.length)]
  scene.fog=new T.FogExp2('#ebbda8',.00295)
- const sky=new T.Mesh(new T.SphereGeometry(790,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:skyVert,fragmentShader:skyFrag}))
+ const sky=new T.Mesh(new T.SphereGeometry(790,48,32),new T.ShaderMaterial({side:T.BackSide,uniforms:{night:{value:0}},depthWrite:false,vertexShader:skyVert,fragmentShader:skyFrag}))
  sky.renderOrder=-5;scene.add(sky)
  let xyz=[],colors=[]
  const paint=new T.Color(),normal=V(),edge=V(),cache=new Map()
@@ -102,6 +105,7 @@ export function mountain(scene){
    if(ice)lump(x,y+h*(.411+i*.164),z,w*.88,h*.31,w*.88,frost[1],6,.015)
   }
  }
+ const ridgeStart=scene.children.length
  // Distant alpine ridges. Shared vertices connect the snowline to the valley.
  for(let layer=0;layer<3;layer++){
   const rows=[],N=320
@@ -124,6 +128,7 @@ export function mountain(scene){
   }
   flush()
  }
+ const ridges=scene.children.slice(ridgeStart)
  const lake=new T.Mesh(new T.CircleGeometry(470,90),new T.MeshBasicMaterial({color:0x16869a}))
  lake.rotation.x=-pi/2;lake.position.y=-47;scene.add(lake)
  for(let i=0;i<600;i++){
@@ -138,11 +143,40 @@ export function mountain(scene){
   for(let j=0;j<6;j++)tree(x+rand()*7-3,-48+.55*h,z+rand()*6-3,3+rand()*8)
  }
  flush()
- const bands=[]
+ const bands=new Map()
+ const faces=[
+  rock,
+  ['#5c3840','#a44c37','#e69c57','#bf6d40','#86372c','#ce855f'],
+  ['#344c66','#436987','#649fb0','#95cbd4','#608da6','#4b7889'],
+  ['#54404a','#8f6643','#d69036','#f7bf6a','#b68150','#886343'],
+  ['#273647','#394956','#616875','#7d8389','#595769','#453e54'],
+  ['#473b68','#635288','#9179ab','#b0a3cd','#75709f','#585485'],
+  ['#6882a0','#899aba','#b9cade','#dfecfb','#a5bfd0','#788eac']
+ ]
+ const face=n=>[0,1,2,3,4,6,2,5,4,1,3,2,5,1,4,5,3,1,6,5,6][region(n)]
+ function build(n){
+  seed=86538+Math.imul(n,101391)
+  const first=scene.children.length,ice=n<12?n>4:[2,5,6].includes(face(n))
+  const trees=n<5||(n>=12&&n<300&&!ice)
+  if(n<levels)cliff(n,ice)
+  ledge(n,ice,trees)
+  bands.set(n,scene.children.slice(first))
+ }
+ let center=-10
+ function stream(y){
+  const at=clamp(Math.floor(y/pitch),0,levels)
+  if(at===center)return
+  center=at
+  for(const [n,meshes] of bands)if(Math.abs(n-at)>2){
+   for(const m of meshes){scene.remove(m);m.geometry.dispose()}
+   bands.delete(n)
+  }
+  for(let n=Math.max(0,at-2);n<=Math.min(levels,at+2);n++)if(!bands.has(n))build(n)
+ }
  // The cliffs use exactly the collision profile at each ledge.
- for(let n=0;n<12;n++){
-  const first=scene.children.length,w=width(n),floor=n*pitch
-  const strata=n>=9?['#333251','#4f476a','#71669b','#9887ac','#746396','#434464']:
+ function cliff(n,ice){
+  const w=width(n),floor=n*pitch
+  const strata=n>=12?faces[face(n)]:n>=9?['#333251','#4f476a','#71669b','#9887ac','#746396','#434464']:
    n>=5?['#48516c','#596583','#8296ad','#94a9bf','#738ba4','#586981']:
    n>=3?['#523948','#724c55','#9e6357','#b57964','#836070','#66536a']:rock
   const columns=[]
@@ -157,13 +191,13 @@ export function mountain(scene){
   }
   for(let i=0;i<24;i++)for(let j=0;j<30;j++){
    const a=columns[i],b=columns[i+1]
-   const c=strata[clamp(Math.floor(2.5+1.28*Math.sin(j*.65+i*.28)+rand()*1.7-.7+n*.13),0,5)]
+   const c=strata[clamp(Math.floor(2.5+1.28*Math.sin(j*.65+i*.28)+rand()*1.7-.7+(n%12)*.13),0,5)]
    tri(a[j],b[j],b[j+1],c);tri(a[j],b[j+1],a[j+1],c,.88+rand()*.18)
   }
   for(let i=0;i<340;i++){
    const x=(rand()*2-1)*w,y=floor+rand()*20
    lump(x,y,wall(n,y,x)-.16,.18+rand()*.84,.12+rand()*.8,.12+rand()*.27,pick(strata),5,.76)
-   if(y>87&&Math.sin(x*2+y*.7)>Math.max(-.35,(111-y)/26))lump(x,y+.29,wall(n,y,x)-.06,.52,.16,.27,pick(frost),6,.48)
+   if(ice&&y>87&&Math.sin(x*2+y*.7)>Math.max(-.35,(111-y)/26))lump(x,y+.29,wall(n,y,x)-.06,.52,.16,.27,pick(frost),6,.48)
   }
   for(const s of [-1,1]){
    for(let j=0;j<30;j++){
@@ -182,20 +216,20 @@ export function mountain(scene){
    lump(x-.08,y-.34,z-.34,r*1.37,.54,.47,'#5c3936',7,.61)
    lump(x,y-.19,z-.23,r*1.08,.32,r*.48+.34,'#693e38',7,.86)
    for(let f=0;f<4;f++)lump(x+(rand()-.5)*r*1.9,y-.18-rand()*.26,z-.11,.125,.15,.13,pick(rock),5)
-   if(rest&&n<5)for(let f=0;f<7;f++)lump(x+.64-rand()*.24,y+.05,z-.15,.08,.28*rand(),.05,pick(pines),4,.14)
+   if(rest&&!ice)for(let f=0;f<7;f++)lump(x+.64-rand()*.24,y+.05,z-.15,.08,.28*rand(),.05,pick(pines),4,.14)
    lump(x,y-.09,z-.055,r,.21,r*.32+.22,rest?'#42c6a8':step?'#ff9341':'#eeb779',8,.82)
    lump(x,y+.02,z,.72*r,.057,.18,rest?'#b5ffe5':step?'#ffcf70':'#fff2cc',7,.94)
   }
   flush(stone)
-  bands.push(scene.children.slice(first))
+
  }
- for(let n=0;n<=12;n++){
-  const y=n*pitch,z=landing(n),w=width(n)+.35,front=z+(n===0?14:n===12?3.6:4.1)
-  const far=n===12?z-10:z-1.4
+ function ledge(n,ice,trees){
+  const y=n*pitch,z=landing(n),w=width(n)+.35,front=z+(n===0?14:n===levels?3.6:4.1)
+  const far=n===levels?z-10:z-1.4
   for(let j=0;j<24;j++){
    const x=w*(j/12-1),xx=x+w/12
    const a=V(x,y,far),b=V(xx,y,far),c=V(x,y,front),d=V(xx,y,front)
-   const tint=n>4?'#e2efff':n===0?'#b6986c':'#c79d72'
+   const tint=ice?'#e2efff':n===0?'#b6986c':'#c79d72'
    tri(a,c,d,tint);tri(a,d,b,tint)
    const depth=n?1.3:62
    tri(c,V(x,y-depth,front-1),d,rock[1]);tri(d,V(x,y-depth,front-1),V(xx,y-depth,front-1),rock[2])
@@ -206,23 +240,23 @@ export function mountain(scene){
     const x=(w+rand()*.9)*s
     lump(x,y-.8,z+(front-z)*rand(),1.15,1.45,2.1,pick(rock))
    }
-   for(let i=0;i<(n===0?7:2);i++)if(n<5)tree(s*(w-.35-rand()),y,z+1+rand()*(front-z-1),n?2+rand()*2:4+rand()*5,n>2)
+   for(let i=0;i<(n===0?7:2);i++)if(trees)tree(s*(w-.35-rand()),y,z+1+rand()*(front-z-1),n?2+rand()*2:4+rand()*5,n>2)
   }
   for(let i=0;i<150;i++){
    const x=(rand()-.5)*w*2,zz=far+rand()*(front-far)
-   if(n<5&&Math.abs(x)>2.4&&rand()<.66){
+   if(trees&&Math.abs(x)>2.4&&rand()<.66){
     for(let j=0;j<4;j++){
      const dx=rand()*.27
      tri(V(x+dx,y,zz),V(x+dx+.07,y,zz),V(x+.52*dx,y+.12+rand()*.37,zz+.1),pick(['#ca9e3d','#92a13a','#65915a']))
     }
-   }else lump(x,y,zz,.04+rand()*.16,.035,.12,n>4?pick(frost):pick(rock),4)
+   }else lump(x,y,zz,.04+rand()*.16,.035,.12,ice?pick(frost):pick(rock),4)
   }
   flush()
-  const x=n===12?-1.42:-2.95
-  post(x,y,z+1.74,n===12?4:2.5,.047,'#30283a')
-  const h=y+(n===12?4:2.48)
+  const x=n===levels?-1.42:-2.95
+  post(x,y,z+1.74,n===levels?4:2.5,.047,'#30283a')
+  const h=y+(n===levels?4:2.48)
   tri(V(x,h,z+1.74),V(x,h-.83,z+1.74),V(x+1.36,h-.38,z+1.55),'#ff4321',1.65)
-  if(n<6){
+  if(n<levels){
    for(const side of [-1,1])post(side*.74,y,wall(n,y,side*.74)+.38,.83,.064,'#f97023')
   }
   flush()
@@ -286,11 +320,18 @@ export function mountain(scene){
   })
   const motion=Math.min(6,60*(time-previous));previous=time
   dust.material.size=weather===-1?.085:camera.position.y>89?.048:.027
-  bands.forEach((meshes,i)=>{for(const m of meshes)m.visible=Math.abs(i*20+10-camera.position.y)<48})
+  stream(camera.position.y)
+  // Keep the distant skyline around the current ridge, independently of the local cliffs.
+  const lift=Math.max(0,camera.position.y-154)
+  for(const ridge of ridges){
+   ridge.position.set(0,lift,-lift*.39)
+   ridge.rotation.y=lift*.00041
+  }
+  sky.material.uniforms.night.value=Math.pow(Math.sin(Math.PI*camera.position.y/3000),4)
   sky.position.copy(camera.position)
   birds.forEach((m,i)=>{
    let t=time*.095+i*.08
-   m.position.set(Math.cos(t)*36,60+i*1.6+10*Math.sin(t*.8),Math.sin(t)*32+14)
+   m.position.set(Math.cos(t)*36,60+lift+i*1.6+10*Math.sin(t*.8),Math.sin(t)*32+14-lift*.39)
    m.rotation.y=-t-pi/2;m.rotation.x=.4*Math.sin(time*2+i)
   })
   dust.position.copy(camera.position)
