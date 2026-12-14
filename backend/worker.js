@@ -1,3 +1,4 @@
+import {floorReview,floorImage} from './floor-tools.js'
 import { maintainStreams } from './live-only.js'
 import { handleCreatorStreamRoute } from './stream-backend.js'
 
@@ -292,6 +293,9 @@ async function routeRequest(request, env, cors) {
     if (url.pathname === '/services/update' && request.method === 'POST') return updateService(request, env, cors)
     if (url.pathname === '/services/inquire' && request.method === 'POST') return inquireService(request, env, cors)
     if (url.pathname === '/market/feed' && request.method === 'GET') return marketFeed(request, env, cors)
+    if ((request.method==='POST' && ['/floor/report','/admin/moderation/action'].includes(url.pathname)) ||
+        (request.method==='GET' && ['/admin/moderation/queue','/admin/moderation/content'].includes(url.pathname)))
+      return floorReview(request,env,cors,{json,requireSession,requireModerator,securityRateLimit,ensureTeamHubTables,ensureNotificationTables,readJson,httpError,positiveId,cleanText})
     if(url.pathname==='/floor/image' && request.method==='GET') {
       const avatar=url.searchParams.has('avatar')
       const id=positiveId(url.searchParams.get(avatar?'avatar':'post'),'Missing image.')
@@ -1688,14 +1692,14 @@ function cleanUsername(value, max) {
 function requireDb(env) {
   if (!env.DB) throw httpError(500, 'D1 database binding DB is not configured.')
 }
-async function readJson(request) {
+async function readJson(request, limit=1_000_000) {
   const contentType = String(request.headers.get('Content-Type') || '').toLowerCase()
   if (!contentType.includes('application/json')) throw httpError(415, 'Content-Type must be application/json.')
   const declaredLength = Number(request.headers.get('Content-Length') || 0)
-  if (declaredLength > 1_000_000) throw httpError(413, 'Request body is too large.')
+  if (declaredLength > limit) throw httpError(413, 'Request body is too large.')
   try {
     const raw = await request.text()
-    if (raw.length > 1_000_000) throw httpError(413, 'Request body is too large.')
+    if (raw.length > limit) throw httpError(413, 'Request body is too large.')
     return JSON.parse(raw)
   } catch (error) {
     if (error?.status === 413 || error?.status === 415) throw error
@@ -4049,16 +4053,19 @@ async function listFloorPosts(request,env,cors){
   const s=await optionalSession(request,env),viewerId=Number(s?.employee_id||0),params=new URL(request.url).searchParams,followingOnly=params.get('following')==='1';await ensureV23Tables(env.DB);await ensurePeopleFollowTable(env.DB);await ensureProfileAvatarTable(env.DB)
   const mediaBase=new URL('/floor/image',request.url).href
   const followingFilter=followingOnly?` AND (p.employee_id=? OR EXISTS(SELECT 1 FROM maxi_people_follows f2 WHERE f2.follower_employee_id=? AND f2.target_employee_id=p.employee_id))`:``
-  const statement=env.DB.prepare(`SELECT p.*,e.display_name,e.app_username,e.primary_nft_image,e.account_type,a.mime_type avatar_mime,a.data_base64 avatar_data,t.name team_name,t.ticker,(SELECT COUNT(*) FROM mf_floor_replies WHERE post_id=p.id) reply_count,(SELECT COUNT(*) FROM maxi_floor_likes l WHERE l.post_id=p.id) like_count,(SELECT 1 FROM maxi_floor_likes l WHERE l.employee_id=? AND l.post_id=p.id) liked,(SELECT COUNT(*) FROM maxi_floor_reposts r WHERE r.post_id=p.id) repost_count,(SELECT 1 FROM maxi_floor_reposts r WHERE r.employee_id=? AND r.post_id=p.id) reposted,(SELECT 1 FROM maxi_floor_bookmarks b WHERE b.employee_id=? AND b.post_id=p.id) bookmarked,(SELECT 1 FROM maxi_people_follows f WHERE f.follower_employee_id=? AND f.target_employee_id=p.employee_id) following FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_teams t ON t.id=p.team_id WHERE p.status='active'${followingFilter} ORDER BY p.created_at DESC,p.id DESC LIMIT 80`)
+  const statement=env.DB.prepare(`SELECT p.id,p.body,p.created_at,p.employee_id,p.team_id,p.post_type,
+    CASE WHEN substr(p.media_url,1,11)='data:image/' THEN 'data:image/' ELSE p.media_url END media_url,
+    e.display_name,e.app_username,e.primary_nft_image,e.account_type,a.employee_id avatar_data,t.name team_name,t.ticker,(SELECT COUNT(*) FROM mf_floor_replies WHERE post_id=p.id) reply_count,(SELECT COUNT(*) FROM maxi_floor_likes l WHERE l.post_id=p.id) like_count,(SELECT 1 FROM maxi_floor_likes l WHERE l.employee_id=? AND l.post_id=p.id) liked,(SELECT COUNT(*) FROM maxi_floor_reposts r WHERE r.post_id=p.id) repost_count,(SELECT 1 FROM maxi_floor_reposts r WHERE r.employee_id=? AND r.post_id=p.id) reposted,(SELECT 1 FROM maxi_floor_bookmarks b WHERE b.employee_id=? AND b.post_id=p.id) bookmarked,(SELECT 1 FROM maxi_people_follows f WHERE f.follower_employee_id=? AND f.target_employee_id=p.employee_id) following FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_teams t ON t.id=p.team_id WHERE p.status='active'${followingFilter} ORDER BY p.created_at DESC,p.id DESC LIMIT 80`)
   const r=followingOnly?await statement.bind(viewerId,viewerId,viewerId,viewerId,viewerId,viewerId).all():await statement.bind(viewerId,viewerId,viewerId,viewerId).all()
   return json({success:true,items:(r.results||[]).map(x=>({id:Number(x.id),body:x.body,mediaUrl:x.media_url?.startsWith('data:image/')?mediaBase+'?post='+x.id:x.media_url||'',type:x.post_type,author:x.display_name,username:x.app_username||'',authorEmployeeId:Number(x.employee_id),employeeId:Number(x.employee_id),avatarUrl:x.avatar_data?mediaBase+"?avatar="+x.employee_id:(x.primary_nft_image||''),isHolder:x.account_type!=='builder',mine:Number(x.employee_id)===Number(viewerId),following:Boolean(x.following),teamId:x.team_id?Number(x.team_id):null,teamName:x.team_name||'',ticker:x.ticker||'',commentCount:Number(x.reply_count||0),liked:Boolean(x.liked),likeCount:Number(x.like_count||0),reposted:Boolean(x.reposted),repostCount:Number(x.repost_count||0),bookmarked:Boolean(x.bookmarked),createdAt:x.created_at}))},200,cors)
 }
 async function createFloorPost(request,env,cors){
-  const s=await requireSession(request,env),b=await readJson(request);await ensureV23Tables(env.DB);await securityRateLimit(request,env,'floor-post',12,3600)
+  const s=await requireSession(request,env),b=await readJson(request,1_210_000);await ensureV23Tables(env.DB);await securityRateLimit(request,env,'floor-post',12,3600)
   const me=await env.DB.prepare(`SELECT account_type FROM employees WHERE id=?`).bind(s.employee_id).first(),teamId=Number(b.teamId||0)||null
   let official=false;if(teamId){const access=await teamAccess(env.DB,teamId,s.employee_id);official=Boolean(access.canManage)}
   if(me?.account_type==='builder'&&!official)throw httpError(403,'Original Floor posts are for verified Stupid MF holders and official team accounts. You can still like, bookmark, watch and connect.')
-  const body=cleanText(b.body,800,true),mediaUrl=cleanOptionalHttps(b.mediaUrl,'Media link'),postType=['update','available','job','clock','ore','alpha'].includes(String(b.postType))?String(b.postType):'update'
+  const mediaUrl=floorImage(b.mediaDataUrl,httpError)||cleanOptionalHttps(b.mediaUrl,'Media link')
+  const body=cleanText(b.body,800,!mediaUrl),postType=['update','available','job','clock','ore','alpha'].includes(String(b.postType))?String(b.postType):'update'
   const result=await env.DB.prepare(`INSERT INTO maxi_floor_posts(employee_id,team_id,body,media_url,post_type,status,created_at,updated_at) VALUES(?,?,?,?,?,'active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`).bind(s.employee_id,teamId,body,mediaUrl,postType).run()
   const id=Number(result.meta?.last_row_id||0);await ensurePeopleFollowTable(env.DB)
   const followers=await env.DB.prepare(`SELECT follower_employee_id FROM maxi_people_follows WHERE target_employee_id=? AND notifications=1`).bind(s.employee_id).all()
