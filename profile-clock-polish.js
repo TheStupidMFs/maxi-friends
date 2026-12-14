@@ -8,6 +8,7 @@
     const token = localStorage.getItem(TOKEN_KEY);
     if (token) headers.Authorization = `Bearer ${token}`;
     const response = await fetch(API + path, { headers });
+    window.MFAccount?.checkResponse(token,response);
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data?.success === false) throw new Error(data?.error || `Network error ${response.status}`);
     return data;
@@ -78,7 +79,17 @@
       meta.textContent = item.postBody ? `Reply to: ${item.postBody}` : "Floor reply";
     }
     body.append(meta);
-    article.append(img, body);
+    const authorId = Number(item.authorEmployeeId ?? item.employeeId);
+    if (Number.isSafeInteger(authorId) && authorId > 0) {
+      const author = document.createElement("a");
+      author.className = "mf-author";
+      author.href = "/people/" + authorId;
+      img.alt = name(item) + " profile";
+      img.width = img.height = 42;
+      img.style.cssText = "object-fit:cover;border-radius:50%";
+      author.append(img);
+      article.append(author, body);
+    } else article.append(img, body);
     return article;
   }
 
@@ -88,25 +99,8 @@
   }
 
   async function getReplies() {
-    try {
-      const data = await api("/floor/comments?mine=1&limit=100");
-      const direct = list(data, "items", "comments", "replies");
-      if (direct.length) return direct;
-    } catch {}
-
-    const profileName = document.querySelector(".profile-identity .handle")?.textContent?.replace("@", "").trim().toLowerCase();
-    if (!profileName) return [];
-    const floor = await api("/floor/posts?limit=40");
-    const posts = list(floor, "items", "posts").filter((post) => (post.commentCount || post.comments || 0) > 0).slice(0, 12);
-    const groups = await Promise.all(posts.map(async (post) => {
-      try {
-        const data = await api(`/floor/comments?postId=${encodeURIComponent(post.id)}`);
-        return list(data, "items", "comments", "replies")
-          .filter((reply) => String(reply.username || reply.authorUsername || "").toLowerCase() === profileName)
-          .map((reply) => ({ ...reply, postBody: post.body }));
-      } catch { return []; }
-    }));
-    return groups.flat();
+    const data = await api("/floor/comments?mine=1&limit=100");
+    return list(data, "items", "comments", "replies");
   }
 
   function ensureResults(stream) {
@@ -134,6 +128,7 @@
     state.loading = true;
     try {
       const items = mode === "reposts" ? await getReposts() : await getReplies();
+      if (state.mode !== mode || !results.isConnected) return;
       results.replaceChildren();
       if (!items.length) {
         results.append(empty(mode === "reposts" ? "Posts you repost will appear here." : "Replies you leave on the Floor will appear here."));
@@ -141,6 +136,7 @@
         items.forEach((item) => results.append(card(item, mode)));
       }
     } catch (error) {
+      if (state.mode !== mode || !results.isConnected) return;
       results.replaceChildren(empty(error?.message || "This activity could not be loaded."));
     } finally {
       state.loading = false;

@@ -478,8 +478,17 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     }
     node.querySelector('svg').after(dates)
     chartControls(node,data)
+    if(data.offline)addRetry(node,state.activeAsset,data.range)
   }
 
+  // Short, tab-local cache of public OHLCV only. Revalidate the source payload on read.
+  const poolCache='mf.recentPools.v1'
+  function savedPools(){
+    try{
+      const entries=JSON.parse(sessionStorage.getItem(poolCache)||'[]')
+      return entries.filter(x=>x.at<=Date.now() && Date.now()-x.at<7200000)
+    }catch{return []}
+  }
   async function priceHistory(asset,range){
     if(!asset.chainId){
       const data=await api('/market/history?asset='+encodeURIComponent(asset.id)+'&range='+range,{signal:AbortSignal.timeout(15000)})
@@ -493,9 +502,22 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
       if(!data.points?.length||data.chain!==params.chain||!sameAddress(data.pool,params.pool)||!sameAddress(data.token,params.token)||data.range!==range)throw Error()
       return data
     } catch {
-      const res=await fetch(endpoint,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12500)})
-      if(!res.ok)throw Error()
-      return poolHistory(await res.json(),params)
+      try {
+        const res=await fetch(endpoint,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12500)})
+        if(!res.ok)throw Error()
+        const raw=await res.json()
+        const valid=poolHistory(raw,params)
+        try{
+          const entries=savedPools().filter(x=>x.endpoint!==endpoint).slice(-7)
+          entries.push({endpoint,at:Date.now(),raw})
+          sessionStorage.setItem(poolCache,JSON.stringify(entries))
+        }catch{}
+        return valid
+      }catch(error){
+        const cached=savedPools().find(x=>x.endpoint===endpoint)
+        if(!cached)throw error
+        return {...poolHistory(cached.raw,params),stale:true,offline:true}
+      }
     }
   }
   function exchangeChart(node,asset,range){
@@ -506,7 +528,8 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     const url='https://dexscreener.com/'+asset.chainId+'/'+asset.pairAddress
     const interval={'1d':15,'7d':60,'30d':240,'1y':'1D'}[range]
     node.innerHTML=`<div class="pair-source"><b>DEX Screener · ${escapeHtml(asset.dexId||asset.chainId)}</b><a href="${url}" target="_blank" rel="noopener noreferrer">Open pair ↗</a></div>
-      <iframe class="pair-chart" title="${escapeHtml(asset.name)} pair chart" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" src="${url}?embed=1&amp;loadChartSettings=0&amp;theme=light&amp;chartTheme=light&amp;trades=0&amp;info=0&amp;tabs=0&amp;chartLeftToolbar=0&amp;chartType=usd&amp;interval=${interval}"></iframe>`
+      <p>Price history is temporarily unavailable. Retry or check the original pair.</p>
+      <details><summary>Show DEX Screener chart</summary><iframe loading="lazy" class="pair-chart" title="${escapeHtml(asset.name)} pair chart" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups" src="${url}?embed=1&amp;loadChartSettings=0&amp;theme=light&amp;chartTheme=light&amp;trades=0&amp;info=0&amp;tabs=0&amp;chartLeftToolbar=0&amp;chartType=usd&amp;interval=${interval}"></iframe></details>`
   }
 
   function profileOption(){
@@ -531,7 +554,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     const key=historyKey(asset,range)
     const node = $('#history-chart')
     const previous=state.history.get(key)
-    if(previous && Date.now()-previous.fetchedAt<180000)return renderHistory(previous)
+    if(previous && !previous.offline && Date.now()-previous.fetchedAt<180000)return renderHistory(previous)
     if (node) node.innerHTML = `<div class="chart-loading">Loading ${range.toUpperCase()} market history…</div>`
     try {
       const data=await priceHistory(asset,range)
@@ -540,16 +563,20 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
       data.asset={...data.asset,name:asset.name}
       state.history.set(key, data)
       if (state.activeAsset?.id === asset.id && state.activeRange === range) renderHistory(data)
+
     } catch (error) {
       if(request!==state.chartRequest||!node?.isConnected||state.activeRange!==range||state.activeAsset?.id!==asset.id)return
-      if(previous)renderHistory({...previous,stale:true})
+      if(previous)renderHistory({...previous,stale:true,offline:false})
       else exchangeChart(node,asset,range)
-      const retry=document.createElement('button')
-      retry.textContent='Retry price history'
-      retry.className='mf-retry'
-      retry.onclick=()=>loadHistory(asset,range)
-      node.append(retry)
+      addRetry(node,asset,range)
     }
+  }
+  function addRetry(node,asset,range){
+    const retry=document.createElement('button')
+    retry.textContent='Retry price history'
+    retry.className='mf-retry'
+    retry.onclick=()=>loadHistory(asset,range)
+    node.prepend(retry)
   }
 
   function chartPoints(values, width, height) {
