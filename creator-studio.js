@@ -6,9 +6,11 @@
   const token = localStorage.getItem(SESSION);
   let credentialsLoaded = false;
   let channelLoaded = false;
+  let checking = false;
 
   if (!token) {
     document.body.classList.add('studio-locked');
+    document.querySelectorAll('.studio-shell, .live-topbar').forEach(node => { node.inert = true; });
     const gate = document.createElement('div');
     gate.className = 'studio-gate';
     gate.innerHTML = '<section><img src="/assets/maxi-mart-social-icon.png" alt=""><span>CREATOR ACCESS</span><h1>Sign in to open your studio.</h1><p>Your private broadcast credentials stay behind your Maxi Friends wallet session.</p><button type="button">SIGN IN WITH WALLET →</button><a href="/live/">Back to Live</a></section>';
@@ -37,6 +39,8 @@
     node.dataset.kind = kind;
   }
   function setCredentials(value = {}) {
+    byId('stream-key').type = 'password';
+    byId('toggle-key').textContent = 'Show';
     byId('rtmps-server').value = value.serverUrl || '';
     byId('stream-key').value = value.streamKey || '';
     credentialsLoaded = Boolean(value.streamKey);
@@ -56,7 +60,11 @@
     byId('reveal-key').hidden = false;
     byId('rotate-key').hidden = false;
     byId('test-connection').hidden = false;
-    if (channel.uid) byId('channel-preview').src = `https://customer-ko2dihwrdhm1mxrf.cloudflarestream.com/${channel.uid}/iframe?muted=true`;
+    if (channel.uid) {
+      const url = `/live/?channel=${encodeURIComponent(channel.uid)}`;
+      document.querySelectorAll('.studio-link.secondary, .open-live').forEach(link => { link.href = url; });
+      byId('channel-preview').src = `https://customer-${encodeURIComponent(channel.customerCode)}.cloudflarestream.com/${encodeURIComponent(channel.uid)}/iframe?muted=true`;
+    }
     channelLoaded = true;
     applyConnection(channel);
   }
@@ -67,19 +75,31 @@
     const title = pill?.querySelector('b');
     const detail = pill?.querySelector('small');
     pill?.classList.toggle('is-live', live);
-    pill?.classList.toggle('is-connecting', ['reconnecting', 'new_configuration_accepted'].includes(state));
+    pill?.classList.toggle('is-connecting', ['starting','checking','reconnecting', 'new_configuration_accepted'].includes(state));
     if (live) {
       if (title) title.textContent = 'LIVE';
-      if (detail) detail.textContent = 'OBS signal connected';
-      showStatus('Live · Cloudflare is receiving your OBS signal', 'live');
+      if (detail) detail.textContent = channel.statusSource === 'playback' ? 'Broadcast active' : 'Signal connected';
+      showStatus(channel.statusSource === 'playback' ? 'Cloudflare reports an active broadcast. Open your channel to check playback.' : 'OBS connected. Playback status is temporarily unavailable.', 'live');
+    } else if (state === 'checking') {
+      if (title) title.textContent = 'CHECKING';
+      if (detail) detail.textContent = 'Status unavailable';
+      showStatus('Waiting for the next signal check. Keep your current key.', 'ready');
+    } else if (state === 'disabled') {
+      if (title) title.textContent = 'DISABLED';
+      if (detail) detail.textContent = 'Contact support';
+      showStatus('This channel is disabled. Contact Maxi Friends support.', 'error');
+    } else if (['starting', 'reconnecting', 'new_configuration_accepted'].includes(state)) {
+      if (title) title.textContent = 'CONNECTING';
+      if (detail) detail.textContent = 'Waiting for video';
+      showStatus('Waiting for Cloudflare playback. Leave your Maxi Friends output running.', 'ready');
     } else if (['failed_to_connect', 'failed_to_reconnect', 'ttl_exceeded'].includes(state)) {
       if (title) title.textContent = 'CONNECTION ERROR';
       if (detail) detail.textContent = 'Check OBS credentials';
       showStatus('Connection failed · reveal the current credentials and replace both the server and stream key in OBS', 'error');
     } else {
       if (title) title.textContent = 'OFFLINE';
-      if (detail) detail.textContent = 'OBS is not connected';
-      showStatus('Offline · reveal the current credentials and confirm OBS is using this exact stream key', 'error');
+      if (detail) detail.textContent = 'No active video';
+      showStatus('No video on this channel. In OBS, check the Maxi Friends output is running and sending data. If needed, copy the current server and key into that destination and restart that output.', 'error');
     }
     const rotation = byId('rotation-status');
     if (rotation && channel.keysRotatedAt) {
@@ -103,36 +123,38 @@
     } catch (error) { showStatus(error.message, 'error'); }
   }
   async function checkConnection() {
-    if (!channelLoaded) return;
+    if (!channelLoaded || checking || document.hidden) return;
+    checking = true;
     try {
-      const data = await api('/stream/creator/channel');
-      if (data.channel) applyConnection(data.channel);
+      const data = await api('/stream/creator/channel', { signal: AbortSignal.timeout(11000) });
+      applyConnection(data.channel || { inputState: 'checking' });
     } catch (error) {
+      applyConnection({ inputState: 'checking' });
       showStatus(`Could not check OBS: ${error.message}`, 'error');
-    }
+    } finally { checking = false; }
   }
   byId('provision-channel').addEventListener('click', async event => {
-    event.currentTarget.disabled = true;
+    const button = event.currentTarget; button.disabled = true;
     showStatus('Creating your secure Cloudflare channel…');
     try {
       const data = await api('/stream/creator/channel/provision', { method: 'POST', body: '{}' });
       applyChannel(data.channel);
       if (data.credentials) setCredentials(data.credentials);
     } catch (error) { showStatus(error.message, 'error'); }
-    finally { event.currentTarget.disabled = false; }
+    finally { button.disabled = false; }
   });
   byId('reveal-key').addEventListener('click', async event => {
-    event.currentTarget.disabled = true;
+    const button = event.currentTarget; button.disabled = true;
     try {
       const data = await api('/stream/creator/channel/credentials');
       setCredentials(data.credentials);
       showStatus('Credentials revealed for this session only', 'ready');
     } catch (error) { showStatus(error.message, 'error'); }
-    finally { event.currentTarget.disabled = false; }
+    finally { button.disabled = false; }
   });
   byId('rotate-key').addEventListener('click', async event => {
     if (!confirm('Replace this stream key only if it was exposed. The key currently saved in OBS will immediately stop working. Continue?')) return;
-    event.currentTarget.disabled = true;
+    const button = event.currentTarget; button.disabled = true;
     try {
       const data = await api('/stream/creator/channel/rotate', { method: 'POST', body: '{}' });
       setCredentials(data.credentials);
@@ -141,14 +163,14 @@
       rotation.hidden = false;
       rotation.textContent = 'Your previous OBS key is now invalid. Copy this new server and stream key into OBS before starting the stream.';
     } catch (error) { showStatus(error.message, 'error'); }
-    finally { event.currentTarget.disabled = false; }
+    finally { button.disabled = false; }
   });
   byId('test-connection').addEventListener('click', async event => {
-    event.currentTarget.disabled = true;
-    event.currentTarget.textContent = 'Checking…';
-    await checkConnection();
-    event.currentTarget.disabled = false;
-    event.currentTarget.textContent = 'Test OBS connection';
+    const button = event.currentTarget;
+    button.disabled = true;
+    button.textContent = 'Checking…';
+    try { await checkConnection(); }
+    finally { button.disabled = false; button.textContent = 'Test OBS connection'; }
   });
   try {
     const details = JSON.parse(localStorage.getItem(DETAILS) || '{}');
@@ -173,7 +195,7 @@
   });
   byId('save-details').addEventListener('click', async event => {
     const details = { title: byId('studio-title').value.trim(), category: byId('studio-category').value, audience: byId('studio-audience').value, notificationMessage: byId('studio-message').value.trim() };
-    event.currentTarget.disabled = true;
+    const button = event.currentTarget; button.disabled = true;
     byId('save-status').textContent = 'Saving…';
     try {
       const data = await api('/stream/creator/channel', { method: 'PATCH', body: JSON.stringify(details) });
@@ -181,9 +203,10 @@
       byId('preview-title').textContent = data.channel?.title || details.title || 'Your channel';
       byId('save-status').textContent = 'Saved';
     } catch (error) { byId('save-status').textContent = error.message; }
-    finally { event.currentTarget.disabled = false; setTimeout(() => { byId('save-status').textContent = ''; }, 2200); }
+    finally { button.disabled = false; setTimeout(() => { byId('save-status').textContent = ''; }, 2200); }
   });
   window.addEventListener('pagehide', () => { if (credentialsLoaded) setCredentials(); });
   loadChannel();
+  document.addEventListener('visibilitychange', checkConnection);
   setInterval(checkConnection, 7000);
 })();

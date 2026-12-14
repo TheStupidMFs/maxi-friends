@@ -4,6 +4,9 @@
   const SESSION = 'maxi.employee.session.v1';
   const params = new URLSearchParams(location.search);
   let activeUid = '';
+  let loading = false;
+  let directoryKey = '';
+  let lastConfirmed = 0;
   let chatTimer = 0;
   let lastMessageId = 0;
   const escapeHtml = value => String(value || '').replace(/[&<>"']/g, character => ({
@@ -12,19 +15,42 @@
 
   async function load() {
     const shell = document.querySelector('.live-layout');
-    if (!shell) return;
+    if (!shell || loading || document.hidden) return;
+    loading = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 11000);
     try {
-      const response = await fetch(`${API}/stream/channels?ts=${Date.now()}`, { cache: 'no-store' });
+      const response = await fetch(`${API}/stream/channels`, { cache: 'no-store', signal: controller.signal });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || 'Live directory unavailable.');
-      const all = Array.isArray(data.channels) ? data.channels : [];
+      if (!Array.isArray(data.channels)) throw new Error('Invalid channel list');
+      const all = data.channels;
       const live = all.filter(channel => channel.isLive === true);
       const requested = params.get('channel');
-      const selected = live.find(item => item.uid === requested) || live[0] || null;
-      if ((selected?.uid || '') !== activeUid || !shell.querySelector('.live-chat')) render(shell, selected, live);
+      const target = all.find(item => item.uid === (requested || activeUid));
+      const selected = requested ? live.find(item => item.uid === requested) : live.find(item => item.uid === activeUid) || live[0];
+      if (target?.inputState === 'checking' && activeUid === target.uid) throw new Error('Checking stream');
+      if (!selected && (target?.inputState === 'checking' || (!requested && all.some(item => item.inputState === 'checking')))) throw new Error('Checking stream');
+      const key = JSON.stringify([live, requested && target?.displayName]);
+      if (directoryKey !== key || activeUid !== (selected?.uid || '')) {
+        render(shell, selected, live, requested, target);
+        directoryKey = key;
+      }
+      lastConfirmed = Date.now();
+      shell.querySelector('.live-player-badge')?.replaceChildren('LIVE');
     } catch (error) {
-      console.error('Maxi Friends live directory failed', error);
+      if (activeUid && Date.now() - lastConfirmed < 90000) {
+        shell.querySelector('.live-player-badge')?.replaceChildren('CHECKING SIGNAL');
+        return;
+      }
+      directoryKey = activeUid = '';
+      clearInterval(chatTimer);
+      document.querySelector('.live-directory')?.remove();
+      shell.classList.remove('has-channel');
       renderError(shell);
+    } finally {
+      clearTimeout(timeout);
+      loading = false;
     }
   }
 
@@ -32,7 +58,7 @@
     return `https://customer-${encodeURIComponent(channel.customerCode || '')}.cloudflarestream.com/${encodeURIComponent(channel.uid)}/iframe?autoplay=true&muted=true&preload=true`;
   }
 
-  function render(shell, channel, live) {
+  function render(shell, channel, live, requested, target) {
     const main = shell.querySelector('.live-main');
     const rail = shell.querySelector('.live-rail');
     document.querySelector('.live-directory')?.remove();
@@ -41,8 +67,9 @@
       shell.classList.remove('has-channel');
       activeUid = '';
       clearInterval(chatTimer);
-      main.innerHTML = `<div class="live-empty-page"><div class="live-empty-logo">MF</div><span>OFF AIR</span><h2>The stage is quiet.</h2><p>No creators are broadcasting right now. Streams appear here automatically when OBS connects.</p><a href="/creator-studio/">Open Creator Studio →</a></div>`;
-      rail.innerHTML = `<div class="rail-head"><span>LIVE CHANNELS</span><b>0 on air</b></div><div class="coming-card"><b>READY WHEN THEY ARE</b><p>Follow creators and check back when the next show begins.</p></div><a class="rail-cta" href="/creator-studio/">Creator Studio</a>`;
+      const headline = requested ? (target ? `${escapeHtml(target.displayName)} is offline.` : 'Channel unavailable.') : 'No one is live right now.';
+      main.innerHTML = `<div class="live-empty-page"><img width="64" height="64" src="${escapeHtml(target?.avatarUrl || FALLBACK)}" alt=""><h2>${headline}</h2><p>${requested && !target ? 'Check the channel link or browse Live.' : 'This page updates automatically when the stream starts.'}</p><a href="${live.length || requested ? '/live/' : '/'}">${live.length || requested ? 'Browse Live' : 'Back to the Floor'} →</a></div>`;
+      rail.innerHTML = `<div class="rail-head"><span>LIVE CHANNELS</span><b>${live.length} on air</b></div>${live.map(item => channelCard(item, false)).join('')}`;
       return;
     }
 
@@ -50,17 +77,24 @@
     const name = escapeHtml(channel.displayName || 'Maxi Friends Creator');
     const title = escapeHtml(channel.title || `${channel.displayName || 'A creator'} is live`);
     const category = escapeHtml(channel.category || 'Live');
+    const samePlayer = channel.uid === activeUid && main.querySelector('.live-chat');
     activeUid = channel.uid;
     shell.classList.add('has-channel');
-    main.innerHTML = `<div class="watch-shell"><div class="watch-content"><div class="player-wrap"><iframe id="cloudflare-player" src="${playerUrl(channel)}" title="${name} live on Maxi Friends" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="live-player-badge">LIVE</div></div><div class="stream-info"><a class="stream-avatar" href="/people/${Number(channel.employeeId)}"><img src="${avatar}" alt="${name} profile"></a><div><small>MAXI VERIFIED · ${category.toUpperCase()}</small><h2 id="stream-title">${title}</h2><p>Live with <a href="/people/${Number(channel.employeeId)}"><b>${name}</b></a></p></div><a href="/people/${Number(channel.employeeId)}">View profile</a></div><div class="live-tabs"><button class="active" type="button">About</button></div><div class="live-panel active"><h3>${name}</h3><p>${escapeHtml(channel.notificationMessage || 'Live now on Maxi Friends. Watch the show and connect with the creator through their public profile.')}</p></div></div>${chatMarkup(channel)}</div>`;
+    if (samePlayer) {
+      main.querySelector('#stream-title').textContent = channel.title || `${channel.displayName} is live`;
+      main.querySelector('.stream-info small').textContent = 'MAXI VERIFIED · ' + (channel.category || 'Live').toUpperCase();
+      main.querySelector('.live-panel p').textContent = channel.notificationMessage || 'Live now on Maxi Friends.';
+    } else {
+      main.innerHTML = `<div class="watch-shell"><div class="watch-content"><div class="player-wrap"><iframe id="cloudflare-player" src="${playerUrl(channel)}" title="${name} live on Maxi Friends" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="live-player-badge">LIVE</div></div><div class="stream-info"><a class="stream-avatar" href="/people/${Number(channel.employeeId)}"><img src="${avatar}" alt="${name} profile"></a><div><small>MAXI VERIFIED · ${category.toUpperCase()}</small><h2 id="stream-title">${title}</h2><p>Live with <a href="/people/${Number(channel.employeeId)}"><b>${name}</b></a></p></div><a href="/people/${Number(channel.employeeId)}">View profile</a></div><div class="live-tabs"><button class="active" type="button">About</button></div><div class="live-panel active"><h3>${name}</h3><p>${escapeHtml(channel.notificationMessage || 'Live now on Maxi Friends. Watch the show and connect with the creator through their public profile.')}</p></div></div>${chatMarkup(channel)}</div>`;
 
-    rail.innerHTML = `<div class="rail-head"><span>LIVE CHANNELS</span><b>${live.length} on air</b></div>${live.map(item => channelCard(item, item.uid === channel.uid)).join('')}<a class="rail-cta" href="/creator-studio/">Creator Studio</a>`;
+      startChat(channel);
+    }
+    rail.innerHTML = `<div class="rail-head"><span>LIVE CHANNELS</span><b>${live.length} on air</b></div>${live.map(item => channelCard(item, item.uid === channel.uid)).join('')}`;
 
     const directory = document.createElement('section');
     directory.className = 'live-directory';
     directory.innerHTML = `<header><div><span>ON AIR NOW</span><h2>Live channels</h2></div><b>${live.length} LIVE</b></header><div class="live-directory-grid">${live.map(item => directoryCard(item)).join('')}</div>`;
     shell.insertAdjacentElement('afterend', directory);
-    startChat(channel);
   }
 
   function chatMarkup(channel) {
@@ -78,9 +112,10 @@
     const response = await fetch(`${API}/stream/chat?channel=${encodeURIComponent(channel.uid)}${append && lastMessageId ? `&afterId=${lastMessageId}` : ''}`, { headers: authHeaders(), cache: 'no-store' });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.success) throw new Error(data.error || 'Chat is unavailable.');
+    if (!log.isConnected || activeUid !== channel.uid) return;
     document.querySelector('.live-chat')?.classList.toggle('can-moderate', Boolean(data.viewer?.canModerate));
     const messages = Array.isArray(data.messages) ? data.messages : [];
-    if (!append) log.innerHTML = '';
+    if (!append || messages.length && log.querySelector('.chat-state')) log.innerHTML = '';
     messages.forEach(message => {
       if (log.querySelector(`[data-message-id="${Number(message.id)}"]`)) return;
       log.insertAdjacentHTML('beforeend', messageMarkup(message, Boolean(data.viewer?.canModerate)));
@@ -147,7 +182,7 @@
         button.closest('.chat-message')?.remove();
       } catch (error) { status.textContent = error.message; button.disabled = false; }
     });
-    fetchChat(channel).catch(error => { document.querySelector('.chat-log').innerHTML = `<div class="chat-state error">${escapeHtml(error.message)}</div>`; });
+    fetchChat(channel).catch(error => { if (chat.isConnected) chat.querySelector('.chat-log').innerHTML = `<div class="chat-state error">${escapeHtml(error.message)}</div>`; });
     chatTimer = setInterval(() => fetchChat(channel, true).catch(() => {}), 2500);
   }
 
@@ -156,7 +191,7 @@
   }
 
   function directoryCard(item) {
-    return `<a class="directory-card" href="?channel=${encodeURIComponent(item.uid)}"><div class="directory-thumb"><iframe src="${playerUrl(item)}" title="${escapeHtml(item.displayName)} preview" tabindex="-1" loading="lazy" allow="autoplay; encrypted-media"></iframe><span>LIVE</span></div><div><img src="${escapeHtml(item.avatarUrl || FALLBACK)}" alt=""><span><b>${escapeHtml(item.title || `${item.displayName} is live`)}</b><small>${escapeHtml(item.displayName)} · ${escapeHtml(item.category || 'Live')}</small></span></div></a>`;
+    return `<a class="directory-card" href="?channel=${encodeURIComponent(item.uid)}"><div class="directory-thumb"><img src="${escapeHtml(item.avatarUrl || FALLBACK)}" style="width:100%;height:100%;object-fit:contain" alt="" loading="lazy"><span>LIVE</span></div><div><img src="${escapeHtml(item.avatarUrl || FALLBACK)}" alt=""><span><b>${escapeHtml(item.title || `${item.displayName} is live`)}</b><small>${escapeHtml(item.displayName)} · ${escapeHtml(item.category || 'Live')}</small></span></div></a>`;
   }
 
   function renderError(shell) {
@@ -165,5 +200,6 @@
   }
 
   load();
-  setInterval(load, 15000);
+  document.addEventListener('visibilitychange', load);
+  setInterval(load, 10000);
 })();

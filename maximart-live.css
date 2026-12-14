@@ -6,7 +6,7 @@
 .maxi-live-empty b{color:#25231f;font-size:.67rem}.maxi-live-empty>a{margin-left:auto;color:#25231f;font-size:.62rem;font-weight:850;text-decoration:none}
 .maxi-live-empty>a+a{margin-left:4px;padding-left:12px;border-left:1px solid #d9d5cd}
 .maxi-live-empty>a:hover{color:#1026b8}
-@media(max-width:700px){.maxi-live-empty{min-height:40px;padding:0 12px}.maxi-live-empty>span:not(.maxi-live-empty-dot){display:none}.maxi-live-empty>a:first-of-type{display:none}}
+@media(max-width:700px){.maxi-live-empty{min-height:44px;padding:0 12px}.maxi-live-empty>a{display:flex;align-items:center;min-height:44px;color:#1026b8}.maxi-live-empty>a+a{display:none}}
 
 /* Mobile live preview: keep the homepage stable and open the full player on demand. */
 .maxi-live-mobile-preview{display:none}

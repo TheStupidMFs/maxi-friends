@@ -41,10 +41,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
         WHERE c.status <> 'disabled' AND (UPPER(COALESCE(p.title,'')) LIKE ? OR UPPER(COALESCE(p.category,'')) LIKE ?)
         ORDER BY c.updated_at DESC LIMIT 12`).bind(`%${symbol}%`, '%MARKET%').all(),
     ])
-    const live = await Promise.all((streams.results || []).map(async row => {
-      const input = await cloudflare(env, `/stream/live_inputs/${row.live_input_uid}`, {}, httpError).catch(() => null)
-      return publicChannel(row, input)
-    }))
+    const live = await Promise.all((streams.results || []).map(row => checkChannel(row, env, httpError)))
     return json({
       success: true,
       symbol,
@@ -112,7 +109,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   if (path === '/stream/channels' && request.method === 'GET') {
     await ensureTables(env.DB)
     const rows = await env.DB.prepare(
-      `SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,c.last_live_at,
+      `SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,
               e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message
        FROM creator_stream_channels c
        JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
@@ -121,17 +118,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
        WHERE c.status <> 'disabled'
        ORDER BY c.updated_at DESC LIMIT 100`,
     ).all()
-    const channels = await Promise.all((rows.results || []).map(async row => {
-      const input = await cloudflare(env, `/stream/live_inputs/${row.live_input_uid}`, {}, httpError).catch(() => null)
-      const channel = publicChannel(row, input)
-      if (channel.isLive) {
-        await env.DB.prepare(`UPDATE creator_stream_channels SET last_live_at=CURRENT_TIMESTAMP WHERE employee_id=?`).bind(row.employee_id).run().catch(() => null)
-      } else if (!input && wasRecentlyLive(row.last_live_at, 90)) {
-        channel.isLive = true
-        channel.inputState = 'checking'
-      }
-      return channel
-    }))
+    const channels = await Promise.all((rows.results || []).map(row => checkChannel(row, env, httpError)))
     return json({ success: true, channels }, 200, cors)
   }
 
@@ -202,10 +189,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     await ensureTables(env.DB)
     const access = await accessFor(env.DB, session, portalRole)
     const channel = await channelFor(env.DB, session.employee_id)
-    const input = channel
-      ? await cloudflare(env, `/stream/live_inputs/${channel.live_input_uid}`, {}, httpError).catch(() => null)
-      : null
-    return json({ success: true, access, channel: channel ? publicChannel(channel, input) : null }, 200, cors)
+    return json({ success: true, access, channel: channel ? await checkChannel(channel, env, httpError, true) : null }, 200, cors)
   }
 
   if (path === '/stream/creator/channel' && request.method === 'PATCH') {
@@ -390,11 +374,6 @@ async function ensureTables(db) {
       audience TEXT NOT NULL DEFAULT 'Everyone',notification_message TEXT NOT NULL DEFAULT '',
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`),
   ])
-  try {
-    await db.prepare(`ALTER TABLE creator_stream_channels ADD COLUMN last_live_at TEXT`).run()
-  } catch (error) {
-    if (!/duplicate column/i.test(String(error?.message || error))) throw error
-  }
 }
 
 async function ensureChatTables(db) {
@@ -506,21 +485,49 @@ function clean(value, max) {
   return String(value || '').replace(/[<>]/g, '').trim().slice(0, max)
 }
 
+// Use the same per-input lifecycle as the player. Never send credentials to the playback host.
+async function playbackStatus(channel) {
+  const url = `https://customer-${channel.customerCode}.cloudflarestream.com/${encodeURIComponent(channel.uid)}/lifecycle`
+  const response = await fetch(url, {
+    headers: { Referer: 'https://maxifriends.com/', Origin: 'https://maxifriends.com' },
+    signal: AbortSignal.timeout(3500), redirect: 'error',
+  })
+  if (!response.ok) return null
+  const data = await response.json()
+  return data?.isInput === true && typeof data.live === 'boolean' ? data : null
+}
+
+async function checkChannel(row, env, httpError, studio = false) {
+  const base = publicChannel(row)
+  if (!base.enabled) return base
+  const getInput = () => cloudflare(env, `/stream/live_inputs/${base.uid}`, { signal: AbortSignal.timeout(3200) }, httpError).catch(() => null)
+  const [playback, diagnostics] = await Promise.all([
+    playbackStatus(base).catch(() => null), studio ? getInput() : null,
+  ])
+  const input = studio || playback ? diagnostics : await getInput()
+  const channel = publicChannel(row, input)
+  if (playback && channel.enabled) {
+    const receiving = channel.isLive
+    channel.isLive = playback.live
+    channel.inputState = playback.live ? 'live' : receiving ? 'starting' : input ? channel.inputState : 'disconnected'
+    channel.statusSource = 'playback'
+  }
+  return channel
+}
+
 function publicChannel(row, input = null) {
-  const state = String(input?.status?.current?.state || input?.status || '').toLowerCase()
+  const raw = input?.status
+  const state = String(raw?.current?.state || raw?.state || (typeof raw === 'string' ? raw : '')).toLowerCase()
+  const enabled = row.status !== 'disabled' && input?.enabled !== false
+  const code = /^https:\/\/customer-([a-z0-9]+)\.cloudflarestream\.com\//i.exec(row.playback_hls || row.playback_dash || '')?.[1]
   return {
     employeeId: Number(row.employee_id), uid: row.live_input_uid, displayName: row.display_name || '',
     avatarUrl: row.primary_nft_image || '', playbackHls: row.playback_hls || '', playbackDash: row.playback_dash || '',
-    status: row.status || 'ready', inputState: state || 'disconnected',
-    isLive: ['connected', 'reconnected', 'reconnecting', 'live', 'active'].includes(state),
-    enabled: input?.enabled !== false,
-    customerCode: 'ko2dihwrdhm1mxrf', title: row.title || '', category: row.category || 'Live',
+    status: row.status || 'ready', inputState: !enabled ? 'disabled' : state || 'checking',
+    isLive: enabled && ['connected', 'reconnected', 'live', 'active'].includes(state),
+    enabled, statusSource: state ? 'input' : 'unknown',
+    customerCode: code || 'ko2dihwrdhm1mxrf', title: row.title || '', category: row.category || 'Live',
     audience: row.audience || 'Everyone', notificationMessage: row.notification_message || '',
-    keysRotatedAt: row.keys_rotated_at || null,
+    keysRotatedAt: input?.keysRotatedAt || row.keys_rotated_at || null,
   }
-}
-
-function wasRecentlyLive(value, seconds) {
-  const time = Date.parse(String(value || '').replace(' ', 'T') + (String(value || '').includes('Z') ? '' : 'Z'))
-  return Number.isFinite(time) && Date.now() - time <= seconds * 1000
 }
