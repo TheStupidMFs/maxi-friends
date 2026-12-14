@@ -4,7 +4,7 @@ import {createPlaza} from './plaza-scene.js?v=block1'
 const $=id=>document.getElementById(id)
 const {api,esc,login,token}=window.MF
 const url='wss://maxi-friends-beta.foolyonsol.workers.dev/world/socket'
-const me={id:0,x:0,z:2,tx:0,tz:2,self:true,name:'You',avatar:Math.max(0,Math.min(12,parseInt(localStorage.getItem('world.skin'))||0))}
+const me={id:0,x:0,z:2,tx:0,tz:2,self:true,name:'You',avatar:Math.max(0,Math.min(window.cast.length-1,parseInt(localStorage.getItem('world.skin'))||0))}
 const people=new Map(),muted=new Set(),log=[],keys=new Set()
 let stage,visitorCount=0,joining=false,ws,mode='',lastWalk=0,pending=false,going,waiting,noticeTimer
 const send=msg=>{if(ws?.readyState===1)ws.send(JSON.stringify(msg))}
@@ -53,7 +53,7 @@ if(office){
  try{
   room=(await api('/district/space?key='+encodeURIComponent(params.get('space')))).room
  }catch{
-  history.replaceState(null,'','/play/');notice('Space unavailable. Welcome to the Plaza.')
+  history.replaceState(null,'','/play/?plaza=1');notice('Space unavailable. Welcome to the Plaza.')
  }
 }
 try{stage=createPlaza($('town'),$('screen'),$('tags'),person,walk,visit,room)}
@@ -284,14 +284,14 @@ function officeTerminal(place){
  sheet('brief','Daily brief','<p>'+brief.tasks.length+'/3 missions · '+personal.week+'/3 weekly days</p>'+(quotes.length?'<p>'+esc(assets.source)+' · '+(assets.stale?'Delayed · ':'')+esc(new Date(assets.updatedAt).toLocaleString())+' · 24h</p>':'<p>Quotes unavailable</p>')+quotes.map(r=>link(window.MF.coin(r.symbol),r.symbol+' · '+r.change24h.toFixed(2)+'%')).join('')+link('/shift/','Full report & MAXI Bot')+link('/shift/#money','Private portfolio')+'<p>In the Plaza</p>'+(network?.online||[]).map(r=>link('/people/'+r.id,r.name)).join('')+link('/play/','Visit the Plaza'))
 }
 function officeMenu(){
- sheet('hq','Private office','<p>'+esc(personal.rank)+' · '+personal.balance+' virtual MAXI Bucks</p>'+link('/shift/','Morning briefing')+link('/shift/#money','Portfolio & goals')+link('/shift/#career','Projects & career')+link('/shift/#networkHQ','My network')+link('/shift/#myWorld','Friends & events')+link('/shift/#progressHQ','Missions')+link('/shift/#store','Store & furnishings')+link('/play/','Leave for the Plaza'))
+ sheet('hq','Private office','<p>'+esc(personal.rank)+' · '+personal.balance+' virtual MAXI Bucks</p>'+link('/shift/','Morning briefing')+link('/shift/#money','Portfolio & goals')+link('/shift/#career','Projects & career')+link('/shift/#networkHQ','My network')+link('/shift/#myWorld','Friends & events')+link('/shift/#progressHQ','Missions')+link('/shift/#store','Store & furnishings')+link('/play/?plaza=1','Leave for the Plaza'))
 }
 function destination(place){
  if(office)return officeTerminal(place)
  Promise.resolve(city.use(place)).catch(err=>notice(err.message))
 }
 function roomUrl(){
- return !room||room.preview?'':room.city?'?venue='+room.city:'?space='+encodeURIComponent(room.key)
+ return !room||room.preview?'?plaza=1':room.city?'?venue='+room.city:'?space='+encodeURIComponent(room.key)
 }
 const city=downtown({$,api,esc,token,login,me,sheet,line,close,notice,travel,here:()=>room,club,chat,exitGame,wardrobe})
 function resident(id,name,avatar,x,z){
@@ -338,7 +338,7 @@ function travel(next,x=0,z=2){
  Object.assign(me,{x,z,tx:x,tz:z})
  stage=createPlaza($('town'),$('screen'),$('tags'),person,walk,visit,room,renderer)
  stage.actor(me,true)
- history.replaceState(null,'','/play/'+roomUrl())
+ history.replaceState(null,'','/play/?plaza=1'+roomUrl())
  live=[];upcoming=[];signal='Checking the lineup…'
  decorate();refresh();count()
  if(online)join()

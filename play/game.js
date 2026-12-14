@@ -1,12 +1,11 @@
+import {rounds,startRound,advance} from './circuit.js?v=c1'
+import {arenas,art} from './arenas.js?v=c1'
 import * as T from './three.js'
 import {GLTFLoader} from './three.js'
 const $=id=>document.getElementById(id),pi=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),gold=0xffe442,pink=0xff537d,mint=0x57f6de
-let w,h,tall,phase='home',duo=false,roster=[0,1,12,3],team=[],points=[0,0],wins=[0,0],round=0,remaining=20,countdown=0,users=[],xp=0,earned=0,sound=false,audio,activeTime=0,unlocked=false
-const rounds=[
- ['Star scramble','Grab the spinning stars before the pink team does. Each star scores one point.','Collect gold stars'],
- ['Double drop','Stand on the two mint pads at the same time. Take a different pad from your teammate. Each pair scores three points.','One teammate on each mint pad'],
- ['Spotlight','Chase the moving spotlight. Each teammate inside earns one point per beat. Stay together to score twice.','Stay inside the moving spotlight']
-]
+let w,h,tall,phase='home',duo=false,roster=[14,13,0,7],team=[],points=[0,0],wins=[0,0],round=0,remaining=20,countdown=0,users=[],xp=0,earned=0,sound=false,audio,activeTime=0,unlocked=false
+let chosen=-1,local,elapsed=0,portrait=false,previousLocks=0
+const burst=[false,false]
 const prompts=[
  ['You get the first slot at the Club. What are you playing?','West Coast rap','House music'],
  ['You have one hour to make something together. Pick a project.','Shoot a video','Make a beat'],
@@ -78,21 +77,7 @@ function ring(parent,r,width,col,y){
  let o=mesh(parent,new T.RingGeometry(r-width,r,64),col,0,y);o.rotation.x=-pi/2;return o
 }
 function box(parent,x,y,z,a,b,c,color){return mesh(parent,new T.BoxGeometry(a,b,c),color,x,y,z)}
-function floorArt(){
- const c=document.createElement('canvas');c.width=1400;c.height=1000;const g=c.getContext('2d')
- let grad=g.createLinearGradient(0,0,1400,1000);grad.addColorStop(0,'#372276');grad.addColorStop(1,'#20174e')
- g.fillStyle=grad;g.fillRect(0,0,1400,1000)
- for(let x=0;x<1400;x+=100)for(let z=0;z<1000;z+=100){
-   g.fillStyle=(x+z)%200?'#ffffff05':'#ffffff0d';g.fillRect(x+2,z+2,96,96)
-   g.fillStyle='#938adc55';g.fillRect(x-3,z-3,6,6)
- }
- g.strokeStyle='#9489f566';g.lineWidth=6;g.strokeRect(21,21,1358,958)
- g.beginPath();g.arc(700,500,226,0,pi*2);g.stroke()
- g.font='italic 1000 106px Arial';g.textAlign='center';g.fillStyle='#ad98ff42';g.fillText('MAXI',700,537)
- for(const x of [72,1328])for(let y=160;y<=880;y+=120){g.fillStyle=x===72?'#ffe44266':'#ff537d77';g.fillRect(x-12,y,24,63)}
- let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex
-}
-let surface=mesh(board,new T.PlaneGeometry(14,10),0xffffff);surface.rotation.x=-pi/2;surface.material.map=floorArt()
+let surface=mesh(board,new T.PlaneGeometry(14,10),0xffffff);surface.rotation.x=-pi/2;const arena=arenas({board,surface,box,disk,ring})
 box(board,0,-.54,0,14.6,1,10.6,0x120c2e)
 box(board,0,-.54,0,14.65,.08,10.65,0x9956ff)
 for(let sign of [-1,1]){
@@ -146,12 +131,13 @@ function layout(){
  renderer.setPixelRatio(Math.min(1.65,devicePixelRatio));renderer.setSize(w,h,false);skyline()
  let playing=!['home','setup'].includes(phase)
  board.visible=playing;lobby.visible=!playing
- let a=w/h,view=playing?Math.max(15.4/a,h<550?12.8:12.2):tall?Math.max(4.85/a,5.55):Math.max(4.4,9.6/a)
+ portrait=playing&&tall
+ let a=w/h,view=playing?(portrait?Math.max(11.65/a,19.8):Math.max(15.6/a,h<550?14:13.2)):tall?Math.max(4.85/a,5.55):Math.max(4.4,9.6/a)
  cam.left=-view*a/2;cam.right=-cam.left;cam.top=view/2;cam.bottom=-view/2
  let cx=playing?0:tall?0:-view*a*.208,cy=playing?0:tall?1.08:.92
- let offset=playing?(tall?.065:-.061):tall?-.068:.038
+ let offset=playing?(tall?-.022:.035):tall?-.068:.038
  cam.top+=offset*view;cam.bottom+=offset*view
- cam.position.set(cx,cy+(playing?19:4),playing?14:16);cam.lookAt(cx,cy,0);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ cam.position.set(portrait?-14:cx,cy+(playing?22:4),portrait?0:playing?14:16);cam.lookAt(cx,cy,0);cam.updateProjectionMatrix();cam.updateMatrixWorld()
  if(!playing)team.forEach((p,i)=>{
   let [x,z,r,s]=[[-.74,.45,-.1,1.25],[.78,.4,.14,1.21],[2.13,-.65,-.26,1],[-2.13,-.65,.35,.97]][i]
   p.group.scale.setScalar(s*(tall?.85:1));p.group.position.set(x*(tall?.82:1),0,z);p.obj.rotation.y=r
@@ -178,30 +164,35 @@ const beam=mesh(spot,new T.CylinderGeometry(.25,2.16,6,48,1,true),mint,0,3)
 beam.material.transparent=true;beam.material.opacity=.1;beam.material.depthWrite=false
 const keys=new Set(),sticks=[null,null],labels=Array.from($('labels').children)
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-let wait=0,beat=0,lock=[0,0],botAim=[],elapsed=0
-function chooseSpot(z,avoid,min){
- for(let k=0;k<100;k++){
-  z.position.set((Math.random()-.5)*11.2,0,(Math.random()-.5)*7.6)
-  if(avoid.every(o=>distance(z.position,o)>min))break
- }
-}
-function newPads(){
- chooseSpot(pads[0],[],0);chooseSpot(pads[1],[pads[0].position],5)
- lock=[0,0];botAim=[]
-}
 function reset(){
- remaining=20;elapsed=beat=wait=0;points=[0,0];botAim=[];activeTime=0
+ remaining=20;elapsed=0;points=[0,0];activeTime=0
+ arena.change(round);previousLocks=0
+ $('plus0').hidden=$('plus1').hidden=true
  team.forEach((p,i)=>{
   p.group.scale.setScalar(.85);p.group.position.set(i<2?-4.7:4.7,0,i%2?2:-2);p.obj.rotation.y=0
-  p.x=p.group.position.x;p.z=p.group.position.z;p.vx=p.vz=p.cooldown=0
-  labels[i].textContent=i===0?'P1':i===1?(duo?'P2':'ALLY'):'BOT '+(i-1)
+  p.x=p.group.position.x;p.z=p.group.position.z;p.vx=p.vz=0
  })
- stars.forEach((s,i)=>{s.visible=round===0;chooseSpot(s,stars.slice(0,i).map(o=>o.position),1.5)})
- pads.forEach(s=>s.visible=round===1);newPads();spot.visible=round===2
- spot.position.set(0,0,0);$('info').textContent=(round+1)+'/3 • '+rounds[round][2]
- $('hint').textContent=duo?'P1 left  ·  P2 right     /     WASD  +  arrows':'Drag to move  ·  WASD or arrows'
- $('p0').hidden=$('p1').hidden=!navigator.maxTouchPoints
- if(!duo)$('p1').hidden=true
+ stars.forEach((s,i)=>{
+  s.visible=round===0||round===6
+  s.scale.setScalar(!i&&!round?1.43:1)
+  s.children[0].material.color.set(!i&&!round?0x50ecff:gold)
+ })
+ pads.forEach((s,i)=>{
+  s.visible=round===1||round===3;s.scale.setScalar(1.18)
+  for(const o of s.children.slice(0,2))o.material.color.set(round===3&&i?gold:mint)
+ })
+ spot.visible=[1,2,6].includes(round);spot.position.set(0,0,round===1?-3.65:0);spot.scale.setScalar(round===1?.65:1)
+ $('info').textContent=rounds[round][0]+' · '+rounds[round][2]
+ $('hint').textContent=duo?'WASD + Space   /   Arrows + Enter':'Drag to move · Tap Dash or press Space'
+ $('p0').hidden=!navigator.maxTouchPoints||(online&&slot<0)
+ $('p1').hidden=!duo||!navigator.maxTouchPoints
+ $('dash0').hidden=online&&slot<0;$('dash1').hidden=!duo
+ $('play').classList.toggle('duo',duo)
+ labels.forEach((l,i)=>l.classList.toggle('me',online?i===slot:i===0))
+ if(!online){
+  local={round,players:[{ws:true},duo?{ws:true}:null,null,null]}
+  startRound(local);showGame(local.game,1)
+ }
  score()
 }
 function score(){
@@ -216,79 +207,27 @@ function human(i){
  if(i||!duo){x+=keys.has('arrowright')-keys.has('arrowleft');z+=keys.has('arrowdown')-keys.has('arrowup')}
  return {x,z}
 }
-function bot(p,i){
- let goal
- if(round===0){
-  let sorted=stars.slice().sort((a,b)=>distance(p,a.position)-distance(p,b.position))
-  goal=sorted[0].position
-  if(i===3&&goal===botAim[2])goal=sorted[1].position
- }else if(round===1){
-  if(i===1){
-   const t=team[0]
-   if(!botAim[1]||Math.abs(distance(t,pads[0].position)-distance(t,pads[1].position))>1.45)
-    botAim[1]=pads[distance(t,pads[0].position)<distance(t,pads[1].position)?1:0].position
-   goal=botAim[1]
-  }else{
-   if(!botAim[2]){
-    const a=pads[0].position,b=pads[1].position
-    const rev=distance(a,team[2])+distance(b,team[3])>distance(a,team[3])+distance(b,team[2])
-    botAim[2]=rev?b:a;botAim[3]=rev?a:b
-   }
-   goal=botAim[i]
-  }
- }else goal={x:spot.position.x+(i%2?.64:-.64),z:spot.position.z+(i%2?-.27:.27)}
- botAim[i]=goal
- return {x:goal.x-p.x,z:goal.z-p.z}
+function steer(i){
+ const {x,z}=human(i)
+ return portrait?{x:-z,z:x}:{x,z}
 }
 function game(dt){
- remaining=Math.max(0,remaining-dt);elapsed+=dt;wait=Math.max(0,wait-dt)
- if(round===2)spot.position.set(4.65*Math.sin(1.42*elapsed),0,2.78*Math.sin(elapsed*1.94+.3))
- team.forEach((p,i)=>{
-  p.cooldown=Math.max(0,p.cooldown-dt)
-  let ai=i>=(duo?2:1),v=ai?bot(p,i):human(i),mag=Math.hypot(v.x,v.z)
-  let speed=ai?(p.cooldown>0||round===1&&i>1&&wait>0?0:round===2?4.45:round===1?(i===1?4.5:2.75):2.85):6.1
-  if(!ai&&mag>.1&&Math.hypot(p.vx,p.vz)>.3)activeTime+=dt
-  let rate=1-Math.exp(-dt*16)
-  let d=ai?Math.max(mag,.33):Math.max(mag,1)
-  p.vx+=(v.x/d*speed-p.vx)*rate;p.vz+=(v.z/d*speed-p.vz)*rate
-  p.x=clamp(p.x+dt*p.vx,-6.56,6.56);p.z=clamp(p.z+dt*p.vz,-4.6,4.6)
-  if(Math.hypot(p.vx,p.vz)>.3){
-    let diff=Math.atan2(p.vx,p.vz)-p.obj.rotation.y
-    p.obj.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*rate
-  }
-  p.group.position.set(p.x,0,p.z)
+ const now=performance.now()
+ local.players.forEach((u,i)=>{
+  if(!u)return
+  u.input={...steer(i),at:now}
+  if(burst[i])u.burst=now
+  burst[i]=false
  })
- if(round===0){
-  stars.forEach((s,n)=>{
-   s.children[0].rotation.z=elapsed*1.8+n;s.children[0].position.y=.48+.12*Math.sin(elapsed*4+n)
-   let near=team.reduce((a,p)=>distance(p,s.position)<distance(a,s.position)?p:a)
-   if(distance(near,s.position)<.73){
-    near.cooldown=.24;points[near.slot>>1]++;if(near.slot<2)tone(600,.12,1150)
-    chooseSpot(s,[...team,...stars.filter(o=>o!==s).map(o=>o.position)],1.25)
-   }
-  })
- }else if(round===1){
-  let here=(idx,k)=>distance(team[idx],pads[k].position)<1.23
-  for(let j=0;j<2;j++){
-   let i=j*2
-   lock[j]=(here(i,0)&&here(i+1,1)||here(i,1)&&here(i+1,0))?lock[j]+dt:0
-  }
-  pads.forEach((pad,k)=>pad.children[0].material.color.set(here(0,k)||here(1,k)?gold:here(2,k)||here(3,k)?pink:mint))
-  if(Math.max(...lock)>.18){
-   for(let j=0;j<2;j++)if(lock[j]>.18){points[j]+=3;tone(j?220:520,.21,j?140:1050)}
-   newPads();wait=.44
-  }
- }else{
-  if(elapsed>=beat+.5){
-   beat+=.5;let before=points[0]
-   team.forEach((p,i)=>{if(distance(p,spot.position)<2.16)points[i>>1]++})
-   if(points[0]>before)tone(330,.085,510)
-  }
- }
- score()
- if(!remaining)finish()
+ advance(local,dt,now)
+ elapsed=local.game.time;remaining=20-elapsed;activeTime=local.players[0].active
 }
+function dash(i){
+ if(phase==='play'&&(!online||slot>=0))burst[i]=true
+}
+for(const i of [0,1])$('dash'+i).onpointerdown=e=>{e.stopPropagation();dash(i)}
 function clear(){
+ burst.fill(false)
  keys.clear();sticks.forEach((s,i)=>{sticks[i]=null;$('p'+i).firstElementChild.style.transform=''})
 }
 addEventListener('keydown',e=>{
@@ -296,6 +235,7 @@ addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(phase==='play'||phase==='count')pause();else if(phase==='pause')resume();return}
  if(!['count','play'].includes(phase))return
  const k=e.key.toLowerCase()
+ if(k===' '||k==='enter'&&duo){e.preventDefault();if(!e.repeat)dash(k===' '?0:1);return}
  if(['a','s','d','w','arrowleft','arrowright','arrowup','arrowdown'].includes(k)){e.preventDefault();keys.add(k)}
 })
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
@@ -337,7 +277,7 @@ function home(){
  $('play').hidden=true;$('intro').hidden=$('top').hidden=false
  layout()
 }
-function localGame(){document.body.classList.add('inside');users=[];matches=[];round=0;wins=[0,0];earned=0;unlocked=false;topics=prompts.slice().sort(()=>Math.random()-.5);setup(0)}
+function localGame(){document.body.classList.add('inside');users=[];matches=[];round=chosen<0?0:chosen;wins=[0,0];earned=0;unlocked=false;topics=prompts.slice().sort(()=>Math.random()-.5);setup(0)}
 function setup(i){
  phase='setup'
  const choices=window.cast.map((d,k)=>k===roster[0]&&i?'':'<option value="'+k+'" '+(k===roster[i]?'selected':'')+'>'+d.name+'</option>').join('')
@@ -360,7 +300,7 @@ function setup(i){
 }
 function briefing(){
  phase='brief';reset();layout();$('intro').hidden=$('top').hidden=true;$('play').hidden=false;$('big').textContent=''
- modal('<small>Round '+(round+1)+' / 3 · 20 seconds</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+'</p><div class="card"><small>Gold team</small><h3>P1 · '+team[0].d.name+'</h3><h3>'+(duo?'P2':'Bot')+' · '+team[1].d.name+'</h3><p class="sub">'+(duo?'P1 drags on the left or uses WASD. P2 drags on the right or uses arrows.':'Drag to steer, or move with WASD or arrows. Your teammate moves automatically.')+'</p></div><button class="go" id="ready">Start round →</button><button class="back" id="exit">Leave match</button>')
+ modal('<small>Arena '+(round+1)+' / 7 · 20 seconds</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+'</p><div class="card"><small>Gold team</small><h3>P1 · '+team[0].d.name+'</h3><h3>'+(duo?'P2':'Bot')+' · '+team[1].d.name+'</h3><p class="sub">'+(duo?'P1 drags on the left or uses WASD. P2 drags on the right or uses arrows.':'Drag to steer, or move with WASD or arrows. Press Space or tap Dash for a burst of speed.')+'</p></div><button class="go" id="ready">Start round →</button><button class="back" id="exit">Leave match</button>')
  $('ready').onclick=()=>{hide();phase='count';countdown=2.45;clear();previous=performance.now();tone(320)}
  $('exit').onclick=home
 }
@@ -374,7 +314,11 @@ function finish(){
  let headline=tie?'Tie game':win?'Gold wins!':'Pink wins'
  let recap='<small>Round '+(round+1)+' · '+points[0]+' to '+points[1]+' · +'+bonus+' XP</small><h2>'+headline+'</h2>'
  if(!bonus)recap+='<p class="sub">Move for at least a second to earn round XP.</p>'
- if(round===2){finale(recap);return}
+ if(chosen>=0||round===6){finale(recap);return}
+ if(!duo){
+  modal(recap+'<p>Up next · '+rounds[round+1][0]+'</p><button class="go" id="next">Next arena →</button><button class="back" id="exit">Lobby</button>')
+  $('next').onclick=next;$('exit').onclick=home;return
+ }
  const q=topics[round]
  function ask(i,first){
  modal((i?'<small>Player 2 · Pick your answer</small>':recap)+'<div class="tip"><small>'+(duo?'Player '+(i+1):'You')+' · Quick pick</small><strong>'+q[0]+'</strong></div><div class="flex"><button id="one">'+q[1]+'</button><button id="two">'+q[2]+'</button></div><button class="back" id="skip">Skip question</button>')
@@ -415,15 +359,16 @@ function frame(now){
   if(countdown<=0)phase='play'
  }else if(phase==='play'){
   if(elapsed>.43)$('big').textContent=''
-  const steps=Math.ceil(dt/.02)
+  const steps=Math.max(1,Math.ceil(dt/.02))
   for(let i=0;i<steps&&phase==='play';i++)game(dt/steps)
+  showGame(local.game,1);if(!remaining)finish()
  }
  if(['end','break','pause'].includes(phase)&&!online)return
  team.forEach((p,i)=>{
   let run=phase==='play'&&Math.hypot(p.vx,p.vz)>1
   animate(p,run,run?dt*1.15:board.visible?0:dt*.66)
   if(board.visible){
-   vec.copy(p.group.position);vec.y=1.87;vec.project(cam)
+   vec.copy(p.group.position);vec.y=p.group.position.y+1.8;vec.project(cam)
    labels[i].style.transform='translate('+((vec.x+1)*w*.5)+'px,'+((1-vec.y)*h*.5)+'px) translate(-50%,-100%)'
   }
  })
@@ -433,10 +378,6 @@ function frame(now){
 // Shared Maxi Friends account, online lobby and match client
 const {api,token,login,esc}=window.MF
 const endpoint='wss://maxi-friends-beta.foolyonsol.workers.dev/world/socket'
-rounds.push(['Special delivery','Grab a parcel on mint. Bring it to the gold pad for two points. Repeat!','Mint pickup → gold delivery'],
- ['Switchback','Race to the lit pad. The light switches every 2½ seconds. Each teammate on it scores.','Follow the lit pad'],
- ['Lease rush','Hold either pad for a point each beat. Rivals can contest it by stepping in. Pads move every four seconds.','Hold uncontested pads'],
- ['Night deposit','Collect a star, then run into the spotlight in the middle. Bank as many as you can. A + means you have a star.','Carry stars to the middle'])
 let online=false,slot=-1,ws,room,snapshot,version=0,loaded='',expires=0,toastTimer,nextMove=0
 const muted=new Set()
 const notice=(text)=>{clearTimeout(toastTimer);$('toast').textContent=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,3300)}
@@ -456,11 +397,21 @@ function stats(){
  api('/world/me').then(d=>$('account').textContent=d.xp+' XP · Profile').catch(()=>{})
 }
 function practice(){
- back('<small>Practice · '+xp+' local XP</small><h2>On this device</h2><p>Three rounds with bots. Play solo or share a screen with a friend. Practice XP stays here.</p><div class="flex"><button id="solo">Play solo</button><button id="duo">Two players</button></div>')
+ back('<small>Local play · '+xp+' XP</small><h2>Choose your game</h2><p class="sub">Pick one arena or play all seven. Local XP stays on this device.</p><div class="courts"><button data-map="-1" aria-pressed="true">All seven · Full circuit</button>'+rounds.map((r,i)=>'<button data-map="'+i+'"><canvas width="280" height="200"></canvas>'+r[0]+'</button>').join('')+'</div><p class="sub" id="rule">20 seconds per arena. Gold team vs. pink.</p><div class="flex"><button id="solo" class="go">Play solo</button><button id="duo">Two players</button></div>')
+ chosen=-1
+ for(const b of document.querySelectorAll('[data-map]')){
+  const k=Number(b.dataset.map),c=b.querySelector('canvas')
+  if(c){const g=c.getContext('2d');g.scale(.2,.2);art(k,g,{safe:[1,8,10],paint:Array.from({length:70},(_,i)=>i%10<3?1:i%10>6?2:0)})}
+  b.onclick=()=>{
+   chosen=k
+   for(const a of document.querySelectorAll('[data-map]'))a.setAttribute('aria-pressed',String(a===b))
+   $('rule').textContent=rounds[k]?.[1]||'20 seconds per arena. Gold team vs. pink.'
+  }
+ }
  for(const id of ['solo','duo'])$(id).onclick=()=>{duo=id==='duo';localGame()}
 }
 $('practice').onclick=practice
-$('help').onclick=()=>back('<small>Link Up · How to play</small><h2>Gold vs. pink</h2><p>Drag anywhere, use WASD or the arrow keys. Win the most 20-second rounds to take the rooftop.</p><p>Ready up with 2–4 players. The first two team up. Bots fill empty spots. Choose a quick answer between games to break the ice.</p><p class="sub">Move for at least 1.5 seconds per round to earn 10 World XP, plus 5 for a win. Two players must each complete three active rounds and stay through the finish. Only full public matches count for weekly ranks. World XP is separate from holder rewards.</p><p class="sub">Public games allow spectators to watch gameplay only. Team voice is optional. Chat includes all players. Use Chat to mute, report or block.</p>')
+$('help').onclick=()=>back('<small>Link Up · How to play</small><h2>Gold vs. pink</h2><p>Drag anywhere, use WASD or the arrow keys. Dash with Space, or Enter for player two. Win the most 20-second rounds to win the circuit.</p><p>Ready up with 2–4 players. The first two team up. Bots fill empty spots. Choose a quick answer between games to break the ice.</p><p class="sub">Move for at least 1.5 seconds per round to earn 10 World XP, plus 5 for a win. Two players must each complete three active rounds and stay through the finish. Only full public matches count for weekly ranks. World XP is separate from holder rewards.</p><p class="sub">Public games allow spectators to watch gameplay only. Team voice is optional. Chat includes all players. Use Chat to mute, report or block.</p><p><a href="/play/reach-the-maxi/">Reach the Maxi ↗</a> · <a href="/district/#events">Weekly Cup ↗</a></p>')
 function peerButtons(container,peers){
  container.innerHTML=peers.map(p=>'<div class="member"><span>'+(p.public?'<a href="'+openProfile(p.id)+'">'+esc(p.name)+'</a>':esc(p.name))+'</span><button data-peer="'+p.id+'" '+(p.sent&&!p.invited?'disabled':'')+'>'+(p.sent&&p.invited?'Open Inbox':p.sent?'Requested':p.invited?'Accept':'Connect')+'</button></div>').join('')
  container.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
@@ -488,7 +439,7 @@ async function directory(kind){
 $('weekly').onclick=()=>directory('board')
 $('recent').onclick=()=>directory('me')
 function browse(){
- back('<small>Plaza rooftop</small><h2>Active rooms</h2><div id="listing">Checking rooms…</div><form id="find"><label>Have an invite?<input id="code" required placeholder="Room code" maxlength="6" pattern="[a-zA-Z0-9]{6}"></label><div class="flex"><button>Join by code</button><button type="button" id="public">Host public</button></div></form>')
+ back('<small>Party circuit</small><h2>Active rooms</h2><div id="listing">Checking rooms…</div><form id="find"><label>Have an invite?<input id="code" required placeholder="Room code" maxlength="6" pattern="[a-zA-Z0-9]{6}"></label><div class="flex"><button>Join by code</button><button type="button" id="public">Host public</button></div></form>')
  $('public').onclick=()=>pick('public')
  $('find').onsubmit=e=>{e.preventDefault();pick('join',$('code').value.toUpperCase())}
  const target=$('listing')
@@ -581,7 +532,7 @@ function showRoom(r,v){
  const self=r.players[slot]
  if(r.phase==='lobby'){
   phase='setup';layout()
-  modal('<small>'+(r.private?'Invite only':'Public')+' · Plaza rooftop</small><div class="member"><span><h2>'+r.code+'</h2></span><button id="invite">Copy invite</button></div><div class="card" id="roster">'+seats()+'</div><p class="sub">Everyone ready starts the match with 2–4 players. Bots fill empty spots. The first two players team up.</p><button class="go" id="ready">'+(self.ready?'Ready ✓ · Undo':'Ready up →')+'</button>')
+  modal('<small>'+(r.private?'Invite only':'Public')+' · Party circuit</small><div class="member"><span><h2>'+r.code+'</h2></span><button id="invite">Copy invite</button></div><div class="card" id="roster">'+seats()+'</div><p class="sub">Everyone ready starts the match with 2–4 players. Bots fill empty spots. The first two players team up.</p><button class="go" id="ready">'+(self.ready?'Ready ✓ · Undo':'Ready up →')+'</button>')
   $('ready').disabled=team.some((p,i)=>p.d!==window.cast[roster[i]])||!team.length
   $('invite').onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+'/play/?room='+r.code);notice('Invite copied')}catch{notice('Share the code '+r.code)}}
   readyButton()
@@ -597,7 +548,7 @@ function showRoom(r,v){
  const timer='<span id="remaining"></span>'
  if(r.phase==='count'){
   snapshot=null
-  modal('<small>Round '+(round+1)+' / 7 · '+(slot<0?'Watching':slot<2?'Gold team':'Pink team')+'</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+'</p><div class="tip">'+(slot<0?'Spectator view':'Drag to move · WASD or arrows')+'<strong>Starts in '+timer+'</strong></div>')
+  modal('<small>Round '+(round+1)+' / 7 · '+(slot<0?'Watching':slot<2?'Gold team':'Pink team')+'</small><h2>'+rounds[round][0]+'</h2><p>'+rounds[round][1]+'</p><div class="tip">'+(slot<0?'Spectator view':'Move · Drag or WASD / Dash · Tap or Space')+'<strong>Starts in '+timer+'</strong></div>')
  }else if(r.phase==='break'){
   const q=prompts[round],s=r.scores
   modal('<small>Round '+(round+1)+' · '+s[0]+' – '+s[1]+'</small><h2>'+(s[0]===s[1]?'Tie game':s[0]>s[1]?'Gold wins!':'Pink wins!')+'</h2>'+(slot<0?'':'<div class="tip"><small>Quick pick · Share in chat</small><strong>'+q[0]+'</strong><div class="flex"><button id="a">'+q[1]+'</button><button id="b">'+q[2]+'</button></div></div>')+'<p>Next up · '+rounds[round+1][0]+' in '+timer+'</p>')
@@ -617,38 +568,77 @@ setInterval(updateTimer,250)
 function positionTeam(){
  if(!team.length)return
  reset()
- if(round===6){spot.visible=true;stars.forEach(s=>s.visible=true)}
- $('info').textContent=(round+1)+'/7 · '+rounds[round][2]
- $('hint').textContent=slot<0?'Spectating':(slot<2?'Gold':'Pink')+' · Drag to move or use WASD'
- if(slot<0)$('p0').hidden=true
- labels.forEach((l,i)=>l.classList.toggle('me',slot===i))
- pads.forEach((s,i)=>{
-  s.visible=[1,3,4,5].includes(round)
-  for(const o of s.children.slice(0,2))o.material.color.set(round===3&&i?gold:mint)
- })
+ $('hint').textContent=slot<0?'Spectating':(slot<2?'Gold':'Pink')+' · Drag to move · Dash with Space'
+ if(snapshot)showGame(snapshot,1)
 }
 function renderOnline(dt){
- const g=snapshot,now=performance.now()
- if(!room||!g||g.bodies.length!==team.length)return
- if(slot>=0&&now>=nextMove){const {x,z}=human(0);send({type:'move',x,z});nextMove=now+60}
- const ease=1-Math.exp(-dt*20)
+ const now=performance.now()
+ if(!room||!snapshot||snapshot.bodies.length!==team.length)return
+ if(slot>=0&&(burst[0]||now>=nextMove)){
+  send({type:'move',...steer(0),dash:burst[0]});burst[0]=false;nextMove=now+60
+ }
+ showGame(snapshot,1-Math.exp(-dt*20))
+}
+function showGame(g,ease){
+ arena.update(g,online&&slot>=2?1:0)
+ const t=g.time
  team.forEach((p,i)=>{
   const b=g.bodies[i]
-  p.vx=(b.x-p.x)*15;p.vz=(b.z-p.z)*15
+  p.vx=(b.x-p.x)*30;p.vz=(b.z-p.z)*30
   p.x+=(b.x-p.x)*ease;p.z+=(b.z-p.z)*ease
-  if(Math.hypot(p.vx,p.vz)>.3)p.obj.rotation.y=Math.atan2(p.vx,p.vz)
-  p.group.position.set(p.x,0,p.z)
-  const name=i===slot?'YOU':room.players[i]?.online?(room.players[i].name||'P'+(i+1)).slice(0,9):'BOT'
-  const caption=name+(b.load?' +':'')
+  if(Math.hypot(p.vx,p.vz)>.2)p.obj.rotation.y=Math.atan2(p.vx,p.vz)
+  p.group.position.set(p.x,b.dash ? .36*Math.sin(b.dash*15.7) : b.hit>.19 ? .25 : 0,p.z)
+  p.halo.scale.setScalar(b.dash?1.55:1)
+  const name=online?(i===slot?'YOU':room.players[i]?.online?(room.players[i].name||'P'+(i+1)).slice(0,9):'BOT'):(i===0?'P1':i===1?(duo?'P2':'ALLY'):'BOT '+(i-1))
+  const caption=name+(b.load?' +':b.hit>.19?' !':'')
   if(labels[i].textContent!==caption)labels[i].textContent=caption
  })
- if(round===0||round===6)stars.forEach((s,i)=>{s.position.set(g.goals[i].x,0,g.goals[i].z);s.children[0].rotation.z=g.time*1.8+i})
- else if(round===2)spot.position.set(g.goals[0].x,0,g.goals[0].z)
- else pads.forEach((s,i)=>{s.position.set(g.goals[i].x,0,g.goals[i].z);s.visible=round!==4||Math.floor(g.time/2.5)%2===i})
- points=g.scores;remaining=Math.max(0,20-g.time);score()
+ if(round===0||round===6)stars.forEach((s,i)=>{
+  const o=g.goals[i];s.visible=!(o.sleep>t);s.position.set(o.x,0,o.z)
+  s.children[0].rotation.z=t*1.8+i;s.children[0].position.y=.51+.11*Math.sin(t*4+i)
+ })
+ if(round===2)spot.position.set(g.goals[0].x,0,g.goals[0].z)
+ if(round===1||round===3)pads.forEach((s,i)=>{
+  const o=g.goals[i];s.position.set(o.x,0,o.z)
+  const here=g.bodies.findIndex(p=>distance(p,o)<1.48)
+  s.children[0].material.opacity=here>=0?.65:.33
+ })
+ const side=online&&slot>=2?1:0
+ if(round===1){
+  const mask=g.locks[side]
+  if(mask!==previousLocks){
+   const message=mask===3?'DOOR OPEN':!mask?'ESCAPED!':'LOCK OPEN'
+   if(!online||slot>=0){
+    const call=$('callout')
+    call.textContent=message;call.hidden=false
+    clearTimeout(call.timer);call.timer=setTimeout(()=>call.hidden=true,680)
+    tone(mask===3?520:380,.2,980)
+   }
+   previousLocks=mask
+  }
+  pads.forEach((s,j)=>s.children.slice(0,2).forEach(o=>o.material.color.set(mask&(1<<j)?0x776b92:mint)))
+  spot.children.slice(0,2).forEach(o=>o.material.color.set(mask===3?gold:0xff364c))
+ }
+ const sub=round===1?(g.locks[side]===3?'ESCAPE → Gold door':(g.locks[side]?1:0)+'/2 locks · Hit green'):round===4?'Blue in '+(2.5-t%2.5).toFixed(1)+'s':round===5?'Gold '+g.paint.filter(n=>n===1).length+' · '+g.paint.filter(n=>n===2).length+' Pink':rounds[round][2]
+ $('info').textContent=rounds[round][0]+' · '+sub
+ for(let i=0;i<(duo?2:1);i++){
+  const b=$('dash'+i),cd=g.bodies[online?Math.max(slot,0):i].cd||0
+  b.textContent=cd?cd.toFixed(1):duo?'P'+(i+1)+' Dash':'Dash'
+  b.style.setProperty('--ready',100*(1-cd/2.4)+'%')
+ }
+ g.scores.forEach((n,i)=>{
+  if(n<=points[i])return
+  const pop=$('plus'+i)
+  pop.textContent='+'+(n-points[i])
+  pop.hidden=false
+  clearTimeout(pop.timeout);pop.timeout=setTimeout(()=>pop.hidden=true,460)
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('score').querySelectorAll('b')[i].animate([{scale:1.24},{scale:1}],{duration:235})
+  tone(i?230:580,.1,i?130:1050)
+ })
+ points=g.scores.slice();remaining=Math.max(0,20-t);score()
  $('score').firstElementChild.textContent='Gold '+points[0]
+ $('time').classList.toggle('urgent',remaining<=5)
 }
-
 function receive(m){
  const p=room?.players[m.slot]
  if(!p||muted.has(p.id))return
@@ -773,3 +763,7 @@ const party=new URLSearchParams(location.search).get('party')
 if(/^[A-Z0-9]{6}$/.test(party||'')&&sessionStorage.getItem('plaza.party')===party&&token()){
  sessionStorage.removeItem('plaza.party');history.replaceState(null,'','/play/?game=linkup');connect('join',party)
 }else if(/^[A-Z0-9]{6}$/.test(invite||party||''))pick('join',invite||party)
+else if(new URLSearchParams(location.search).get('arena')==='24'){
+ practice()
+ document.querySelector('[data-map="1"]').click()
+}

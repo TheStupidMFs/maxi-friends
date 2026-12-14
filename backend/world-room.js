@@ -133,7 +133,7 @@ export class WorldRoom {
   for(const p of [...connected(r),...r.watchers]){close(p.ws,'Room ended');p.ws=null}
  }
  action(r,p,m,now){
-  if(m.type==='move'&&r.phase==='play'&&[m.x,m.z].every(v=>Number.isFinite(v)&&Math.abs(v)<=1))p.input={x:m.x,z:m.z,at:now}
+  if(m.type==='move'&&r.phase==='play'&&[m.x,m.z].every(v=>Number.isFinite(v)&&Math.abs(v)<=1)){p.input={x:m.x,z:m.z,at:now};if(m.dash===true)p.burst=now}
   if(m.type==='ready'&&['lobby','end'].includes(r.phase)&&!r.saving&&now-(p.toggle||0)>350){
    p.toggle=now;p.ready=!p.ready;ready(r)
   }
