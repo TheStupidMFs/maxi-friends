@@ -35,6 +35,7 @@ export async function shop(req,url,env,cors,h){
  if(post)await h.securityRateLimit(req,env,'shop-'+(path==='publish'?'publish':'actions'),path==='publish'?12:120,3600)
  const b=post?await h.readJson(req,80000):{}
  if(path==='login'&&post){
+  check(env.SHOP_SANDBOX===true,'Use your Maxi Friends profile.',410)
   const owner='u'+await h.sha256(await identity(env,b))
   const token=id()+id()
   await db.batch([q('DELETE FROM shop_sessions WHERE expires<=?',now),q('INSERT INTO shop_sessions VALUES(?,?,?)',await h.sha256(token),owner,now+86400000)])
@@ -53,6 +54,8 @@ export async function shop(req,url,env,cors,h){
    me='w'+s.employee_id
    manager=s.wallet_address===h.manager
  }
+ const network=env.SHOP_SANDBOX!==true
+ if(network&&['onboard','pay','activate'].includes(path))check(false,'Hosted payments are closed. Connect in Inbox.',410)
  const mode=cfg.cards||'off'
  const seller=me&&await q('SELECT account,ready FROM shop_sellers WHERE owner=? AND mode=?',me,mode).first()
  if(!post && path==='browse'){
@@ -60,12 +63,13 @@ export async function shop(req,url,env,cors,h){
    const items=await all(`SELECT id,creator,title,summary,kind,cents,duration,status,owner=? mine,
      CASE WHEN owner LIKE 'w%' THEN substr(owner,2) END profile,
      (SELECT round(avg(score),1) FROM shop_reviews r WHERE r.listing=l.id AND r.author!=l.owner) rating
-     FROM shop_listings l WHERE (status='public' AND (cents=0 OR mode=?) AND
+     FROM shop_listings l WHERE (status='public' AND (cents=0 OR mode=? OR mode='direct') AND
       (owner NOT LIKE 'w%' OR EXISTS(SELECT 1 FROM employees WHERE id=CAST(substr(l.owner,2) AS INTEGER) AND status='ACTIVE')))
       OR (owner=? AND status IN ('public','draft')) ORDER BY id=? DESC,created DESC LIMIT 150`,me,mode,me,offer)
    const orders=me?await all(`SELECT o.id,o.listing,o.kind,o.title,o.cents,o.status,o.slot,o.note,o.reply,o.delivery,o.buyer_done,o.seller_done,
       o.seller=? selling,(SELECT score FROM shop_reviews WHERE order_id=o.id AND author=?) score
       FROM shop_orders o WHERE (buyer=? OR seller=?) AND (cents=0 OR mode=?) ORDER BY created DESC LIMIT 150`,me,me,me,me,mode):[]
+   if(network)return respond({items,orders,network:true,signed:!!me,manager,ready:false,cards:null,login:null})
    return respond({items,orders,signed:!!me,manager,ready:!!seller?.ready,...cfg})
  }
  check(me,'Sign in to continue.',401)
@@ -73,6 +77,10 @@ export async function shop(req,url,env,cors,h){
  if(path==='onboard')return respond(await onboard(env,db,me,mode,seller?.account))
  if(path==='publish'){
    const kind=b.kind
+   if(network){
+    check(/^w[1-9][0-9]*$/.test(me),'Use a Maxi Friends profile to share offers.')
+    check(!Number(b.price)||(!['product','swap'].includes(kind)&&b.direct===true),'Guides and swaps are free. Discuss other rates directly.')
+   }
    check(['service','product','session','swap'].includes(kind),'Select a format.')
    const cents=Number(b.price)*100,duration=kind==='session'?Number(b.duration):0
    check(Number.isInteger(Number(b.price)) && cents>=0 && cents<=50000 && (kind!=='swap'||!cents),'Choose a whole dollar amount up to $500.')
@@ -80,9 +88,9 @@ export async function shop(req,url,env,cors,h){
    const content=kind==='product'?text(b.content,60000,10):''
    const title=text(b.title,76,4),summary=text(b.summary,400,10)
    const creator=me.startsWith('w')?(await q("SELECT display_name FROM employees WHERE id=?",Number(me.slice(1))).first()).display_name:'Member '+me.slice(1,9)
-   const status=cents&&!seller?.ready?'draft':'public'
+   const status=!network&&cents&&!seller?.ready?'draft':'public'
    const listing=id()
-   await q('INSERT INTO shop_listings VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',listing,me,creator,title,summary,kind,cents,content,duration,mode,status,now).run()
+   await q('INSERT INTO shop_listings VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',listing,me,creator,title,summary,kind,cents,content,duration,network?'direct':mode,status,now).run()
    return respond({listing,status})
  }
  const key=text(b.id,50,1)
@@ -93,7 +101,20 @@ export async function shop(req,url,env,cors,h){
    await q('UPDATE shop_listings SET status=?,mode=? WHERE id=?',path==='archive'?'archived':'public',mode,key).run()
    return respond({})
  }
+ if(path==='connect'&&network){
+   check(l&&l.status==='public'&&l.owner!==me&&l.kind!=='product'&&(!l.cents||l.mode==='direct'),'Offer unavailable.')
+   check(/^w[1-9][0-9]*$/.test(me)&&/^w[1-9][0-9]*$/.test(l.owner),'A Maxi Friends profile is required.')
+   const other=Number(l.owner.slice(1))
+   check(await q("SELECT id FROM employees WHERE id=? AND status='ACTIVE'",other).first(),'Creator unavailable.')
+   await h.securityRateLimit(req,env,'offer-contact',20,3600)
+   await h.ensureJobsTables(db)
+   await q('INSERT OR IGNORE INTO maxi_offer_topics(listing,title) VALUES(?,?)',key,l.title).run()
+   const topic=await q('SELECT id FROM maxi_offer_topics WHERE listing=?',key).first()
+   const thread=await h.ensureConversation(db,Number(me.slice(1)),other,'offer',topic.id)
+   return respond({conversationId:Number(thread.id)})
+ }
  if(path==='order'){
+   if(network)check(l?.kind==='product'&&!l.cents,'Message the creator in Inbox.',410)
    check(l&&l.status==='public'&&l.owner!==me)
    const account=l.cents&&(await q('SELECT account FROM shop_sellers WHERE owner=? AND mode=? AND ready=1',l.owner,mode).first())?.account
    check(!l.cents||(l.mode===mode&&account))
@@ -126,6 +147,7 @@ export async function shop(req,url,env,cors,h){
  }
  let action
  if(path==='cancel'&&o.status==='requested')action=q("UPDATE shop_orders SET status='cancelled' WHERE id=? AND status='requested'",key)
+ if(network&&path==='accept'&&o.cents)check(false,'New checkout is closed.',410)
  if(path==='accept'&&selling&&o.status==='requested'){
    check(!o.slot||o.slot>now,'That session time has passed.')
    action=q(`UPDATE shop_orders SET status=?,reply=? WHERE id=? AND status='requested' AND (?=0 OR NOT EXISTS(

@@ -9,22 +9,25 @@
   if(!desk||!post)return
   const banner=document.createElement('div')
   banner.className='work-banner'
-  banner.innerHTML=`<div><small>MAXI FRIENDS</small><h1>Work</h1><p>Find a job, hire a creator or trade skills.</p>
-    <div><button>Post a job</button><button>Start selling</button></div></div><img alt="" src="/shop/dash.svg">`
+  banner.innerHTML=`<div><small>MAXI FRIENDS</small><h1>Work</h1><p>Meet creators and plan projects in Inbox.</p>
+    <div><button>Post a job</button><button>Share an offer</button></div></div><img alt="" src="/shop/dash.svg">`
   const panel=document.createElement('div')
   panel.className='work-offers'
   const root=panel.attachShadow({mode:'open'})
-  root.innerHTML=`<link rel="stylesheet" href="/shop/shop.css?v=hub1">
+  root.innerHTML=`<link rel="stylesheet" href="/shop/shop.css?v=direct1">
    <button id="account" hidden></button><div id="notice" role="status"></div>
    <section id="browse"><input type="search" id="search" placeholder="Search offers or creators" aria-label="Search offers or creators">
    <div id="tabs" aria-label="Categories"></div><div class="grid" id="items">Loading offers…</div></section>
    <section id="desk" hidden></section>
    <dialog aria-labelledby="title"><button class="close" aria-label="Close" data-do="close">×</button><div id="detail"></div></dialog>`
   const link=document.createElement('link')
-  link.rel='stylesheet';link.href='/shop/work.css?v=hub1'
+  link.rel='stylesheet';link.href='/shop/work.css?v=direct1'
   banner.append(link)
   tabs.before(banner)
-  tabs.after(panel)
+  const notice=document.createElement('div')
+  notice.className='work-direct'
+  notice.innerHTML='<b>Deals are between members.</b> Agree on terms in chat and handle payments yourselves. Maxi Friends doesn’t hold funds or guarantee deals. <a href="/support/#safety">Safety tips</a>'
+  tabs.after(notice,panel)
   page.classList.add('work-hub')
   offers.firstChild.textContent='Offers'
   // Retain the native desk button's text for the guest sign-in guard.
@@ -45,7 +48,7 @@
     return count
    }
   }
-  const ready=import('/shop/shop.js?v=hub1').then(({mountOffers})=>{
+  const ready=import('/shop/shop.js?v=direct1').then(({mountOffers})=>{
     if(!panel.isConnected)return
     store=mountOffers(root,controls)
     store.setDesk(active===desk)

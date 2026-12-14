@@ -28,3 +28,6 @@
  .work-offers{margin:14px 12px}
 }
 .work-banner button:disabled{opacity:.65;cursor:default}
+
+.work-direct{margin:14px 16px;color:#474e60;font:14px/1.48 Arial,sans-serif}
+.work-direct b{color:#10172a}.work-direct a{color:#1646bf;text-decoration:underline}

@@ -5,10 +5,10 @@ import {memory} from './memory-db.js'
 import {shop} from '../backend/shop.js'
 import {webhook} from '../backend/shop-provider.js'
 function setup(){
- const DB=memory(),env={DB}
+ const DB=memory(),env={DB,SHOP_SANDBOX:true}
  DB.db.exec("CREATE TABLE employees(id INTEGER PRIMARY KEY,display_name,status);INSERT INTO employees VALUES(1,'Seller','ACTIVE'),(2,'Buyer','ACTIVE'),(3,'Other','ACTIVE')")
  const act=(id,path,body)=>shop({headers:new Headers(id?{Authorization:'Bearer test'}:{}),method:body?'POST':'GET'},new URL('https://site.test/shop/'+path),env,{},{
-  json:x=>x,readJson:()=>body,securityRateLimit(){},manager:'admin',requireSession:()=>({employee_id:id,wallet_address:'test'})})
+  json:x=>x,readJson:()=>body,securityRateLimit(){},manager:'admin',ensureJobsTables:async()=>DB.db.exec("CREATE TABLE IF NOT EXISTS maxi_offer_topics(id INTEGER PRIMARY KEY,listing TEXT UNIQUE,title TEXT)"),ensureConversation:async(db,a,b,type,id)=>{assert.deepEqual([a,b,type,id],[2,1,"offer",1]);return {id:7}},requireSession:()=>({employee_id:id,wallet_address:'test'})})
  const publish=async(kind='product',price=0)=>(await act(1,'publish',{kind,title:'My offer',summary:'A useful template',duration:30,content:'Here is my content',price})).listing
  return {DB,env,act,publish}
 }
@@ -81,4 +81,33 @@ test('only signed matching events unlock digital orders, refund blocks access ev
  assert.ok((await act(2,'read',{id})).content)
  await event('charge.refunded');await event()
  await assert.rejects(act(2,'read',{id}))
+})
+test('production offers open conversations without generating payable orders even with keys present',async()=>{
+ const {act,DB,env,publish}=setup()
+ Object.assign(env,{SHOP_SANDBOX:false,SHOP_STRIPE_MODE:'live',SHOP_LIVE_APPROVED:'yes',SHOP_STRIPE_KEY:'sk_live_fixture',SHOP_WEBHOOK_SECRET:'whsec_fixture'})
+ const cfg=await act(1,'browse')
+ assert.equal(cfg.cards,null)
+ for(const path of ['pay','activate','onboard'])await assert.rejects(act(1,path,{id:'a'}),{status:410})
+ await assert.rejects(publish('product',20))
+ await assert.rejects(publish('service',20))
+ const {listing:id}=await act(1,'publish',{kind:'service',price:25,direct:true,title:'My offer',summary:'A custom cover'})
+ assert.equal((await act(0,'browse')).items[0].id,id)
+ await assert.rejects(act(2,'order',{id,note:'a new cover'}))
+ await assert.rejects(act(1,'connect',{id}))
+ await assert.rejects(act(0,'connect',{id}))
+ assert.equal((await act(2,'connect',{id})).conversationId,7)
+ assert.equal(DB.prepare('SELECT COUNT(*) n FROM shop_orders').first().n,0)
+ await act(1,'archive',{id})
+ await assert.rejects(act(2,'connect',{id}))
+ const guide=await publish()
+ assert.equal((await act(2,'order',{id:guide})).status,'complete')
+})
+test('public worker declines new funding and verification without touching the ledger',async()=>{
+ const worker=(await import('../backend/worker.js')).default
+ for(const path of ['funding-quote','fund','x402/blockhash','verify-paid']){
+  for(const method of ['GET','POST']){
+   const response=await worker.fetch(new Request('https://site.test/jobs/'+path+'?intent=old',{method}),{})
+   assert.equal(response.status,410)
+  }
+ }
 })

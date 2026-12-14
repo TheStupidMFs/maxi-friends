@@ -1,3 +1,9 @@
+# Work is networking only
+
+Production connects members in Inbox. Rates are descriptive. Free guides remain available. New Stripe onboarding, checkout, paid orders and job funding are closed server-side. Prior records, reconciliation, confirmation of earlier transfers, refunds and releases remain. The isolated test Worker uses simulated payments only.
+
+The following material describes the archived payment implementation. Changing keys alone does not restore hosted payments. Review outstanding commitments, user disclosures, security and provider requirements before any future rollout.
+
 # Marketplace operations
 
 The Work link opens /shop/. Existing job funding and release use USDC. Store orders are separate. A card charge never credits the USDC vault.

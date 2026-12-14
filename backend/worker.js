@@ -95,7 +95,11 @@ export default {
 // Routing table (v0.7.0+: split out of fetch() so thrown errors are caught and returned as JSON).
 async function routeRequest(request, env, cors) {
     const url = new URL(request.url)
-    if(url.pathname.startsWith("/shop/"))return shop(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,sha256,manager:MANAGER_WALLET})
+    // No new deposits. Keep status, confirmation of prior transfers, refunds and release available.
+    if(['/jobs/funding-quote','/jobs/fund','/jobs/x402/blockhash','/jobs/verify-paid'].includes(url.pathname))
+      throw httpError(410,'Job funding is closed. Discuss terms directly in Inbox.')
+    if(url.pathname==='/jobs/x402/config')return json({success:true,enabled:false,configured:false},200,cors)
+    if(url.pathname.startsWith("/shop/"))return shop(request,url,env,cors,{ensureConversation,ensureJobsTables,requireSession,json,readJson,securityRateLimit,sha256,manager:MANAGER_WALLET})
     if(url.pathname.startsWith("/gather/"))return gather(request,url,env,cors,{requireSession,optionalSession,json,readJson,securityRateLimit,ensureNotificationTables})
     const streamResponse = await handleCreatorStreamRoute(request, url, env, cors, {
       requireSession, optionalSession, requireModerator, json, httpError, readJson, portalRole, securityRateLimit,
@@ -278,6 +282,19 @@ async function routeRequest(request, env, cors) {
       return deleteWorkBoardItem(request, env, cors)
     if (url.pathname === '/jobs' && request.method === 'GET') return listJobs(request, env, cors)
     if (url.pathname === '/jobs' && request.method === 'POST') return createJob(request, env, cors)
+    if (url.pathname === '/jobs/contact' && request.method === 'POST') {
+      const session=await requireSession(request,env)
+      await securityRateLimit(request,env,'contact-applicant',40,3600)
+      await ensureJobsTables(env.DB)
+      const {applicationId}=await readJson(request)
+      const row=await env.DB.prepare(`SELECT a.employee_id,a.job_id FROM maxi_job_applications a
+        JOIN maxi_jobs j ON a.job_id=j.id JOIN employees e ON a.employee_id=e.id
+        WHERE a.id=? AND j.employee_id=? AND a.status IN ('interested','accepted','submitted','revision_requested','completed')
+        AND e.status='ACTIVE'`).bind(positiveId(applicationId,'Select an applicant.'),session.employee_id).first()
+      if(!row)throw httpError(404,'Applicant unavailable.')
+      const thread=await ensureConversation(env.DB,session.employee_id,row.employee_id,'job',row.job_id)
+      return json({success:true,conversationId:Number(thread.id)},200,cors)
+    }
     if (url.pathname === '/jobs/apply' && request.method === 'POST') return applyForJob(request, env, cors)
     if (url.pathname === '/jobs/mine' && request.method === 'GET') return listMyJobs(request, env, cors)
     if (url.pathname === '/jobs/funding-quote' && request.method === 'POST')
@@ -3238,6 +3255,7 @@ async function ensurePortalManagementTables(db) {
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_work_board_date ON work_board_items(work_date)`).run()
 }
 async function ensureJobsTables(db) {
+  await db.prepare('CREATE TABLE IF NOT EXISTS maxi_offer_topics(id INTEGER PRIMARY KEY AUTOINCREMENT, listing TEXT UNIQUE, title TEXT)').run()
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS maxi_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER NOT NULL, project_name TEXT NOT NULL, title TEXT NOT NULL, brief TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'Other', compensation_type TEXT NOT NULL DEFAULT 'USDC', compensation_amount TEXT NOT NULL DEFAULT '', compensation_detail TEXT NOT NULL DEFAULT '', application_url TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
@@ -3349,7 +3367,7 @@ async function createJob(request, env, cors) {
   )
     .bind(s.employee_id, project, title, brief, category, compType, amount, detail, url)
     .run()
-  await addActivity(env.DB, s.employee_id, 'job_post', `posted ${title} to the Maxi Mart job board.`)
+  await addActivity(env.DB, s.employee_id, 'job_post', `posted ${title} to Maxi Friends Work.`)
   return json({ success: true, id: Number(r.meta?.last_row_id || 0) }, 201, cors)
 }
 function jobUsdcRaw(value) {
@@ -3535,7 +3553,7 @@ async function reviewJobApplication(request, env, cors) {
       .bind(a.job_id)
       .run()
     await ensureConversation(env.DB, s.employee_id, a.employee_id, 'job', a.job_id)
-    await notifyEmployees(env,[Number(a.employee_id)],'job','You were hired for a Maxi Mart shift',String(a.job_title||'Open My Work Desk for the job details.'),'job',Number(a.job_id))
+    await notifyEmployees(env,[Number(a.employee_id)],'job','You were selected for a job. Open Inbox to connect.',String(a.job_title||'Open My Work Desk for the job details.'),'job',Number(a.job_id))
   }
   return json({ success: true, status }, 200, cors)
 }
@@ -3556,7 +3574,7 @@ async function completeJob(request, env, cors) {
     await env.DB.prepare(`UPDATE maxi_job_applications SET status='submitted',updated_at=CURRENT_TIMESTAMP WHERE id=?`)
       .bind(id)
       .run()
-    await notifyEmployees(env,[Number(a.poster_id)],'job','Work submitted for review',`${a.job_title||'A worker delivered the job'}. Inspect the delivery, then release the secured USDC only when you are satisfied.`,'job',Number(a.job_id))
+    await notifyEmployees(env,[Number(a.poster_id)],'job','Work submitted for review',`${a.job_title||'A worker delivered the job'}. Review the delivery and discuss next steps in Inbox.`,'job',Number(a.job_id))
     return json({ success: true, status: 'submitted' }, 200, cors)
   }
   if (a.status !== 'submitted') throw httpError(409, 'The builder must submit the work before it can be approved.')
@@ -3566,7 +3584,7 @@ async function completeJob(request, env, cors) {
   await env.DB.prepare(`UPDATE maxi_jobs SET status='completed',updated_at=CURRENT_TIMESTAMP WHERE id=?`)
     .bind(a.job_id)
     .run()
-  await notifyEmployees(env,[Number(a.employee_id)],'job','Your shift was marked complete',`${a.job_title||'The job'} is ready for payout review.`,'job',Number(a.job_id))
+  await notifyEmployees(env,[Number(a.employee_id)],'job','Your shift was marked complete',`${a.job_title||'The job'} was marked complete. Confirm any remaining details in Inbox.`,'job',Number(a.job_id))
   return json({ success: true, status: 'completed' }, 200, cors)
 }
 async function reviewCompletedJob(request, env, cors) {
@@ -3702,12 +3720,14 @@ async function listMessages(request, env, cors) {
       a.mime_type avatar_mime,a.data_base64 avatar_data,
       (SELECT body FROM maxi_messages m WHERE m.conversation_id=c.id ORDER BY m.id DESC LIMIT 1) last_body,
       CASE c.context_type
+        WHEN 'offer' THEN (SELECT title FROM maxi_offer_topics WHERE id=c.context_id)
         WHEN 'job' THEN (SELECT title FROM maxi_jobs WHERE id=c.context_id)
         WHEN 'service' THEN (SELECT title FROM maxi_services WHERE id=c.context_id)
         WHEN 'team' THEN (SELECT name FROM maxi_teams WHERE id=c.context_id)
         WHEN 'match' THEN 'QUICK FIND MATCH'
         ELSE 'DIRECT CONVERSATION' END context_title,
       CASE c.context_type
+        WHEN 'offer' THEN 'Agree on scope, timing and payment directly. Maxi Friends does not handle funds.'
         WHEN 'job' THEN (SELECT brief FROM maxi_jobs WHERE id=c.context_id)
         WHEN 'service' THEN (SELECT description FROM maxi_services WHERE id=c.context_id)
         WHEN 'team' THEN (SELECT bio FROM maxi_teams WHERE id=c.context_id)
@@ -5016,7 +5036,8 @@ async function boostState(db, s) {
     .first()
   const active = await db
     .prepare(
-      `SELECT b.*,CASE b.target_type WHEN 'job' THEN (SELECT title FROM maxi_jobs WHERE id=b.target_id) WHEN 'service' THEN (SELECT title FROM maxi_services WHERE id=b.target_id) ELSE (SELECT substr(body,1,80) FROM maxi_team_posts WHERE id=b.target_id) END target_label
+      `SELECT b.*,CASE b.target_type WHEN 'offer' THEN (SELECT title FROM maxi_offer_topics WHERE id=c.context_id)
+        WHEN 'job' THEN (SELECT title FROM maxi_jobs WHERE id=b.target_id) WHEN 'service' THEN (SELECT title FROM maxi_services WHERE id=b.target_id) ELSE (SELECT substr(body,1,80) FROM maxi_team_posts WHERE id=b.target_id) END target_label
        FROM holder_post_boosts b WHERE b.employee_id=? AND b.expires_at>? ORDER BY b.expires_at ASC`,
     )
     .bind(s.employee_id, nowIso())

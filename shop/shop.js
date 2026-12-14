@@ -156,10 +156,15 @@ function render(){
 }
 function orders(){
  if(hub&&!data.signed){
-   $('#desk').innerHTML='<p>Sign in to see your orders and listings.</p>'+btn('login','Sign in','','primary')
+   $('#desk').innerHTML='<p>Sign in to see your offers and conversations.</p>'+btn('login','Sign in','','primary')
    return
  }
  const mine=data.items.filter(i=>i.mine)
+ if(data.network){
+   const history=data.orders.map(o=>`<article><h3>${safe(o.title)}</h3>${btn('order',o.kind==='product'?'Open guide':'View details',o.id)}</article>`).join('')
+   $('#desk').innerHTML='<div class="actions"><a class="button primary" href="/inbox">Open Inbox →</a>'+btn('refresh','Refresh')+'</div><h2>My offers</h2><div class="grid">'+(mine.map(card).join('')||'<p>Your shared offers will appear here.</p>')+'</div>'+(history?'<h2>Guides &amp; history</h2><div class="grid">'+history+'</div>':'')
+   return
+ }
  const gross=data.orders.filter(o=>o.selling&&['complete','active'].includes(o.status)&&o.cents)
  const net=gross.reduce((v,o)=>v+o.cents-Math.round(o.cents/20),0)
  $('#desk').innerHTML=actions(hub?'':btn('back','← Browse'),hub?'':btn('sell','＋ Start selling','','yellow'),btn('refresh','Refresh'),data.cards?btn('onboard',data.ready?'Check payouts':'Set up payouts'):'')+
@@ -175,10 +180,10 @@ function form(action,id,fields,submit){
 }
 const area=(name,title,max=600,min=5)=>`<label>${title}<textarea required minlength="${min}" maxlength="${max}" name="${name}"></textarea></label>`
 function sell(kind){
- show('Start selling',form('publish','',`<label>What do you offer?<select name="kind" id="kind">${Object.entries(label).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></label>
+ show(data.network?'Share an offer':'Start selling',form('publish','',`<label>What do you offer?<select name="kind" id="kind">${Object.entries(label).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></label>
  <label>Title<input name="title" required minlength="4" maxlength="76" placeholder="What will someone get?"></label>
  ${area('summary','Public description',400,10)}
- <div id="extra"></div><label id="cash">Price in USD · 0 for free<input type="number" min="0" max="500" step="1" required value="0" name="price"></label>
+ <div id="extra"></div><label id="cash">${data.network?'Suggested rate in USD · 0 for free':'Price in USD · 0 for free'}<input type="number" min="0" max="500" step="1" required value="0" name="price"></label>
  <small id="terms"></small>`,'Publish'))
  $('#kind').value=names[kind]?kind:'product'
  $('#kind').onchange=()=>fields(true)
@@ -187,19 +192,24 @@ function sell(kind){
 }
 function fields(refresh){
  const k=$('#kind').value
- $('#cash').hidden=k==='swap'
- if(k==='swap')$('[name=price]').value=0
+ $('#cash').hidden=k==='swap'||(data.network&&k==='product')
+ if($('#cash').hidden)$('[name=price]').value=0
  const paid=Number($('[name=price]').value)>0
  if(refresh){
    $('#extra').innerHTML=k==='product'?area('content','Full guide or template · delivered as text',60000,10):k==='session'?'<label>Minutes<select name="duration"><option>15</option><option>30</option><option>60</option></select></label>':k==='swap'?'<p>Describe both what you offer and what you want in return.</p>':'<p>Include turnaround time and revisions in your description.</p>'
    if(k==='product'){
      let drafts=[]
      try{drafts=JSON.parse(localStorage.getItem('maxi.manuals.v1')||'[]')}catch{}
+     if(data.network&&Array.isArray(drafts))drafts=drafts.filter(d=>d.kind==='FREE INSIGHT'&&!Number(d.price))
      if(Array.isArray(drafts)&&drafts.length){
       $('#extra').insertAdjacentHTML('afterbegin','<label>Import from Maxi Manuals<select id="draft"><option value="">New guide</option>'+drafts.map((d,i)=>'<option value="'+i+'">'+safe(d.title)+'</option>').join('')+'</select></label>')
       $('#draft').onchange=()=>{const d=drafts[$('#draft').value];if(d){for(const key of ['title','summary','content','price'])$('[name='+key+']').value=d[key]||'';fields(false)}}
      }
    }
+ }
+ if(data.network){
+   $('#terms').textContent=k==='product'?'This guide will be free. Only share work you own.':'People can message you. Agree on scope, timing and any payment directly.'
+   return
  }
  const draft=paid&&!data.ready
  $('#terms').textContent=draft?'Private draft until card payouts are enabled.':paid?'5% marketplace fee plus processing. Stripe pays you directly.':'Free to publish. Only share work you own.'
@@ -211,8 +221,15 @@ function view(id){
  if(Object.hasOwn(resources,id))return read(i.title,resources[id][1])
  const existing=data.orders.find(o=>!o.selling&&o.listing===id&&!['cancelled','expired'].includes(o.status)&&(i.kind==='product'||o.status!=='complete'))
  let content='<p>'+safe(i.summary)+'</p><p><b>'+price(i)+'</b> · '+safe(i.creator)+'</p>'
- if(i.cents)content+='<p>Card payments go directly to the seller. No escrow. Contact support about disputes.</p>'
- if(i.mine)content+=actions(i.status==='draft'?(data.ready?btn('activate','Publish',id):'Set up payouts before publishing.'):btn('share','Copy link',id),btn('archive','Remove listing',id))
+ if(data.network&&i.kind!=='product'){
+   content+='<p>Discuss the scope, timeline and any payment directly. Maxi Friends does not hold funds or guarantee delivery.</p>'
+   if(!i.mine){
+    content+=actions(data.signed?btn('connect','Message creator',id,'primary'):btn('login','Sign in to message','','primary'),btn('share','Copy link',id),data.manager?btn('archive','Remove listing',id):'<a href="/support/#safety">Report</a>')
+    return show(i.title,content)
+   }
+ }
+ if(i.cents&&!data.network)content+='<p>Card payments go directly to the seller. No escrow. Contact support about disputes.</p>'
+ if(i.mine)content+=actions(i.status==='draft'?(data.ready?btn('activate','Publish',id):data.network?'Private draft. Checkout is closed.':'Set up payouts before publishing.'):btn('share','Copy link',id),btn('archive','Remove listing',id))
  else if(existing)content+=btn('order','View order',existing.id,'primary')
  else if(!data.signed)content+=btn('login','Sign in to continue','','primary')
  else if(i.kind==='product')content+=btn('request',i.cents?'Continue to checkout':'Get free guide',id,'primary')
@@ -227,7 +244,7 @@ function order(id){
  let content='<small>'+status[o.status]+' · '+price(o)+'</small><p>'+(o.slot?safe(new Date(o.slot).toLocaleString()):'')+'</p>'
  for(const [k,v] of [['Request',o.note],['Seller reply',o.reply],['Delivery',o.delivery]])if(v)content+='<b>'+k+'</b><p>'+safe(v)+'</p>'
  if(o.status==='requested')content+=(s?form('accept',id,area('reply','Confirm details and how to connect'),'Accept request'):'Waiting for the seller.')+actions(btn('cancel',s?'Decline':'Cancel request',id))
- if(o.status==='checkout')content+=s?'Waiting for checkout.':btn('pay','Pay '+price(o),id,'primary')
+ if(o.status==='checkout')content+=data.network?'Checkout closed. Contact support for earlier transactions.':s?'Waiting for checkout.':btn('pay','Pay '+price(o),id,'primary')
  if(o.status==='active'){
    if(s&&!o.seller_done)content+=form('finish',id,area('delivery','Delivery or completion notes',3000,3),'Confirm delivery')
    else if(!s&&!o.buyer_done&&(o.seller_done||o.kind==='swap'))content+=btn('finish',o.kind==='swap'?'Confirm my part is done':'Confirm receipt',id,'primary')
@@ -270,7 +287,7 @@ async function run(action,id='',b={}){
   }
   if(action==='sell'){
     if(hub&&!id)return show('What are you offering?', '<div class="options">'+
-     btn('custom','Custom service · discuss a quote')+btn('sell','Fixed-price service','service')+
+     btn('custom','Custom service · discuss a quote')+btn('sell','Service with a suggested rate','service')+
      btn('sell','Digital guide','product')+btn('sell','1-on-1 session','session')+btn('sell','Skill swap','swap')+'</div>')
     return sell(id)
   }
@@ -280,7 +297,12 @@ async function run(action,id='',b={}){
   if(action==='archive'&&!confirm('Remove this listing? Existing orders will stay available.'))return
   if(action==='rate'){const [key,n]=id.split(':');id=key;b.score=Number(n)}
   if(action==='request'){action='order';if(b.slot)b.slot=new Date(b.slot).getTime()}
+  if(action==='publish'&&data.network)b.direct=true
   const r=await api(action,{...b,id})
+  if(action==='connect'){
+    if(!Number.isSafeInteger(r.conversationId)||r.conversationId<1)throw Error('Could not open conversation.')
+    return location.assign('/inbox/'+r.conversationId)
+  }
   if(r.url){
    const url=new URL(r.url)
    if(!['https://connect.stripe.com','https://checkout.stripe.com'].includes(url.origin))throw Error('Unexpected checkout URL.')
