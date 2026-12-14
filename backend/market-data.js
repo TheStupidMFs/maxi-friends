@@ -25,6 +25,22 @@ const CURATED_ASSETS = [
 ]
 
 export async function handleMarketDataRoute(request, url, env, cors, helpers) {
+  if(url.pathname==='/market/pool' && request.method==='GET'){
+    const {json}=helpers
+    const {chain,pool,range}=Object.fromEntries(url.searchParams)
+    const periods={'1d':['minute',15,96],'7d':['hour',1,168],'30d':['hour',4,180],'1y':['day',1,365]}
+    if(!Object.hasOwn(periods,range)||!chain||!pool||!/^[a-z0-9-]{1,30}$/.test(chain)||!/^[a-zA-Z0-9_-]{20,120}$/.test(pool))
+      return json({success:false,error:'Invalid pool.'},400,cors)
+    const network=({ethereum:'eth',bsc:'bsc',polygon:'polygon_pos',arbitrum:'arbitrum',avalanche:'avax',optimism:'optimism'})[chain]||chain
+    const [period,aggregate,limit]=periods[range]
+    try {
+      const res=await fetch('https://api.geckoterminal.com/api/v2/networks/'+network+'/pools/'+pool+'/ohlcv/'+period+'?aggregate='+aggregate+'&limit='+limit+'&currency=usd&token=base',{cf:{cacheEverything:true,cacheTtl:300},signal:AbortSignal.timeout(6000)})
+      const data=await res.json()
+      const points=data.data.attributes.ohlcv_list.map(r=>({timestamp:r[0]*1000,price:Number(r[4])})).filter(x=>x.price>0&&Number.isFinite(x.timestamp)).sort((a,b)=>a.timestamp-b.timestamp)
+      if(!res.ok||points.length<2)throw Error()
+      return json(historyPayload({id:pool},range,points,'GeckoTerminal','https://www.geckoterminal.com/'),200,cors)
+    }catch{return json({success:false,error:'No recent pool history available.'},503,cors)}
+  }
   if (!['/market/overview', '/market/assets', '/market/history', '/market/search'].includes(url.pathname) || request.method !== 'GET') return null
   const { json } = helpers
 
@@ -90,13 +106,27 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
 }
 
 async function searchDexAssets(query) {
-  const response = await fetch(`${DEXSCREENER_API}/search?q=${encodeURIComponent(query)}`, {
-    headers: { Accept: 'application/json', 'User-Agent': 'MaxiFriends/1.0 (maxifriends.com)' },
-    cf: { cacheEverything: true, cacheTtl: 60 },
-  })
-  if (!response.ok) throw new Error(`DEX Screener returned ${response.status}`)
-  const payload = await response.json()
-  const pairs = Array.isArray(payload?.pairs) ? payload.pairs : []
+  const get = async url => {
+    const res = await fetch(url, {headers:{Accept:'application/json'},cf:{cacheEverything:true,cacheTtl:90},signal:AbortSignal.timeout(4500)})
+    if (!res.ok) throw Error('Search provider unavailable')
+    return res.json()
+  }
+  let pairs, source='DEX Screener', sourceUrl='https://dexscreener.com/'
+  try {
+    const data=await get(DEXSCREENER_API+'/search?q='+encodeURIComponent(query))
+    pairs=data.pairs||[]
+  } catch {
+    source='GeckoTerminal'
+    sourceUrl='https://www.geckoterminal.com/'
+    const data=await get('https://api.geckoterminal.com/api/v2/search/pools?query='+encodeURIComponent(query)+'&include=base_token,dex,network')
+    const tokens=new Map((data.included||[]).map(x=>[x.id,x.attributes]))
+    pairs=(data.data||[]).map(p=>{
+      const a=p.attributes, baseToken=tokens.get(p.relationships.base_token.data.id)
+      return {baseToken,chainId:p.id.split('_')[0],pairAddress:a.address,dexId:p.relationships.dex?.data?.id,
+        priceUsd:a.base_token_price_usd,liquidity:{usd:a.reserve_in_usd},priceChange:a.price_change_percentage,
+        volume:a.volume_usd,marketCap:a.market_cap_usd,info:{imageUrl:baseToken?.image_url}}
+    })
+  }
   const byToken = new Map()
   for (const pair of pairs) {
     const token = pair?.baseToken
@@ -124,7 +154,7 @@ async function searchDexAssets(query) {
       volume24hUsd: finiteOrNull(pair?.volume?.h24),
       liquidityUsd,
       url: safeHttps(pair?.url),
-      source: 'DEX Screener',
+      source,
       unverified: true,
     }
     const current = byToken.get(key)
@@ -135,7 +165,7 @@ async function searchDexAssets(query) {
   const assets = [...byToken.values()]
     .sort((a, b) => rank(a)-rank(b) || Number(b.liquidityUsd || 0) - Number(a.liquidityUsd || 0))
     .slice(0, 20)
-  return { success: true, source: 'DEX Screener', sourceUrl: 'https://dexscreener.com/', updatedAt: new Date().toISOString(), assets }
+  return { success: true, source, sourceUrl, updatedAt: new Date().toISOString(), assets }
 }
 
 function historyRequestConfig(url) {
@@ -533,6 +563,7 @@ async function fetchCoinbase(headers) {
 }
 
 function finiteOrNull(value) {
+  if (value == null || value === '') return null
   const number = Number(value)
   return Number.isFinite(number) ? number : null
 }

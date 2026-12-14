@@ -292,6 +292,18 @@ async function routeRequest(request, env, cors) {
     if (url.pathname === '/services/update' && request.method === 'POST') return updateService(request, env, cors)
     if (url.pathname === '/services/inquire' && request.method === 'POST') return inquireService(request, env, cors)
     if (url.pathname === '/market/feed' && request.method === 'GET') return marketFeed(request, env, cors)
+    if(url.pathname==='/floor/image' && request.method==='GET') {
+      const avatar=url.searchParams.has('avatar')
+      const id=positiveId(url.searchParams.get(avatar?'avatar':'post'),'Missing image.')
+      const row=await env.DB.prepare(avatar?
+        `SELECT mime_type,data_base64 FROM maxi_profile_avatars WHERE employee_id=? AND EXISTS(SELECT 1 FROM maxi_floor_posts WHERE employee_id=?1 AND status='active')`:
+        `SELECT media_url FROM maxi_floor_posts WHERE id=? AND status='active'`).bind(id).first()
+      const image=avatar && row ? 'data:'+row.mime_type+';base64,'+row.data_base64 : row?.media_url
+      const found=/^data:(image\/(?:jpeg|jpg|webp|gif|png));base64,([a-z0-9+/=]+)$/i.exec(image||'')
+      if(!found)throw httpError(404,'Image unavailable.')
+      const bytes=Uint8Array.from(atob(found[2]), c=>c.charCodeAt(0))
+      return new Response(bytes,{headers:{...cors,'Content-Type':found[1],'Cache-Control':'public,max-age=120','X-Content-Type-Options':'nosniff'}})
+    }
     if (url.pathname === '/floor/comments' && ['GET','POST'].includes(request.method)) return floorReplies(request, env, cors)
     if (url.pathname === '/floor/posts' && request.method === 'GET') return listFloorPosts(request, env, cors)
     if (url.pathname === '/floor/posts' && request.method === 'POST') return createFloorPost(request, env, cors)
@@ -4035,10 +4047,11 @@ async function verifyTeamVerificationPayment(request,env,cors){
 }
 async function listFloorPosts(request,env,cors){
   const s=await optionalSession(request,env),viewerId=Number(s?.employee_id||0),params=new URL(request.url).searchParams,followingOnly=params.get('following')==='1';await ensureV23Tables(env.DB);await ensurePeopleFollowTable(env.DB);await ensureProfileAvatarTable(env.DB)
+  const mediaBase=new URL('/floor/image',request.url).href
   const followingFilter=followingOnly?` AND (p.employee_id=? OR EXISTS(SELECT 1 FROM maxi_people_follows f2 WHERE f2.follower_employee_id=? AND f2.target_employee_id=p.employee_id))`:``
   const statement=env.DB.prepare(`SELECT p.*,e.display_name,e.app_username,e.primary_nft_image,e.account_type,a.mime_type avatar_mime,a.data_base64 avatar_data,t.name team_name,t.ticker,(SELECT COUNT(*) FROM mf_floor_replies WHERE post_id=p.id) reply_count,(SELECT COUNT(*) FROM maxi_floor_likes l WHERE l.post_id=p.id) like_count,(SELECT 1 FROM maxi_floor_likes l WHERE l.employee_id=? AND l.post_id=p.id) liked,(SELECT COUNT(*) FROM maxi_floor_reposts r WHERE r.post_id=p.id) repost_count,(SELECT 1 FROM maxi_floor_reposts r WHERE r.employee_id=? AND r.post_id=p.id) reposted,(SELECT 1 FROM maxi_floor_bookmarks b WHERE b.employee_id=? AND b.post_id=p.id) bookmarked,(SELECT 1 FROM maxi_people_follows f WHERE f.follower_employee_id=? AND f.target_employee_id=p.employee_id) following FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_teams t ON t.id=p.team_id WHERE p.status='active'${followingFilter} ORDER BY p.created_at DESC,p.id DESC LIMIT 80`)
   const r=followingOnly?await statement.bind(viewerId,viewerId,viewerId,viewerId,viewerId,viewerId).all():await statement.bind(viewerId,viewerId,viewerId,viewerId).all()
-  return json({success:true,items:(r.results||[]).map(x=>({id:Number(x.id),body:x.body,mediaUrl:x.media_url||'',type:x.post_type,author:x.display_name,username:x.app_username||'',authorEmployeeId:Number(x.employee_id),employeeId:Number(x.employee_id),avatarUrl:x.avatar_data?`data:${x.avatar_mime};base64,${x.avatar_data}`:(x.primary_nft_image||''),isHolder:x.account_type!=='builder',mine:Number(x.employee_id)===Number(viewerId),following:Boolean(x.following),teamId:x.team_id?Number(x.team_id):null,teamName:x.team_name||'',ticker:x.ticker||'',commentCount:Number(x.reply_count||0),liked:Boolean(x.liked),likeCount:Number(x.like_count||0),reposted:Boolean(x.reposted),repostCount:Number(x.repost_count||0),bookmarked:Boolean(x.bookmarked),createdAt:x.created_at}))},200,cors)
+  return json({success:true,items:(r.results||[]).map(x=>({id:Number(x.id),body:x.body,mediaUrl:x.media_url?.startsWith('data:image/')?mediaBase+'?post='+x.id:x.media_url||'',type:x.post_type,author:x.display_name,username:x.app_username||'',authorEmployeeId:Number(x.employee_id),employeeId:Number(x.employee_id),avatarUrl:x.avatar_data?mediaBase+"?avatar="+x.employee_id:(x.primary_nft_image||''),isHolder:x.account_type!=='builder',mine:Number(x.employee_id)===Number(viewerId),following:Boolean(x.following),teamId:x.team_id?Number(x.team_id):null,teamName:x.team_name||'',ticker:x.ticker||'',commentCount:Number(x.reply_count||0),liked:Boolean(x.liked),likeCount:Number(x.like_count||0),reposted:Boolean(x.reposted),repostCount:Number(x.repost_count||0),bookmarked:Boolean(x.bookmarked),createdAt:x.created_at}))},200,cors)
 }
 async function createFloorPost(request,env,cors){
   const s=await requireSession(request,env),b=await readJson(request);await ensureV23Tables(env.DB);await securityRateLimit(request,env,'floor-post',12,3600)

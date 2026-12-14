@@ -31,11 +31,13 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     await ensureTables(env.DB)
     const symbol = marketSymbol(url.searchParams.get('asset'), httpError)
     const tag = `%$${symbol}%`
+    const contract = url.searchParams.get('key')
+    const watchKey = contract && contract.includes(':') ? cleanAssetKey(contract,httpError) : marketSymbol(symbol,httpError)
     const [posts, watchCount, streams] = await Promise.all([
       env.DB.prepare(`SELECT p.id,p.employee_id,p.body,p.media_url,p.created_at,e.display_name,e.app_username,e.primary_nft_image
         FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id
         WHERE p.status='active' AND UPPER(p.body) LIKE ? ORDER BY p.created_at DESC LIMIT 24`).bind(tag).all(),
-      env.DB.prepare(`SELECT COUNT(*) count FROM maxi_market_watchlists WHERE symbol=?`).bind(symbol).first(),
+      env.DB.prepare(`SELECT COUNT(*) count FROM maxi_market_watchlists WHERE symbol=?`).bind(watchKey).first(),
       env.DB.prepare(`SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,
         e.display_name,e.primary_nft_image,p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show
         FROM creator_stream_channels c
@@ -316,7 +318,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
 const MARKET_SYMBOLS = new Set(['BTC','ETH','SOL','USDT','USDC','XRP','BNB','DOGE','ADA','AVAX','LINK','DOT'])
 function marketSymbol(value, httpError) {
   const symbol = String(value || '').trim().replace(/^\$/, '').toUpperCase()
-  if (!MARKET_SYMBOLS.has(symbol)) throw httpError(400, 'Choose a supported market asset.')
+  if (!/^[A-Z0-9]{1,20}$/.test(symbol)) throw httpError(400, 'Choose a supported market asset.')
   return symbol
 }
 
