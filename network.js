@@ -108,25 +108,25 @@
     }
     let url=d.fallback
     if(d.key){
-      if(!iconRequests.has(d.key))iconRequests.set(d.key,lookupIcon(d.key).catch(()=>''))
+      if(!iconRequests.has(d.key))iconRequests.set(d.key,lookupIcon(d.key,img.src).catch(()=>''))
       url=await iconRequests.get(d.key)
     }
     if(!url||img.src===url)return fail()
     img.onerror=fail
     img.src=url
   }
-  async function lookupIcon(key){
+  async function lookupIcon(key,failed){
     const [chain,token]=key.split(':')
     if(!/^[a-z0-9-]{1,32}$/.test(chain)||!/^[a-zA-Z0-9_-]{20,120}$/.test(token))return ''
     const {networkId,sameAddress}=await import('/markets/pools.js')
     const get=async path=>{
-      const r=await fetch(path,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(4500)})
+      const r=await fetch(path,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)})
       if(!r.ok)throw Error()
       return r.json()
     }
     const pairs=await get('https://api.dexscreener.com/tokens/v1/'+chain+'/'+token).catch(()=>[])
     const image=pairs.find(p=>p.chainId===chain&&sameAddress(token,p.baseToken?.address)&&/^https:\/\//.test(p.info?.imageUrl))?.info.imageUrl
-    if(image)return image
+    if(image&&image!==failed)return image
     const meta=(await get('https://api.geckoterminal.com/api/v2/networks/'+networkId(chain)+'/tokens/'+token)).data?.attributes
     return sameAddress(token,meta?.address)&&/^https:\/\//.test(meta.image_url)&&!meta.image_url.includes('missing')?meta.image_url:''
   }

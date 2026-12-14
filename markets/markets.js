@@ -87,6 +87,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
     }
     const query = state.query.trim().toLowerCase()
     if (query) assets = assets.filter((asset) => asset.name.toLowerCase().includes(query) || asset.symbol.toLowerCase().includes(query))
+    if (!state.watchOnly&&query&&state.dexQuery===query)assets.push(...state.dexAssets)
     if (state.watchOnly) assets = assets.filter((asset) => state.watchlist.has(assetKey(asset)))
     const key = state.sort
     assets.sort((a, b) => key === 'rank' ? (Number(a.rank || 9999) - Number(b.rank || 9999)) : key === 'volume' ? Number(b.volume24hUsd || -Infinity) - Number(a.volume24hUsd || -Infinity) : Number(b[key] || -Infinity) - Number(a[key] || -Infinity))
@@ -115,7 +116,8 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
   async function populateRow(row,item){
     let asset=item
     const key=assetKey(item)
-    if(!detailsCache.has(key)){
+    if(detailsCache.size>100)detailsCache.clear()
+    if(!detailsCache.has(key)||item.pairAddress){
       detailsCache.set(key,(async()=>{
         if(item.chainId&&!item.pairAddress){
           const data=await findCoins(item.tokenAddress)
@@ -138,12 +140,14 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
     }
     const cell=row.cells[8]
     if(!cell.offsetWidth||asset.sparkline?.length>1)return
+    cell.innerHTML='<a class="chart-link" href="'+assetHref(asset)+'">View chart ↗</a>'
     const id=asset.id+':7d'
     try{
       const data=state.history.get(id)||await priceHistory(asset,'7d')
+      if(state.history.size>100)state.history.clear()
       state.history.set(id,data)
       if(!row.isConnected||!data.points?.length||data.stale)throw Error()
-      cell.innerHTML=sparkline(data.points.map(x=>x.price),asset.name+' · available prices this week')
+      cell.innerHTML='<a class="chart-link" href="'+assetHref(asset)+'">'+sparkline(data.points.map(x=>x.price),asset.name+' · available prices this week')+'</a>'
       cell.title=data.source+' · '+relative(data.updatedAt)
       if(!data.partial&&!finite(asset.change7d)){
         row.cells[5].textContent=percent(data.stats.changePercent)
@@ -158,15 +162,31 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
     const trendBySymbol = new Map(state.trends.map((trend) => [trend.symbol, trend]))
     $('#asset-empty').hidden = assets.length > 0
     $('#asset-empty').textContent=state.watchOnly&&!state.query?(state.watchError?'Your watchlist is temporarily unavailable.':'Star a coin to save it here. Your list starts private.'):'No established assets match.'
-    $('.asset-section h2').textContent=state.watchOnly?'My watchlist':'Market board'
-    $('.asset-section .section-head small').textContent=state.watchOnly?'SAVED COINS':'ESTABLISHED ASSETS'
+    const searching=state.query.trim().length>1&&!state.watchOnly
+    if(searching){
+      $('#asset-empty').textContent=state.searchText||'No matching pools with at least $5K in liquidity.'
+    }
+    $('.asset-section h2').textContent=state.watchOnly?'My watchlist':searching?'Search results':'Market board'
+    $('.asset-section .section-head small').textContent=state.watchOnly?'SAVED COINS':searching?'COINS & DEX POOLS':'ESTABLISHED ASSETS'
     $('#asset-list').innerHTML = assets.map((asset) => {
       const trend = asset.chainId ? null : trendBySymbol.get(asset.symbol)
       const attention = asset.chainId ? 'View room' : trend ? `${Number(trend.watcherCount || 0)} watching` : 'Quiet'
       const key = assetKey(asset), watching = state.watchlist.has(key), isPublic = state.publicWatchlist.has(key)
-      return `<tr><td class="asset-rank">${finite(asset.rank) ? asset.rank : '—'}</td><td><a class="asset-name" href="${assetHref(asset)}">${logo(asset)}<span><b>${escapeHtml(asset.name)}</b><small>${escapeHtml(asset.symbol)} ${escapeHtml(asset.chainId||"")}</small></span></a></td><td><b>${money(asset.priceUsd)}</b></td><td class="${direction(asset.change1h)}">${percent(asset.change1h)}</td><td class="${direction(asset.change24h)}">${percent(asset.change24h)}</td><td class="${direction(asset.change7d)}">${percent(asset.change7d)}</td><td>${money(asset.marketCapUsd, true)}</td><td>${money(asset.volume24hUsd, true)}</td><td>${sparkline(asset.sparkline, `${asset.name} seven-day price shape`)}</td><td><span class="attention-pill${trend ? ' active' : ''}">${attention}</span></td><td><div class="watch-actions"><button type="button" class="watch-button ${watching ? 'active' : ''}" data-watch="${escapeHtml(key)}" aria-label="${watching ? 'Remove' : 'Add'} ${escapeHtml(asset.name)} ${watching ? 'from' : 'to'} watchlist" aria-pressed="${watching}">${watching ? '★' : '☆'}</button>${watching ? `<button type="button" class="visibility-button ${isPublic ? 'active' : ''}" data-visibility="${escapeHtml(key)}" aria-label="${isPublic ? 'Hide' : 'Show'} ${escapeHtml(asset.name)} on your public profile" title="${isPublic ? 'Visible on your profile' : 'Private · click to show on profile'}">${isPublic ? '●' : '○'}</button>` : ''}</div></td></tr>`
+      return `<tr><td class="asset-rank">${finite(asset.rank) ? asset.rank : '—'}</td><td><a class="asset-name" href="${assetHref(asset)}">${logo(asset)}<span><b>${escapeHtml(asset.name)}</b><small>${escapeHtml(asset.symbol)} ${escapeHtml(asset.chainId||"")}</small></span></a>${asset.chainId?contract(asset):""}</td><td><b>${money(asset.priceUsd)}</b></td><td class="${direction(asset.change1h)}">${percent(asset.change1h)}</td><td class="${direction(asset.change24h)}">${percent(asset.change24h)}</td><td class="${direction(asset.change7d)}">${percent(asset.change7d)}</td><td>${money(asset.marketCapUsd, true)}</td><td>${money(asset.volume24hUsd, true)}</td><td>${sparkline(asset.sparkline, `${asset.name} seven-day price shape`)}</td><td><span class="attention-pill${trend ? ' active' : ''}">${attention}</span></td><td><div class="watch-actions"><button type="button" class="watch-button ${watching ? 'active' : ''}" data-watch="${escapeHtml(key)}" aria-label="${watching ? 'Remove' : 'Add'} ${escapeHtml(asset.name)} ${watching ? 'from' : 'to'} watchlist" aria-pressed="${watching}">${watching ? '★' : '☆'}</button>${watching ? `<button type="button" class="visibility-button ${isPublic ? 'active' : ''}" data-visibility="${escapeHtml(key)}" aria-label="${isPublic ? 'Hide' : 'Show'} ${escapeHtml(asset.name)} on your public profile" title="${isPublic ? 'Visible on your profile' : 'Private · click to show on profile'}">${isPublic ? '●' : '○'}</button>` : ''}</div></td></tr>`
     }).join('')
     const table=$('.asset-table')
+    let info=$('#results-note')
+    if(!info){
+      info=document.createElement('p')
+      info.id='results-note'
+      info.setAttribute('role','status')
+      $('.asset-section .section-head').after(info)
+    }
+    $('#asset-sort').options[0].textContent=searching?'Best match':'Market rank'
+    $('#freshness').textContent=searching?(state.dexUpdated&&state.dexAssets.length?relative(state.dexUpdated)+' · '+state.dexAssets[0].source:'Search by contract for an exact match'):(state.assetsUpdatedAt?relative(state.assetsUpdatedAt)+' · '+state.assetsSource+(state.assetsStale?' · delayed':''):'Prices unavailable')
+    info.hidden=!searching||!assets.length
+    info.textContent=state.searchText||(state.dexAssets.length?state.dexAssets[0].source+' · $5K+ liquidity. DEX listings are unverified. Check the chain and contract.':'No matching DEX pools with $5K+ liquidity.')
+    $('#overview-panel').hidden=searching||state.watchOnly
     table.classList.toggle('no-cap',!assets.some(x=>finite(x.marketCapUsd)))
     table.classList.toggle('no-hour',!assets.some(x=>finite(x.change1h)))
     Array.from($('#asset-list').rows).forEach((row,i)=>{
@@ -238,6 +258,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
   function renderDexResults() {
     const node = $('#dex-results')
     if (!node) return
+    if(!state.watchOnly){node.hidden=true;return}
     if (!state.query.trim() || !state.dexAssets.length) { node.hidden = true; node.innerHTML = ''; return }
     node.hidden = false
     node.innerHTML = `<header><b>MEMECOINS & DEX ASSETS</b><span>${escapeHtml(state.dexAssets[0]?.source)} · $5K+ liquidity</span></header>${state.dexAssets.map((asset) => {
@@ -364,17 +385,26 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
   let searchTimer = 0
   function searchDex(query) {
     clearTimeout(searchTimer)
+    state.dexQuery=''
+    state.dexAssets=[]
+    state.searchText='Checking decentralized exchanges…'
+    renderAssets()
     if (query.trim().length < 2) { state.dexAssets = []; renderDexResults(); return }
     const results=$('#dex-results')
-    results.hidden=false
+    results.hidden=!state.watchOnly
     results.textContent='Checking decentralized exchanges…'
     searchTimer = setTimeout(async () => {
       try {
         const data = await findCoins(query)
-        if (state.query.trim() === query.trim()) { state.dexAssets = data.assets || []; renderDexResults()
-          if(!state.dexAssets.length){results.hidden=false;results.textContent='No matching pools with at least $5K in liquidity.'} }
+        if (state.query.trim() === query.trim()) { state.dexAssets = data.assets || []
+          state.dexUpdated=data.updatedAt
+          state.dexQuery=query.trim().toLowerCase()
+          state.searchText=''
+          renderAssets()
+          renderDexResults()
+          if(state.watchOnly&&!state.dexAssets.length){results.hidden=false;results.textContent='No matching pools with at least $5K in liquidity.'} }
       } catch (error) {
-        if (state.query.trim() === query.trim()) { state.dexAssets = []; results.hidden=false;results.textContent="Coin search unavailable. Try again shortly." }
+        if (state.query.trim() === query.trim()) { state.dexAssets = []; state.searchText="Coin search unavailable. Try again shortly.";renderAssets();results.hidden=!state.watchOnly;results.textContent=state.searchText }
       }
     }, 350)
   }
@@ -517,9 +547,9 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
   }
 
   function bind() {
-    $('#market-search')?.addEventListener('input', (event) => { state.query = event.target.value; renderAssets(); searchDex(state.query) })
+    $('#market-search')?.addEventListener('input', (event) => { state.query = event.target.value; state.sort='rank'; $('#asset-sort').value='rank'; searchDex(state.query) })
     $('#asset-sort')?.addEventListener('change', (event) => { state.sort = event.target.value; renderAssets() })
-    $('#watchlist-filter')?.addEventListener('click', (event) => { if (!token()) return signIn('/markets/?watchlist=1'); if(location.search.includes('watchlist=1'))return location.assign('/markets/'); state.watchOnly = !state.watchOnly; event.currentTarget.setAttribute('aria-pressed', String(state.watchOnly)); renderAssets() })
+    $('#watchlist-filter')?.addEventListener('click', (event) => { if (!token()) return signIn('/markets/?watchlist=1'); if(location.search.includes('watchlist=1'))return location.assign('/markets/'); state.watchOnly = !state.watchOnly; renderDexResults(); event.currentTarget.setAttribute('aria-pressed', String(state.watchOnly)); renderAssets() })
     document.addEventListener('click', (event) => { const visibility = event.target.closest('[data-visibility]'); if (visibility) { event.preventDefault(); toggleVisibility(visibility.dataset.visibility); return } const watch = event.target.closest('[data-watch]'); if (watch) { event.preventDefault(); toggleWatch(watch.dataset.watch) } const mover = event.target.closest('[data-mover]'); if (mover) { document.querySelectorAll('[data-mover]').forEach((button) => button.classList.toggle('active', button === mover)); state.mover = mover.dataset.mover; renderMovers() } const range = event.target.closest('[data-chart-range]'); if (range && state.activeAsset) loadHistory(state.activeAsset, range.dataset.chartRange) })
     $('#account-action').addEventListener('click', () => token() ? location.assign('/profile') : signIn(location.pathname+location.search))
   }
@@ -579,7 +609,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js'
         if([...state.assets,...state.dexAssets,state.activeAsset].some(a=>a&&assetKey(a)===pending))await toggleWatch(pending)
       }
     }
-    if(!state.watchOnly && !state.assets.length) $('#asset-list').innerHTML = '<tr><td colspan="11"><div class="empty-state">Market data is temporarily unavailable. The Floor is still open.</div></td></tr>'
+    if(!state.query.trim()&&!state.watchOnly && !state.assets.length) $('#asset-list').innerHTML = '<tr><td colspan="11"><div class="empty-state">Market data is temporarily unavailable. The Floor is still open.</div></td></tr>'
   }
   start().catch((error) => { toast(error.message); renderTape() })
 })()
