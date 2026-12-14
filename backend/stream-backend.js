@@ -500,20 +500,40 @@ async function playbackStatus(channel, env, httpError) {
   return status
 }
 
+// Account-wide storage blocks new broadcasts even after OBS connects.
+// Share only a health flag with Creator Studio. Do not publish usage or billing.
+async function streamCapacity(env, httpError) {
+  const cache = globalThis.caches?.default
+  const key = 'https://maxi-friends-beta.foolyonsol.workers.dev/_stream-capacity/' + encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID)
+  const cached = await cache?.match(key).catch(() => null)
+  if (cached) return cached.json()
+  const usage = await cloudflare(env, '/stream/storage-usage', { signal: AbortSignal.timeout(2200) }, httpError)
+  const { totalStorageMinutes: used, totalStorageMinutesLimit: limit } = usage
+  if (!Number.isFinite(used) || used < 0 || !Number.isFinite(limit) || limit <= 0) return 'unknown'
+  const level = used >= limit ? 'full' : used >= limit * 0.8 ? 'low' : 'ok'
+  if (cache) await cache.put(key, Response.json(level, { headers: { 'Cache-Control': 'public, max-age=30' } })).catch(() => {})
+  return level
+}
+
 async function checkChannel(row, env, httpError, studio = false) {
   const base = publicChannel(row)
   if (!base.enabled) return base
   const getInput = () => cloudflare(env, `/stream/live_inputs/${base.uid}`, { signal: AbortSignal.timeout(3200) }, httpError).catch(() => null)
-  const [playback, diagnostics] = await Promise.all([
+  const [playback, diagnostics, capacity] = await Promise.all([
     playbackStatus(base, env, httpError).catch(() => null), studio ? getInput() : null,
+    studio ? streamCapacity(env, httpError).catch(() => 'unknown') : null,
   ])
   const input = studio || playback ? diagnostics : await getInput()
   const channel = publicChannel(row, input)
+  if (studio) channel.capacity = capacity
   if (playback && channel.enabled) {
     const receiving = channel.isLive
     channel.isLive = playback.live
     channel.inputState = playback.live ? 'live' : receiving ? 'starting' : input && channel.inputState !== 'checking' ? channel.inputState : 'disconnected'
     channel.statusSource = 'playback'
+  } else if (capacity === 'full') {
+    // An accepted encoder connection alone cannot prove playback at quota.
+    channel.isLive = false
   }
   return channel
 }

@@ -74,12 +74,25 @@
     const pill = document.querySelector('.connection-pill');
     const title = pill?.querySelector('b');
     const detail = pill?.querySelector('small');
+    const warning = byId('capacity-status');
+    const blocked = channel.capacity === 'full' && !live && state !== 'disabled';
+    if (warning) {
+      const message = channel.capacity === 'full'
+        ? 'Maxi Friends recording storage is full. New streams are blocked until an admin frees space or adds capacity. Keep your current OBS key.'
+        : channel.capacity === 'low' ? 'Recording storage is nearly full. Ask a Maxi Friends admin to check available space before the next stream.' : '';
+      if (warning.textContent !== message) warning.textContent = message;
+      warning.hidden = !message;
+    }
     pill?.classList.toggle('is-live', live);
-    pill?.classList.toggle('is-connecting', ['starting','checking','reconnecting', 'new_configuration_accepted'].includes(state));
+    pill?.classList.toggle('is-connecting', !blocked && ['starting','checking','reconnecting', 'new_configuration_accepted'].includes(state));
     if (live) {
       if (title) title.textContent = 'LIVE';
       if (detail) detail.textContent = channel.statusSource === 'playback' ? 'Broadcast active' : 'Signal connected';
       showStatus(channel.statusSource === 'playback' ? 'Cloudflare reports an active broadcast. Open your channel to check playback.' : 'OBS connected. Playback status is temporarily unavailable.', 'live');
+    } else if (blocked) {
+      if (title) title.textContent = 'STORAGE FULL';
+      if (detail) detail.textContent = 'Start blocked';
+      showStatus('Once space is available, restart only the Maxi Friends output and test the connection.', 'error');
     } else if (state === 'checking') {
       if (title) title.textContent = 'CHECKING';
       if (detail) detail.textContent = 'Status unavailable';
