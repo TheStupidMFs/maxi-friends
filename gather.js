@@ -27,7 +27,20 @@ document.body.append(dialog)
 const content=dialog.querySelector('.gs-body'),status=dialog.querySelector('.gs-status')
 let generation=0,current='pulse',value='',viewer=token(),activeKey='',present=false,seen=0
 const params=new URLSearchParams(location.search)
-async function api(path,body){
+// Share in-flight reads across the chart, dialog and the second asset render.
+// Never reuse a room after an account switch or a write.
+let roomRead
+function api(path,body){
+ if(body)roomRead=null
+ if(!path.startsWith('room?')||body)return request(path,body)
+ const session=token()
+ if(roomRead&&roomRead.session===session&&roomRead.path===path&&roomRead.until>Date.now())return roomRead.result
+ const read={session,path,until:Infinity}
+ read.result=request(path).then(d=>{read.until=Date.now()+12000;return d},e=>{if(roomRead===read)roomRead=null;throw e})
+ roomRead=read
+ return read.result
+}
+async function request(path,body){
  const identity=token()
  const response=await fetch(apiBase+(path.startsWith('/')?path:'/gather/'+path),{
  method:body?'POST':'GET',headers:{...(identity?{Authorization:'Bearer '+identity}:{}),...(body?{'Content-Type':'application/json'}:{})},
@@ -54,6 +67,7 @@ function card(t,id,detail=false){
  let controls=''
  if(t.kind==='receipt')controls=btn('price','Check latest price',t.asset)
  else if(!t.closed&&!t.opened)controls=id===t.author?btn('closeCard','Close invitation',t.post):btn(t.joined?'leave':'join',t.joined?'Withdraw':t.kind==='build'?'I’m interested':t.kind==='capsule'?'Notify me':'I’m in',t.post,'gs-main')
+ if(t.contributed)controls=controls.replace('data-gs="leave"','data-gs="leave" data-note="1"')
  if(t.direction==='manual'&&t.author===id&&!t.opened&&!t.closed&&!t.due)controls+=btn('confirmMilestone','Confirm milestone',t.post,'gs-yellow')
  const description=t.body.includes('\n')?t.body.split('\n').slice(1).join('\n'):t.kind==='capsule'?'Messages stay sealed until the trigger.':t.body
  const meta=t.kind==='receipt'?price(t.price)+' · '+esc(t.provider)+' · '+fmt(t.quoted):
@@ -131,14 +145,14 @@ async function render(tab,v){
  if(tab==='room'||tab==='attention'||tab==='credit'){
   const d=await api('room?asset='+enc(v))
   if(tab==='credit'){
-   if(!token())return login()
    const chain=d.lineage.length?section('Shared introductions',d.lineage.map(x=>row(link(x.via,x.source)+' → '+link(x.owner,x.recipient))).join('')):''
+   if(!token())return chain+login()
    if(d.credit)return chain+empty('You already gave credit for this discovery.')+link(d.credit,'View profile')+actions(btn('uncredit','Remove credit'))
    return chain+empty('Who introduced you to this coin? Their profile shows the total. Sharing your name is optional.')+
-    '<label class="gs-share"><input type="checkbox" id="gs-share"> Show my name in shared introductions</label>'+''+
+    '<label class="gs-share"><input type="checkbox" id="gs-share"> Show my name in shared introductions</label>'+
    '<form data-form="search"><label>Find a Maxi<input name="query" required minlength="1" maxlength="38"></label><button class="gs-btn gs-main">Find</button></form><div id="gs-results"></div>'
   }
-  if(tab==='attention')return section('Human chart · 24 hours',makeChart(d)+empty('Unique public profiles per hour across opt-in visits, public favorites and chart posts and tagged Floor posts for major coins. The current hour is partial. This measures interest, not price.'))+btn('room','Back to the room',v)
+  if(tab==='attention')return section('Human chart · 24 hours',makeChart(d)+empty('Unique public profiles per hour across opt-in visits, public favorites, chart posts and tagged Floor posts for major coins. The current hour is partial. This measures interest, not price.'))+btn('room','Back to the room',v)
   return actions(btn('attention','Human chart',v)+btn('credit','Who put you on?',v))+
     section('Here now · '+(d.here[0]?.total||0),empty('Only people who opt in appear. You leave automatically when you close this chart.')+btn('here',present?'Go invisible':'Show me here',v,'gs-yellow')+
     d.here.map(x=>row(person(x)+(x.id!==d.viewer?btn('person','Connect',x.id):'You'))).join(''))+
@@ -281,7 +295,7 @@ document.addEventListener('click',e=>{
   if(a==='respond')await api('summon',{action:v})
   if(a==='give'||a==='uncredit')await api('credit',{asset:activeKey,target:+v,share:a==='give'&&$('#gs-share')?.checked===true})
   if(a==='removeNote')await api('contribute',{post:+v,undo:true})
-  if(a==='leave'&&content.querySelector('[data-gs=removeNote]')&&!confirm('Withdraw and delete your sealed message?'))return
+  if(a==='leave'&&button.dataset.note==='1'&&!confirm('Withdraw and delete your sealed message?'))return
   if(['join','leave','closeCard'].includes(a)){
    if(a==='closeCard'&&!confirm('Close this invitation permanently? Any sealed message will be discarded.')){status.textContent='';return}
    await api('join',{post:+v,undo:a==='leave',close:a==='closeCard'})
@@ -319,12 +333,12 @@ async function refreshRoom(){
     list.insertAdjacentHTML('beforeend',d.here.map(x=>row(person(x)+(x.id!==d.viewer?btn('person','Connect',x.id):'You'))).join(''))
    }
   }
- }catch{strip.querySelector('.gs-faces').textContent='';strip.querySelector('[data-gs=room]').textContent='Retry chart room'}
- finally{refreshing=false}
+ }catch{roomTime=Date.now();strip.querySelector('.gs-faces').textContent='';strip.querySelector('[data-gs=room]').textContent='Retry chart room'}
+ finally{refreshing=false;if(!strip.isConnected&&$('.gs-room'))refreshRoom()}
 }
 async function tick(){
  if(viewer!==token()){
-  viewer=token();present=false;dialog.close();roomTime=0
+  viewer=token();present=false;dialog.close();roomTime=0;roomRead=null
   document.querySelectorAll('.gs-room,.gs-account').forEach(x=>x.remove())
   schedule()
  }
@@ -334,7 +348,7 @@ async function tick(){
   try{await api('here',{asset:activeKey})}
   catch{present=false;if(dialog.open&&current==='room')open('room',activeKey,'Presence paused. Join again to be visible.')}
  }
- if(Date.now()-roomTime>30000)refreshRoom()
+ if(Date.now()-roomTime>(present||dialog.open?30000:75000))refreshRoom()
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&present){
