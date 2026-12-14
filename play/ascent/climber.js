@@ -1,5 +1,5 @@
 import * as T from '../three.js'
-import {clamp} from './climb.js?v=peak6'
+import {clamp} from './climb.js?v=peak7'
 const V=(...a)=>new T.Vector3(...a),pi=Math.PI
 const loader=new T.GLTFLoader(),cache=new Map()
 async function load(id){
@@ -86,7 +86,7 @@ export async function climber(index){
   model.position.z=.09
   root.updateMatrixWorld(true)
   for(const a of parts){
-   const {arm,side}=a,lead=side===-p.hand
+   const {arm,side}=a,lead=!p.hand||side===-p.hand
    const stretch=move?Math.sin(pi*clamp(t*(lead?1.64:1.1),0,1)):0
    const dx=side*(arm?.21:.24)
    let point
@@ -96,8 +96,10 @@ export async function climber(index){
     if(lead){
      const lock=move?clamp(t*2.3,0,1):1
      point.lerp(V(p.hold.x-dx*.64,p.hold.y+.04,p.hold.z+.095),lock)
+    }else if(p.brace&&p.mode!=='mantle'){
+     point.set(p.brace.x-dx*.56,p.brace.y+.04,p.brace.z+.09)
     }else if(move&&p.prev){
-     point.lerp(V(p.prev.x-dx*.55,p.prev.y,p.prev.z+.11),clamp(1.4-2*t,0,1))
+     point.lerp(V(p.prev.x-dx*.55,p.prev.y,p.prev.z+.11),clamp(1.7-2*t,0,1))
     }
    }else{
     point=V(p.x-dx,p.y+.16+(lead?.03:.3)+.24*stretch,p.z-.23)

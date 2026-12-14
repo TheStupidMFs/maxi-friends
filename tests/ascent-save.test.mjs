@@ -4,7 +4,7 @@ import {memory} from './memory-db.js'
 import {checkpoint} from '../backend/ascent-save.js'
 import {world} from '../backend/world.js'
 import {journal} from '../play/ascent/journal.js'
-import {start,levels,peak,clip,tick} from '../play/ascent/climb.js?v=peak6'
+import {start,levels,peak,clip,tick} from '../play/ascent/climb.js?v=peak7'
 import {restore,snapshot} from '../play/ascent/trail.js'
 const make=n=>({...snapshot(start(n),{n:n-1,color:3}),skin:25})
 function browser(db,owner,cache=new Map(),transport){
@@ -24,7 +24,7 @@ test('world route binds saves to session and never a submitted player id',async(
 })
 test('two devices restore a precise handhold, anchor, camp, stats and avatar',async()=>{
  const db=memory(),a=browser(db,10),b=browser(db,10),p=start(1030)
- for(let i=0;i<500&&!(p.mode==='cling'&&p.hold.row===3);i++)tick(p,.016,{up:1,x:p.mode==='cling'?-1:0})
+ for(let i=0;i<500&&!(p.mode==='cling'&&p.hold.row===3);i++)tick(p,.016,{up:1,x:p.mode==='cling'?-1:0,hand:p.hand===1?-1:1})
  assert.ok(clip(p))
  const s={...snapshot(p,{n:1020,color:1}),skin:0}
  await a.load();a.write(s);await a.flush();await b.load()
@@ -84,4 +84,22 @@ test('summit is resumable and invalid checkpoints are rejected',async()=>{
  const p=restore((await checkpoint(db,8,{action:'load'})).save)
  assert.equal(p.mode,'summit')
  assert.equal(p.y,peak)
+})
+test('loose rock countdown and hand survive transfer, older saves start with both hands',async()=>{
+ const db=memory(),a=browser(db,7),b=browser(db,7)
+ const p=start(0)
+ for(let i=0;i<600&&!(p.mode==='cling'&&p.hold.row===2);i++)tick(p,.016,{up:1,hand:-1})
+ assert.ok(p.hold.loose)
+ for(let i=0;i<130;i++)tick(p,.016)
+ const save={...snapshot(p,{n:-1,color:0}),skin:0}
+ await a.load();a.write(save);await a.flush();await b.load()
+ const copy=restore(b.current)
+ assert.equal(copy.hand,-1)
+ assert.equal(copy.clock,p.clock)
+ for(let i=0;i<160;i++)tick(copy,.016)
+ assert.equal(copy.mode,'fall')
+ delete save.hand;delete save.strain
+ const old=restore(save)
+ assert.equal(old.hand,0)
+ assert.equal(old.clock,0)
 })

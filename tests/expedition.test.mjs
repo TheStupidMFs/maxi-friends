@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {memory} from './memory-db.js'
 import {expedition} from '../backend/expedition.js'
 import {snapshot,restore,forecast} from '../play/ascent/trail.js'
-import {start,tick,clip} from '../play/ascent/climb.js?v=peak6'
+import {start,tick,clip} from '../play/ascent/climb.js?v=peak7'
 const sync={action:'sync',skin:0,x:1,y:60,camp:3,color:2}
 const note={action:'note',peer:2,msg:1}
 function setup(){
@@ -47,7 +47,7 @@ test('withdrawal removes tent and messages, moderation and malformed data enforc
 })
 test('resume at stable rock with anchor across reloads',()=>{
  const p=start(8)
- for(let i=0;i<500&&!(p.mode==='cling'&&p.hold.row===3);i++)tick(p,.016,{up:1,x:p.mode==='cling'?-1:0})
+ for(let i=0;i<500&&!(p.mode==='cling'&&p.hold.row===3);i++)tick(p,.016,{up:1,x:p.mode==='cling'?-1:0,hand:p.hand===1?-1:1})
  assert.ok(clip(p))
  const s=snapshot(p,{n:2,color:3})
  const restored=restore(JSON.parse(JSON.stringify(s)))

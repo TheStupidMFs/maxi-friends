@@ -1,7 +1,7 @@
 import * as T from '../three.js'
-import {landing,wall,levels} from './climb.js?v=peak6'
-import {climber} from './climber.js?v=peak6'
-import {zone,feature} from './ridge.js?v=peak6'
+import {landing,wall,levels} from './climb.js?v=peak7'
+import {climber} from './climber.js?v=peak7'
+import {zone,feature} from './ridge.js?v=peak7'
 const tau=Math.PI*2,cream=0xffebc7,ink=0x251831
 const cube=new T.BoxGeometry(),gem=new T.OctahedronGeometry(),rock=new T.DodecahedronGeometry()
 function piece(parent,g,c,x,y,z,w,h,d){

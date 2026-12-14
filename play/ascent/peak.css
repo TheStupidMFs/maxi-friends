@@ -129,3 +129,20 @@ dialog.fireside small,.logbook{color:#ffcd71;font-weight:bold;font-size:12px}
 #balance:before{content:'';width:var(--band);height:100%;background:var(--gold)}
 #balance i{height:23px;top:-5px;width:6px;border-radius:4px;background:white;box-shadow:0 0 0 2px #18213f}
 @media(max-height:530px){#balance{bottom:calc(var(--b) + 56px);width:36vw}}
+
+#buttons.onRock{grid-template-columns:repeat(2,clamp(62px,19vw,80px));gap:10px}
+#buttons.onRock #clip{position:absolute;bottom:88px;left:0;width:60px}
+#buttons.onRock #look{bottom:88px}
+#buttons .hand{height:auto;aspect-ratio:1;color:#102432;background:var(--gold);border:2px solid #fff;box-shadow:0 4px #ae741e;font-size:16px}
+#buttons .hand.loaded{background:#182938e8;color:white;box-shadow:0 4px #112033}
+.hand small{display:block;font-size:11px;margin-top:2px}
+.hand.loaded small{color:#ffbc8b}
+#markers i{display:grid;place-items:center;font:bold 16px Arial;color:white;text-shadow:0 1px 2px black}
+#markers i.fragile,#message.danger{background:#ac2f1a;border-color:#ffac82}
+#markers i.cross{background:#156acf;border-color:#b8faff}
+#markers i.aimed{outline:3px solid var(--gold);outline-offset:4px}
+@media(max-height:560px){#balance{bottom:calc(var(--b) + 60px);width:32vw}#message{max-width:38vw}}
+@media(min-width:760px) and (min-aspect-ratio:6/5){
+ #message{bottom:calc(var(--b) + 46px);max-width:42vw}
+ #balance{bottom:calc(var(--b) + 21px)}
+}

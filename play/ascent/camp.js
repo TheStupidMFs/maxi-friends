@@ -1,7 +1,7 @@
 import * as T from '../three.js'
-import {stop,visitor} from './lodge.js?v=peak6'
-import {landing,wall} from './climb.js?v=peak6'
-import {climber} from './climber.js?v=peak6'
+import {stop,visitor} from './lodge.js?v=peak7'
+import {landing,wall} from './climb.js?v=peak7'
+import {climber} from './climber.js?v=peak7'
 export const colors=['#ff8839','#36e1be','#e65b99','#6389ff']
 export const notes=['See you at the top!','Left route has good rests.','I passed your camp!','Save a clip for the gap.']
 const api='https://maxi-friends-beta.foolyonsol.workers.dev'

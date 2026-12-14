@@ -1,5 +1,5 @@
 import * as T from '../three.js'
-import {region,levels,lookouts,wall,landing,width,routes,pitch,peak,clamp} from './climb.js?v=peak6'
+import {region,looseLimit,levels,lookouts,wall,landing,width,routes,pitch,peak,clamp} from './climb.js?v=peak7'
 const V=(...args)=>new T.Vector3(...args),pi=Math.PI
 const sun=V(-.84,.48,.48).normalize()
 const rock=['#835852','#936657','#b77d59','#c29072','#98726c','#776476']
@@ -82,7 +82,7 @@ export function mountain(scene){
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  scene.add(new T.Mesh(geo,mat));xyz=[];colors=[]
+  const mesh=new T.Mesh(geo,mat);scene.add(mesh);xyz=[];colors=[];return mesh
  }
  function lump(x,y,z,rx,ry,rz,c,n=6,tip=.54){
   const a=[],b=[],start=rand()*pi
@@ -213,13 +213,18 @@ export function mountain(scene){
   flush(stone)
   for(const q of routes[n]){
    const {x,y,z,rest,step}=q
+   if(q.loose)flush(stone)
    const r=rest?.87:step?.48:.35
    lump(x-.08,y-.34,z-.34,r*1.37,.54,.47,'#5c3936',7,.61)
    lump(x,y-.19,z-.23,r*1.08,.32,r*.48+.34,'#693e38',7,.86)
    for(let f=0;f<4;f++)lump(x+(rand()-.5)*r*1.9,y-.18-rand()*.26,z-.11,.125,.15,.13,pick(rock),5)
    if(rest&&!ice)for(let f=0;f<7;f++)lump(x+.64-rand()*.24,y+.05,z-.15,.08,.28*rand(),.05,pick(pines),4,.14)
-   lump(x,y-.09,z-.055,r,.21,r*.32+.22,rest?'#42c6a8':step?'#ff9341':'#eeb779',8,.82)
-   lump(x,y+.02,z,.72*r,.057,.18,rest?'#b5ffe5':step?'#ffcf70':'#fff2cc',7,.94)
+   lump(x,y-.09,z-.055,r,.21,r*.32+.22,q.loose?'#cd3521':q.bridge?'#225dcc':rest?'#42c6a8':step?'#ff9341':'#eeb779',8,.82)
+   lump(x,y+.02,z,.72*r,.057,.18,q.loose?'#ff8561':q.bridge?'#75deff':rest?'#b5ffe5':step?'#ffcf70':'#fff2cc',7,.94)
+   if(q.loose){
+    for(let j=-1;j<=1;j++)lump(x+.06*j,y+.032,z+.07*j,.026,.028,.074,'#531f1b',4)
+    flush(stone).userData.weak=q
+   }
   }
   flush(stone)
 
@@ -315,7 +320,7 @@ export function mountain(scene){
  const dust=new T.Points(geometry,new T.PointsMaterial({color:0xfff0bb,size:.027,transparent:true,opacity:.75,depthWrite:false}));scene.add(dust)
  const stormColor=new T.Color(0x889bbc)
  let previous=0
- return (camera,time,weather=0,stamps=0,storm=0,reduced=false)=>{
+ return (camera,time,weather=0,stamps=0,storm=0,reduced=false,player)=>{
   sky.material.uniforms.storm.value=storm
   scene.fog.density=.00295+storm*.043
   scene.fog.color.setHex(0xebbda8).lerp(stormColor,storm)
@@ -327,6 +332,14 @@ export function mountain(scene){
   const motion=Math.min(6,60*(time-previous));previous=time
   dust.material.size=storm*.07+(weather===-1?.061:camera.position.y>89?.048:.027)
   stream(camera.position.y)
+  for(const mesh of bands.get(player.n)||[]){
+   const q=mesh.userData.weak
+   if(!q)continue
+   const shaking=player.hold===q&&player.mode==='cling'
+   const drop=player.broken===q?player.clock:0
+   const tremor=shaking&&!reduced?.018+.06*player.clock/looseLimit(player.n):0
+   mesh.position.set(tremor*Math.sin(time*41),-5*drop*drop,drop*1.4)
+  }
   // Keep the distant skyline around the current ridge, independently of the local cliffs.
   const lift=Math.max(0,camera.position.y-154)
   for(const ridge of ridges){

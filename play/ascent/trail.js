@@ -1,9 +1,12 @@
-import {routes,start,peak,landing,levels,lookouts} from './climb.js?v=peak6'
+import {routes,looseLimit,start,peak,landing,levels,lookouts} from './climb.js?v=peak7'
 const key=q=>q?[q.row,q.line]:null
 export function snapshot(p,camp){
 
  const hold=p.mode==='fall'?p.anchor:p.mode==='reach'?p.prev:p.hold
- return {n:p.n,caves:p.caves,rescues:p.rescues,mission:p.mission,tea:p.tea,met:p.met,stocked:p.stocked,stamps:p.stamps,hold:key(hold),anchor:key(p.anchor),bolts:p.bolts,grip:p.grip,
+ const hand=p.mode==='reach'?p.previousHand:p.mode==='fall'?0:p.hand
+ const strain=hold?.loose?Math.min(looseLimit(p.n),p.mode==='reach'?p.previousTime:p.clock):0
+ const brace=key(p.mode==='reach'?p.previousBrace:p.mode==='fall'?null:p.brace)
+ return {n:p.n,hand,brace,strain,caves:p.caves,rescues:p.rescues,mission:p.mission,tea:p.tea,met:p.met,stocked:p.stocked,stamps:p.stamps,hold:key(hold),anchor:key(p.anchor),bolts:p.bolts,grip:p.grip,
   steps:p.steps,time:p.time,falls:p.falls,clips:p.clips,best:p.best,camp:{...camp}}
 }
 export function restore(s){
@@ -30,7 +33,11 @@ export function restore(s){
  if((s.hold&&!p.hold)||(s.anchor&&!p.anchor)||p.anchor&&(!p.hold||p.anchor.row>p.hold.row))return
  if(p.hold){
   const q=p.hold
-  Object.assign(p,{mode:'cling',hand:1,x:q.x,y:q.y-1.43,z:q.z+.51,grip:Math.max(1,p.grip)})
+  const brace=get(s.brace)
+  if(brace&&!brace.loose&&brace.row+1===q.row&&Math.abs(q.x-brace.x)<.66)p.brace=brace
+  const hand=[-1,1].includes(s.hand)?s.hand:0
+  if(q.loose&&Number.isFinite(s.strain))p.clock=Math.max(0,Math.min(looseLimit(p.n),s.strain))
+  Object.assign(p,{mode:'cling',hand,x:q.x,y:q.y-1.43,z:q.z+.51,grip:Math.max(1,p.grip)})
  }else if(p.n)p.z=landing(p.n)+2.15
  return p
 }

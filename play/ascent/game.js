@@ -1,14 +1,14 @@
-import {front,feature,zone,tally,progress as complete} from './ridge.js?v=peak6'
-import {wild,grotto} from './wild.js?v=peak6'
-import {campsites} from './fire.js?v=peak6'
-import {inns,stop,inPerson,visitor,stock,meet,sip} from './lodge.js?v=peak6'
-import {journal} from './journal.js?v=peak6'
-import {snapshot,restore,forecast} from './trail.js?v=peak6'
-import {parties,colors,notes,session,send,market} from './camp.js?v=peak6'
+import {front,feature,zone,tally,progress as complete} from './ridge.js?v=peak7'
+import {wild,grotto} from './wild.js?v=peak7'
+import {campsites} from './fire.js?v=peak7'
+import {inns,stop,inPerson,visitor,stock,meet,sip} from './lodge.js?v=peak7'
+import {journal} from './journal.js?v=peak7'
+import {snapshot,restore,forecast} from './trail.js?v=peak7'
+import {parties,colors,notes,session,send,market} from './camp.js?v=peak7'
 import * as T from '../three.js'
-import {climber} from './climber.js?v=peak6'
-import {mountain} from './mountain.js?v=peak6'
-import {start,tick,clip,choose,challenge,options,clamp,landing,names,pitch,peak,levels,region,stages,lookouts} from './climb.js?v=peak6'
+import {climber} from './climber.js?v=peak7'
+import {mountain} from './mountain.js?v=peak7'
+import {start,tick,clip,choose,challenge,looseLimit,options,clamp,landing,names,pitch,peak,levels,region,stages,lookouts} from './climb.js?v=peak7'
 const $=id=>document.getElementById(id),canvas=$('view'),sheet=$('sheet')
 const V=(...a)=>new T.Vector3(...a),pi=Math.PI
 const roster=window.cast.map((_,i)=>i)
@@ -101,12 +101,12 @@ function tone(hz,sec=.11,end=hz,loud=.32){
  osc.connect(g).connect(gain);osc.start();osc.stop(t+sec)
 }
 const keys=new Set()
-let joy,drag,mouseAction=false,pick=null,dx=0,dy=0
+let joy,drag,mouseAction=false,pick=null,dx=0,dy=0,handPress=0
 function center(){
  free=false;orbit=tilt=0;$('look').classList.remove('on');$('look').textContent='View'
 }
 function resetInputs(){
- queued=0;keys.clear();joy=drag=pick=null;dx=dy=0;mouseAction=false
+ handPress=0;queued=0;keys.clear();joy=drag=pick=null;dx=dy=0;mouseAction=false
  $('stick').firstElementChild.style.transform=''
 }
 function look(){
@@ -149,6 +149,14 @@ canvas.onlostpointercapture=e=>{
  if(joy?.id===e.pointerId){joy=null;pad(0,0)}
  if(drag?.id===e.pointerId)drag=null
 }
+function placeHand(hand){
+ if(free||event||sheet.open||menu||p.mode!=='cling')return
+ handPress=hand
+}
+for(const [id,side] of [['leftHand',-1],['rightHand',1]]){
+ $(id).onpointerdown=e=>{if(e.button===0)placeHand(side)}
+ $(id).onclick=e=>{if(!e.detail)placeHand(side)}
+}
 function anchor(){if(!free&&clip(p)){saveTrail(true);tone(1100,.18,510)}}
 $('clip').onclick=anchor
 $('jump').onpointerdown=()=>{mouseAction=true}
@@ -165,7 +173,8 @@ addEventListener('keydown',e=>{
  if(k===' '||k.startsWith('arrow'))e.preventDefault()
  if(e.repeat)return
  keys.add(k)
- if(k===' '&&!free)mouseAction=true
+ if(k===' '&&!free&&p.mode==='walk')mouseAction=true
+ if(k==='z'||k==='x')placeHand(k==='z'?-1:1)
  if(k==='e')anchor()
  if(k==='v')look()
  if(k==='p')pause()
@@ -175,7 +184,7 @@ function input(){
  let x=dx+Number(keys.has('arrowright')||keys.has('d'))-Number(keys.has('arrowleft')||keys.has('a'))
  let up=dy+Number(keys.has('arrowup')||keys.has('w'))-Number(keys.has('arrowdown')||keys.has('s'))
  const length=Math.max(1,Math.hypot(x,up));x/=length;up/=length
- return {x,up,action:mouseAction,tap:pick}
+ return {x,up,action:mouseAction,hand:handPress,tap:pick}
 }
 function dismissFire(){
  if(!fireside)return
@@ -195,7 +204,7 @@ function close(){
 }
 sheet.oncancel=e=>{e.preventDefault();close()}
 function guide(){
- popup('<small>Field guide · 21,000 m</small><h2>Read the rock.</h2><p><b>Move</b> with the lower left pad or WASD. Push farther to run. Drag the view to look around. Press View again to reset.</p><p><b>Climb</b> by moving up to the white holds. Tap a marked hold or steer upward. At forks, steer diagonally up-left for rest shelves or up-right for gaps. Tap a ring instead to select it. Follow the arrows on traverses. When a moving bar appears, tap the hold, press Reach or Leap, or hit Space in the gold zone. Misses cost 12 grip.</p><p><b>Release</b> on mint shelves to refill grip. Use Clip or E to set a safety rope. A slip sends you to your last clip or ledge. Two clips per section.</p><p>Climb 21 stages of 1,000 m. Each stage is roughly one daily session. Sign in for private account saves across devices. Sign in by 20,000 m for the permanent MAXI profile badge. Use Save &amp; exit before switching devices. Follow the fox sideways for a cave. Tap red beacons for rescues. Storms drain grip faster. Wait on mint holds for clear skies. Look for fires every 200 m and meet a visitor once per stage. Take tea and tap Tea while hanging to regain up to 45 grip. Open Camp on flat ground to pitch a tent. Shared players update every few seconds.</p><button class="primary" id="ok">Got it</button>')
+ popup('<small>Field guide · 21,000 m</small><h2>Read the rock.</h2><p><b>Move</b> with the lower left pad or WASD. Push farther to run. Drag the view to look around. Press View again to reset.</p><p><b>Hands</b> Walk to the wall. Tap Left or Right (Z / X) once per hold. Alternate to save 6 grip. Tap a ring first or steer with A / D to aim either hand. Without aim, each hand takes its side at a fork.</p><p><b>Routes</b> Left has mint rests. Right has gaps. Blue holds let you cross to the other route. Red holds crumble when the timer ends. Clip before committing. Press a hand in the gold band for timed moves.</p><p><b>Release</b> on mint shelves to refill grip. Use Clip or E to set a safety rope. A slip sends you to your last clip or ledge. Two clips per section.</p><p>Climb 21 stages of 1,000 m. Each stage is roughly one daily session. Sign in for private account saves across devices. Sign in by 20,000 m for the permanent MAXI profile badge. Use Save &amp; exit before switching devices. Follow the fox sideways for a cave. Tap red beacons for rescues. Storms drain grip faster. Wait on mint holds for clear skies. Look for fires every 200 m and meet a visitor once per stage. Take tea and tap Tea while hanging to regain up to 45 grip. Open Camp on flat ground to pitch a tent. Shared players update every few seconds.</p><button class="primary" id="ok">Got it</button>')
  $('ok').onclick=close
 }
 function bindExit(){
@@ -314,8 +323,15 @@ function camera(dt){
  }else{
   const onWall=p.mode!=='walk'&&p.mode!=='summit'
   const encounter=portrait&&!free&&p.mode==='walk'&&feature(p)
-  const r=onWall?(portrait?5.27:5.1):encounter?8.8:portrait&&p.n%4===1?9.6:stop(p.n)&&portrait?7.75:5.54
-  const target=onWall&&!free&&!reduced?-1.06*Math.sin(p.x*.49):0
+  // Frame the climber and all reachable holds together at narrow aspect ratios.
+  const exits=onWall&&!free&&p.hold?options(p):[]
+  const left=Math.min(p.x,...exits.map(o=>o.x)),right=Math.max(p.x,...exits.map(o=>o.x))
+  const mid=(left+right)/2
+  const spread=(right-left)/2
+  const fit=spread/(Math.tan(fov*pi/360)*cam.aspect*.78)
+  let r=onWall?(portrait?5.27:5.1):encounter?8.8:portrait&&p.n%4===1?9.6:stop(p.n)&&portrait?7.75:5.54
+  if(exits.length)r=Math.max(r,fit)
+  const target=onWall&&!free&&!reduced?-1.06*Math.sin(p.x*.49)*clamp(1.6-spread,0,1):0
   sway+=(target-sway)*(instant?1:1-Math.exp(-dt*2.6))
   const side=free?0:sway
   const a=p.mode==='summit'?pi+.28*Math.sin(time*.27):orbit+side
@@ -323,6 +339,10 @@ function camera(dt){
   desired.set(p.x+Math.sin(a)*r,p.y+h+tilt*r,p.z+Math.cos(a)*r)
   if(!onWall)desired.z=Math.max(desired.z,landing(p.n)+(p.n===levels?-8:.48))
   focus.set(p.x-side*.47,p.y+(onWall?1.29:1.18),p.z)
+  if(exits.length){
+   const shift=(mid-p.x)*clamp(spread,0,1)
+   desired.x+=shift;focus.x+=shift
+  }
   if(encounter==='fox'||encounter==='cave')focus.x+=clamp(zone(p).side*3.1-p.x,-2.9,2.9)*.48
   if(encounter==='rescue')focus.x-=.39
  }
@@ -331,7 +351,7 @@ function camera(dt){
  cam.fov=fov;cam.updateProjectionMatrix();cam.lookAt(aim);cam.updateMatrixWorld();instant=false
 }
 function hud(input){
- const q=p.hold,next=choose(p,input.x)
+ const q=p.hold,next=pick||choose(p,input.x)
  const climbing=p.mode==='cling',walking=p.mode==='walk'
  $('zone').textContent=names[p.n];$('alt').textContent=Math.floor(p.y).toLocaleString('en-US')
  const leg=region(p.n)
@@ -340,11 +360,19 @@ function hud(input){
  $('scale').firstChild.style.height=progress;$('scale').lastChild.style.bottom=progress
  $('energy').style.transform='scaleX('+p.grip/100+')'
  $('energy').style.background=p.grip<25?'#ff6f54':p.grip<50?'#ffda49':'var(--mint)'
- $('clip').disabled=free||!climbing||!p.bolts||p.anchor===q
+ $('clip').disabled=free||q?.loose||!climbing||!p.bolts||p.anchor===q
  $('clip').textContent=p.anchor&&p.anchor===q?'Safe':'Clip ×'+p.bolts
- $('jump').disabled=free
+ const hands=!walking&&p.mode!=='fall'&&!free
+ $('buttons').classList.toggle('onRock',hands)
+ $('jump').hidden=!walking||free
+ for(const [id,side] of [['leftHand',-1],['rightHand',1]]){
+  const b=$(id)
+  b.hidden=!hands;b.disabled=!climbing
+  b.classList.toggle('loaded',p.hand===side&&!q?.rest)
+  b.lastElementChild.textContent=p.hand===side&&!q?.rest?'−6':side===-1?'Z':'X'
+ }
  const approaching=p.mode==='reach'&&p.clock>p.duration-.26
- $('jump').textContent=walking?'Jump':next?.step?'Leap':'Reach'
+
  const task=feature(p),event=visitor(p.n)
  $('play').style.setProperty('--squall',sky.force.toFixed(2))
  $('storm').hidden=!sky.warning
@@ -355,7 +383,7 @@ function hud(input){
  if(task==='rescue')$('visit').textContent='Help IcyEuro'
  if(task==='cave')$('visit').textContent='Enter cave'
  $('visit').disabled=climbing&&p.grip>=100
- const msg=free?'Drag to explore · Reset to move':p.mode==='fall'?(p.anchor?'Rope catching…':'Slipped!'):p.notice>0?p.flash:
+ const msg=free?'Drag to explore · Reset to move':p.mode==='fall'?(p.broken?'Rock gave way!':p.anchor?'Rope catching…':'Slipped!'):p.notice>0?p.flash:
  walking?(p.n===0?'Move up to the rock · Drag left pad':'Walk forward to the next wall'):
  (climbing||approaching)&&q.rest&&p.grip<95?(input.up<.2?'Recovering grip…':'Release to recover grip'):climbing&&next?.step?'Leap the gap':
  climbing&&p.grip<24?'Low grip · Clip now':climbing&&q.line===0?'Left · Rest shelves     Right · Leaps':
@@ -370,12 +398,20 @@ function hud(input){
   $('balance').style.setProperty('--band',test.width*100+'%')
   $('balance').firstChild.style.left=test.cursor*100+'%'
  }
- const cue=climbing&&!free&&q.row!==24&&(
-  timing?(p.notice&&p.flash.startsWith('Missed')?p.flash:(next.step?'Leap':'Reach')+' in gold · Tap or Space'):
-  test?.direction?(test.direction<0?'Steer up-left or tap the ring':'Steer up-right or tap the ring'):
-  !q.line&&(p.grip>=90||p.n===0&&q.row===0)?'Left for rests · Right for leaps':'')
- $('message').textContent=free?msg:hint||cue||msg
  const list=climbing||walking||approaching?options(p):[]
+ const loose=climbing&&q.loose
+ $('message').classList.toggle('danger',!!loose)
+ const cue=climbing&&!free&&q.row!==24&&(
+  loose?'Loose rock · '+Math.max(0,looseLimit(p.n)-p.clock).toFixed(1)+'s · Move now':
+  timing?(p.notice&&p.flash.startsWith('Missed')?p.flash:(next.step?'Leap':'Reach')+' · Press a hand in gold'):
+  pick?'Hold selected · Choose a hand':
+  q.rest&&p.grip<87?'Release to refill grip':
+  list.some(o=>o.bridge)?(list.some(o=>o.loose)?'Blue crosses over · Red crumbles':'Blue crosses over · White stays'):
+  q.bridge?'Choose your exit · Left or right':
+  !q.line?'Left for rests · Right for leaps':
+  test?.direction?(test.direction<0?'Reach left or aim at the ring':'Reach right or aim at the ring'):
+  p.grip<24?'Low grip · Clip or use tea':'Alternate hands · Left / Right')
+ $('message').textContent=free?msg:hint||cue||msg
  targets.forEach((o,i)=>{
   const node=o.node=list[i]
   o.el.hidden=!node
@@ -383,7 +419,8 @@ function hud(input){
   project.set(node.x,node.y+.13,node.z+.1).project(cam)
   o.x=(1+project.x)*w/2;o.y=(1-project.y)*h/2
   o.el.hidden=project.z>1||free
-  o.el.className=(node===next?'hot ':'')+(node.rest?'rest':'')
+  o.el.className=[node===next?'hot':'',node.rest?'rest':node.loose?'fragile':node.bridge?'cross':'',node===pick?'aimed':''].join(' ')
+  o.el.textContent=node.loose?'!':node.bridge?'↔':node===pick?'✓':''
   o.el.style.transform='translate3d('+(o.x-12)+'px,'+(o.y-12)+'px,0)'
  })
 }
@@ -416,17 +453,18 @@ function frame(now){
  }
  const control=input()
  sky=menu?{level:0,force:0,warning:''}:front(p,weather.level)
- if(mouseAction||pick)queued=.28
+ if(mouseAction||pick&&p.mode==='walk')queued=.28
  if(free||menu)queued=0
  if(!menu&&!free&&!fireside&&!event){
   const steps=Math.ceil(dt/.016)
   for(let i=0;i<steps;i++){
-   const use=queued>0&&(p.mode==='cling'||p.mode==='walk')
-   tick(p,dt/steps,{weather:sky.level,...(use?{...control,action:!pick}:{x:control.x,up:control.up})})
+   const use=(i===0&&handPress||queued>0)&&(p.mode==='cling'||p.mode==='walk')
+   tick(p,dt/steps,{weather:sky.level,...(use?{...control,action:mouseAction&&!pick}:{x:control.x,up:control.up})})
    queued=use?0:Math.max(0,queued-dt/steps)
   }
   mouseAction=false
-  if(!queued)pick=null
+  if(handPress||p.mode!=='cling'&&!queued||pick&&!options(p).includes(pick))pick=null
+  handPress=0
   if(p.mission!==-1&&(zone(p)?.stage!==p.mission||p.n>zone(p).call+2))p.mission=-1
   saveTrail()
   if(prevMode!==p.mode){
@@ -442,8 +480,8 @@ function frame(now){
     else if(visitor(p.n))openFire()
     else{p.wait=2;p.notice=1.9;p.flash='Shelter · Stock up on tea'}
    }
-   if(p.mode==='cling')tone(p.hold.rest?460:245,.11,135)
-   if(p.mode==='fall')tone(235,.48,51)
+   if(p.mode==='cling')tone(p.hold.loose?145:p.hold.rest?460:245,p.hold.loose?.41:.11,p.hold.loose?49:135)
+   if(p.mode==='fall'){tone(235,.48,51);if(p.broken)tone(84,.35,32)}
    if(p.mode==='mantle')tone(330,.37,640)
    if(p.mode==='summit'){
     tone(440,.8,880);$('play').hidden=true
@@ -457,7 +495,7 @@ function frame(now){
  if(wind)wind.frequency.value=290+sky.force*710+Math.min(580,p.y*.14)+Math.sin(time*.9)*59
  hero.update(p,dt,menu)
  camera(dt)
- landscape(cam,time,sky.level,p.stamps,sky.force,reduced)
+ landscape(cam,time,sky.level,p.stamps,sky.force,reduced,p)
  drawWild(p,time,dt,menu||fireside)
  drawFire(p,camp,people,time,dt,menu)
  if(crackle)crackle.gain.value=fireside?.85:!menu&&p.mode==='walk'&&(stop(p.n)||camp.n===p.n)?.36:0

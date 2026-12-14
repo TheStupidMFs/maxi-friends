@@ -28,7 +28,15 @@ export function makePitch(n){
    const y=base+1.55+row*.74
    const rest=junction||line<0&&row%6===0
    const cx=clamp(x,-4.35,4.35)
-   nodes.push({row,line,x:cx,y,z:wall(n,y,cx)+.21,rest,step:row%12===gap+1&&line===1})
+   const r=row%12
+   const weakSide=(n+Math.floor(row/12)+(r===10?1:0))%2?1:-1
+   const loose=(r===2||r===10)&&line===weakSide
+   nodes.push({row,line,loose,x:cx,y,z:wall(n,y,cx)+.21,rest,step:row%12===gap+1&&line===1})
+  }
+  // A traverse stays on the same row schedule as the two original routes.
+  if(row%12===2||row%12===10){
+   const a=nodes.at(-2),b=nodes.at(-1),x=(a.x+b.x)/2,y=a.y
+   nodes.push({row,line:2,x,y,z:wall(n,y,x)+.21,bridge:true})
   }
  }
  return nodes
@@ -43,32 +51,33 @@ for(let n=0;n<levels;n++)Object.defineProperty(routes,n,{configurable:true,get()
 export const options=p=>routes[p.n]?.filter(q=>{
  if(!p.hold)return q.row===0
  const d=q.row-p.hold.row
- return (!p.hold.line||!q.line||q.line===p.hold.line)&&(d===1||d===2&&q.step)
-})||[]
+ return (!p.hold.line||!q.line||q.bridge||p.hold.bridge||q.line===p.hold.line)&&(d===1||d===2&&q.step)
+})?.sort((a,b)=>a.x-b.x)||[]
 export function choose(p,steer){
  const list=options(p)
  if(list.length<2)return list[0]
- return Math.abs(steer)>.31?list.find(o=>o.line===Math.sign(steer)):undefined
+ return Math.abs(steer)>.31?list[steer<0?0:1]:undefined
 }
 // Stable by pitch so restoring a checkpoint never rerolls a difficult move.
 export function challenge(p,next){
  if(!next||!p.hold||!p.hold.line)return
  const row=p.hold.row%12,seed=p.n*7+Math.floor(p.hold.row/12)*5
  const grade=region(p.n)
- if(next.step||row===3+seed%2&&next.line===-1||grade>=5&&row===9&&next.line===-1){
+ if(next.step||row===3+seed%2&&next.line===-1||grade>=5&&row===7&&next.line===-1){
   const width=.44-grade*.008
   const duration=1.36-grade*.018
   const phase=Math.max(0,p.clock-.12)/duration%2
   const cursor=1-Math.abs(1-phase)
   return {cursor,width,ready:Math.abs(cursor-.5)<=width/2}
  }
- if(row===8+seed%3||grade>=2&&row===2){
+ if(row===8+2*(seed%2)||grade>=2&&row===2&&!p.hold.loose){
   return {direction:next.x>p.hold.x?1:-1}
  }
 }
+export const looseLimit=n=>4.5-region(n)*.105
 export const lookouts=[{n:3,x:4.1},{n:6,x:-3.85},{n:9,x:3.85},...stages.map((_,i)=>({n:i*50+25,x:i%2?-3.85:3.85}))]
 export function start(n=0){
- return {n,caves:0,rescues:0,mission:-1,tea:0,met:0,stocked:-1,stamps:0,x:0,y:n*pitch,z:n===0?8:landing(n)+2.15,mode:'walk',grip:100,hold:null,anchor:null,
+ return {n,hand:0,previousHand:0,brace:null,previousBrace:null,broken:null,caves:0,rescues:0,mission:-1,tea:0,met:0,stocked:-1,stamps:0,x:0,y:n*pitch,z:n===0?8:landing(n)+2.15,mode:'walk',grip:100,hold:null,anchor:null,
   bolts:2,clock:0,v:0,angle:0,dist:0,stride:0,falls:0,clips:0,best:n*pitch,time:0,high:n,
   wait:0,flash:'',notice:0,paused:false,steps:0,air:0}
 }
@@ -76,6 +85,7 @@ function say(p,s){p.flash=s;p.notice=1.9}
 function stage(p,mode){p.mode=mode;p.clock=0}
 export function clip(p){
  if(p.mode!=='cling')return false
+ if(p.hold.loose){say(p,'Loose rock · Cannot clip');return false}
  if(p.anchor===p.hold){say(p,'Already clipped here');return false}
  if(!p.bolts){say(p,'Clips refill at the next ledge');return false}
  p.anchor=p.hold;p.bolts--;p.clips++;say(p,'Rope secured');return true
@@ -84,6 +94,7 @@ function target(q){return {x:q.x,y:q.y-1.43,z:q.z+.51}}
 export function slip(p){
  if(p.mode==='fall'||p.mode==='summit')return
  p.falls++
+ p.broken=p.hold?.loose?p.hold:null
  p.from={x:p.x,y:p.y,z:p.z}
  p.to=p.anchor?target(p.anchor):{x:0,y:p.n*pitch,z:landing(p.n)+1.85}
  p.duration=clamp(Math.sqrt(Math.max(0,p.y-p.to.y)/6),.54,1.9)
@@ -96,16 +107,23 @@ export function recover(p){
  if(p.anchor){Object.assign(p,target(p.anchor));p.hold=p.anchor;p.mode='cling'}
  say(p,p.anchor?'Rope caught you':'Back on the ledge')
 }
-function move(p,q){
+function move(p,q,hand=0){
+ const repeat=hand&&p.hand===hand&&!p.hold?.rest
+ // Keep the supporting hand on its last rock while the other reaches.
+ // Long transfers, jumps and crumbling footholds require a fresh brace.
+ p.previousBrace=p.brace
+ p.brace=p.hold&&!p.hold.loose&&!q.step&&!repeat&&Math.abs(q.x-p.hold.x)<.66?p.hold:null
+ p.previousHand=p.hand;p.hand=hand
+ p.previousTime=p.clock
  p.from={x:p.x,y:p.y,z:p.z};p.prev=p.hold;p.to=target(q);p.hold=q
  p.duration=q.step?.83:(q.line===1?.49:.78)+Math.abs(p.x-q.x)*.18
- p.steps++;p.hand=(p.x-q.x>.1?-1:p.x-q.x<-.1?1:p.steps%2?1:-1)
- p.grip=Math.max(0,p.grip-(q.step?14:q.line===1?5.6+Math.min(5,p.n)*.35:7.5+Math.min(5,p.n)*.7+Math.abs(q.x-p.x)*2.3))
+ p.steps++
+ p.grip=Math.max(0,p.grip-(repeat?6:0)-(q.step?13:q.bridge?9:q.line===1?4.8+Math.min(5,p.n)*.28:7+Math.min(5,p.n)*.56+Math.abs(q.x-p.x)*1.9))
  stage(p,'reach')
 }
 export function tick(p,dt,input={}){
  if(p.paused||p.mode==='summit')return
- const {x=0,up=0,action=false,tap=null}=input
+ const {x=0,up=0,action=false,tap=null,hand=0}=input
  p.clock+=dt;p.time+=dt;p.notice=Math.max(0,p.notice-dt);p.wait=Math.max(0,p.wait-dt)
  if(p.mode==='walk'){
   if(p.wait>0&&!action)return
@@ -138,6 +156,7 @@ export function tick(p,dt,input={}){
   }
  }else if(p.mode==='cling'){
   const q=p.hold
+  if(q.loose&&p.clock>=looseLimit(p.n)){slip(p);return}
   if(q.rest&&up<.2)p.grip=Math.min(100,p.grip+dt*(input.weather===1?53:41))
   else p.grip=Math.max(0,p.grip-dt*(1.8+(input.weather===-1?.75:0)+Math.min(5,p.n)*.25))
   if(!p.grip){slip(p);return}
@@ -145,14 +164,14 @@ export function tick(p,dt,input={}){
    p.from=target(q);p.to={x:0,y:(p.n+1)*pitch,z:wall(p.n,(p.n+1)*pitch,0)-1.36}
    p.duration=1.14;stage(p,'mantle');return
   }
-  if(p.wait>0&&!action&&!tap)return
-  if(up>.2||tap||action){
-   const next=tap&&options(p).includes(tap)?tap:choose(p,x)
+  // A hand press commits exactly one move. Steering alone never advances.
+  if(hand===-1||hand===1){
+   const next=tap?options(p).find(o=>o===tap):choose(p,Math.abs(x)>.31?x:hand)
    if(!next)return
    const test=challenge(p,next)
-   if(test?.direction&&!tap&&x*test.direction<.31)return
+   if(test?.direction&&!tap&&x*test.direction<.31&&hand!==test.direction)return
    if(test?.cursor!=null){
-    if(p.wait>0||!action&&!tap)return
+    if(p.wait>0)return
     if(!test.ready){
      p.grip=Math.max(0,p.grip-12);p.wait=.34
      say(p,'Missed · −12 grip');p.notice=.6
@@ -161,7 +180,7 @@ export function tick(p,dt,input={}){
     }
    }
    if(next.step&&p.grip<20){slip(p);return}
-   move(p,next)
+   move(p,next,hand)
   }
  }else{
   const t=clamp(p.clock/p.duration,0,1),fall=p.mode==='fall',mantle=p.mode==='mantle'
@@ -172,7 +191,7 @@ export function tick(p,dt,input={}){
   if(t>=1){
    if(fall){recover(p);return}
    if(mantle){
-    p.n++;p.hold=p.anchor=null;p.grip=100;p.bolts=2;p.walking=false;p.angle=0
+    p.n++;p.hand=0;p.brace=p.hold=p.anchor=null;p.grip=100;p.bolts=2;p.walking=false;p.angle=0
     p.wait=.32;p.high=p.n;p.best=p.y;stage(p,p.n===levels?'summit':'walk')
     say(p,(p.n%50?'':('Stage '+p.n/50+' complete · '))+names[p.n]+' · '+p.n*pitch+' m')
    }else{
