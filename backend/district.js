@@ -8,6 +8,10 @@ async function setup(db){
  if(ready.has(db))return
  await install(db)
  await db.batch([
+ 'CREATE TABLE IF NOT EXISTS door_settings(owner INTEGER PRIMARY KEY,enabled INTEGER)',
+ 'CREATE TABLE IF NOT EXISTS door_notes(id INTEGER PRIMARY KEY AUTOINCREMENT,recipient INTEGER,sender INTEGER,message TEXT,created INTEGER,seen INTEGER DEFAULT 0)',
+ 'CREATE INDEX IF NOT EXISTS door_mail ON door_notes(recipient,created)',
+ 'CREATE TABLE IF NOT EXISTS door_quiet(owner INTEGER,sender INTEGER,PRIMARY KEY(owner,sender))',
  'CREATE TABLE IF NOT EXISTS district_home(owner INTEGER PRIMARY KEY,title TEXT,about TEXT,theme TEXT,layout TEXT,published INTEGER)',
  'CREATE TABLE IF NOT EXISTS district_projects(id INTEGER PRIMARY KEY AUTOINCREMENT,sender INTEGER,recipient INTEGER,title TEXT,kind TEXT,description TEXT,stage TEXT,author_ok INTEGER DEFAULT 0,partner_ok INTEGER DEFAULT 0,created INTEGER,chat INTEGER)',
  "CREATE UNIQUE INDEX IF NOT EXISTS one_pitch ON district_projects(sender,recipient) WHERE stage='pending'",
@@ -30,7 +34,7 @@ const completed=`SELECT j.title,t.id application,a.id creator,b.id builder,a.dis
  WHERE j.status='completed' AND t.status='completed' AND a.is_public=1 AND b.is_public=1 AND a.status='ACTIVE' AND b.status='ACTIVE'
  AND (a.id=? OR b.id=?) AND NOT EXISTS(SELECT 1 FROM world_social WHERE state='block' AND ((player=a.id AND peer=b.id) OR (player=b.id AND peer=a.id)))`
 const shops=`SELECT s.rowid spaceId,s.owner,s.license,s.content,e.wallet_address,e.display_name host FROM shift_business s JOIN employees e ON e.id=s.owner WHERE s.published=1 AND `+visible
-const homes=`SELECT h.owner,h.title name,h.about description,h.theme,h.layout category,e.display_name host FROM district_home h JOIN employees e ON e.id=h.owner WHERE h.published=1 AND `+visible
+const homes=`SELECT h.owner,COALESCE((SELECT enabled FROM door_settings WHERE owner=h.owner),0) accepts,h.title name,h.about description,h.theme,h.layout category,e.display_name host FROM district_home h JOIN employees e ON e.id=h.owner WHERE h.published=1 AND `+visible
 async function licensed(env,h,row,memo=new Map()){
  if(!row)return null
  if(!memo.has(row.owner))memo.set(row.owner,Promise.resolve(h.ownedNfts(row.wallet_address,env.HELIUS_API_KEY)).then(list=>Promise.all(list.map(n=>h.sha256('license/'+n.mint)))))
@@ -113,10 +117,21 @@ export async function district(req,url,env,cors,h){
    }),tags),jobs:rank(jobs.filter(x=>!hidden.has(x.owner)&&x.owner!==id),tags)})
  }
  if(!id)fail(401,'Sign in to continue.')
+ const inbox=`FROM door_notes n JOIN employees e ON e.id=n.sender WHERE n.recipient=? AND ${visible}
+   AND NOT EXISTS(SELECT 1 FROM door_quiet WHERE owner=n.recipient AND sender=n.sender)
+   AND NOT EXISTS(SELECT 1 FROM world_social WHERE state='block' AND ((player=n.sender AND peer=n.recipient) OR (peer=n.sender AND player=n.recipient)))`
+ if(path==='mail'&&get){
+  const notes=await rows('SELECT n.id,n.message,n.created,n.seen,e.display_name name '+inbox+' ORDER BY n.id DESC LIMIT 50',id)
+  const home=await first('SELECT * FROM district_home WHERE owner=?',id)
+  const enabled=!!(await first('SELECT enabled FROM door_settings WHERE owner=?',id))?.enabled
+  const profile=await first('SELECT display_name,is_public FROM employees WHERE id=?',id)
+  return ok({notes,home,enabled,id,visible:!!profile?.is_public,name:profile?.display_name,decor:await worn(db,id,false)})
+ }
  if(path==='pending'&&get){
   const result=await first(`SELECT count(*) total FROM district_projects j JOIN employees e ON j.sender=e.id WHERE j.recipient=? AND j.stage='pending' AND ${visible}
    AND NOT EXISTS (SELECT 1 FROM world_social WHERE state='block' AND ((player=j.sender AND peer=j.recipient) OR (player=j.recipient AND peer=j.sender)))`,id)
-  return ok({total:result.total})
+  const unread=await first('SELECT count(*) n '+inbox+' AND n.seen=0',id)
+  return ok({total:result.total,mail:unread.n})
  }
  if(path==='me'&&get){
   const home=await first('SELECT * FROM district_home WHERE owner=?',id)
@@ -129,11 +144,37 @@ export async function district(req,url,env,cors,h){
  const b=await h.readJson(req,5000)
  if(!b)fail(400,'Check your details.')
  await h.securityRateLimit(req,env,'district-'+id,30,60)
+ if(path==='note'){
+  const target=Number(b.owner),message=text(b.message,180)
+  if(!Number.isSafeInteger(target)||target<1||target===id||(!message&&b.knock!==true))fail(400,'Choose a neighbor and write a short note.')
+  const home=await first(homes+' AND h.owner=?',target)
+  if(!home?.accepts||await blocked(id,target)||await first('SELECT 1 FROM door_quiet WHERE owner=? AND sender=?',target,id))fail(403,'This door isn’t taking notes.')
+  if(!await first('SELECT 1 FROM employees e WHERE '+visible+' AND e.id=?',id))fail(403,'A public profile is required to leave your name.')
+  const now=Date.now()
+  const saved=await query(`INSERT INTO door_notes(recipient,sender,message,created)
+   SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM door_notes WHERE recipient=? AND sender=? AND created>?)
+   AND (SELECT COUNT(*) FROM door_notes WHERE sender=? AND created>?)<12`,target,id,b.knock===true?'':message,now,target,id,now-60000,id,now-3600000).run()
+  if(!saved.meta.changes)fail(429,'Give your neighbors a little time before sending another note.')
+  return ok({})
+ }
+ if(path==='mail'){
+  if(!Number.isSafeInteger(b.id))fail(400,'Choose a note.')
+  const n=await first('SELECT sender FROM door_notes WHERE recipient=? AND id=?',id,b.id)
+  if(!n)fail(404,'Note unavailable.')
+  if(b.action==='mute'){
+   await db.batch([query('INSERT OR IGNORE INTO door_quiet VALUES(?,?)',id,n.sender),query('DELETE FROM door_notes WHERE recipient=? AND sender=?',id,n.sender)])
+  }else if(b.action==='delete')await query('DELETE FROM door_notes WHERE recipient=? AND id=?',id,b.id).run()
+  else if(b.action==='read')await query('UPDATE door_notes SET seen=1 WHERE recipient=? AND id=?',id,b.id).run()
+  else fail(400,'Invalid action.')
+  return ok({})
+ }
  if(path==='home'){
   const title=text(b.title,48)
   if(!title)fail(400,'Name your space.')
   const theme=typeof b.theme==='string'&&Object.hasOwn(themes,b.theme)?b.theme:'ink'
-  await query('INSERT OR REPLACE INTO district_home VALUES(?,?,?,?,?,?)',id,title,text(b.about,220),theme,b.layout==='Office'?'Office':'Apartment',+(b.published===true)).run()
+  const changes=[query('INSERT OR REPLACE INTO district_home VALUES(?,?,?,?,?,?)',id,title,text(b.about,220),theme,b.layout==='Office'?'Office':'Apartment',+(b.published===true))]
+  if(typeof b.notes==='boolean'||b.published!==true)changes.push(query('INSERT OR REPLACE INTO door_settings VALUES(?,?)',id,+(b.notes===true&&b.published===true)))
+  await db.batch(changes)
   return ok({})
  }
  if(path==='rsvp'){

@@ -77,7 +77,7 @@ export async function world(req,url,env,cors,h){
   const user=watch?null:await db.prepare('SELECT display_name,app_username,is_public FROM employees WHERE id=?').bind(id).first()
   const blocked=watch?[]:(await db.prepare("SELECT player,peer FROM world_social WHERE (player=? OR peer=?) AND state='block'").bind(id,id).all()).results.map(p=>p.player===id?p.peer:p.player)
   const space=mode==='plaza'&&typeof body.space==='string'?body.space:''
-  if(space){
+  if(space&&!['city-club','city-exchange','city-arcade','city-heights','city-studio'].includes(space)){
    const info=await h.space(space)
    if(!info||blocked.includes(info.owner))fail(403,'Space unavailable.')
   }

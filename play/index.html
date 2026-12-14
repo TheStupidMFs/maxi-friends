@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MAXI World · Maxi Friends</title>
 <link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="./game.css"><link rel="stylesheet" href="/network.css?v=more2"><link rel="stylesheet" href="/gather.css?v=g1"><link rel="stylesheet" href="./world.css">
-<link rel="stylesheet" href="./plaza.css?v=d2">
+<link rel="stylesheet" href="./plaza.css?v=block1">
 <body><script>document.body.className=/[?&](?:game=linkup|room=|party=)/.test(location.search)?'rooftop':'square'</script><script src="/account-guard.js?v=6"></script>
 <canvas id="sky"></canvas><div id="view"></div>
 <div id="intro"><section><small>MAXI World &nbsp; / &nbsp; Plaza rooftop</small><h1>LINK<br><em>UP!</em></h1>
@@ -22,6 +22,7 @@
  </div>
  <div id="squareHead"><div id="badge"><span>PLAZA</span><button id="population">People</button></div>
  <button id="joinPlaza">Join Plaza</button></div>
+ <button id="returnCity" class="cityPill" hidden>← Plaza</button><button id="chapterBtn" class="cityPill" hidden>★ Chapter 01</button>
  <button id="door" hidden></button><div id="walkTip">Tap to walk &nbsp; · &nbsp; WASD or arrows</div>
  <div id="actions">
  <button id="wardrobe" title="Change character" aria-label="Change character"><svg viewBox="0 0 24 24"><path d="M9 4c0 4 6 4 6 0l6 3-2 5-3-1v9H8v-9l-3 1-2-5z"/></svg><span>Avatar</span></button>
@@ -45,4 +46,4 @@
 <div class="flex" id="emotes"><button>GG</button><button>🔥</button><button>🙌</button><button>😂</button></div></dialog>
 <audio id="speaker" autoplay></audio><div id="toast" role="status" hidden></div>
 <script src="/network.js?v=6"></script><script src="/gather.js?v=g2"></script><script src="./cast.js"></script>
-<script type="module">if(document.body.classList.contains('square'))import('./plaza.js?v=hq1');else import('./game.js?v=d2')</script></body></html>
+<script type="module">if(document.body.classList.contains('square'))import('./plaza.js?v=block1');else import('./game.js?v=d2')</script></body></html>

@@ -92,20 +92,26 @@ function texture(w,h,paint){
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
  return t
 }
-function sky(){
+const pacific=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'2-digit',hourCycle:'h23'})
+function period(){
+ const hour=Number(pacific.format(new Date()))
+ return hour<6||hour>=21?'night':hour<9?'dawn':hour<17?'day':'sunset'
+}
+function sky(phase){
  return texture(2048,1024,(g,w,h)=>{
   let seed=7153
   const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
   const grad=g.createLinearGradient(0,0,0,310)
-  ;['#291454','#923475','#ee617f','#ff9b64','#ffdf94'].forEach((c,i)=>grad.addColorStop(i/4,c))
+  const colors={day:['#2865c5','#4c9fec','#6ecfff','#ffdcc9','#fff7d6'],night:['#090d30','#121742','#282161','#582675','#912c65'],dawn:['#55439b','#aa78cc','#ffa184','#ffca93','#fff1bd'],sunset:['#291454','#923475','#ee617f','#ff9b64','#ffdf94']}
+  colors[phase].forEach((c,i)=>grad.addColorStop(i/4,c))
   g.fillStyle=grad;g.fillRect(0,0,w,h)
-  for(let i=0;i<210;i++){g.fillStyle='#ffffff90';g.fillRect(rnd()*w,rnd()*270,2,2)}
+  for(let i=0;i<(phase==='night'?360:35);i++){g.fillStyle='#ffffff90';g.fillRect(rnd()*w,rnd()*270,2,2)}
   for(let i=0;i<40;i++){
    const x=rnd()*w,y=rnd()*270
    g.fillStyle='#ffb79839';g.beginPath();g.ellipse(x,y,40+rnd()*210,1+rnd()*6,-.04,0,2*pi);g.fill()
   }
   const s=g.createLinearGradient(0,20,0,230);s.addColorStop(0,'#fff8af');s.addColorStop(1,'#ff8c51')
-  g.fillStyle=s;g.beginPath();g.arc(627,126,90,0,pi*2);g.fill()
+  g.fillStyle=s;g.beginPath();if(phase==="night")g.fillStyle="#eeeaff";g.arc(627,126,phase==="night"?47:90,0,pi*2);g.fill()
   for(let l=0;l<3;l++){
    for(let x=-20;x<w;){
     const bw=24+rnd()*89,y=178+l*62-rnd()*122
@@ -147,13 +153,13 @@ function tileArt(){
   }
  })
 }
-export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
+export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room,reuse){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,120)
- const renderer=new T.WebGLRenderer({antialias:true,alpha:false})
+ const renderer=reuse||new T.WebGLRenderer({antialias:true,alpha:false})
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.55))
  root.prepend(renderer.domElement)
  const canvas=renderer.domElement
- scene.background=sky()
+ let phase=period(),nextSky=0;scene.background=sky(phase)
  const hemi=new T.HemisphereLight(0xfff9ff,0xc4afff,2.05)
  scene.add(hemi)
  const light=new T.DirectionalLight(0xffe0bd,2.1);light.position.set(-6,8,6);scene.add(light)
@@ -181,6 +187,7 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
   })
   plane(t,w,h,x,y,z)
  }
+ if(!room){
  plane(tileArt(),32,16,0,0,1.2,-pi/2)
  box(0,-.2,7,90,.35,29,ink)
  // Front rail and illuminated avenue, visible below the benches.
@@ -294,7 +301,20 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
  sign('M A X I',4.6,1.75,2.48,1,.38,'#142248','#d8fcf2')
  glow(4.6,1.12,2.46,.95,.1,.03,yellow)
  orb(4.6,.7,2.48,.13,0x80ffd9)
- if(room){
+ // Apartment entrance and folding towel cart
+ for(const x of [-5.65,-3.55])box(x,1.32,2,.18,2.64,.28,yellow)
+ box(-4.6,1.4,2,2,2.8,.3,ink)
+ for(const x of [-5.1,-4.1])box(x,1.2,2.18,.96,2.4,.1,0x595485)
+ sign('HEIGHTS  ↑',-4.6,2.78,2.23,2.65,.65,'#151432','#63ffdf',true)
+ for(let j=-3;j<=3;j++){
+  box(-8.5+.42*j,2.45,3,.421,.18,1.36,j%2?cream:pink)
+  box(-8.5+.42*j,2.29,3.66,.421,.32,.1,j%2?cream:pink)
+ }
+ for(const x of [-9.75,-7.25])box(x,1.23,2.8,.07,2.45,.07,ink)
+ box(-8.5,.52,3.25,2.85,1,.85,ink)
+ for(let j=0;j<4;j++)for(let i=0;i<=j;i++)box(-9.55+.62*j,1.05+i*.13,3.2,.56,.14,.64,[pink,yellow,blue,cream][i])
+ sign('TOWELS',-8.5,.57,3.69,2.55,.59,'#fff9e9','#b22062')
+ }else{
   // Keep the existing rig, lights and camera, replace the outdoor set.
   solids.clear()
   for(const obj of [...scene.children])if(obj.isMesh){scene.remove(obj);obj.material.map?.dispose();obj.material.dispose();obj.geometry.dispose()}
@@ -325,7 +345,7 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
     const u=x+i*1.42
     box(u,6.8,-3.8,.045,1,.045,ink);orb(u,6.26,-3.8,.14,cream)
    }
-   sign(room.privateHQ?(side<0?'CAREER':'STORE'):side<0?'DISTRICT':'LINK UP',x,5.4,-4.54,4.7,.79,'#fff1cc','#18152e')
+   sign(room.privateHQ?(side<0?'CAREER':'STORE'):room.wings?.[side<0?0:1]||(side<0?'PLACES':'PLAZA'),x,5.4,-4.54,4.7,.79,'#fff1cc','#18152e')
    if(cozy){
     box(x,.68,-3.85,5.2,1.35,.53,accent)
     for(let i=-1;i<=1;i++)box(x+i*1.55,.37,-3.25,1.5,.74,1.22,accent)
@@ -342,6 +362,59 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
    for(const z of [-2.89,5.58]){
     box(side*11.45,.4,z,.84,.8,.84,cream)
     for(let i=-2;i<=2;i++)box(side*11.45+i*.22,1.48,z,.24,2-Math.abs(i)*.32,.44,i%2?0x2c9378:0x84bf72,-i*.23)
+   }
+  }
+  if(cozy){
+   // A low record console and woven rug fit inside the portrait camera.
+   box(0,.32,-3.22,7.6,.59,.88,0x793f38)
+   box(0,.65,-3.22,7.8,.09,.98,0xffc083)
+   for(let i=-3;i<=3;i++){
+    box(i,.31,-2.76,.92,.42,.05,ink)
+    for(let j=-2;j<=2;j++)box(i+j*.15,.31,-2.72,.11,.36,.05,[cream,accent,wood,yellow,0xb34346][(i+j+5)%5])
+   }
+   for(const side of [-1,1]){
+    box(side*3.28,1,-3.2,.56,.6,.55,cream)
+    for(let j=-2;j<=2;j++)box(side*3.28+j*.13,1.55,-3.2,.14,.8-Math.abs(j)*.18,.23,j%2?0x52984e:0x83c884,-j*.34)
+    for(let i=0;i<4;i++)box(0,.056,1.65+side*(1.8+i*.26),9.2,.013,.09,i%2?accent:0xedac61)
+   }
+  }
+  if(room.key==='city-heights'){
+   for(const side of [-1,1]){
+    const x=side*8.45
+    box(x,2.49,-2.23,4.3,5,.4,ink)
+    for(const i of [-1,1])box(x+i*1.01,2.31,-1.96,1.94,4.52,.14,side<0?0x724466:0x265277)
+    for(const i of [-1,1])glow(x+i*2.08,2.48,-1.93,.06,4.92,.05,side>0?yellow:blue)
+    sign(side<0?'DIRECTORY':'S T U C K',x,3.6,-1.85,3,.62,'#131426',side>0?'#ffdb56':'#7affe6')
+    glow(x,2.08,-1.84,.75,.13,.1,cream)
+    if(side>0)glow(x,.11,-1.8,3.98,.11,.5,yellow)
+   }
+  }
+  if(room.key==='city-club'){
+   for(let i=-4;i<=4;i++)for(let j=0;j<5;j++)box(i,.042,j,.97,.02,.97,[0x1a419f,0x622caa,0xb12682,0x2252bd][(i+j+8)%4])
+   for(const side of [-1,1])for(let i=0;i<4;i++){
+    const x=side*(4.5+.29*i)
+    glow(x,3.08,-4.3,.095,4.48,.12,i%2?blue:pink)
+    glow(x,3.09,-4.19,.13,1+(i%3),.13,cream)
+   }
+   for(let j=-3;j<=3;j++)orb(j,6.94,-1.8,Math.abs(j)%2?.17:.1,j%2?pink:blue)
+  }
+  if(room.key==='city-studio'){
+   for(const x of [-5,5]){
+    box(x,2.25,-2,.12,4.5,.12,ink)
+    for(const d of [-1,1])box(x+d*.36,.62,-2,.085,1.38,.08,ink,d*.55)
+    box(x,4.3,-2,1.22,1.54,.46,ink)
+    glow(x,4.3,-1.74,1,1.32,.05,cream)
+   }
+   for(let i=-8;i<=8;i++)glow(i*.47,.35,-3.91,.25,.15+.34*Math.abs(Math.sin(i*9)),.14,i>4?pink:yellow)
+  }
+  if(room.key==='city-exchange'){
+   for(let i=-14;i<15;i++)glow(i*.26,.46,-4.06,.14,.46+Math.sin(i*21)*.4,.14,i%3?0x47ebcb:0xed5267)
+   for(const x of [-4.65,4.65]){box(x,3,-4,.48,6,.54,ink);glow(x,3,-3.7,.16,6,.06,yellow)}
+  }
+  if(room.key==='city-arcade'){
+   for(const x of [-5,5])for(const z of [-3.4,-1.9]){
+    box(x,1.38,z,1.34,2.76,1,ink);glow(x,1.85,z+.52,1,.88,.07,x>0?blue:pink)
+    box(x,1.09,z+.72,1.32,.2,.6,yellow);orb(x+.23,1.32,z+.7,.12,pink)
    }
   }
   const decor=room.decor||{}
@@ -409,6 +482,7 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
    const ring=new T.Mesh(new T.RingGeometry(.7,.78,32),new T.MeshBasicMaterial({color:self?yellow:blue}))
    ring.rotation.x=-pi/2;ring.position.y=.022;group.add(ring)
    const tag=document.createElement('button');tag.className='nameplate'+(self?' mine':'')
+   if(person.npc)tag.classList.add('resident')
    tag.textContent=self?'You':person.name;tag.dataset.person=id;labels.append(tag)
    tag.onclick=()=>onPerson(id)
    a={group,tag,person};actors.set(id,a)
@@ -428,6 +502,8 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
  function remove(id){
   const a=actors.get(id);if(!a)return
   scene.remove(a.group);a.tag.remove()
+  a.c?.model.traverse(o=>o.skeleton?.dispose())
+  a.wear?.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})
   a.group.children.slice(0,2).forEach(o=>{o.geometry.dispose();o.material.dispose()})
   actors.delete(id)
  }
@@ -441,7 +517,7 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
   const width=w/unit,height=h/unit
   cam.left=-width/2;cam.right=width/2;cam.top=height/2;cam.bottom=-height/2;cam.updateProjectionMatrix()
  }
- new ResizeObserver(resize).observe(root);resize()
+ const observer=new ResizeObserver(resize);observer.observe(root);resize()
  function world(x,y,z){
   vector.set(x,y,z).project(cam)
   return [(vector.x+1)*w/2,(1-vector.y)*h/2]
@@ -452,6 +528,11 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
  let last=0
  function frame(time){
   if(!w||!h||document.hidden)return
+  if(time>=nextSky){
+   nextSky=time+30000
+   if(phase!==period()){phase=period();scene.background.dispose();scene.background=sky(phase)}
+   if(!room){hemi.intensity=phase==='night'?1.36:2.05;light.intensity=phase==='day'?2.45:phase==='night'?1.1:2.1}
+  }
   const walking=[...actors.values()].some(a=>Math.hypot(a.person.tx-a.person.x,a.person.tz-a.person.z)>.02)
   if(time-last<(walking?16:41))return
   for(let i=0;i<7;i++){
@@ -499,6 +580,10 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
     if(Math.abs(x-u)<unit*.57&&Math.abs(y-v)<unit)return onPerson(id)
    }
    const [rx,ry]=world(4.6,1.42,2.42)
+   if(!room)for(const [place,px,pz] of [['heights',-4.6,2.2],['cart',-8.5,3.5]]){
+    const [tx,ty]=world(px,1.36,pz)
+    if(Math.abs(x-tx)<unit*1.36&&Math.abs(y-ty)<unit*1.36)return onPlace(place)
+   }
    if(!room&&Math.abs(x-rx)<unit*1.1&&Math.abs(y-ry)<unit*1.43)return onPlace('desk')
    for(const [place,pos] of placeBoxes){
     const [u,v]=world(pos,0,-3.5)
@@ -516,5 +601,15 @@ export function createPlaza(root,screen,labels,onPerson,onWalk,onPlace,room){
  }
  canvas.onpointerup=e=>{if(press)hit(e.clientX,e.clientY,press[2]);press=null}
  canvas.onpointercancel=()=>{press=null}
- return {frame,actor,remove}
+ function dispose(){
+  observer.disconnect()
+  for(const id of actors.keys())remove(id)
+  for(const o of scene.children)if(o.isMesh){
+   o.material.map?.dispose();o.material.dispose();o.geometry.dispose();if(o.isInstancedMesh)o.dispose()
+  }
+  scene.background.dispose()
+  renderer.renderLists.dispose()
+  return renderer
+ }
+ return {frame,actor,remove,dispose}
 }

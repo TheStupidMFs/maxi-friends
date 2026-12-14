@@ -1,5 +1,6 @@
+import {downtown,venue} from './city.js?v=block1'
 import {nearby} from './nearby.js'
-import {createPlaza} from './plaza-scene.js?v=hq1'
+import {createPlaza} from './plaza-scene.js?v=block1'
 const $=id=>document.getElementById(id)
 const {api,esc,login,token}=window.MF
 const url='wss://maxi-friends-beta.foolyonsol.workers.dev/world/socket'
@@ -46,22 +47,13 @@ if(office){
  }
  const session=originalSession
  setInterval(checkOffice,1200);addEventListener('pageshow',checkOffice)
+}else if(params.has('venue')){
+ room=venue(params.get('venue'))
 }else if(params.has('space')){
  try{
   room=(await api('/district/space?key='+encodeURIComponent(params.get('space')))).room
-  document.querySelector('#badge span').textContent='SPACE'
-  const poster=document.querySelector('#poster b')
-  poster.textContent=room.name
-  if(room.name.length>10)poster.style.fontSize=room.name.length>24?'6cqw':'10cqw'
-  if(room.logo){
-   const logo=new Image()
-   logo.src=room.logo;logo.alt=room.name;logo.style.cssText='max-width:45%;max-height:58%;border-radius:12%'
-   poster.replaceWith(logo)
-  }
-  $('joinPlaza').textContent='Join room'
-  $('walkTip').textContent='Open Places for studio details'
  }catch{
-  location.replace('/district/');throw Error('Space unavailable')
+  history.replaceState(null,'','/play/');notice('Space unavailable. Welcome to the Plaza.')
  }
 }
 try{stage=createPlaza($('town'),$('screen'),$('tags'),person,walk,visit,room)}
@@ -91,7 +83,7 @@ const line=(id,name,hint='→')=>'<button class="line" id="'+id+'"><span>'+esc(n
 const link=(url,name)=>'<a class="line" href="'+url+'">'+esc(name)+' <span>↗</span></a>'
 function update(){
  audio.update()
- $('joinPlaza').textContent=me.id?'Online ✓':joining?'Connecting…':room?'Join room':'Join Plaza'
+ $('joinPlaza').textContent=room?.preview?'Private':me.id?'Online ✓':joining?'Connecting…':room?'Join room':'Join Plaza'
  $('joinPlaza').classList.toggle('joined',!!me.id)
  $('joinPlaza').disabled=joining
  $('population').textContent=me.id?(people.size+1)+' here':visitorCount?visitorCount+' online':'People'
@@ -107,6 +99,7 @@ function wardrobe(){
 $('wardrobe').onclick=wardrobe
 function joinPrompt(){
  if(office)return officeMenu()
+ if(room?.preview)return city.mine().catch(e=>notice(e.message))
  if(me.id){
   sheet('me','You’re in the Plaza','<p>Other players can see your character and your public profile name. Chat is visible to everyone in the square.</p>'+line('style','Change character')+line('leavePlaza','Go solo'))
   $('style').onclick=wardrobe
@@ -124,12 +117,15 @@ function directory(){
  for(const p of people.values())$('visitor'+p.id).onclick=()=>person(p.id)
  $('contents').insertAdjacentHTML('beforeend',line('copyPlaza',room?'Copy room link':'Copy Plaza link'))
  $('copyPlaza').onclick=async()=>{
-  try{await navigator.clipboard.writeText(location.origin+'/play/'+(room?'?space='+room.key:''));$('copyPlaza').textContent='Copied!'}
-  catch{$('copyPlaza').textContent=location.origin+'/play/'+(room?'?space='+room.key:'')}
+  try{await navigator.clipboard.writeText(location.origin+'/play/'+roomUrl());$('copyPlaza').textContent='Copied!'}
+  catch{$('copyPlaza').textContent=location.origin+'/play/'+roomUrl()}
  }
 }
 $('population').onclick=directory
 function person(id){
+ if(id===-1)return city.cart()
+ if(id===-2)return city.guide()
+ if(id===-3)return city.browse().catch(e=>notice(e.message))
  if(id===me.id)return wardrobe()
  const p=people.get(id)
  if(!p)return
@@ -210,7 +206,7 @@ function arrived(p){
  people.set(p.id,p);stage.actor(p,false)
 }
 async function join(){
- if(joining||me.id)return
+ if(joining||me.id||room?.preview)return
  joining=true;update()
  try{
   const {key}=await api('/world/enter',{mode:'plaza',space:room?.key,avatar:me.avatar})
@@ -250,7 +246,7 @@ async function count(){
  if(document.hidden)return
  try{
   const d=await api('/world/list');visitorCount=room?0:Number(d.visitors)||0
-  $('arcadeBtn').title=d.rooms?.length?d.rooms.length+' public rooms · Play or spectate':'Host or join a game'
+  if(!room)$('arcadeBtn').title=d.rooms?.length?d.rooms.length+' public rooms · Play or spectate':'Host or join a game'
   if(!me.id)update()
  }catch{}
 }
@@ -260,7 +256,10 @@ function walk(x,z){
 }
 function visit(place){
  if($('sheet').open)close()
- keys.clear();if(place==='desk')walk(4.6,3.7);else walk({arcade:8.65,club:0,exchange:-8.65}[place],-2.6)
+ keys.clear()
+ if(!room&&place==='heights')walk(-4.6,3.7)
+ else if(!room&&place==='cart')walk(-7.1,4.6)
+ else if(place==='desk')walk(4.6,3.7);else walk({arcade:8.65,club:0,exchange:-8.65}[place],-2.6)
  going=place
 }
 async function refreshOffice(){
@@ -289,18 +288,66 @@ function officeMenu(){
 }
 function destination(place){
  if(office)return officeTerminal(place)
- if(room&&place==='exchange')return location.assign('/district/')
- if(place==='desk')return location.assign('/shift/')
- if(place==='club')return club()
- if(place==='arcade')return exitGame()
- sheet('exchange','The Exchange','<p>Find a collaborator, offer a skill or join a team. Discuss the details in your Inbox.</p>'+link('/district/','Browse the District')+link('/work','Browse Work')+link('/quick-find','Quick Find')+link('/teams','Explore Teams')+link('/markets/','Markets'))
+ Promise.resolve(city.use(place)).catch(err=>notice(err.message))
 }
-$('map').onclick=()=>{
- const details=room?'<p>'+esc(room.description)+'</p>'+link('/people/'+room.owner,'Hosted by '+room.host)+link('/district/?pitch='+room.owner,'Pitch a project')+link('/play/','Back to Plaza'):''
- sheet('map',room?room.name:'Go somewhere',details+link('/play/?hq=1','Private MAXI HQ')+link('/shift/#store','Store & wardrobe')+link('/district/','Business directory')+link('/district/#events','Meetups & MAXI Cup')+line('toDesk','Morning Shift','Clock in')+line('toClub','The Club','Live screen')+line('toArcade','Link Up','Games')+line('toExchange','The Exchange','Work + Teams'))
- for(const name of ['Desk','Club','Arcade','Exchange'])$('to'+name).onclick=()=>visit(name.toLowerCase())
+function roomUrl(){
+ return !room||room.preview?'':room.city?'?venue='+room.city:'?space='+encodeURIComponent(room.key)
 }
-$('arcadeBtn').onclick=()=>visit('arcade')
+const city=downtown({$,api,esc,token,login,me,sheet,line,close,notice,travel,here:()=>room,club,chat,exitGame,wardrobe})
+function resident(id,name,avatar,x,z){
+ stage.actor({npc:true,id,name,avatar,x,z,tx:x,tz:z},false)
+}
+function decorate(){
+ if(!room)resident(-1,'Labia · NPC',7,-7,3.35)
+ if(room?.city==='exchange')resident(-2,'Fooly · NPC',0,2.45,-.6)
+ if(room?.city==='heights')resident(-3,'Agent · NPC',4,-2.7,-.65)
+ document.querySelector('#badge span').textContent=room?.label?.toUpperCase()||(room?'SPACE':'PLAZA')
+ $('returnCity').hidden=!room
+ $('chapterBtn').hidden=!!room&&!room.city
+ $('door').hidden=true
+ $('walkTip').hidden=false
+ $('walkTip').textContent=room?'Tap the screen or explore both sides':'Tap to walk · Tap a building to enter'
+ const poster=$('poster')
+ poster.className=room?.city||''
+ const title=document.createElement('b'),top=document.createElement('span')
+ top.textContent=room?.city?'★   DOWNTOWN   ★':'★   MAXI FRIENDS   ★'
+ title.textContent=room?.name||'THE PLAZA'
+ title.style.fontSize=room?.name?.length>14?'7cqw':room?'12cqw':'16cqw'
+ if(room?.logo){
+  const img=new Image();img.alt=room.name;img.src=room.logo;img.style.cssText='max-width:50%;max-height:55%';title.replaceChildren(img)
+ }
+ const info=$('broadcast')
+ poster.replaceChildren(top,title,info)
+ $('tune').setAttribute('aria-label',room?'Interact with '+room.name:'Enter the Club')
+ $('arcadeBtn').textContent=room?'Interact':'Link Up →'
+ $('arcadeBtn').title=room?'Use this room':'Rooftop games'
+ $('joinPlaza').hidden=false
+ $('account').textContent=token()?'My place':'Sign in'
+ if(token())$('account').onclick=()=>city.mine().catch(e=>notice(e.message))
+ update();paintScreen()
+}
+function travel(next,x=0,z=2){
+ if(joining)return notice('Finish connecting before changing rooms.')
+ if(next?.key===room?.key&&!!next?.preview===!!room?.preview&&x===0){close();return}
+ const online=!!me.id&&!next?.preview
+ if(ws||me.id)disconnect()
+ if($('sheet').open)close()
+ keys.clear();going=null;pending=false;visitorCount=0
+ const renderer=stage.dispose()
+ room=next
+ Object.assign(me,{x,z,tx:x,tz:z})
+ stage=createPlaza($('town'),$('screen'),$('tags'),person,walk,visit,room,renderer)
+ stage.actor(me,true)
+ history.replaceState(null,'','/play/'+roomUrl())
+ live=[];upcoming=[];signal='Checking the lineup…'
+ decorate();refresh();count()
+ if(online)join()
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('town').animate([{opacity:.32},{opacity:1}],{duration:280})
+}
+$('returnCity').onclick=()=>travel(null)
+$('chapterBtn').onclick=city.guide
+$('map').onclick=city.map
+$('arcadeBtn').onclick=()=>room?destination('club'):city.arcade()
 addEventListener('keydown',e=>{
  if($('sheet').open||document.querySelector('dialog[open]')||e.metaKey||e.ctrlKey||e.altKey)return
  const key=e.key.toLowerCase()
@@ -317,12 +364,12 @@ function frame(t){
  if(x||z)walk(me.x+x*.82,me.z+z*.82)
  if(pending&&t-lastWalk>=105){lastWalk=t;pending=false;send({type:'walk',x:me.tx,z:me.tz})}
  stage.frame(t)
- const near=!room&&Math.hypot(me.x-4.6,me.z-2)<1.9?'desk':me.z< -1.6&&Math.abs(me.x)<10.9?(me.x< -5?'exchange':me.x>5?'arcade':'club'):null
+ const near=!room&&Math.hypot(me.x+4.6,me.z-2)<1.96?'heights':!room&&Math.hypot(me.x+8.5,me.z-3.35)<2.15?'cart':!room&&Math.hypot(me.x-4.6,me.z-2)<1.9?'desk':me.z< -1.6&&Math.abs(me.x)<10.9?(me.x< -5?'exchange':me.x>5?'arcade':'club'):null
  const door=$('door')
  if(!near||going)door.hidden=true
  else if(door.hidden||door.dataset.place!==near){
   door.hidden=false;door.dataset.place=near
-  door.textContent={desk:'Morning Shift',club:'Watch at the Club',exchange:'Enter the Exchange',arcade:'Play Link Up'}[near]+' →'
+  door.textContent=(room?({exchange:room.wings?.[0]||'Directory',club:room.label||'Room details',arcade:room.wings?.[1]||'Back to Plaza'}[near]):{heights:'MF Heights',cart:'Towel cart',desk:'Clock in',club:'Enter the Club',exchange:'Enter the Exchange',arcade:'Enter the Arcade'}[near])+' →'
   if(office)door.textContent={exchange:'Career',club:'Daily brief',arcade:'MAXI Store'}[near]+' →'
   door.onclick=()=>destination(near)
  }
@@ -341,8 +388,9 @@ function player(c){
 function paintScreen(){
  if(office)return
  const c=live.length?live[Math.floor(Date.now()/120000)%live.length]:null
- $('broadcast').textContent=signal
- const target=c&&screenVisible&&mode!=='club'&&!document.hidden?c.uid:''
+ const feature={exchange:'Employee 000 · Archive',heights:'Knock · Leave a note',studio:'The missing take · Chapter 01',arcade:'Link Up · Seven games'}[room?.city]
+ $('broadcast').textContent=feature||(room?.preview?'Private preview':signal)
+ const target=!feature&&!room?.preview&&c&&screenVisible&&mode!=='club'&&!document.hidden?c.uid:''
  if(target===active)return
  active=target;$('feed').replaceChildren()
  if(target){
@@ -354,8 +402,10 @@ function paintScreen(){
 async function refresh(){
  if(document.hidden)return
  try{
+  const snapshot=room
   const d=await api('/stream/channels')
-  const all=d.channels.filter(c=>(room?c.studioCast:c.plazaCast)===true&&c.audience==='Everyone'&&c.enabled!==false&&/^[a-z0-9]+$/i.test(c.customerCode)&&/^[a-z0-9_-]+$/i.test(c.uid))
+  if(room!==snapshot)return
+  const all=d.channels.filter(c=>(room&&!room.city?c.studioCast:c.plazaCast)===true&&c.audience==='Everyone'&&c.enabled!==false&&/^[a-z0-9]+$/i.test(c.customerCode)&&/^[a-z0-9_-]+$/i.test(c.uid))
   live=all.filter(c=>c.isLive===true).sort((a,b)=>a.uid.localeCompare(b.uid))
   upcoming=all.filter(c=>!c.isLive&&Date.parse(c.nextShow)>Date.now()).sort((a,b)=>Date.parse(a.nextShow)-Date.parse(b.nextShow))
   signal=upcoming.length?'Next · '+upcoming[0].displayName:'The Club · Between shows'
@@ -366,13 +416,17 @@ async function refresh(){
 function club(uid=active){
  const c=live.find(c=>c.uid===uid)||live[0]
  nextRefresh=c?.uid||''
- sheet('club',c?c.displayName:'The Club',c?'<div id="watch"></div><p>'+esc(c.title||'Live on Maxi Friends')+'</p>'+link('/live/?channel='+encodeURIComponent(c.uid),'Open Live chat'):'<p>'+esc(signal)+'.</p>'+upcoming.slice(0,3).map(u=>'<p>'+esc(u.displayName)+' · '+esc(new Date(u.nextShow).toLocaleString())+'</p>').join(''))
+ sheet('club',c?c.displayName:'The Club',c?'<div id="watch"></div><p>'+esc(c.title||'Live on Maxi Friends')+'</p>'+line('roomChat','Room chat'):'<p>'+esc(signal)+'.</p>'+upcoming.slice(0,3).map(u=>'<p>'+esc(u.displayName)+' · '+esc(new Date(u.nextShow).toLocaleString())+'</p>').join(''))
  paintScreen()
  if(c)$('watch').append(player(c))
  for(const channel of live.filter(o=>o!==c)){
   const b=document.createElement('button');b.className='line';b.textContent='Watch '+channel.displayName;b.onclick=()=>club(channel.uid);$('contents').append(b)
  }
- $('contents').insertAdjacentHTML('beforeend',link('/live/','Browse all live creators')+link('/creator-studio/','Cast from Creator Studio'))
+ if($('roomChat'))$('roomChat').onclick=chat
+ if(room?.city==='club'){
+  $('contents').insertAdjacentHTML('beforeend',line('watchChapter','Chapter 01 · Screening'))
+  $('watchChapter').onclick=city.guide
+ }
 }
 if(stage)$('tune').onclick=()=>visit('club')
 if(stage){
@@ -389,8 +443,23 @@ if(stage){
   $('sheet').onclose=()=>{mode=''}
   $('map').lastChild.textContent='HQ'
  }else{
- refresh();count()
- if(room)notice('Hosted by '+room.host)
+ decorate();refresh();count()
+ if(room?.host)notice('Hosted by '+room.host)
+ setInterval(async()=>{
+  const current=room
+  if(!current?.host||current.preview||document.hidden||joining)return
+  try{const data=await api('/district/space?key='+encodeURIComponent(current.key))
+   if(room===current&&data.room.owner!==current.owner)travel(null)
+  }catch(err){
+   if(room===current&&/unpublished|unavailable or/i.test(err.message)){travel(null);notice('This space has closed.')}
+  }
+ },60000)
+ const mailBadge=async()=>{
+  if(!token()||document.hidden)return
+  try{const d=await api('/district/pending');$('account').textContent='My place'+(d.mail?' • '+d.mail:'')}catch{}
+ }
+ mailBadge();setInterval(mailBadge,90000)
+
  if(['club','exchange'].includes(params.get('meet')))visit(params.get('meet'))
  setInterval(()=>{send({type:'ping'});paintScreen()},10000)
  setInterval(()=>{refresh();count()},30000)

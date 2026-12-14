@@ -86,3 +86,29 @@
 #squareHead:has(#nearby:not([hidden])) #joinPlaza{margin-left:auto;margin-right:6px}
 #poster b{overflow-wrap:anywhere;max-width:95%}
 @media(max-width:570px){#nearby{padding:10px;font-size:12px}#squareHead:has(#nearby:not([hidden])) #badge span{display:none}#squareHead:has(#nearby:not([hidden])) #badge{padding:0}}
+.cityPill{position:absolute;top:72px;left:3%;background:#171330eb;color:#fff7da;border:1px solid #ffffff60;min-height:40px;padding:8px 15px;border-radius:16px;font-size:14px}
+#chapterBtn{color:#ffdf53}
+#tags .resident{background:#134637;border-color:#80f5bc;color:#c9ffe5}
+#poster.heights{background:repeating-linear-gradient(90deg,#082e49 0 10%,#123a5f 10% 10.5%)}
+#poster.studio{background:repeating-linear-gradient(135deg,#262239 0 6%,#312d47 6% 12%)}
+#poster.exchange{background:linear-gradient(155deg,#193f54,#096056)}
+#poster.club{background:repeating-radial-gradient(circle at bottom,#690f68 0 4%,#b21d70 4% 6%)}
+#poster.arcade{background:repeating-linear-gradient(0deg,#322258 0 3%,#432a6d 3% 4%)}
+#poster b img{width:80%;max-height:27cqw;object-fit:contain}
+#sheet .districtMap{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
+#sheet .districtMap .line{margin:0;gap:5px;min-height:72px;flex-direction:column;align-items:flex-start;background:linear-gradient(120deg,#41347b,#283574);border-color:#9486ef77}
+#sheet .districtMap .line:nth-child(2n){background:linear-gradient(130deg,#563060,#31205a)}
+#sheet .line small{max-width:50%;overflow-wrap:anywhere;text-align:right}
+#sheet .districtMap small{max-width:100%;color:#d7dbff}
+#sheet .line span,#sheet p{overflow-wrap:anywhere}
+#sheet .receipt{font:700 14px/1.7 monospace;background:#fff0c7;color:#30233a;padding:18px;border-radius:5px;border-block:3px dashed #47284c;transform:rotate(-1deg);margin:15px 0}
+#sheet .souvenir{padding:24px 12px;background:repeating-radial-gradient(ellipse at 90% 120%,#133fc4 0 15px,#2057cc 16px 20px);border:6px solid #ffecb7;text-align:center}
+#sheet .souvenir strong{font:italic 1000 32px/.92 Arial;display:block;margin:33px auto;color:#ffde43;letter-spacing:-1px;text-shadow:0 3px #cf474e}
+#sheet label{display:block;margin:12px 0}
+#sheet textarea,#homeForm input:not([type=checkbox]),#homeForm select{display:block;padding:11px;background:#100d2b;color:white;border-radius:12px;border:1px solid #ffffff60;width:100%;font:16px system-ui;box-sizing:border-box;margin-top:6px}
+#homeForm input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#ffde43}
+#cityError{color:#ffdb72;display:block;font-size:14px;margin-top:10px}
+#sheet .muted{font-size:13px;color:#c3b8ea}
+@media(max-width:570px){.cityPill{top:64px;font-size:12px;padding:6px 12px}#sheet{padding:18px}#sheet .line{padding:12px}#sheet .districtMap .line{min-height:62px}}
+@media(max-height:510px){.cityPill{top:49px;min-height:32px}}
+#returnCity:not([hidden]) + #chapterBtn{left:auto;right:3%}
