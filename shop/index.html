@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://maxi-friends-beta.foolyonsol.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Marketplace · Maxi Friends</title>
+<link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="shop.css?v=1">
+<script defer src="shop.js?v=1"></script>
+</head>
+<body>
+<header><nav><a href="/" aria-label="Maxi Friends"><img src="/assets/maxi-wordmark.svg" alt="MAXI"></a><a href="/work">← Work</a><button data-do="orders">My orders</button><button id="account" data-do="login">Sign in</button></nav></header>
+<main>
+<section class="hero"><small>MAXI FRIENDS / WORK</small><h1>Marketplace</h1><p>Pick up a guide, book a session or trade skills.</p><button class="yellow" data-do="sell">＋ Start selling</button></section>
+<div id="notice" role="status"></div>
+<section id="browse">
+<div class="tools"><div id="tabs"></div><input id="search" aria-label="Search marketplace" type="search" placeholder="Search offers or creators"></div>
+<div id="items" class="grid">Opening the marketplace…</div>
+</section>
+<section id="desk" hidden></section>
+<footer>Maxi Friends &nbsp; / &nbsp; <a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a> · <a href="/support/">Get help</a></footer>
+</main>
+<dialog aria-labelledby="title"><button class="close" aria-label="Close" data-do="close">×</button><div id="detail"></div></dialog>
+</body></html>

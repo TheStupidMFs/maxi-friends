@@ -1,3 +1,4 @@
+import {shop} from './shop.js'
 import {reserve,recordAndSend,finish,credit} from './job-ledger.js'
 import {gather,runGather} from "./gather.js"
 import {observe} from './health.js'
@@ -94,6 +95,7 @@ export default {
 // Routing table (v0.7.0+: split out of fetch() so thrown errors are caught and returned as JSON).
 async function routeRequest(request, env, cors) {
     const url = new URL(request.url)
+    if(url.pathname.startsWith("/shop/"))return shop(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,sha256,manager:MANAGER_WALLET})
     if(url.pathname.startsWith("/gather/"))return gather(request,url,env,cors,{requireSession,optionalSession,json,readJson,securityRateLimit,ensureNotificationTables})
     const streamResponse = await handleCreatorStreamRoute(request, url, env, cors, {
       requireSession, optionalSession, requireModerator, json, httpError, readJson, portalRole, securityRateLimit,
