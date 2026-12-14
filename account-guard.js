@@ -26,7 +26,7 @@
     active = token()
     wallet = address
     const api = provider()
-    if (!api || !wallet) return
+    if (!api || !wallet || wallet.startsWith('member:')) return
     if (api.publicKey && String(api.publicKey) !== wallet) return leave()
     if (api.on && !attached.has(api)) {
       attached.add(api)

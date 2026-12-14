@@ -40,6 +40,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
 
   function signIn(returnTo = location.pathname) {
     sessionStorage.setItem('maxi.auth.return', returnTo)
+    if(window.maxiSignIn)return window.maxiSignIn()
     sessionStorage.setItem('maxi.guest.signin', '1')
     location.assign('/')
   }

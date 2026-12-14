@@ -56,10 +56,11 @@ function signin(){
  u.searchParams.set('panel',current)
  if(value)u.searchParams.set('item',value)
  sessionStorage.setItem('maxi.auth.return',u.pathname+u.search)
+ if(window.maxiSignIn)return window.maxiSignIn()
  sessionStorage.setItem('maxi.guest.signin','1')
  location.assign('/')
 }
-const login=()=>empty('Sign in with your wallet to participate. Your watchlist stays private unless you share it.')+btn('login','Sign in','','gs-main')
+const login=()=>empty('Sign in to participate. Your watchlist stays private unless you share it.')+btn('login','Sign in','','gs-main')
 const modes=(data)=>`<form data-form="available"><label>Show my activity for three hours<select name="mode">${['',...data.modes].map(m=>'<option value="'+esc(m)+'" '+(m===data.activity?.mode?'selected':'')+'>'+esc(m||'Invisible')+'</option>').join('')}</select></label><button class="gs-btn gs-main">Save status</button></form>`+
  empty((data.activity?'Visible until '+fmt(data.activity.until_at)+'. ':'')+'This public status is separate from your daily clock-in. Streaming here is self-reported.')
 const tabbar=()=>actions([['pulse','Pulse'],['daily','Daily Maxi'],['mine','My activity']].map(([a,t])=>btn(a,t,'',current===a?'gs-main':'')).join(''))

@@ -12,6 +12,7 @@
     return data
   }
   const login=()=>{
+    if(window.maxiSignIn)return window.maxiSignIn()
     sessionStorage.setItem('maxi.auth.return',location.pathname+location.search+location.hash)
     sessionStorage.setItem('maxi.guest.signin','1')
     location.assign('/')
@@ -20,6 +21,7 @@
   const coin=s=>'/markets/?'+(major.includes(s.toUpperCase())?'asset=':'search=')+encodeURIComponent(s)
   const linkCoins=text=>esc(text).replace(/(^|[^\w$])\$([a-z0-9]{1,20})\b/gi,(_,space,s)=>space+'<a class="mf-tag" href="'+coin(s)+'">$'+s.toUpperCase()+'</a>')
   const icons={
+    HQ:'M4 21V9L12 3L20 9V21H15V14H9V21Z',
     Floor:'M3 10L12 3L21 10V21H15V14H9V21H3Z',
     Live:'M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
     Markets:'M3 17L10 10L14 14L21 6M15 6H21V12',
@@ -32,7 +34,7 @@
     const active=path===(location.pathname==='/markets/'&&location.search.includes('watchlist=1')?'/markets/?watchlist=1':location.pathname)
     return `<${path?'a href="'+path+'"':'button type="button" data-more'} class="mf-item ${active?'selected':''}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[label]}"/></svg><span>${label}</span></${path?'a':'button'}>`
   }
-  const primary=item('Floor','/')+item('Live','/live/')+item('Markets','/markets/')+item('Play','/play/')
+  const primary=item('Floor','/')+item('Live','/live/')+item('HQ','/shift/')+item('Inbox','/inbox')
   document.addEventListener('error',event=>{
     if(event.target.matches?.('.floor-post .post-avatar img'))event.target.classList.add('mf-offline')
   },true)
@@ -44,17 +46,20 @@
   menu.setAttribute('aria-label','More destinations')
   const draw=path=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
   const destinations=[
+    ['Markets','/markets/',icons.Markets],
+    ['Play','/play/',icons.Play],
     ['District','/district/','M4 21V5h10v16M14 9h6v12M2 21h20M8 9h2M8 13h2'],
-    ['MAXI HQ','/shift/','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2'],
+    ['Projects','/district/#projects','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2'],
     ['Watchlist','/markets/?watchlist=1',icons.Watchlist],
     ['Profile','/profile','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0'],
-    ['Inbox','/inbox',icons.Inbox],
+    ['MAXI HQ','/shift/',icons.HQ],
     ['Alerts','/alerts','M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
     ['Work','/work','M3 7h18v13H3zM9 7V4h6v3M3 11q9 5 18 0M12 13v2'],
     ['Quick Find','/quick-find','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7z'],
     ['Teams','/teams','M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20a7 6 0 0 1 14 0M17 4a4 4 0 0 1 0 8m1 3q4 1 4 5'],
     ['Creator Studio','/creator-studio/','M3 5h13v14H3zM16 10l6-4v12l-6-4M7 9l4 3-4 3z'],
     ['Calendar','/calendar','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 14h1m4 0h1m-6 3h1'],
+    ['Membership','/shift/#membership','M3 5h18v14H3zM7 10h4m-4 4h10m-2-4h2'],
     ['Wallet','/wallet','M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14q0 2 2 2h15v-5m0-9v4m1 0h-5a2.5 2.5 0 0 0 0 5h5z']
   ]
   menu.innerHTML=`<form method="dialog"><h2 tabindex="-1" autofocus>More</h2><button aria-label="Close menu">${draw('M6 6l12 12M6 18L18 6')}</button></form>
@@ -80,7 +85,7 @@
   document.addEventListener('click',e=>{
     if(e.target.closest('[data-more]')){
       menu.querySelector('.mf-exit')?.remove()
-      if(token()&&$('.signout')){
+      if(token()&&$('.signout')&&!window.maxiSignIn){
         const exit=document.createElement('button')
         exit.className='mf-exit mf-action'
         exit.textContent='Sign out'
@@ -193,6 +198,10 @@
     if(!img.matches?.('img.mf-token'))return
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
+  const controls=document.createElement('script')
+  controls.src='/mobile.js?v=6'
+  controls.defer=true
+  document.head.append(controls)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
   if(document.getElementById('root')){
     const css=document.createElement('link');css.rel='stylesheet';css.href='/shift/connect.css'

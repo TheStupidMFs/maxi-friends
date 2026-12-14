@@ -217,6 +217,7 @@
     textarea?.addEventListener('click', () => {
       if (!localStorage.getItem(SESSION)) {
         sessionStorage.setItem('maxi.auth.return', `/live/?channel=${channel.uid}`);
+        if(window.maxiSignIn)return window.maxiSignIn()
         sessionStorage.setItem('maxi.guest.signin', '1');
         location.assign('/');
       }

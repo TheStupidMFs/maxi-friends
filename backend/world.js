@@ -1,3 +1,4 @@
+import {prepare} from './access.js'
 import {install} from './shift.js'
 import {worn} from './hq.js'
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
@@ -66,6 +67,10 @@ export async function world(req,url,env,cors,h){
  if(req.method!=='POST'||!body)fail(404,'Unknown game action')
  await h.securityRateLimit(req,env,'world-'+(watch?'watch':id),35,60)
  if(action==='enter'){
+  if(!watch){
+   await prepare(db)
+   if(await db.prepare('SELECT 1 FROM mf_timeouts WHERE target=? AND until>?').bind(id,Date.now()).first())fail(403,'World access temporarily paused by moderation.')
+  }
   const {mode,avatar}=body
   const code=['join','watch','resume'].includes(mode)?String(body.code||''):''
   if(!['plaza','watch','quick','public','private','join','resume'].includes(mode)||(['join','resume','watch'].includes(mode)&&!/^[A-Z0-9]{6}$/.test(code)))fail(400,'Check the six-character room code.')

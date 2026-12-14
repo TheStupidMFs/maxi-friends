@@ -5,6 +5,7 @@
   const isGuest = () => !localStorage.getItem(SESSION_KEY);
 
   function openSignIn() {
+    if(window.maxiSignIn)return window.maxiSignIn()
     sessionStorage.setItem(RETURN_KEY, location.pathname + location.search + location.hash);
     sessionStorage.setItem(SIGNIN_KEY, '1');
     window.location.assign('/');
@@ -78,6 +79,7 @@
   }
 
   function showPrompt() {
+    if(window.maxiSignIn)return window.maxiSignIn()
     ensureModal().showModal();
   }
 
@@ -130,7 +132,7 @@
   document.addEventListener('click', event => {
     if (!isGuest()) return;
     const target = event.target.closest('a,button');
-    if (!target || target.closest('.mf-entrance') || target.closest('.guest-auth-modal') || target.matches('[data-guest-signin],.guest-browse-button')) return;
+    if (!target || target.closest('.mf-entrance,.mf-pane6') || target.closest('.guest-auth-modal') || target.matches('[data-guest-signin],.guest-browse-button')) return;
     if(target.matches('.reply-action, .mint-upgrade-link, .sidebar-upgrade, a[target="_blank"]') || target.closest('.mf-holder-choice'))return;
     if(/^\/people\/\d+/.test(target.getAttribute('href') || ''))return;
     const href = target.getAttribute('href') || '';

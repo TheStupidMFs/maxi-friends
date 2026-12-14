@@ -1,3 +1,4 @@
+import {access} from './access.js'
 import {district,spaceInfo} from "./district.js"
 import {shift} from './shift.js'
 import {world} from './world.js'
@@ -99,6 +100,7 @@ export default {
 // Routing table (v0.7.0+: split out of fetch() so thrown errors are caught and returned as JSON).
 async function routeRequest(request, env, cors) {
     const url = new URL(request.url)
+    if(url.pathname.startsWith('/access/'))return access(request,url,env,cors,{json,readJson,securityRateLimit,sha256,ensureMarketplaceAccounts,createEmployeeNumber,issueEmployeeSession,requireModerator,requireSession,portalRole})
     if(url.pathname.startsWith('/district/'))return district(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ownedNfts,sha256,ensureJobsTables,ensureConversation,ensureDiscoveryTables})
     if(url.pathname.startsWith('/shift/'))return shift(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,pacificDate,ownedNfts,sha256,ensureDiscoveryTables,ensureJobsTables,ensureMaxiCalendarTables})
     if(url.pathname.startsWith('/world/'))return world(request,url,env,cors,{space:key=>spaceInfo(env,{ownedNfts,sha256},key),requireSession,json,readJson,securityRateLimit,ensureJobsTables,ensureConversation})
@@ -1313,7 +1315,7 @@ async function clockIn(request, env, cors) {
   let session = null
   try {
     session = await requireSession(request, env)
-    walletAddress = cleanWallet(session.wallet_address)
+    walletAddress = session.wallet_address.startsWith('member:') ? session.wallet_address : cleanWallet(session.wallet_address)
     if (body.walletAddress && cleanWallet(body.walletAddress) !== walletAddress) {
       throw httpError(403, 'The connected wallet does not match this employee session.')
     }
@@ -1622,6 +1624,7 @@ async function consumeChallenge(db, walletAddress) {
   await db.prepare('DELETE FROM auth_challenges WHERE wallet_address=?').bind(walletAddress).run()
 }
 async function ownedNfts(wallet, key) {
+  if(String(wallet).startsWith('member:'))return []
   return (await getAllAssetsByOwner(wallet, key)).filter(belongsToCollection).map(formatNft)
 }
 
