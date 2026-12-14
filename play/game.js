@@ -1,3 +1,4 @@
+import {figure} from './figure.js?v=studio1'
 import {seconds,place,lap} from './grand-prix.js?v=gp1'
 import {grandPrix,badge} from './gp-view.js?v=gp1'
 let gp=false
@@ -11,7 +12,7 @@ import {arenas,art} from './arenas.js?v=r2'
 import * as T from './three.js'
 import {GLTFLoader} from './three.js'
 const $=id=>document.getElementById(id),pi=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),gold=0xffe442,pink=0xff537d,mint=0x57f6de
-let w,h,tall,phase='home',duo=false,roster=[14,13,0,7],team=[],points=[0,0],wins=[0,0],round=0,remaining=20,countdown=0,users=[],xp=0,earned=0,sound=false,audio,activeTime=0,unlocked=false
+let w,h,tall,phase='home',duo=false,roster=[21,20,22,15],team=[],points=[0,0],wins=[0,0],round=0,remaining=20,countdown=0,users=[],xp=0,earned=0,sound=false,audio,activeTime=0,unlocked=false
 let chosen=-1,local,elapsed=0,portrait=false,previousLocks=0
 const burst=[false,false]
 const prompts=[
@@ -103,6 +104,13 @@ const loader=new GLTFLoader(),cache=new Map()
 async function avatar(i){
  if(!cache.has(i))cache.set(i,(async()=>{
   let d=window.cast[i]
+  if(d.key){
+   const rig=await figure(d,1.85),group=new T.Group(),obj=rig.model
+   group.add(obj)
+   const shadow=disk(group,.48,.012,0x100c27,.01);shadow.scale.z=.64
+   const halo=ring(group,.61,.085,gold,.035)
+   return {d,rig,obj,group,halo}
+  }
   let g=await loader.loadAsync(d.url),obj=g.scene
   obj.updateMatrixWorld(true)
   const box=new T.Box3().setFromObject(obj,true)
@@ -114,10 +122,15 @@ async function avatar(i){
   const halo=ring(group,.61,.085,gold,.035)
   const actions=['Walking','Running'].map(n=>mix.clipAction(g.animations.find(a=>a.name===n)))
   return {group,obj,mix,halo,d,actions,move:-1}
- })())
+ })().catch(e=>{cache.delete(i);throw e}))
  return cache.get(i)
 }
 function animate(p,run,dt){
+ if(p.rig){
+  const drive=round>=10&&course?.root.visible
+  p.rig.update(run,dt,drive,p.vx||0)
+  return
+ }
  let m=run?1:0
  if(p.move!==m){
   p.move=m;p.mix.stopAllAction()
@@ -298,12 +311,85 @@ function home(){
  layout()
 }
 function localGame(){document.body.classList.add('inside');users=[];matches=[];round=chosen===-3?10:chosen===-2?7:chosen<0?0:chosen;wins=[0,0];earned=0;unlocked=false;topics=prompts.slice().sort(()=>Math.random()-.5);setup(0)}
+const savedSkin=()=>Number(localStorage.getItem('world.skin')??21)
+function chooser(select){
+ const stage=document.createElement('div')
+ stage.className='turntable'
+ stage.innerHTML='<button type="button" aria-label="Previous character">‹</button><canvas width="360" height="420" aria-label="Character preview. Drag to turn."></canvas><button type="button" aria-label="Next character">›</button><small>Drag to turn</small>'
+ select.closest('label').before(stage)
+ const canvas=stage.querySelector('canvas'),ctx=canvas.getContext('2d')
+ const scene=new T.Scene(),cam=new T.OrthographicCamera(-.9,.9,2,.0,.1,20)
+ cam.position.z=5
+ scene.add(new T.HemisphereLight(0xffffff,0xffe2ed,2.1))
+ const key=new T.DirectionalLight(0xfffcf6,1.7);key.position.set(2,3,4);scene.add(key)
+ let angle=-.18,active,last,rendered
+ const draw=()=>{
+  if(!active||!canvas.isConnected||rendered===angle)return
+  const {obj,group}=active,old=obj.rotation.y
+  scene.add(obj);obj.rotation.y=angle
+  const side=Math.min(360,renderer.domElement.width,renderer.domElement.height)
+  const pixels=side/renderer.getPixelRatio()
+  renderer.setViewport(0,0,pixels,pixels)
+  renderer.setScissor(0,0,pixels,pixels);renderer.setScissorTest(true)
+  renderer.render(scene,cam)
+  ctx.clearRect(0,0,360,420)
+  ctx.drawImage(renderer.domElement,0,renderer.domElement.height-side,side,side,0,10,360,400)
+  renderer.setScissorTest(false);renderer.setViewport(0,0,w,h)
+  group.add(obj);obj.rotation.y=old;rendered=angle
+ }
+ const show=async()=>{
+  const id=+select.value;active=null;rendered=null;angle=-.18
+  ctx.clearRect(0,0,360,420)
+  const tip=stage.querySelector('small')
+  tip.textContent='Loading…'
+  try{
+   const p=await avatar(id)
+   if(!canvas.isConnected||+select.value!==id)return
+   active=p;animate(p,false,0)
+   tip.textContent='Drag to turn'
+   requestAnimationFrame(draw)
+  }catch{tip.textContent='Preview unavailable'}
+ }
+ canvas.onpointerdown=e=>{last=e.clientX;canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  angle+=(e.clientX-last)*.028;last=e.clientX;requestAnimationFrame(draw)
+ }
+ stage.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+  select.selectedIndex=(select.selectedIndex+(i?1:-1)+select.length)%select.length
+  show()
+ })
+ select.onchange=show
+ show()
+}
+function studio(){
+ const options=window.cast.map((d,i)=>({d,i})).sort((a,b)=>Number(!!b.d.key)-Number(!!a.d.key))
+ const selected=window.cast[savedSkin()]?.key?savedSkin():21
+ back('<small>MAXI World · Character studio</small><h2>Choose your MF.</h2><div id="showroom"><label><select aria-label="Choose character" id="studioPick">'+options.map(({d,i})=>'<option value="'+i+'" '+(i===selected?'selected':'')+'>'+d.name+'</option>').join('')+'</select></label></div><button id="useLook" class="go">Use character →</button>')
+ chooser($('studioPick'))
+ const use=$('useLook')
+ use.onclick=async()=>{
+  const id=Number($('studioPick').value)
+  use.disabled=true
+  try{
+   await avatar(id)
+   if(!use.isConnected)return
+   localStorage.setItem('world.skin',String(id))
+   const idx=roster.indexOf(id)
+   if(idx>=0)roster[idx]=roster[0]
+   roster[0]=id
+   home();await loadTeam()
+  }catch{use.disabled=false;notice('Unable to load this MF. Try again.')}
+ }
+}
+$('openStudio').onclick=studio
 function setup(i){
  phase='setup'
  const choices=window.cast.map((d,k)=>k===roster[0]&&i?'':'<option value="'+k+'" '+(k===roster[i]?'selected':'')+'>'+d.name+'</option>').join('')
  modal('<small>Gold team · '+(duo?'Player '+(i+1)+' of 2':'Solo practice')+'</small><h2>Pick your MF.</h2><form id="join"><label>Character<select id="avatar">'+choices+'</select></label>'+
  (duo?'<label>Into<select id="interest">'+['Music','Gaming','Design','Streaming','Building','Sports','Markets'].map(x=>'<option>'+x+'</option>').join('')+'</select></label><label class="check"><input id="consent" type="checkbox">Swap public handles after the match</label><label id="handlebox" hidden>Public handle<input id="handle" autocomplete="off" placeholder="@username" maxlength="25" pattern="@?[A-Za-z][A-Za-z0-9_]{1,23}" title="Start with a letter. Use 2–24 letters, numbers or underscores."></label><p class="sub">Optional. Both players must opt in. Cards appear on this shared screen until you leave. No phone, email or password.</p>':'<p>Your teammate and both opponents are bots. Try two-player mode with a friend to trade profile cards.</p>')+
  '<button class="go" id="joinbtn">'+(duo&&!i?'Pass to player 2 →':'Ready up →')+'</button></form><button class="back" id="cancel">Back to lobby</button>')
+ chooser($('avatar'))
  $('cancel').onclick=home
  if(duo)$('consent').onchange=()=>{let on=$('consent').checked;$('handlebox').hidden=!on;$('handle').required=on;$('handle').disabled=!on;if(!on)$('handle').value=''}
  $('join').onsubmit=async e=>{
@@ -312,6 +398,7 @@ function setup(i){
   let k=+$('avatar').value,pos=roster.indexOf(k)
   if(pos>=0)roster[pos]=roster[i]
   roster[i]=k
+  if(!i&&!duo)localStorage.setItem('world.skin',String(k))
   users[i]={name:window.cast[k].name,interest:duo?$('interest').value:'',handle:duo&&$('consent').checked?'@'+$('handle').value.replace(/^@/,''):''}
   if(duo&&!i){setup(1);return}
   $('joinbtn').disabled=true;$('joinbtn').textContent='Loading…'
@@ -501,7 +588,8 @@ function pick(mode,code=''){
  if(code)history.replaceState(null,'','?room='+code)
  if(!auth())return
  const label=mode==='quick'?'Quick play':code?'Room '+code:mode==='private'?'Invite only':'Public room'
- back('<small>'+label+'</small><h2>Pick your MF.</h2>'+(code?'':'<label>Game<select id="series"><option>Party circuit · 7 arenas</option><option value="race">Sprints · Unranked</option><option value="gp">Grand Prix · 3 circuits · Unranked</option></select></label>')+'<label>Character<select id="skin">'+window.cast.map((c,i)=>'<option value="'+i+'" '+(i===Number(localStorage.getItem('world.skin'))?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label><p class="sub">'+(mode==='private'?'Only people with your code can join.':'If your character is taken, you’ll get another one.')+' Your public profile name appears to players. Microphone starts off.</p><button class="go" id="enter">'+(mode==='private'?'Create private room':mode==='public'?'Start a room':'Join room')+' →</button>')
+ back('<small>'+label+'</small><h2>Pick your MF.</h2>'+(code?'':'<label>Game<select id="series"><option>Party circuit · 7 arenas</option><option value="race">Sprints · Unranked</option><option value="gp">Grand Prix · 3 circuits · Unranked</option></select></label>')+'<label>Character<select id="skin">'+window.cast.map((c,i)=>'<option value="'+i+'" '+(i===savedSkin()?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label><p class="sub">'+(mode==='private'?'Only people with your code can join.':'If your character is taken, you’ll get another one.')+' Your public profile name appears to players. Microphone starts off.</p><button class="go" id="enter">'+(mode==='private'?'Create private room':mode==='public'?'Start a room':'Join room')+' →</button>')
+ chooser($('skin'))
  $('enter').onclick=()=>{gp=$('series')?.value==='gp';racing=gp||$('series')?.value==='race';localStorage.setItem('world.skin',$('skin').value);connect(mode,code)}
 }
 function quit(){
@@ -524,7 +612,7 @@ async function connect(mode,code='',retry=0){
  modal('<small>MAXI World</small><h2>'+(retry?'Reconnecting…':'Joining…')+'</h2><button id="cancel" class="back">Cancel</button>')
  $('cancel').onclick=quit
  try{
-  const {key}=await api('/world/enter',{mode,code,racing,gp,avatar:Number(localStorage.getItem('world.skin'))})
+  const {key}=await api('/world/enter',{mode,code,racing,gp,avatar:savedSkin()})
   if(version!==v)return
   const socket=ws=new WebSocket(endpoint,['maxi',key])
   const timeout=setTimeout(()=>{if(socket.readyState===0)socket.close()},7000)
@@ -832,12 +920,19 @@ async function signal(data){
 $('talk').addEventListener('click',()=>{if($('speaker').srcObject)$('speaker').play().catch(()=>{})})
 layout();stats()
 requestAnimationFrame(frame)
+const initial=savedSkin()
+if(window.cast[initial]){
+ const idx=roster.indexOf(initial)
+ if(idx>=0)roster[idx]=roster[0]
+ roster[0]=initial
+}
 loadTeam().catch(()=>notice('Crew failed to load. Refresh to retry.'))
 const invite=new URLSearchParams(location.search).get('room')
 const party=new URLSearchParams(location.search).get('party')
 if(/^[A-Z0-9]{6}$/.test(party||'')&&sessionStorage.getItem('plaza.party')===party&&token()){
  sessionStorage.removeItem('plaza.party');history.replaceState(null,'','/play/?game=linkup');connect('join',party)
 }else if(/^[A-Z0-9]{6}$/.test(invite||party||''))pick('join',invite||party)
+else if(new URLSearchParams(location.search).has('studio'))studio()
 else if(new URLSearchParams(location.search).get('arena')==='gp')$('gp').click()
 else if(new URLSearchParams(location.search).get('arena')==='race')openSprints()
 else if(new URLSearchParams(location.search).get('arena')==='24'){

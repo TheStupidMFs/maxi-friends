@@ -125,3 +125,12 @@ test('Downtown visitors change venues without carrying chat or presence across r
  assert.equal(c.messages.at(-1).text,'Anyone home?')
  assert.equal(b.messages.at(-1).type,'gone')
 })
+test('Plaza peers see studio outfits within the supported roster only',t=>{
+ const {join}=setup(t)
+ const a=join(1),b=join(2)
+ const before=b.messages.length
+ a.emit({type:'skin',avatar:26})
+ assert.equal(b.messages.length,before)
+ a.emit({type:'skin',avatar:25})
+ assert.equal(b.messages.at(-1).person.avatar,25)
+})

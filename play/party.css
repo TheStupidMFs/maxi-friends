@@ -61,3 +61,14 @@
 .gpResults .gold{color:#ffde45}
 .gpResults .pink{color:#ff8ba7}
 @media(max-height:490px){#progressGP{display:none}}
+.turntable{display:flex;position:relative;justify-content:space-around;align-items:center;margin:10px auto;border:1px solid #7165a4;border-radius:18px;background:radial-gradient(ellipse 27% 5% at 50% 84%,#170c32 32%,#392960 82%,#7cf9e8 91%,transparent),radial-gradient(ellipse at 50% 80%,#8063ba,#34286b 65%,#1a1638);padding:0 0 17px}
+.turntable canvas{height:clamp(126px,23dvh,210px);aspect-ratio:6/7;max-width:58%;touch-action:none;cursor:grab}
+.turntable button{width:44px;border-radius:50%;font:800 30px/1 Arial;padding:0;background:#1b133bc4;border:1px solid #c2b5ff77}
+.turntable small{position:absolute;bottom:5px;color:#e5e2ff;font-size:10px}
+.rooftop #openStudio{background:#10082dd9;color:white;border-radius:30px;font-size:14px;font-weight:800;padding:6px 13px;border:1px solid #b79ffd66;min-height:36px}
+#openStudio span{color:#5cffe0;padding-left:5px}
+#showroom .turntable canvas{height:clamp(205px,44dvh,385px);max-width:74%}
+#showroom .turntable button{flex-shrink:0}
+#showroom .turntable{background:radial-gradient(ellipse 30% 5% at 50% 89%,#170c32 32%,#392960 82%,#7cf9e8 91%,transparent),radial-gradient(ellipse at 50% 80%,#8662b8,#382a66 65%,#181534)}
+#showroom .turntable small{bottom:7px}
+@media(max-width:440px){#showroom .turntable canvas{height:min(40dvh,67vw);max-width:66%}}

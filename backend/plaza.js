@@ -88,7 +88,7 @@ export class Plaza {
    move(p,now);p.walk=now;p.tx=limit(m.x,11.5);p.tz=Math.max(-3,Math.min(6,m.z))
    this.broadcast(p,{type:'walk',...position(p)})
   }
-  if(m.type==='skin'&&Number.isInteger(m.avatar)&&m.avatar>=0&&m.avatar<15&&now-(p.skin||0)>1200){
+  if(m.type==='skin'&&Number.isInteger(m.avatar)&&m.avatar>=0&&m.avatar<26&&now-(p.skin||0)>1200){
    move(p,now);p.skin=now;p.avatar=m.avatar;this.broadcast(p,{type:'arrived',person:profile(p)})
   }
   if(m.type==='say'&&typeof m.text==='string'&&m.text.trim()&&now-(p.said||0)>1100){

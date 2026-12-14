@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MAXI World · Maxi Friends</title>
 <link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="./game.css"><link rel="stylesheet" href="/network.css?v=more2"><link rel="stylesheet" href="/gather.css?v=g1"><link rel="stylesheet" href="./world.css">
 <link rel="stylesheet" href="./plaza.css?v=block1">
-<link rel="stylesheet" href="./party.css?v=gp1"><body><script>document.body.className=/[?&](?:plaza|meet|space|venue|hq)=/.test(location.search)?'square':'rooftop'</script><script src="/account-guard.js?v=6"></script>
+<link rel="stylesheet" href="./party.css?v=studio1"><body><script>document.body.className=/[?&](?:plaza|meet|space|venue|hq)=/.test(location.search)?'square':'rooftop'</script><script src="/account-guard.js?v=6"></script>
 <canvas id="sky"></canvas><div id="view"></div>
 <div id="intro"><section><small>MAXI WORLD &nbsp; ★ &nbsp; PARTY CIRCUIT</small><h1>LINK<br><em>UP!</em></h1>
-<p>Seven arenas. Three sprints. One Grand Prix.</p>
+<p><button id="openStudio">Choose your MF <span>✦ 11 new</span></button></p>
 <div class="choices"><button id="online" class="go">Play online →</button>
 <div class="modes"><button id="practice">Local play</button><button id="host">Invite friends</button></div>
 <div id="fine"><button id="gp">Grand Prix</button> · <button id="rooms">Browse games</button> · <a href="/play/?plaza=1">Visit Plaza</a></div>
@@ -45,5 +45,5 @@
 <form id="say" class="flex"><input name="message" maxlength="120" placeholder="Say something…" required autocomplete="off"><button>Send</button></form>
 <div class="flex" id="emotes"><button>GG</button><button>🔥</button><button>🙌</button><button>😂</button></div></dialog>
 <audio id="speaker" autoplay></audio><div id="toast" role="status" hidden></div>
-<script src="/network.js?v=6"></script><script src="/gather.js?v=g2"></script><script src="./cast.js?v=c1"></script>
-<script type="module">if(document.body.classList.contains('square'))import('./plaza.js?v=c1');else import('./game.js?v=gp1')</script></body></html>
+<script src="/network.js?v=6"></script><script src="/gather.js?v=g2"></script><script src="./cast.js?v=studio1"></script>
+<script type="module">if(document.body.classList.contains('square'))import('./plaza.js?v=studio1');else import('./game.js?v=studio1')</script></body></html>

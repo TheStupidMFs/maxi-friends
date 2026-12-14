@@ -83,7 +83,7 @@ export async function world(req,url,env,cors,h){
   }
   if(mode==='plaza')await install(db)
   const outfit=mode==='plaza'?await worn(db,id,true):{}
-  const ticket=await send('ticket',{mode,gp:body.gp===true,racing:body.gp===true||body.racing===true,outfit,space,code,id,blocked,public:!!user?.is_public,name:user?name(user):'',avatar:Number.isInteger(avatar)&&avatar>=0&&avatar<15?avatar:0,expires:watch?Date.now()+900000:Date.parse(s.expires_at)})
+  const ticket=await send('ticket',{mode,gp:body.gp===true,racing:body.gp===true||body.racing===true,outfit,space,code,id,blocked,public:!!user?.is_public,name:user?name(user):'',avatar:Number.isInteger(avatar)&&avatar>=0&&avatar<26?avatar:0,expires:watch?Date.now()+900000:Date.parse(s.expires_at)})
   if(!ticket.key)fail(429,'Busy right now. Try again soon.')
   return ok(ticket)
  }

@@ -173,3 +173,10 @@ test('Grand Prix keeps sprint rooms separate, resists forged finishes and plays 
  assert.equal((await saveMatch(db,r)).length,4)
  assert.deepEqual((await call('board')).board,[])
 })
+test('Studio character IDs survive tickets and the first unassigned ID is rejected',async()=>{
+ const {call,server}=fixture()
+ for(const avatar of [0,14,15,25,26]){
+  const {key}=await call('enter',1,{mode:'quick',avatar})
+  assert.equal(server.tickets.get(key).avatar,avatar<26?avatar:0)
+ }
+})

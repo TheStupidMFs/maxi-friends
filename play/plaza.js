@@ -1,10 +1,10 @@
 import {downtown,venue} from './city.js?v=block1'
 import {nearby} from './nearby.js'
-import {createPlaza} from './plaza-scene.js?v=block1'
+import {createPlaza} from './plaza-scene.js?v=studio1'
 const $=id=>document.getElementById(id)
 const {api,esc,login,token}=window.MF
 const url='wss://maxi-friends-beta.foolyonsol.workers.dev/world/socket'
-const me={id:0,x:0,z:2,tx:0,tz:2,self:true,name:'You',avatar:Math.max(0,Math.min(window.cast.length-1,parseInt(localStorage.getItem('world.skin'))||0))}
+const me={id:0,x:0,z:2,tx:0,tz:2,self:true,name:'You',avatar:Math.max(0,Math.min(window.cast.length-1,parseInt(localStorage.getItem('world.skin')??21)||0))}
 const people=new Map(),muted=new Set(),log=[],keys=new Set()
 let stage,visitorCount=0,joining=false,ws,mode='',lastWalk=0,pending=false,going,waiting,noticeTimer
 const send=msg=>{if(ws?.readyState===1)ws.send(JSON.stringify(msg))}
@@ -298,8 +298,8 @@ function resident(id,name,avatar,x,z){
  stage.actor({npc:true,id,name,avatar,x,z,tx:x,tz:z},false)
 }
 function decorate(){
- if(!room)resident(-1,'Labia · NPC',7,-7,3.35)
- if(room?.city==='exchange')resident(-2,'Fooly · NPC',0,2.45,-.6)
+ if(!room)resident(-1,'Labia · NPC',22,-7,3.35)
+ if(room?.city==='exchange')resident(-2,'Fooly · NPC',21,2.45,-.6)
  if(room?.city==='heights')resident(-3,'Agent · NPC',4,-2.7,-.65)
  document.querySelector('#badge span').textContent=room?.label?.toUpperCase()||(room?'SPACE':'PLAZA')
  $('returnCity').hidden=!room
