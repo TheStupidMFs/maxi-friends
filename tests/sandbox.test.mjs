@@ -64,3 +64,14 @@ test('the sandbox can start hosted login but never issues access without approve
  assert.equal(res.status,403)
  assert.equal(env.DB.prepare('SELECT count(*) AS n FROM shop_sessions').first().n,0)
 })
+test('wrong sandbox stops before creating any seller or checkout',async t=>{
+ const api=t.mock.method(globalThis,'fetch',async()=>Response.json({id:'acct_other'}))
+ const env={...cfg,SHOP_TEST_PLATFORM_HASH:'different'}
+ await assert.rejects(checkout(env,memory(),{}),/Wrong Stripe environment/)
+ assert.equal(api.mock.callCount(),1)
+ assert.equal(api.mock.calls[0].arguments[0],'https://api.stripe.com/v1/account')
+})
+test('provider errors never disclose raw Stripe messages',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>Response.json({error:{message:'private text',code:'resource_missing'}},{status:400}))
+ await assert.rejects(checkout({...cfg,SHOP_TEST_PLATFORM_HASH:'different'},memory(),{}),e=>e.message.includes('resource_missing')&&!e.message.includes('private text'))
+})

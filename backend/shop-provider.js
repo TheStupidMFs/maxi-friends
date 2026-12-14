@@ -26,15 +26,31 @@ export async function identity(env,body){
 }
 async function stripe(env,path,params,account,key){
  if(!providers(env).cards) fail('Card checkout is unavailable.')
- const headers={Authorization:'Bearer '+env.SHOP_STRIPE_KEY}
+ const headers={Authorization:'Bearer '+env.SHOP_STRIPE_KEY.trim()}
  if(account) headers['Stripe-Account']=account
  if(key) headers['Idempotency-Key']=key
  const result=await fetch('https://api.stripe.com/v1/'+path,{method:params?'POST':'GET',headers,
    body:params?new URLSearchParams(params):undefined,signal:AbortSignal.timeout(15000)})
+ if(!result.ok && env.SHOP_SANDBOX===true){
+  const err=(await result.json().catch(()=>({}))).error||{}
+  const stage=path==='account'?'sandbox identity':path==='accounts'?'seller creation':path==='account_links'?'onboarding link':path.startsWith('accounts/')?'seller status':'checkout'
+  if(result.status===401)fail('Stripe rejected the sandbox API key. Check SHOP_STRIPE_KEY.')
+  if(/signed up for connect|enable connect|connect platform|connect settings/i.test(err.message||''))fail('Stripe Connect setup is required in this sandbox.')
+  const code=/^[a-z][a-z_]{2,50}$/.test(err.code||'')?err.code:result.status===403?'permission denied':err.type==='invalid_request_error'?'invalid request':'request failed'
+  fail('Stripe test '+stage+': '+result.status+' ('+code+').')
+ }
  if(!result.ok) fail('Unable to reach checkout. Check My orders before retrying.')
  return result.json()
 }
+async function checkSandbox(env){
+ if(env.SHOP_SANDBOX!==true || !env.SHOP_TEST_PLATFORM_HASH)return
+ const platform=await stripe(env,'account')
+ const digest=await crypto.subtle.digest('SHA-256',enc.encode(platform.id))
+ const hex=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')
+ if(hex!==env.SHOP_TEST_PLATFORM_HASH)fail('Wrong Stripe environment. Choose Maxi Friends sandbox and use its test secret key.')
+}
 export async function onboard(env,db,owner,mode,existing){
+ await checkSandbox(env)
  let id=existing
  if(!id){
   const a=await stripe(env,'accounts',{type:'standard'},null,'shop-account-'+owner+'-'+mode)
@@ -49,6 +65,7 @@ export async function onboard(env,db,owner,mode,existing){
  return {url:link.url}
 }
 export async function checkout(env,db,o){
+ await checkSandbox(env)
  if(!providers(env).cards || providers(env).cards!==o.mode || !o.account) fail('Checkout unavailable.')
  if(o.session){
    const current=await stripe(env,'checkout/sessions/'+encodeURIComponent(o.session),null,o.account)
