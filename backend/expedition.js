@@ -1,3 +1,4 @@
+import {earned,selection} from '../play/ascent/collection.js'
 import {onTrail,pitch} from '../play/ascent/climb.js'
 import {weight,capacity} from '../play/ascent/survival.js'
 import {summitStatus,checkpoint} from './ascent-save.js'
@@ -11,7 +12,7 @@ const visible=`JOIN employees e ON e.id=a.player AND e.status='ACTIVE'
 export async function expedition(db,id,b,now=Date.now()){
  if(ready!==db){
   await db.batch([
-   'CREATE TABLE IF NOT EXISTS peak_people(player INTEGER PRIMARY KEY,seen INTEGER,x REAL,y REAL,skin INTEGER,camp INTEGER,color INTEGER,walk_z REAL,tier INTEGER DEFAULT 0)',
+   'CREATE TABLE IF NOT EXISTS peak_people(player INTEGER PRIMARY KEY,seen INTEGER,x REAL,y REAL,skin INTEGER,camp INTEGER,color INTEGER,walk_z REAL,tier INTEGER DEFAULT 0,display TEXT)',
    'CREATE INDEX IF NOT EXISTS peak_seen ON peak_people(seen)',
    'CREATE TABLE IF NOT EXISTS peak_visits(owner INTEGER,player INTEGER,camp INTEGER,seen INTEGER,PRIMARY KEY(owner,player))',
    'CREATE TABLE IF NOT EXISTS peak_gifts(owner INTEGER,player INTEGER,item TEXT,sent INTEGER,claimed INTEGER,PRIMARY KEY(owner,player))',
@@ -19,7 +20,7 @@ export async function expedition(db,id,b,now=Date.now()){
   ].map(q=>db.prepare(q)))
   const columns=async()=> (await db.prepare('PRAGMA table_info(peak_people)').all()).results.map(c=>c.name)
   const existing=await columns()
-  for(const [name,type] of [['walk_z','REAL'],['tier','INTEGER DEFAULT 0']]){
+  for(const [name,type] of [['walk_z','REAL'],['tier','INTEGER DEFAULT 0'],['display','TEXT']]){
    if(existing.includes(name))continue
    try{await db.prepare('ALTER TABLE peak_people ADD COLUMN '+name+' '+type).run()}
    catch(error){if(!(await columns()).includes(name))throw error}
@@ -48,10 +49,10 @@ export async function expedition(db,id,b,now=Date.now()){
     AND a.player=? AND a.camp=? AND ${nearby}
     ON CONFLICT(owner,player) DO UPDATE SET camp=excluded.camp,seen=excluded.seen`)
     .bind(id,now,...args,b.peer,b.camp,...visitArgs).run()
-  const host=await db.prepare(`SELECT a.tier,a.color,a.seen,e.display_name,e.is_public FROM peak_people a ${visible}
+  const host=await db.prepare(`SELECT a.tier,a.color,a.seen,a.display,e.display_name,e.is_public FROM peak_people a ${visible}
     AND a.player=? AND a.camp=? AND ${nearby}`).bind(...args,b.peer,b.camp,...visitArgs).first()
   if(!r.meta.changes||!host)fail()
-  return {host:{id:b.peer,camp:b.camp,name:name(host),tier:host.tier,color:host.color,online:now-host.seen<18000}}
+  return {host:{id:b.peer,camp:b.camp,name:name(host),tier:host.tier,color:host.color,...(host.tier===2&&host.display?selection(JSON.parse(host.display)):{}),online:now-host.seen<18000}}
  }
  if(b.action==='guestbook'){
   const entries=await db.prepare(`SELECT e.display_name,e.is_public,a.seen,a.camp,n.msg
@@ -110,13 +111,25 @@ export async function expedition(db,id,b,now=Date.now()){
  const walkZ=b.walkZ??null
  if(walkZ===null?Math.abs(b.x)>8:!onTrail(Math.floor(b.y/pitch),b.x,walkZ)||b.y%pitch>1.1)fail()
  if(b.skin===2&&!await summitStatus(db,id,true))b={...b,skin:0}
- await db.prepare('INSERT OR REPLACE INTO peak_people(player,seen,x,y,skin,camp,color,walk_z,tier) VALUES(?,?,?,?,?,?,?,?,?)').bind(id,now,b.x,b.y,b.skin,b.camp,b.color,walkZ,b.tier??0).run()
+ // Publish a snapshot only on explicit sharing. Reading a visit never
+ // consults later private changes to a climber's save.
+ let display=null
+ if(b.tier===2&&b.camp>=0&&b.display!==undefined){
+  const {save}=await checkpoint(db,id,{action:'load'},now)
+  const wanted=JSON.stringify(selection(b.display))
+  if(save?.camp?.tier===2&&save.camp.n===b.camp&&wanted===JSON.stringify(earned(save,save.camp)))display=wanted
+ }
+ await db.prepare(`INSERT INTO peak_people(player,seen,x,y,skin,camp,color,walk_z,tier,display) VALUES(?,?,?,?,?,?,?,?,?,?)
+   ON CONFLICT(player) DO UPDATE SET seen=excluded.seen,x=excluded.x,y=excluded.y,skin=excluded.skin,
+   camp=excluded.camp,color=excluded.color,walk_z=excluded.walk_z,tier=excluded.tier,
+   display=CASE WHEN camp=excluded.camp AND tier=excluded.tier THEN coalesce(excluded.display,display) ELSE excluded.display END`)
+   .bind(id,now,b.x,b.y,b.skin,b.camp,b.color,walkZ,b.tier??0,display).run()
  const rows=await db.prepare(`SELECT a.*,e.display_name,e.is_public FROM peak_people a ${visible}
  AND ((seen>? AND abs(y-?)<25) OR (camp>=0 AND seen>? AND abs(camp*20-?)<35)) ORDER BY (camp>=0 AND abs(camp*20-?)<1.1) DESC,seen DESC LIMIT 14`)
  .bind(...args,now-18000,b.y,cutoff,b.y,b.y).all()
  const inbox=await db.prepare(`SELECT e.display_name,e.is_public,a.msg FROM peak_notes a ${visible}
  AND a.owner=? AND a.sent>? ORDER BY a.sent DESC LIMIT 12`).bind(...args,id,cutoff).all()
- return {notes:inbox.results.map(r=>({name:name(r),msg:r.msg})),people:rows.results.map(r=>({
+ return {...(display?{published:true}:{}),notes:inbox.results.map(r=>({name:name(r),msg:r.msg})),people:rows.results.map(r=>({
   id:r.player,name:name(r),camp:r.camp,color:r.color,tier:r.tier??0,
   ...(now-r.seen<18000?{x:r.x,y:r.y,skin:r.skin,...(r.walk_z!=null?{walkZ:r.walk_z}:{})}:{})
  }))}

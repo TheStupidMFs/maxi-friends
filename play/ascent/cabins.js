@@ -1,3 +1,4 @@
+import {palettes,textiles,tabletop,artifact,prize} from './decor.js?v=peak12'
 import * as T from '../three.js'
 import {prop} from './fire.js?v=peak11'
 const beam=0x512f2a,cedar=0x994b29,pine=0xc57c44,steel=0x263748,gold=0xffc043,light=0xffe693
@@ -53,7 +54,7 @@ export function roomRenderer(){
    box(i*.39,.006,2,.022,.009,2.5,0x633920)
   }
   // A moonlit mountain seen through the back window.
-  box(0,1.99,-2.16,3.03,1.97,.09,0x264c7d)
+
   disc(.74,2.44,-2.05,.26,0xffefb3)
   for(let i=0;i<18;i++)disc(Math.sin(i*7.21)*1.36,2.12+.7*Math.cos(i*11),-2.03,.014,0xd4fafa)
   for(let i=0;i<5;i++){
@@ -61,7 +62,7 @@ export function roomRenderer(){
    add(new T.ConeGeometry(.77,1.26,4),x,y,-1.96,0x7c9eb3)
    add(new T.ConeGeometry(.28,.46,4),x,y+.43,-1.96,0xd7efff)
   }
-  for(let i=0;i<11;i++)add(new T.ConeGeometry(.26,.83+.35*Math.sin(i),6),.28*(i-5),1.36,-1.53,0x163345)
+
   for(const s of [-1,1]){
    box(0,1.96+s*.97,-1.45,3.36,.14,.17,beam)
    box(1.57*s,1.96,-1.45,.15,2,.15,pine)
@@ -78,18 +79,9 @@ export function roomRenderer(){
   box(1.87,.79,-.67,1.1,.23,.59,0xffedd1)
   for(const x of [-1.02,.68])for(const z of [1,1.8])box(x,.34,z,.12,.68,.12,beam)
   box(-.17,.66,1.4,2.07,.14,1.05,pine)
-  for(const s of [-1,1])box(-.25+.22*s,.77,1.47,.45,.052,.62,0xffebc2,s*.07)
-  for(let j=0;j<5;j++)box(-.48,.802,1.3+j*.072,.27,.009,.017,0x8d7053)
-  box(.47,.87,1.31,.26,.32,.26,0x933c29)
-  add(new T.TorusGeometry(.11,.027,6,12),.612,.87,1.31,0x933c29)
   box(-.9,1,1.19,.2,.55,.2,0xffbd45)
   for(const y of [.78,1.26])box(-.9,y,1.19,.31,.09,.31,steel)
   for(const x of [-1.02,-.78])box(x,1,1.29,.02,.49,.03,steel)
-  for(let i=-10;i<=10;i++){
-   const y=2.88+i*i*.006
-   box(i*.29,y+.08,-.87,.31,.026,.025,beam,i*.041)
-   add(new T.SphereGeometry(.057,7,5),i*.29,y,-.87,i%2?gold:0xffed97)
-  }
  })
  scene.add(still)
  const flames=Array.from({length:5},(_,i)=>{
@@ -100,8 +92,9 @@ export function roomRenderer(){
  const glow=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0xff9133,opacity:.21,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
  glow.rotation.x=-Math.PI/2;glow.position.set(-1.97,.04,.39);scene.add(glow)
  let style,frame
- return (renderer,w,h,t,tier,color,reduced)=>{
-  const next=tier+'-'+color
+ return (renderer,w,h,t,tier,color,reduced,room)=>{
+  const {desk=0,rug=0,lights=0,relic=0,trophy=0}=tier===2?room:{}
+  const next=[tier,color,desk,rug,lights,relic,trophy].join('-')
   if(next!==style){
    if(frame){scene.remove(frame);frame.geometry.dispose();frame.material.dispose()}
    style=next
@@ -122,15 +115,26 @@ export function roomRenderer(){
      if(!cabin)box(s*2.67,2.2,0,1.18,6.6,7,color,s*(tier?.25:.43))
     }
     box(0,4.35,0,7,.24,8,beam)
-    box(1.87,.715,.69,1.48,.13,1.63,color)
-    box(1.87,.789,.95,1.48,.015,.095,light)
-    box(.16,.018,1.54,3.76,.025,2.83,color)
-    for(const side of [-1,1])for(let j=0;j<2;j++)box(.16,.035,1.54+side*(1.3-.13*j),3.75,.008,.042,light)
+    const palette=palettes[lights]
+    box(0,1.99,-2.16,3.03,1.97,.09,palette[2])
+    for(let i=0;i<11;i++)add(new T.ConeGeometry(.26,.83+.35*Math.sin(i),6),.28*(i-5),1.36,-1.53,palette[3])
+    for(let i=-10;i<=10;i++){
+     const y=2.88+i*i*.006
+     box(i*.29,y+.08,-.87,.31,.026,.025,beam,i*.041)
+     add(new T.SphereGeometry(.057,7,5),i*.29,y,-.87,palette[i%2?0:1])
+    }
+    textiles(box,rug,color)
+    tabletop(box,add,desk)
+    artifact(box,add,relic)
+    prize(box,add,trophy)
     if(cabin){
      box(-2.08,.68,-.38,.94,1.02,.84,steel)
      box(-2.08,.68,.05,.69,.5,.06,0x63281c)
      box(-2.08,1.21,-.38,1.07,.09,.95,0x192230)
-     add(new T.CylinderGeometry(.15,.15,3.52,10),-2.09,2.89,-.53,steel)
+     add(new T.CylinderGeometry(.11,.11,3.16,10),-2.73,2.94,-.61,steel)
+     add(new T.CylinderGeometry(.114,.114,.69,10),-2.42,1.35,-.61,steel,Math.PI/2)
+     add(new T.CylinderGeometry(.12,.12,.27,10),-2.13,1.32,-.61,steel)
+     add(new T.SphereGeometry(.123,8,6),-2.73,1.35,-.61,steel)
      for(const x of [-2.42,-1.74])box(x,.14,-.36,.1,.28,.69,steel)
     }else{
      box(-1.46,.31,-.22,.57,.58,.64,cedar)
@@ -147,7 +151,7 @@ export function roomRenderer(){
   const landscape=w>=h
   const rw=landscape?w*.61:w,rh=landscape?h:h*.61
   camera.aspect=rw/rh
-  camera.position.set(reduced?0:.17*Math.sin(t*.39),2.32,Math.max(5.22,6.25/camera.aspect))
+  camera.position.set(reduced?0:.17*Math.sin(t*.39),2.32,Math.max(5.62,6.25/camera.aspect))
   camera.lookAt(0,1.46,.16);camera.updateProjectionMatrix()
   renderer.setViewport(0,h-rh,rw,rh)
   renderer.render(scene,camera)

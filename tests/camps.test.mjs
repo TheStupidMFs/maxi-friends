@@ -1,3 +1,4 @@
+import {selection,finds,found,newFind,cleared,earned} from '../play/ascent/collection.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {memory} from './memory-db.js'
@@ -130,4 +131,77 @@ test('an unrelated save on a second device cannot masquerade as a successful gif
  await assert.rejects(book.transfer('give',give))
  assert.equal(book.current.pack.wood,3)
  assert.equal(book.conflict.save.camp.tier,1)
+})
+
+test('regional cups unlock at the ledge, including the final crown, using existing progress',()=>{
+ for(let i=1;i<=21;i++){
+  assert.equal(cleared(start(i*50-1)),i-1)
+  assert.equal(cleared(start(i*50)),i)
+  assert.deepEqual(earned(start(i*50-1),{trophy:i}),{})
+  assert.deepEqual(earned(start(i*50),{trophy:i}),{trophy:i})
+ }
+})
+test('keepsakes follow earned flags, including a returning Konrad encounter',()=>{
+ const p=start(49)
+ assert.equal(found(p),0)
+ assert.equal(newFind(p,{...p,caves:1}),'Echo crystal')
+ assert.equal(newFind({...p,caves:1},{...p,caves:3}),undefined)
+ assert.equal(newFind({...p,stamps:3},{...p,stamps:7}),'Brass compass')
+ assert.equal(newFind({...p,met:1},{...p,met:1|2048}),undefined)
+ p.caves=1;p.met=1<<11;p.stamps=7;p.rescues=1
+ assert.equal(found(p),4)
+ assert.equal(finds[5][2](p),false)
+ assert.equal(finds[6][2](p),false)
+ p.caves=31;p.stamps=4095;p.rescues=7
+ assert.equal(found(p),6)
+ assert.deepEqual(selection({desk:1,trophy:21,name:'private',met:255,rogue:true,lights:0}),{desk:1,trophy:21})
+})
+test('furniture and trophies persist through packing, moving and a new device',async()=>{
+ const {db}=setup(),p=start(50)
+ p.caves=1
+ const display={desk:2,lights:2,rug:1,trophy:1,relic:1}
+ for(const [i,n] of [50,-1,51].entries()){
+  if(n===51){p.n=51;p.best=1020}
+  const camp={n,tier:2,color:0,...display}
+  const save={...snapshot(p,camp),skin:1}
+  await checkpoint(db,2,{action:'save',revision:i,save})
+  const after=await checkpoint(db,2,{action:'load'})
+  assert.deepEqual(after.save.camp,camp)
+  assert.deepEqual(earned(restore(after.save),after.save.camp),display)
+ }
+})
+test('locked or invalid cabin pieces cannot be saved or published as visitor displays',async()=>{
+ const {db,send,save,sync}=setup()
+ for(const change of [{trophy:1},{relic:1},{lights:3},{desk:2.5},{rug:'3'},{desk:2,tier:1},{trophy:22},{relic:-1}]){
+  const s=sample(3,2);Object.assign(s.camp,change)
+  await assert.rejects(checkpoint(db,2,{action:'save',revision:0,save:s}))
+ }
+ await save(2)
+ await send(2,{action:'sync',camp:0,x:0,y:0,tier:2,color:0,skin:0,display:{trophy:21,relic:5}})
+ await sync(1)
+ assert.deepEqual(selection((await send(1,enter)).host),{})
+})
+test('offline visits show only published items, even when the owner has redecorated privately',async()=>{
+ const {db,send,sync}=setup(),p=start(100)
+ p.caves=7;p.rescues=2;p.pack.wood=8
+ const display={desk:1,lights:2,rug:2,trophy:2,relic:1}
+ const decorate=(revision,items)=>checkpoint(db,2,{action:'save',revision,save:{...snapshot(p,{n:0,tier:2,color:0,...items}),skin:1}})
+ await decorate(0,display)
+ const pub={action:'sync',camp:0,x:0,y:2000,tier:2,color:0,skin:1,display}
+ assert.equal((await send(2,pub)).published,true)
+ await send(2,{...pub,display:undefined})
+ await decorate(1,{desk:2})
+ const later=day+60000
+ const {people}=await sync(1,0,later)
+ assert.deepEqual(selection(people[0]),{})
+ const {host}=await send(1,enter,later)
+ assert.deepEqual(selection(host),display)
+ assert.equal(host.online,false)
+ assert.equal(host.name,'Climber')
+ for(const k of ['pack','caves','rescues','save','y','stamps','met','steps'])assert.equal(k in host,false)
+ await send(2,{...pub,display:{desk:2}},later)
+ assert.deepEqual(selection((await send(1,enter,later)).host),{desk:2})
+ await decorate(2,{})
+ await send(2,{...pub,display:{}},later)
+ assert.deepEqual(selection((await send(1,enter,later)).host),{})
 })

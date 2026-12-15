@@ -1,4 +1,5 @@
 // Private progress is independent of the opt-in public presence table.
+import {earned,validDisplay} from '../play/ascent/collection.js'
 import {readPack} from '../play/ascent/survival.js'
 import {onTrail,levels,peak,makePitch} from '../play/ascent/climb.js'
 const int=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max
@@ -15,6 +16,7 @@ function canonical(s){
  if(!int(s.caves??0,0,2097151)||!int(s.rescues??0,0,2097151)||!int(s.mission??-1,-1,20))invalid()
  const hand=s.hand??0,strain=s.strain??0
  if(!int(hand,-1,1)||!Number.isFinite(strain)||strain<0||strain>4.5)invalid()
+ if(!validDisplay(s,s.camp))invalid()
  const pack=readPack(s.pack)
  if(!pack)invalid()
  const holds=s.n===levels?[]:makePitch(s.n)
@@ -27,7 +29,7 @@ function canonical(s){
  if(brace&&(!hold||brace[0]+1!==hold[0]))invalid()
  if(anchor&&(!hold||anchor[0]>hold[0]))invalid()
  const {n,stamps,skin,steps,clips,falls,bolts,time,grip,best,camp}=s
- return {pack,...(!hold&&onTrail(n,s.walkX,s.walkZ)?{walkX:s.walkX,walkZ:s.walkZ}:{}),n,hand,brace,strain,stamps,skin,steps,clips,falls,bolts,time,grip,best,hold,anchor,caves:s.caves??0,rescues:s.rescues??0,mission:s.mission??-1,tea:s.tea??0,met:s.met??0,stocked:s.stocked??-1,camp:{n:camp.n,color:camp.color,...(camp.tier!=null?{tier:camp.tier}:{})}}
+ return {pack,...(!hold&&onTrail(n,s.walkX,s.walkZ)?{walkX:s.walkX,walkZ:s.walkZ}:{}),n,hand,brace,strain,stamps,skin,steps,clips,falls,bolts,time,grip,best,hold,anchor,caves:s.caves??0,rescues:s.rescues??0,mission:s.mission??-1,tea:s.tea??0,met:s.met??0,stocked:s.stocked??-1,camp:{n:camp.n,color:camp.color,...earned(s,camp),...(camp.tier!=null?{tier:camp.tier}:{})}}
 }
 let initialized
 async function init(db){

@@ -223,3 +223,25 @@ dialog.inCamp::backdrop{background:transparent;backdrop-filter:none}
 @media(min-aspect-ratio:1/1){
  dialog.inCamp{width:40vw;height:100dvh;max-height:100dvh;margin:auto 0 auto auto;border-radius:22px 0 0 22px;padding:var(--t) max(15px,env(safe-area-inset-right)) var(--b);align-content:safe center}
 }
+
+/* Cabin decor. The top of the screen remains a live 3D preview. */
+#decorate{border:1px solid #ffce7950;border-radius:14px;margin-top:10px;color:#ffdb90;background:#ffb73c12}
+.collectionLog{margin:12px 0;font-size:14px;color:#dcebf2}
+.collectionLog summary{cursor:pointer;color:var(--mint);font-weight:700;padding:6px 0}
+.collectionLog b{color:#ffce7a}
+dialog.inCamp:has(.studio){padding-top:12px}
+.studio nav,.studio .dial{display:flex;gap:5px;align-items:center}
+.studio nav button{flex:1;font-size:14px;background:#ffffff0c;border-radius:12px;margin:0;padding:6px 0}
+.studio nav button[aria-pressed=true]{color:#322122;background:#ffdc92}
+.studio .dial{border-bottom:1px solid #ffdc921c;justify-content:space-between;text-align:center;min-height:52px}
+.studio .dial button{margin:0;padding:0;width:46px;height:44px;font:27px/1 Arial;color:#ffe3ba}
+.studio .dial b,.studio .dial small{display:block}
+.studio .dial small{font-size:10px}
+.studio .dial b{font-size:15px}
+.studio #fitting{margin:6px 0 10px}
+.studio p{text-align:center;font-size:14px;color:#ffeac7;min-height:38px}
+.studio #keep{min-height:46px}
+@media(max-height:695px) and (orientation:portrait){
+ dialog.inCamp:has(.studio){max-height:52dvh}
+ .studio .dial{min-height:45px}
+}

@@ -1,4 +1,4 @@
-import {exterior} from './cabins.js?v=peak11'
+import {exterior} from './cabins.js?v=peak12'
 import * as T from '../three.js'
 import {clearing,landing,span,wall} from './climb.js?v=peak10'
 import {climber} from './climber.js?v=peak7'
