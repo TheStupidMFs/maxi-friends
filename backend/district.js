@@ -12,6 +12,8 @@ async function setup(db){
  'CREATE TABLE IF NOT EXISTS door_notes(id INTEGER PRIMARY KEY AUTOINCREMENT,recipient INTEGER,sender INTEGER,message TEXT,created INTEGER,seen INTEGER DEFAULT 0)',
  'CREATE INDEX IF NOT EXISTS door_mail ON door_notes(recipient,created)',
  'CREATE TABLE IF NOT EXISTS door_quiet(owner INTEGER,sender INTEGER,PRIMARY KEY(owner,sender))',
+ 'CREATE TABLE IF NOT EXISTS mf_available(owner INTEGER PRIMARY KEY,mode TEXT,until_at INTEGER)',
+ 'CREATE TABLE IF NOT EXISTS maxi_profile_avatars(employee_id INTEGER PRIMARY KEY,mime_type TEXT NOT NULL,data_base64 TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)',
  'CREATE TABLE IF NOT EXISTS district_home(owner INTEGER PRIMARY KEY,title TEXT,about TEXT,theme TEXT,layout TEXT,published INTEGER)',
  'CREATE TABLE IF NOT EXISTS district_projects(id INTEGER PRIMARY KEY AUTOINCREMENT,sender INTEGER,recipient INTEGER,title TEXT,kind TEXT,description TEXT,stage TEXT,author_ok INTEGER DEFAULT 0,partner_ok INTEGER DEFAULT 0,created INTEGER,chat INTEGER)',
  "CREATE UNIQUE INDEX IF NOT EXISTS one_pitch ON district_projects(sender,recipient) WHERE stage='pending'",
@@ -103,18 +105,38 @@ export async function district(req,url,env,cors,h){
   const self=await first('SELECT d.skills,d.looking_for,p.content FROM employees e LEFT JOIN maxi_discovery_profiles d ON d.employee_id=e.id LEFT JOIN shift_profile p ON p.owner=e.id WHERE e.id=?',id)
   const prefs=JSON.parse(self?.content||'{}')
   const tags=words([self?.skills,self?.looking_for,prefs.open,prefs.specialty,prefs.goal].join(' '))
-  const people=await rows(`SELECT e.id,e.display_name name,d.headline,d.skills,d.looking_for needs,p.content FROM employees e LEFT JOIN maxi_discovery_profiles d ON d.employee_id=e.id LEFT JOIN shift_profile p ON p.owner=e.id AND p.published=1 WHERE ${visible} AND (d.headline<>'' OR p.content IS NOT NULL) AND instr(lower(e.display_name||' '||coalesce(d.headline,'')||' '||coalesce(d.skills,'')||' '||coalesce(d.looking_for,'')||' '||coalesce(p.content,'')),?)>0 ORDER BY e.updated_at DESC LIMIT 100`,term)
+  const photo=`CASE WHEN EXISTS(SELECT 1 FROM maxi_profile_avatars a WHERE a.employee_id=e.id)
+    THEN '/profile/avatar/public?employeeId='||e.id ELSE e.primary_nft_image END avatar`
+  const available=term||offset?[]:await rows(`SELECT e.id,e.display_name name,${photo},v.mode,v.until_at
+    FROM mf_available v JOIN employees e ON e.id=v.owner WHERE ${visible} AND v.until_at>?
+    AND NOT EXISTS(SELECT 1 FROM world_social w WHERE w.state='block' AND
+      ((w.player=? AND w.peer=e.id) OR (w.peer=? AND w.player=e.id)))
+    ORDER BY v.until_at DESC LIMIT 80`,Date.now(),id,id)
+  const people=await rows(`SELECT e.id,e.display_name name,${photo},d.headline,d.skills,d.looking_for needs,p.content FROM employees e LEFT JOIN maxi_discovery_profiles d ON d.employee_id=e.id LEFT JOIN shift_profile p ON p.owner=e.id AND p.published=1 WHERE ${visible} AND (d.headline<>'' OR p.content IS NOT NULL) AND instr(lower(e.display_name||' '||coalesce(d.headline,'')||' '||coalesce(d.skills,'')||' '||coalesce(d.looking_for,'')||' '||coalesce(p.content,'')),?)>0 ORDER BY e.updated_at DESC LIMIT 100`,term)
   const jobs=await rows(`SELECT j.id,j.employee_id owner,j.title,j.project_name project,j.category FROM maxi_jobs j JOIN employees e ON e.id=j.employee_id WHERE j.status='open' AND e.status='ACTIVE' AND instr(lower(j.title||' '||j.project_name||' '||j.category),?)>0 ORDER BY j.id DESC LIMIT 80`,term)
   const studios=await rows(homes+" AND instr(lower(h.title||' '||h.about||' '||h.layout||' '||e.display_name),?)>0 ORDER BY h.owner DESC LIMIT 60",term)
   const listings=await rows(shops+" AND instr(lower(json_extract(s.content,'$.name')||' '||json_extract(s.content,'$.description')||' '||json_extract(s.content,'$.category')||' '||e.display_name),?)>0 ORDER BY s.rowid DESC LIMIT 7 OFFSET ?",term,offset)
   const memo=new Map()
   const checked=await Promise.allSettled(listings.slice(0,6).filter(r=>!hidden.has(r.owner)).map(r=>licensed(env,h,r,memo)))
   const spaces=checked.map(r=>r.value).filter(Boolean)
-  return ok({spaces,partial:checked.some(r=>r.status==='rejected'),more:listings.length>6,homes:studios.filter(x=>!hidden.has(x.owner)).map(x=>({...x,key:'h'+x.owner})),
-   people:rank(people.filter(x=>!hidden.has(x.id)&&x.id!==id).map(({content,skills,...person})=>{
-    const p=JSON.parse(content||'{}')
-    return {...person,specialty:p.specialty,open:p.open,skills:String(skills||'').replace(/[\[\]"]/g,'').slice(0,180)}
-   }),tags),jobs:rank(jobs.filter(x=>!hidden.has(x.owner)&&x.owner!==id),tags)})
+  const offers=words([self?.skills,prefs.specialty].join(' '))
+  const seeks=words([self?.looking_for,prefs.open,prefs.goal].join(' '))
+  // Compare with published fields only. Return overlapping terms, never private résumé text.
+  const suggestions=people.filter(x=>!hidden.has(x.id)&&x.id!==id).map(({content,skills,...person})=>{
+   const p=JSON.parse(content||'{}')
+   const theirs=words([skills,p.specialty,person.headline].join(' '))
+   const wants=words([person.needs,p.open].join(' '))
+   const provides=seeks.filter(t=>theirs.includes(t)).slice(0,3)
+   const needsHelp=offers.filter(t=>wants.includes(t)).slice(0,3)
+   const shared=offers.filter(t=>theirs.includes(t)).slice(0,3)
+   return {...person,specialty:p.specialty,open:p.open,skills:String(skills||'').replace(/[\[\]"]/g,'').slice(0,180),
+     provides,needsHelp,shared,match:[...new Set([...provides,...needsHelp,...shared])].slice(0,4)}
+  })
+  const score=p=>2*(p.provides.length+p.needsHelp.length)+p.shared.length
+  suggestions.sort((a,b)=>score(b)-score(a))
+  return ok({available,spaces,partial:checked.some(r=>r.status==='rejected'),more:listings.length>6,homes:studios.filter(x=>!hidden.has(x.owner)).map(x=>({...x,key:'h'+x.owner})),
+   people:suggestions,jobs:rank(jobs.filter(x=>!hidden.has(x.owner)&&x.owner!==id),tags)})
+
  }
  if(!id)fail(401,'Sign in to continue.')
  const inbox=`FROM door_notes n JOIN employees e ON e.id=n.sender WHERE n.recipient=? AND ${visible}

@@ -76,3 +76,27 @@ test('Work records require actual completed jobs, both participants and revocabl
  await r(1,'record',{action:'withdraw',id:10})
  assert.equal((await r(0,'history?id=2')).jobs.length,0)
 })
+
+test('Network explains both directions of complementary skills without exposing a private résumé',async()=>{
+ const {request,call}=districtFixture()
+ await call(1,'resume',{specialty:'Branding',goal:'Private design brief',published:false})
+ const [rene]=(await request(1,'browse')).people
+ assert.deepEqual(rene.provides,['video'])
+ assert.deepEqual(rene.needsHelp,['branding'])
+ const publicView=await request(0,'browse')
+ assert.ok(publicView.people.every(p=>p.match.length===0))
+ assert.doesNotMatch(JSON.stringify(publicView),/Private design brief/)
+ assert.doesNotMatch(JSON.stringify(await request(2,'browse')),/Private design brief/)
+})
+test('Network statuses expire and honor public profiles, avatar visibility and blocks',async()=>{
+ const {request,DB}=districtFixture()
+ await request(0,'browse')
+ DB.db.exec(`INSERT INTO mf_available VALUES(1,'Looking for work',1),(2,'Hiring',${Date.now()+50000}),(3,'Building',${Date.now()+50000});
+ INSERT INTO maxi_profile_avatars(employee_id,mime_type,data_base64) VALUES(2,'image/png','no-leak')`)
+ const res=await request(1,'browse')
+ assert.deepEqual(res.available.map(x=>x.id),[2])
+ assert.equal(res.available[0].avatar,'/profile/avatar/public?employeeId=2')
+ assert.doesNotMatch(JSON.stringify(res),/no-leak/)
+ DB.db.exec("INSERT INTO world_social VALUES(2,1,'block')")
+ assert.deepEqual((await request(1,'browse')).available,[])
+})
