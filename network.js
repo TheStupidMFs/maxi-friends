@@ -51,6 +51,7 @@
     ['My profile','/profile',icons.Me],
     ['Inbox','/inbox',icons.Inbox],
     ['MAXI HQ','/shift/',icons.HQ],
+    ['Boardroom','/boardroom/','M3 5h18v14H3zM7 15v-3m5 3V8m5 7v-5'],
     ['Boiler Room','/boiler/',icons.Boiler],
     ['Markets','/markets/',icons.Markets],
     ['Network','/district/','M4 21V5h10v16M14 9h6v12M2 21h20M8 9h2M8 13h2'],
@@ -203,7 +204,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=bell10'
+  controls.src='/mobile.js?v=board1'
   controls.defer=true
   document.head.append(controls)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}

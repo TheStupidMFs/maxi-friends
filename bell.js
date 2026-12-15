@@ -27,7 +27,7 @@ function showBrief(host,d){
  const jobs=group('Open work',d.jobs.slice(0,2).map(x=>anchor('/work',x.title+(x.project?' · '+x.project:''))).join(''))
  const people=group('People to meet',d.people.slice(0,2).map(x=>anchor('/people/'+x.id,x.name+' · '+(x.specialty||x.headline||'View profile'))).join(''))
  const events=group('Coming up',d.events.slice(0,2).map(x=>anchor('/calendar',x.title+' · '+x.day+' '+(x.time||'')+' '+(x.zone||''))).join(''))
- const updates=group('Boiler Room',ideas.slice(0,2).map(x=>anchor('/boiler/?id='+x.id,x.title+' · '+x.author)).join('')||anchor('/boiler/','Pitch an idea'))
+ const updates=group('Boiler Room',ideas.slice(0,2).map(x=>anchor('/boiler/?id='+x.id,x.title+' · '+x.author)).join('')||anchor('/boiler/','Pitch an idea'))+group('Boardroom',anchor('/boardroom/','Explore projects & people')+anchor('/district/#projects','Review introductions'))
  const live=group('Live',anchor($('.maxi-live-watch')?.getAttribute('href')||'/live/',$('.maxi-live-watch strong')?.textContent||'Browse broadcasts'))
  const order={Builder:[updates,people,jobs,market(),events,live],Professional:[jobs,people,events,market(),updates,live],Creator:[live,updates,jobs,market(),people,events]}
  host.innerHTML='<div class="bell-grid">'+(order[focus?.role]||[market(),updates,jobs,people,events,live]).join('')+'</div><div class="bell-end">'+anchor('/shift/','Full briefing in MAXI HQ')+'<button data-bell="close">Evening Close →</button></div>'

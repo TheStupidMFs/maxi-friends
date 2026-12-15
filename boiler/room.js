@@ -139,6 +139,7 @@ async function detail(){
  me=d.me;current=d.item
  const author=me===current.owner
  room.innerHTML='<a href="./" class="text">← All ideas</a>'+card(current,true)+
+ (author?'<a href="/boardroom/?kind=mine" class="text">Manage Boardroom listing →</a>':'')+
  (me?`<form class="br-form"><h3>${author?'Post a milestone':'Give feedback'}</h3>
  <p class="sub">Public with your name. Critique the work. No solicitations.</p>
  ${author?'<label>Project stage<select name="stage">'+stages.map((s,i)=>i===current.stage||i===current.stage+1?'<option value="'+i+'">'+s+'</option>':'').join('')+'</select></label><input type="hidden" name="kind" value="update">':

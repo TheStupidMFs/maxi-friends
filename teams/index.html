@@ -29,7 +29,7 @@
       if (location.pathname==='/' && new URLSearchParams(location.search).get('signin')==='wallet') {
         if(!localStorage.getItem('maxi.employee.session.v1'))sessionStorage.setItem('maxi.guest.signin','1')
         const back=new URLSearchParams(location.search).get('back')||''
-        if(/^\/(markets|live|shift|district|boiler)\/?(\?|$)/.test(back))sessionStorage.setItem('maxi.auth.return',back)
+        if(/^\/(markets|live|shift|district|boiler|boardroom)\/?(\?|$)/.test(back))sessionStorage.setItem('maxi.auth.return',back)
         history.replaceState(history.state,'','/')
       }
       if (/^\/(?:work|quick-find|teams|inbox|profile|alerts|wallet|calendar|career|manager|holder-chat|clock-in|people\/\d+)\/$/.test(location.pathname))
@@ -62,10 +62,10 @@
 <link rel="stylesheet" href="/mobile.css?v=6"><link rel="stylesheet" href="/floor.css?v=f6"><link rel="stylesheet" href="/bell.css?v=1"></head>
   <body>
     <div id="root"></div>
-      <script defer src="/network.js?v=bell10"></script><script type="module" src="/floor.js?v=bell10"></script><script type="module" src="/bell.js?v=1"></script>
+      <script defer src="/network.js?v=board1"></script><script type="module" src="/floor.js?v=bell10"></script><script type="module" src="/bell.js?v=board1"></script>
       <script defer src="/profile-clock-polish.js?v=r2"></script>
       <script defer src="/build-lab.js?v=1"></script>
-      <script defer src="/mobile-wallet-bridge.js?v=bell10"></script>
+      <script defer src="/mobile-wallet-bridge.js?v=board1"></script>
       <script defer src="/launch-studio.js?v=1"></script>
     <script defer src="/shop-entry.js?v=direct1"></script>
       <script defer src="/maxi-manuals.js?v=direct1"></script>

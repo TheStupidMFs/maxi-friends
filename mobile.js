@@ -188,7 +188,7 @@
   let found=false
   for(const a of document.querySelectorAll('.mf-bottom a')){
    const dest=a.pathname.replace(/\/$/,'')||'/'
-   const on=dest==='/'&&path==='/boiler'||dest==='/district'&&['/work','/teams','/quick-find'].includes(path)||dest==='/live'&&path==='/creator-studio'||dest===path||(dest!=='/'&&path.startsWith(dest+'/'))
+   const on=dest==='/'&&path==='/boiler'||dest==='/district'&&['/work','/teams','/quick-find','/boardroom'].includes(path)||dest==='/live'&&path==='/creator-studio'||dest===path||(dest!=='/'&&path.startsWith(dest+'/'))
    found||=on;a.classList.toggle('selected',on)
    if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
   }
