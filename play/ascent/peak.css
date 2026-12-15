@@ -245,3 +245,36 @@ dialog.inCamp:has(.studio){padding-top:12px}
  dialog.inCamp:has(.studio){max-height:52dvh}
  .studio .dial{min-height:45px}
 }
+
+/* Optional side trails share the field view and the original walking HUD. */
+.routes{font-size:14px}
+.routes summary{color:var(--mint);padding:7px 0;cursor:pointer;font-weight:700}
+.routes>div{display:grid;grid-template-columns:1.27fr 1.15fr .58fr;align-items:center;gap:4px;border-top:1px solid #ffffff24;padding:10px 0;font-size:13px}
+.routes strong{text-align:right;color:var(--gold)}
+.detour #objective,.detour #fieldActions{background:#0a2036ed;box-shadow:0 9px 28px #12203d33}
+.detour #missionText.lit{color:var(--mint)}
+.detour #fieldTools{display:grid;width:100%;gap:10px}
+.detour #capture{background:#e6ecf7;box-shadow:0 3px #a7bdd1}
+.detour #capture.lit{background:var(--gold);box-shadow:0 3px #e99438}
+.detour .trailKeys{display:flex;gap:5px}
+.detour .trailKeys button{flex:1;padding:8px 2px;min-height:50px;background:#183d55;color:#f8fbff;border-radius:12px;border:1px solid #ffffff42;font-size:17px}
+.detour .trailKeys button:disabled{opacity:.34}
+.detour .trailKeys button:has(strong){font-size:13px}
+.detour .trailKeys strong{display:block;color:#ffdf82;font-size:23px;line-height:1.18}
+.detour .carvings{font-size:14px;color:#dbedf8}
+.detour #leaveField{min-height:42px}
+.sealRow{display:flex;gap:6px}
+.sealRow b{padding:13px 0;text-align:center;border:1px solid #ffffff2b;border-radius:12px;flex:1;color:#bce7e9}
+.sealRow .latest{background:#ffda66;color:#1a2b3a}
+.earnedFind{color:var(--mint);font-weight:bold}
+@media(max-height:550px) and (orientation:landscape){
+ .detour #objective{width:26%;padding:10px}
+ .detour #fieldActions{width:26%;max-height:92dvh;overflow:auto;touch-action:pan-y}
+ .detour .trailKeys{display:grid;grid-template-columns:repeat(2,1fr)}
+ .detour [data-kind=outposts] .trailKeys{grid-template-columns:1fr}
+ .detour #fieldTools .trailKeys button{min-height:42px;font-size:13px;padding:4px}
+ .detour .trailKeys strong{display:inline;margin-right:4px;font-size:15px}
+}
+.detour #fieldTools[data-kind=album]:empty{display:none}
+.detour [data-kind=album]{grid-template-columns:1fr 1fr}
+.detour [data-kind=album] button{background:#215061;border-radius:12px;color:#fff}

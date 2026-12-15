@@ -111,6 +111,46 @@ export function artifact(box,add,id){
   }
   gem(new T.SphereGeometry(.059,6,4),0,.47,.36,ink)
   gem(new T.OctahedronGeometry(1).scale(.16,.34,.14),.31,.254,0,0x98c6de,-.36)
+ }else if(id===7){
+  gem(new T.SphereGeometry(.28,16,10),0,.38,0,0x82f8ee)
+  gem(new T.SphereGeometry(.069,8,6),-.086,.495,.224,0xeaffff)
+  for(let j=-2;j<=2;j++)gem(new T.OctahedronGeometry(1).scale(.14,.248,.12),j*.15,.14,.12,0x217e89,-j*.45)
+ }else if(id===8){
+  gem(new T.TorusGeometry(.105,.045,6,12),0,.69,0,brass)
+  gem(new T.SphereGeometry(.24,12,7),0,.435,0,gold)
+  gem(new T.CylinderGeometry(.235,.31,.285,12),0,.34,0,gold)
+  gem(new T.CylinderGeometry(.375,.375,.067,12),0,.189,0,brass)
+  gem(new T.SphereGeometry(.1,7,6),0,.086,.03,gold)
+ }else if(id===9){
+  box(x,1.72,z,.57,.143,.4,walnut)
+  for(const s of [-1,1]){
+   box(x+s*.184,2,z,.056,.59,.066,gold,-s*.64)
+   box(x+s*.354,2.365,z,.053,.352,.063,ivory,s*.09)
+   box(x+s*.162,2.218,z,.048,.256,.052,gold,s*.15)
+   box(x+s*.29,2.379,z,.048,.227,.052,gold,s*.45)
+  }
+ }else if(id===10){
+  gem(new T.TorusGeometry(.183,.055,6,16),0,.654,0,gold)
+  box(x,1.938,z,.096,.55,.096,brass)
+  for(const y of [1.74,1.91])box(x+.088,y,z,.219,.074,.097,gold)
+  gem(new T.OctahedronGeometry(.094),0,.65,.06,0x53eddb)
+ }else if(id===11){
+  gem(new T.ConeGeometry(.41,.36,7),0,.205,0,0x785071,Math.PI)
+  gem(new T.CylinderGeometry(.412,.39,.056,7),0,.385,0,0x579276)
+  for(const s of [-1,1]){
+   const h=s===1?.443:.279
+   gem(new T.ConeGeometry(.223,h,5),s*.129,.4+h/2,0,0x6b9bc9)
+   gem(new T.ConeGeometry(.119,h*.54,5),s*.129,.409+h*.745,0,ivory)
+  }
+ }else if(id===12){
+  gem(new T.DodecahedronGeometry(.32).scale(1,1.21,.82),0,.37,0,brass)
+  gem(new T.DodecahedronGeometry(.326),0,.58,0,walnut)
+  for(const s of [-1,1]){
+   gem(new T.ConeGeometry(.107,.27,4),s*.215,.815,.02,walnut,-s*.43)
+   gem(new T.CircleGeometry(.142,16),s*.133,.595,.301,ivory)
+   gem(new T.CircleGeometry(.082,14),s*.133,.595,.312,ink)
+  }
+  gem(new T.ConeGeometry(.07,.147,5),0,.461,.306,gold,Math.PI)
  }else{
   gem(new T.IcosahedronGeometry(.37),0,.42,0,0x3ddeb6)
   for(const s of [-1,1]){

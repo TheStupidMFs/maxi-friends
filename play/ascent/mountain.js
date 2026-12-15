@@ -1,3 +1,4 @@
+import {stopAt} from './backcountry.js?v=peak13'
 import * as T from '../three.js'
 import {clearing,span,bankAt,edgeAt,region,looseLimit,levels,lookouts,wall,landing,width,routes,pitch,peak,clamp} from './climb.js?v=peak9'
 const V=(...args)=>new T.Vector3(...args),pi=Math.PI
@@ -232,6 +233,12 @@ export function mountain(scene){
  }
  function ledge(n,ice,trees){
   const y=n*pitch,z=landing(n),open=clearing(n),meadow=trees&&open
+  const stop=stopAt(n)
+  function reserved(x,d){
+   if(!stop||x*stop.side<0)return false
+   const lake=stop.i===0,dx=Math.abs(x)-span(n,stop.side)+(lake?5.26:2.81)
+   return Math.abs(dx)<(lake?4.28:2.6)&&Math.abs(d-(n?-1:8.82))<(lake?4.3:3.1)
+  }
   const tint=ice?'#e2efff':meadow?'#9dba68':n>300?'#aa8d7d':'#c79d72'
   // Sample a continuous rim. Keep the lip directly over the previous
   // climbing line thin, with heavier buttresses under the side trails.
@@ -286,7 +293,7 @@ export function mountain(scene){
    for(let i=0;i<(open?16:4);i++){
     const x=s*(width(n)*.9+rand()*(w-width(n)*.9)),d=bankAt(n,x)
     lump(x,y-.45,z+d,1.1+rand(),.85+rand(),1.18,pick(ice?faces[6]:rock))
-    if(trees&&i%2===0)tree(x,y,z+d+.24,2.6+rand()*4.1,n>2)
+    if(trees&&i%2===0&&!reserved(x,d))tree(x,y,z+d+.24,2.6+rand()*4.1,n>2)
    }
    if(open){
     for(let i=0;i<(n?14:41);i++){
@@ -302,7 +309,7 @@ export function mountain(scene){
   }
   for(let i=0;i<(n?open?200:69:870);i++){
    const x=left+rand()*(right-left),d=bankAt(n,x),zz=d+rand()*(edgeAt(n,x)-d)
-   if(Math.abs(x)<2.1||open&&Math.abs(zz-(n?2:13))<(n?1.28:3.5))continue
+   if(reserved(x,zz)||Math.abs(x)<2.1||open&&Math.abs(zz-(n?2:13))<(n?1.28:3.5))continue
    if(trees&&rand()<.79){
     for(let j=0;j<4;j++){
      const dx=rand()*.27
@@ -314,7 +321,7 @@ export function mountain(scene){
    for(const s of [-1,1]){
     for(let i=0;i<24;i++){
      const x=s*(3+rand()*20),d=8+rand()*13
-     if(Math.abs(d-13)<2.7)continue
+     if(reserved(x,d)||Math.abs(d-13)<2.7)continue
      const blooms=pick(['#ffe56a','#f3fbf0','#ee854a'])
      for(let j=0;j<9;j++){
       const u=x+rand()*1.7,v=d+rand()*1.5,h=.09+rand()*.15
@@ -324,7 +331,7 @@ export function mountain(scene){
     }
     for(let i=0;i<15;i++){
      const x=s*(13+rand()*12),d=i<9?1.1+rand()*3:edgeAt(n,x)-1
-     tree(x,y,z+d,2.4+rand()*5)
+     if(!reserved(x,d))tree(x,y,z+d,2.4+rand()*5)
     }
    }
   }

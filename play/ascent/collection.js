@@ -13,7 +13,13 @@ export const finds=[
  ['Brass compass','Find three lookout flags.',p=>count(p.stamps)>=3],
  ['Rescue beacon','Complete a rescue for IcyEuro.',p=>!!p.rescues],
  ['Snow fox','Restore the echo in five caves.',p=>count(p.caves)>=5],
- ['Glass bull','Find 12 lookouts and finish 3 rescues.',p=>count(p.stamps)>=12&&count(p.rescues)>=3]
+ ['Glass bull','Find 12 lookouts and finish 3 rescues.',p=>count(p.stamps)>=12&&count(p.rescues)>=3],
+ ['Moon pearl','Skim the surface of a hidden lake.',p=>!!p.lakes],
+ ['Closing bell','Open a Lost Exchange cache.',p=>!!p.outposts],
+ ['Gilded antlers','Photograph rare wildlife.',p=>!!p.wildlife],
+ ['Vault key','Open a secret vault.',p=>!!p.vaults],
+ ['Floating summit','Open three vaults.',p=>count(p.vaults)>=3],
+ ['Dawn owl','Open seven vaults.',p=>count(p.vaults)>=7]
 ]
 export const cleared=p=>Math.min(21,Math.floor(p.n/50))
 export function newFind(before,after){

@@ -1,4 +1,4 @@
-import {palettes,textiles,tabletop,artifact,prize} from './decor.js?v=peak12'
+import {palettes,textiles,tabletop,artifact,prize} from './decor.js?v=peak13'
 import * as T from '../three.js'
 import {prop} from './fire.js?v=peak11'
 const beam=0x512f2a,cedar=0x994b29,pine=0xc57c44,steel=0x263748,gold=0xffc043,light=0xffe693

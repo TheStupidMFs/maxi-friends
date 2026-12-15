@@ -1,4 +1,4 @@
-import {selection,earned,finds,found,cleared,furniture} from './collection.js?v=peak12'
+import {selection,earned,finds,found,cleared,furniture} from './collection.js?v=peak13'
 const $=id=>document.getElementById(id)
 const names={desk:'Table',rug:'Textiles',lights:'Lights',relic:'Left shelf',trophy:'Right shelf'}
 export function displayName(host,stages){
@@ -6,7 +6,7 @@ export function displayName(host,stages){
 }
 export function collectionLog(p,stages){
  const n=cleared(p)
- return '<details class="collectionLog"><summary>Collection · '+found(p)+'/6 finds · '+n+'/21 trophies</summary><p>Display your finds and trophies inside a cabin. Your collection lasts for this climb.</p>'+
+ return '<details class="collectionLog"><summary>Collection · '+found(p)+'/'+(finds.length-1)+' finds · '+n+'/21 trophies</summary><p>Display your finds and trophies inside a cabin. Your collection lasts for this climb.</p>'+
   finds.slice(1).map(([name,how,test])=>'<p><b>'+(test(p)?'✓ ':'')+name+'</b><br>'+how+'</p>').join('')+
   '<small>Regional trophies</small><p>'+stages.slice(0,n).join(' · ')+(n<21?'<br>Next · '+stages[n]+' at '+((n+1)*1000).toLocaleString('en-US')+' m':'')+'</p></details>'
 }
@@ -26,7 +26,7 @@ export function studio({p,camp,stages,popup,preview,apply,cancel}){
   const hint=tab==='relic'?(locked?'Locked · '+finds[id][1]:id?'On display · '+finds[id][0]:finds[id][1]):
    tab==='trophy'?id?(locked?'Reach ':'Cleared · ')+(id*1000).toLocaleString('en-US')+' m'+(locked?' to earn this cup.':''):'Each 1,000 m earns a regional cup.':''
   $('fitting').innerHTML=rows.map(k=>'<div class="dial"><button aria-label="Previous '+names[k]+'" data-key="'+k+'" data-step="-1">‹</button>'+
-   '<div><small>'+names[k]+(k==='relic'?' · '+found(p)+'/6':k==='trophy'?' · '+count+'/21':'')+'</small><b aria-live="polite">'+options[k][draft[k]||0]+'</b></div>'+
+   '<div><small>'+names[k]+(k==='relic'?' · '+found(p)+'/'+(finds.length-1):k==='trophy'?' · '+count+'/21':'')+'</small><b aria-live="polite">'+options[k][draft[k]||0]+'</b></div>'+
    '<button aria-label="Next '+names[k]+'" data-key="'+k+'" data-step="1">›</button></div>').join('')+
    (hint?'<p role="status">'+hint+'</p>':'')
   $('keep').disabled=locked
