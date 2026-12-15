@@ -3,7 +3,7 @@ import {GLTFLoader} from './three.js'
 const pi=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
 const ink=0x16132f,purple=0x383371,cream=0xffeecd,yellow=0xffd539,blue=0x54dafa,pink=0xff58a2
 const loader=new GLTFLoader(),models=new Map()
-async function character(index){
+export async function character(index){
  index=window.originalSkin(index)
  if(!models.has(index))models.set(index,loader.loadAsync(window.cast[index].url).catch(e=>{models.delete(index);throw e}))
  const {scene:original,animations}=await models.get(index)
@@ -36,7 +36,7 @@ async function character(index){
  }}
 }
 // Fit the pieces in avatar-local metres. Track animated bones without scaling the rig.
-function wardrobe(a,items={}){
+export function wardrobe(a,items={}){
  const rig=a.c.model
  const previous=a.wear
  if(previous){

@@ -134,3 +134,90 @@ test('Plaza peers see studio outfits within the supported roster only',t=>{
  a.emit({type:'skin',avatar:25})
  assert.equal(b.messages.at(-1).person.avatar,25)
 })
+
+function hq(t){
+ const {server,join}=setup(t)
+ const enter=(id,blocked=[],space='maxi-club')=>join(id,blocked,'plaza','',space)
+ const a=enter(1)
+ const invite=(id,socket)=>{
+  server.plaza.people.get(1).asked=0
+  a.emit({type:'invite',peer:id})
+  socket.emit({type:'accept',peer:1})
+ }
+ a.emit({type:'createCrew',game:'gp'})
+ return {server,join,a,invite,enter}
+}
+
+test('HQ requires all four confirmations, preserves slots and waits for assets',t=>{
+ const {server,join,a,invite,enter}=hq(t)
+ const crew=[a,enter(2),enter(3),enter(4)]
+ for(let i=1;i<4;i++)invite(i+1,crew[i])
+ const outside=enter(5)
+ invite(5,outside)
+ assert.ok(!outside.messages.some(m=>m.type==='crew'||m.type==='offer'))
+ crew[1].emit({type:'choose',game:'race'})
+ for(const p of crew.slice(0,3))p.emit({type:'confirm',on:true,game:'gp'})
+ a.emit({type:'launch',game:'gp'})
+ assert.equal(server.rooms.size,0)
+ crew[3].emit({type:'confirm',on:true,game:'gp'})
+ crew[1].emit({type:'launch',game:'gp'})
+ assert.equal(server.rooms.size,0)
+ a.emit({type:'launch',game:'gp'})
+ const [r]=server.rooms.values()
+ assert.equal(r.gp,true);assert.equal(r.private,true)
+ assert.deepEqual(r.reserved,[1,2,3,4])
+ for(const p of crew)assert.equal(p.messages.find(m=>m.type==='party').code,r.code)
+ assert.ok(!outside.messages.some(m=>m.code===r.code))
+ for(const id of [4,2,1,3]){
+  assert.equal(r.phase,'lobby')
+  assert.ok(join(6,[],'join',r.code).reason)
+  const ws=join(id,[],'join',r.code)
+  assert.equal(ws.messages[0].slot,id-1)
+  ws.emit({type:'ready'})
+ }
+ assert.equal(r.phase,'count')
+ assert.equal(r.reserved,undefined)
+})
+
+test('HQ changes clear ready checks, and host migration requires fresh consent',t=>{
+ const {server,a,enter,invite}=hq(t),b=enter(2),c=enter(3)
+ invite(2,b);invite(3,c)
+ for(const p of [a,b,c])p.emit({type:'confirm',on:true,game:'gp'})
+ a.emit({type:'choose',game:'race'})
+ b.emit({type:'confirm',on:true,game:'gp'})
+ assert.deepEqual(c.messages.at(-1).ready,[])
+ a.emit({type:'launch',game:'race'})
+ assert.equal(server.rooms.size,0)
+ c.emit({type:'confirm',on:true,game:'race'})
+ a.emit({type:'leave'})
+ const latest=b.messages.filter(m=>m.type==='crew').at(-1)
+ assert.deepEqual(latest.ids,[2,3])
+ assert.deepEqual(latest.ready,[])
+ b.emit({type:'choose',game:'circuit'})
+ assert.equal(c.messages.at(-1).game,'circuit')
+ c.emit({type:'leaveCrew'})
+ assert.deepEqual(b.messages.at(-1).ids,[2])
+})
+
+test('HQ cannot invite across floors or around a block and evicts separated players',t=>{
+ const {a,server,enter,invite}=hq(t)
+ const b=enter(2),c=enter(3,[2]),d=enter(4,[],'maxi-terrace')
+ invite(2,b);invite(3,c);invite(4,d)
+ for(const p of [c,d])assert.ok(!p.messages.some(m=>m.type==='offer'||m.type==='crew'))
+ a.emit({type:'say',text:'Hi lobby'})
+ assert.ok(!d.messages.some(m=>m.type==='say'))
+ server.plaza.block(2,1)
+ assert.equal(server.plaza.people.get(2).team,null)
+ assert.equal(server.plaza.people.get(1).team.members.length,1)
+ assert.equal(b.messages.at(-1).type,'gone')
+})
+
+test('HQ invites cannot be self-accepted, replayed or accepted after expiry',t=>{
+ const {a,server,enter}=hq(t),b=enter(2)
+ a.emit({type:'invite',peer:2});a.emit({type:'accept',peer:2})
+ assert.equal(server.plaza.people.get(2).team,undefined)
+ server.plaza.sweep(Date.now()+27000)
+ b.emit({type:'accept',peer:1})
+ assert.equal(server.plaza.people.get(2).team,undefined)
+ assert.equal(server.rooms.size,0)
+})

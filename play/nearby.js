@@ -1,5 +1,5 @@
 // Short mono PCM packets go only to other opted-in visitors within five world units.
-export function nearby({send,me,people,muted,notice}){
+export function nearby({send,me,people,muted,notice,renderButton}){
  let context,stream,processor,source,epoch=0
  const queue=new Map()
  const button=document.createElement('button')
@@ -9,6 +9,7 @@ export function nearby({send,me,people,muted,notice}){
   button.hidden=!me.id
   button.textContent=context?'Mic on · Leave':'Voice off'
   button.classList.toggle('hot',!!context)
+  renderButton?.(button,!!context)
  }
  function forget(id){
   const item=queue.get(id)

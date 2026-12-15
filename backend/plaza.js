@@ -1,3 +1,4 @@
+import {clubSpace,clubAction,leaveCrew} from './club.js'
 // One shared square per WorldRoom. Only signed-in, opted-in visitors appear.
 const send=(p,msg)=>{try{p.ws.send(JSON.stringify(msg))}catch{}}
 const close=(ws,why)=>{try{ws.close(4000,why)}catch{}}
@@ -20,6 +21,7 @@ export class Plaza {
   const a=this.people.get(id),b=this.people.get(peer)
   if(a)a.blocked.add(peer)
   if(b)b.blocked.add(id)
+  if(a?.team&&a.team===b?.team)leaveCrew(a)
   if(a&&b&&a.space===b.space){this.cancel(a,b);send(a,{type:'gone',id:peer});send(b,{type:'gone',id})}
  }
  broadcast(p,msg){
@@ -28,9 +30,19 @@ export class Plaza {
  enter(ws,t){
   if(!t.id||this.people.has(t.id)||[...this.host.rooms.values()].some(r=>r.players.some(p=>p?.id===t.id)))return close(ws,'You already have a seat. Close the other tab or try again in 25 seconds.')
   if(this.people.size>=100||[...this.people.values()].filter(p=>p.space===(t.space||'')).length>=20)return close(ws,'This Plaza is full. Try again soon.')
-  const now=Date.now(),x=this.people.size?Math.random()*7-3.5:0
+  const now=Date.now()
+  let x=this.people.size?Math.random()*7-3.5:0,z=2
+  if(clubSpace(t.space)){
+   const present=[...this.people.values()].filter(q=>q.space===t.space)
+   // Keep the first party in earshot and avoid stacking arrivals.
+   for(const q of present)move(q,now)
+   const slots=[0,-1.9,1.9,-3.8,3.8,-5.7,5.7,-7.6,7.6,-9.5,9.5]
+   const free=[2,-1.5,5.2].flatMap(b=>slots.map(a=>[a,b]))
+    .find(([a,b])=>present.every(q=>Math.hypot(a-q.x,b-q.z)>1.65))
+   if(free)[x,z]=free
+  }
   const p={ws,outfit:t.outfit,space:t.space||'',id:t.id,name:t.name,maxi:t.maxi===true,avatar:t.avatar===2&&!t.maxi?0:t.avatar,public:!!t.public,blocked:new Set(t.blocked),expires:t.expires,
-   x,tx:x,z:2,tz:2,at:now,last:now,rate:0,window:now}
+   x,tx:x,z,tz:z,at:now,last:now,rate:0,window:now}
   const people=[]
   for(const q of this.people.values()){
    if(!canSee(p,q))continue
@@ -61,6 +73,7 @@ export class Plaza {
  drop(p){
   if(this.people.get(p.id)!==p)return
   this.cancel(p,this.people.get(p.offer?.other))
+  leaveCrew(p)
   this.people.delete(p.id)
   this.broadcast(p,{type:'gone',id:p.id})
   close(p.ws,'Left the Plaza.')
@@ -94,6 +107,7 @@ export class Plaza {
   if(m.type==='say'&&typeof m.text==='string'&&m.text.trim()&&now-(p.said||0)>1100){
    p.said=now;this.broadcast(p,{type:'say',id:p.id,text:m.text.trim().slice(0,100)})
   }
+  if(clubSpace(p.space))return clubAction(this,p,m,now)
   const q=this.people.get(m.peer)
   if(!q||!this.pair(p.id,q.id))return
   if(m.type==='invite'){

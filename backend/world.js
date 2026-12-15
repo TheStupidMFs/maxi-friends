@@ -1,3 +1,4 @@
+import {clubSpace} from './club.js'
 import {checkpoint,summitStatus} from './ascent-save.js'
 import {expedition} from './expedition.js'
 import {prepare} from './access.js'
@@ -89,7 +90,7 @@ export async function world(req,url,env,cors,h){
   const space=mode==='plaza'&&typeof body.space==='string'?body.space:''
   if(space==='summit-lodge'){
    if(!await summitStatus(db,id,true))fail(403,'Earn MAXI status at 21,000 m to enter.')
-  }else if(space&&!['city-club','city-exchange','city-arcade','city-heights','city-studio'].includes(space)){
+  }else if(space&&!clubSpace(space)&&!['city-club','city-exchange','city-arcade','city-heights','city-studio'].includes(space)){
    const info=await h.space(space)
    if(!info||blocked.includes(info.owner))fail(403,'Space unavailable.')
   }

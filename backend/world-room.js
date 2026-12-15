@@ -22,7 +22,7 @@ function start(r){
 }
 function ready(r){
  const people=connected(r)
- if(!r.saving&&people.length>=2&&people.every(p=>p.ready)&&r.players.filter(Boolean).length===people.length)start(r)
+ if(!r.saving&&people.length>=2&&!r.reserved&&people.every(p=>p.ready)&&r.players.filter(Boolean).length===people.length)start(r)
  state(r)
 }
 function newCode(){return Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('')}
@@ -69,7 +69,7 @@ export class WorldRoom {
   do{code=newCode()}while(this.rooms.has(code))
   const r={code,phase:'lobby',private:privateRoom,players:Array(4).fill(null),roster:[0,1,12,3],watchers:new Set(),wins:[0,0],round:0,until:Date.now()+600000}
   this.rooms.set(code,r)
-  if(privateRoom)setTimeout(()=>{if(this.rooms.get(code)===r){if(!r.players.some(Boolean))this.remove(r);else delete r.reserved}},30000)?.unref?.()
+  if(privateRoom)setTimeout(()=>{if(this.rooms.get(code)===r){if(!r.players.some(Boolean))this.remove(r);else if(r.reserved){delete r.reserved;ready(r)}}},30000)?.unref?.()
   return r
  }
  enter(ws,t){
@@ -102,7 +102,7 @@ export class WorldRoom {
    }
    if(r.roster[slot]===2&&!t.maxi)r.roster[slot]=[0,1,3,4,5].find(i=>!r.roster.includes(i))
    p=r.players[slot]={slot,id:t.id,name:t.name,ready:false,xp:0}
-   if(r.reserved&&r.players.filter(Boolean).length===2)delete r.reserved
+   if(r.reserved&&r.players.filter(Boolean).length===r.reserved.length)delete r.reserved
   }
   Object.assign(p,{ws,voice:false,expires:t.expires,rate:0,window:Date.now(),last:Date.now()})
   ws.addEventListener('message',e=>{

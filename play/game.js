@@ -629,6 +629,18 @@ setInterval(()=>{if(online)send({type:'ping'})},10000)
 function seats(){
  return room.players.map((p,i)=>'<div class="member '+(i>1?'pink':'')+'"><strong>'+(i>1?'Pink':'Gold')+'</strong><span>'+(p?esc(p.name)+(i===slot?' (you)':'')+' · '+window.cast[roster[i]].name:'Open')+'</span>'+(p?!p.online?'Rejoining…':p.ready?'Ready ✓':'Waiting':'')+'</div>').join('')
 }
+let readyFromHQ=''
+function confirmLoaded(){
+ const b=$('ready')
+ if(!b)return
+ b.disabled=false
+ // Party members already confirmed this private series in HQ. Only signal
+ // readiness after the actual room and the avatars have finished loading.
+ if(readyFromHQ&&room?.code===readyFromHQ&&room.private&&room.phase==='lobby'&&slot>=0){
+  readyFromHQ=''
+  if(!room.players[slot]?.ready){send({type:'ready'});b.disabled=true}
+ }
+}
 function readyButton(){
  const b=$('ready')
  if(!b)return
@@ -648,7 +660,7 @@ function showRoom(r,v){
    roster.push(id)
   }
   const requested=loaded
-  loadTeam().then(()=>{if(online&&v===version&&loaded===requested){if(phase==='play')positionTeam();if($('ready'))$('ready').disabled=false}}).catch(()=>{if(version===v){quit();notice('Could not load character. Try again.')}})
+  loadTeam().then(()=>{if(online&&v===version&&loaded===requested){if(phase==='play')positionTeam();confirmLoaded()}}).catch(()=>{if(version===v){quit();notice('Could not load character. Try again.')}})
  }
  const self=r.players[slot]
  if(r.phase==='lobby'){
@@ -923,6 +935,8 @@ loadTeam().catch(()=>notice('Crew failed to load. Refresh to retry.'))
 const invite=new URLSearchParams(location.search).get('room')
 const party=new URLSearchParams(location.search).get('party')
 if(/^[A-Z0-9]{6}$/.test(party||'')&&sessionStorage.getItem('plaza.party')===party&&token()){
+ if(sessionStorage.getItem('hq.ready')===party)readyFromHQ=party
+ sessionStorage.removeItem('hq.ready')
  sessionStorage.removeItem('plaza.party');history.replaceState(null,'','/play/?game=linkup');connect('join',party)
 }else if(/^[A-Z0-9]{6}$/.test(invite||party||''))pick('join',invite||party)
 else if(new URLSearchParams(location.search).has('studio'))studio()
@@ -931,4 +945,13 @@ else if(new URLSearchParams(location.search).get('arena')==='race')openSprints()
 else if(new URLSearchParams(location.search).get('arena')==='24'){
  practice()
  document.querySelector('[data-map="1"]').click()
+}
+
+else if(new URLSearchParams(location.search).has('lobby')){
+ const query=new URLSearchParams(location.search),action=query.get('lobby')
+ if(['rooms','recent','weekly','practice'].includes(action))$(action).click()
+ if(['quick','private','public'].includes(action)){
+  pick(action)
+  if($('series')&&['gp','race'].includes(query.get('game')))$('series').value=query.get('game')
+ }
 }
