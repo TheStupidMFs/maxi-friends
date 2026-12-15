@@ -1,4 +1,5 @@
-import {onTrail,routes,looseLimit,start,peak,landing,levels,lookouts} from './climb.js?v=peak9'
+import {readPack} from './survival.js?v=peak10'
+import {onTrail,routes,looseLimit,start,peak,landing,levels,lookouts} from './climb.js?v=peak10'
 const key=q=>q?[q.row,q.line]:null
 export function snapshot(p,camp){
 
@@ -6,12 +7,14 @@ export function snapshot(p,camp){
  const hand=p.mode==='reach'?p.previousHand:p.mode==='fall'?0:p.hand
  const strain=hold?.loose?Math.min(looseLimit(p.n),p.mode==='reach'?p.previousTime:p.clock):0
  const brace=key(p.mode==='reach'?p.previousBrace:p.mode==='fall'?null:p.brace)
- return {...(p.mode==='walk'?{walkX:p.x,walkZ:p.z}:{}),n:p.n,hand,brace,strain,caves:p.caves,rescues:p.rescues,mission:p.mission,tea:p.tea,met:p.met,stocked:p.stocked,stamps:p.stamps,hold:key(hold),anchor:key(p.anchor),bolts:p.bolts,grip:p.grip,
+ return {pack:{...p.pack},...(p.mode==='walk'?{walkX:p.x,walkZ:p.z}:{}),n:p.n,hand,brace,strain,caves:p.caves,rescues:p.rescues,mission:p.mission,tea:p.tea,met:p.met,stocked:p.stocked,stamps:p.stamps,hold:key(hold),anchor:key(p.anchor),bolts:p.bolts,grip:p.grip,
   steps:p.steps,time:p.time,falls:p.falls,clips:p.clips,best:p.best,camp:{...camp}}
 }
 export function restore(s){
  if(!s||!Number.isInteger(s.n)||s.n<0||s.n>levels)return
  const p=start(s.n)
+ p.pack=readPack(s.pack)
+ if(!p.pack)return
  for(const k of ['caves','rescues'])if(Number.isInteger(s[k]))p[k]=s[k]&2097151
  if(Number.isInteger(s.mission)&&s.mission>=0&&s.mission<21)p.mission=s.mission
  if(Number.isInteger(s.tea)&&s.tea>=0&&s.tea<=2)p.tea=s.tea

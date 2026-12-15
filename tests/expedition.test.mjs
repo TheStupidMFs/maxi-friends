@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {memory} from './memory-db.js'
 import {expedition} from '../backend/expedition.js'
 import {snapshot,restore,forecast} from '../play/ascent/trail.js'
-import {start,tick,clip} from '../play/ascent/climb.js?v=peak9'
+import {start,tick,clip} from '../play/ascent/climb.js?v=peak10'
 const sync={action:'sync',skin:0,x:1,y:60,camp:3,color:2}
 const note={action:'note',peer:2,msg:1}
 function setup(){

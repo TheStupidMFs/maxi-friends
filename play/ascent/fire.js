@@ -106,7 +106,7 @@ export function campsites(scene){
   const n=Math.round(p.y/20),z=landing(n),y=n*20
   const v=!menu&&visitor(n)
   shelter.visible=steam.visible=!menu&&hut(n)
-  fire.group.visible=!menu&&(stop(n)||camp.n===n||people.some(a=>a.camp===n))
+  fire.group.visible=!menu&&(stop(n)||n===p.n&&p.pack.lit)
   if(shelter.visible){
    shelter.position.set(n?3.21:2.7,y,z+(n?1.32:3.24))
    shelter.rotation.y=-.3
@@ -119,7 +119,7 @@ export function campsites(scene){
    steam.instanceMatrix.needsUpdate=true
   }
   if(fire.group.visible){
-   fire.group.position.set(stop(n)?1.15:-1.1,y,z+(n?2.23:4.48));fire.animate(t)
+   fire.group.position.set(stop(n)?1.15:-2.55,y,z+(n?2.23:4.48));fire.animate(t)
   }
   radio.visible=!!v&&!inPerson(v.story)
   if(radio.visible){radio.position.set(-.78,y,z+2.17);radio.rotation.y=.3}

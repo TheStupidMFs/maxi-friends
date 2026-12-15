@@ -148,3 +148,52 @@ dialog.fireside small,.logbook{color:#ffcd71;font-weight:bold;font-size:12px}
 }
 
 #message.pointing::before{content:"";display:inline-block;width:12px;height:14px;vertical-align:-2px;margin-right:8px;background:var(--gold);clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);transform:rotate(var(--bearing))}
+
+/* Walking HUD occupies the space used for grip on the wall. */
+#pack{position:absolute;left:5%;top:calc(var(--t) + 52px);display:grid;grid-template-columns:auto 56px;align-items:center;gap:4px 10px;background:#102432ed;border:1px solid #fff5;border-radius:24px;padding:10px 14px}
+#pack.low{border-color:#ff8968;color:#ffbd90}
+#pack span{grid-row:span 2}
+#pack i,.reserves i{height:6px;border-radius:5px;background:#ffffff24;overflow:hidden;display:block}
+#pack i b,.reserves i b{display:block;height:100%;background:var(--mint)}
+#pack i:last-child b,.reserves div+div i b{background:#ffac54}
+.inventory h2{margin:6px 0 16px}
+.inventory p,.inventory summary{font-size:13px;line-height:1.42;color:#cbdce9;margin:12px 0}
+.inventory summary{cursor:pointer;padding:9px 0;margin:0;font-weight:bold}
+.inventory .packStatus{color:var(--gold);font-weight:700}
+.inventory details:first-of-type{margin-top:14px}
+.reserves,.stock,.recipes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.reserves>div{font-size:13px;text-align:right}
+.reserves>div>b{float:left}
+.reserves i{margin-top:6px;height:7px}
+.stock{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:10px}
+.stock>div{display:grid;place-items:center;padding:9px 0;border-radius:12px;background:#032034;font-size:12px;font-weight:700;color:#cedee7}
+.stock svg{color:#f4c489}
+.stock div:nth-child(2) svg{color:#ff838c}
+.stock div:nth-child(3) svg{color:#69d8ec}
+.stock div:last-child svg{color:var(--gold)}
+.stock b{font-size:22px;color:white}
+#content .recipes button{background:#ffffff12;color:#fff;border-radius:12px;margin:0;padding:9px 4px;font-size:13px;min-height:46px}
+#content .recipes button[data-use]{background:#13524f;color:#abffde}
+#content .recipes button:only-child{grid-column:span 2}
+.inventory .primary{margin-top:13px;min-height:48px;font-size:18px}
+.outingCard p{min-height:42px}
+.pond{height:158px;position:relative;overflow:hidden;border-radius:16px;background:linear-gradient(175deg,#69b8d3,#ffd980 36%,#398bae 37%,#124568);margin:18px 0}
+.pond:before,.pond:after{content:'';position:absolute;width:100%;height:64px;top:0;background:#26526b;clip-path:polygon(0 5%,24% 55%,42% 28%,63% 86%,85% 25%,100% 50%,100% 100%,0 100%)}
+.pond:after{background:#143e50;clip-path:polygon(0 12%,13% 60%,29% 54%,58% 94%,100% 30%,100% 100%,0 100%)}
+.pond i,.pond b{position:absolute;left:50%;top:66%;transform:translate(-50%,-50%);width:90px;height:22px;border-radius:50%;border:2px solid #d3f8ff}
+.pond b{height:38px;width:18px;margin-top:-12px;border:0;border-radius:40% 40% 50% 50%;background:linear-gradient(#ff5034 50%,white 50%)}
+.pond.bite{background:linear-gradient(#ff9b67,#ffdda3 50%,#ed862c)}
+.pond.bite b{margin-top:5px;height:10px}
+.pond.bite i{width:150px;border-color:#fff;box-shadow:0 0 0 6px #fff4}
+#tracks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#tracks button{background:#ffdb87;border-radius:10px;padding:6px;color:#543527;margin:0}
+#tracks button:disabled{opacity:.35;background:#d1e4e4}
+#tracks button.found{opacity:1;background:var(--mint)}
+@media(max-height:560px){
+ #pack{top:60px;left:3%}
+ #visit{top:109px}
+ .pond{height:88px}
+ .pond:before,.pond:after{height:34px}
+}
+@media(max-width:360px){dialog:has(.inventory){padding:16px}.inventory small{letter-spacing:.5px}}
+.inventory .weatherCost{font-size:12px;margin:-3px 0 12px;color:var(--mint)}

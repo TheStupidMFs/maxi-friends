@@ -1,3 +1,4 @@
+import {fresh,effort,recovery,advancePack} from './survival.js?v=peak10'
 // The same surface functions drive contact, rock placement and the camera.
 export const pitch=20, peak=21000, terrace=3.6
 export const levels=peak/pitch
@@ -111,7 +112,7 @@ export function challenge(p,next){
 export const looseLimit=n=>4.5-region(n)*.105
 export const lookouts=[{n:3,x:4.1},{n:6,x:-3.85},{n:9,x:3.85},...stages.map((_,i)=>({n:i*50+25,x:i%2?-14:14}))]
 export function start(n=0){
- return {n,hand:0,previousHand:0,brace:null,previousBrace:null,broken:null,caves:0,rescues:0,mission:-1,tea:0,met:0,stocked:-1,stamps:0,x:0,y:n*pitch,z:n===0?19:landing(n)+2.15,mode:'walk',grip:100,hold:null,anchor:null,
+ return {n,pack:fresh(),hand:0,previousHand:0,brace:null,previousBrace:null,broken:null,caves:0,rescues:0,mission:-1,tea:0,met:0,stocked:-1,stamps:0,x:0,y:n*pitch,z:n===0?19:landing(n)+2.15,mode:'walk',grip:100,hold:null,anchor:null,
   bolts:2,clock:0,v:0,angle:0,dist:0,stride:0,falls:0,clips:0,best:n*pitch,time:0,high:n,
   wait:0,flash:'',notice:0,paused:false,steps:0,air:0}
 }
@@ -136,7 +137,7 @@ export function slip(p){
 }
 export function recover(p){
  const state=start(p.n)
- Object.assign(p,{...state,caves:p.caves,rescues:p.rescues,mission:p.mission,tea:p.tea,met:p.met,stocked:p.stocked,stamps:p.stamps,best:p.best,falls:p.falls,clips:p.clips,time:p.time,steps:p.steps,
+ Object.assign(p,{...state,pack:p.pack,caves:p.caves,rescues:p.rescues,mission:p.mission,tea:p.tea,met:p.met,stocked:p.stocked,stamps:p.stamps,best:p.best,falls:p.falls,clips:p.clips,time:p.time,steps:p.steps,
   bolts:p.bolts,anchor:p.anchor})
  if(p.anchor){Object.assign(p,target(p.anchor));p.hold=p.anchor;p.mode='cling'}
  else p.z=landing(p.n)+1.85
@@ -162,7 +163,7 @@ export function tick(p,dt,input={}){
  p.clock+=dt;p.time+=dt;p.notice=Math.max(0,p.notice-dt);p.wait=Math.max(0,p.wait-dt)
  if(p.mode==='walk'){
   if(p.wait>0&&!action)return
-  const speed=Math.hypot(x,up)
+  const wasX=p.x,wasZ=p.z,speed=Math.hypot(x,up)
   p.stride=speed>.78?4.35:2.2
   if(speed>.05){
    p.x+=x*p.stride*dt
@@ -175,6 +176,7 @@ export function tick(p,dt,input={}){
   p.y=p.n*pitch+p.air
   const limits=walkBounds(p.n,p.x)
   p.x=limits.x;p.z=clamp(p.z,limits.min,limits.max)
+  effort(p.pack,p.n,input.weather,Math.hypot(p.x-wasX,p.z-wasZ)*.24)
   const back=surface(p.n,p.x)
   const k=lookouts.findIndex(a=>a.n===p.n)
   if(k>=0&&!(p.stamps&(1<<k))){
@@ -193,7 +195,7 @@ export function tick(p,dt,input={}){
  }else if(p.mode==='cling'){
   const q=p.hold
   if(q.loose&&p.clock>=looseLimit(p.n)){slip(p);return}
-  if(q.rest&&up<.2)p.grip=Math.min(100,p.grip+dt*(input.weather===1?53:41))
+  if(q.rest&&up<.2)p.grip=Math.min(100,p.grip+dt*(input.weather===1?53:41)*recovery(p.pack))
   else p.grip=Math.max(0,p.grip-dt*(1.8+(input.weather===-1?.75:0)+Math.min(5,p.n)*.25))
   if(!p.grip){slip(p);return}
   if(q.row===24){
@@ -216,6 +218,7 @@ export function tick(p,dt,input={}){
     }
    }
    if(next.step&&p.grip<20){slip(p);return}
+   effort(p.pack,p.n,input.weather,next.step?1.6:1)
    move(p,next,hand)
   }
  }else{
@@ -227,6 +230,7 @@ export function tick(p,dt,input={}){
   if(t>=1){
    if(fall){recover(p);return}
    if(mantle){
+    advancePack(p.pack)
     p.n++;p.hand=0;p.brace=p.hold=p.anchor=null;p.grip=100;p.bolts=2;p.walking=false;p.angle=0
     p.wait=.32;p.high=p.n;p.best=p.y;stage(p,p.n===levels?'summit':'walk')
     say(p,(p.n%50?'':('Stage '+p.n/50+' complete · '))+names[p.n]+' · '+p.n*pitch+' m')
