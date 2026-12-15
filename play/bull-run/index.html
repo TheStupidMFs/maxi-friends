@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#080722">
 <title>Bull Run · MAXI Friends</title>
 <link rel="icon" href="/assets/maxi.svg">
-<link rel="stylesheet" href="race.css?v=br3">
+<link rel="stylesheet" href="race.css?v=br4">
 </head>
 <body>
 <canvas id="view" aria-label="Bull Run RC racing circuit"></canvas>
@@ -28,7 +28,7 @@
   <div id="stats"></div>
   <div class="bottom">
    <label id="pilot"><span>Operator</span><select id="driver" aria-label="Choose operator"></select></label>
-   <div class="modes"><button id="stampede">Stampede</button><button id="circuit">Circuit</button><button id="explore">Explore</button></div>
+   <div class="modes"><button id="battle">Battle</button><button id="stampede">Stampede</button><button id="circuit">Circuit</button><button id="explore">Explore</button></div>
    <button class="go" id="start" disabled>Loading…</button>
   </div>
   <div id="context"><span id="btc">BTC · Checking</span><span id="mode"></span></div>
@@ -40,12 +40,18 @@
   <div class="info"><small>POSITION</small><strong id="place">6</strong><b> / 6</b></div>
   <div class="info"><small>LAP</small><strong id="lap">1</strong><b> / 3</b></div>
   <div class="timing"><b id="clock">0:00.00</b><small id="market"></small></div>
-  <button id="pause" aria-label="Pause">Ⅱ</button>
+  <button id="pause" aria-label="Pause"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path fill="currentColor" d="M2 1h4v14H2zM10 1h4v14h-4z"/></svg></button>
  </div>
  <canvas id="radar" width="224" height="224" aria-label="Course map. You are yellow, rivals blue, bulls red."></canvas>
  <div id="dist"><span id="gap"></span></div>
  <div id="guide" hidden></div>
  <div id="call" role="status"></div>
+ <div id="gear" hidden>
+  <div id="effects" hidden></div>
+  <div id="integrity" aria-label="Car condition"></div>
+  <button id="use" type="button" aria-label="Use item"></button>
+  <span id="reserve" hidden></span>
+ </div>
  <div id="readout"><strong id="speed"></strong> KM/H<div id="bar"><div></div></div><span id="status"></span></div>
  <div id="controls">
   <div id="steer"><span>❮</span><span>❯</span></div>
@@ -58,6 +64,7 @@
  <section role="dialog" aria-modal="true" aria-labelledby="heading">
   <small id="caption">BULL RUN</small><h2 id="heading"></h2>
   <div id="details"></div>
+  <details id="manual"><summary>Battle item guide</summary><div id="inventory"></div></details>
   <div id="jump" hidden></div>
   <div id="settings"><button id="toggle"></button><button id="sound"></button></div>
   <button id="primary" class="go">Resume</button><button id="back">Garage</button>
@@ -65,6 +72,6 @@
 </div>
 <noscript>Enable JavaScript to race.</noscript>
 <script src="../cast.js?v=peak8"></script>
-<script type="module" src="game.js?v=br3"></script>
+<script type="module" src="game.js?v=br4"></script>
 </body>
 </html>

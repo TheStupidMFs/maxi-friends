@@ -1,5 +1,5 @@
 import * as T from '../three.js'
-import {batch,texture,unlit,TAU} from './model.js?v=br3'
+import {batch,texture,unlit,TAU} from './model.js?v=br4'
 
 const gold=0xffdc32,white=0xfff4dc,ink=0x161528
 function marquee(scene,p,text,w,h,color){

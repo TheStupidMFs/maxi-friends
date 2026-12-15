@@ -1,8 +1,8 @@
-import {nearBranch} from './routes.js?v=br3'
-import {sunset} from './sunset.js?v=br3'
+import {nearBranch} from './routes.js?v=br4'
+import {sunset} from './sunset.js?v=br4'
 import * as T from '../three.js'
-import {batch,texture,group,unlit} from './model.js?v=br3'
-import {route as ny,half} from './motor.js?v=br3'
+import {batch,texture,group,unlit} from './model.js?v=br4'
+import {route as ny,half} from './motor.js?v=br4'
 const white=0xffffff
 const paints=[0xff1461,0xa440ff,0x23dcff,0xff9828,0x345aff,0xff3364]
 function rng(){

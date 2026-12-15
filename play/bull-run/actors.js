@@ -1,6 +1,6 @@
 import * as T from '../three.js'
-import {batch,group,unlit,plane,haze,texture} from './model.js?v=br3'
-import {route,clamp} from './motor.js?v=br3'
+import {batch,group,unlit,plane,haze,texture} from './model.js?v=br4'
+import {route,clamp} from './motor.js?v=br4'
 export function light(scene){
  scene.add(new T.HemisphereLight(0xffeafa,0x8896dd,1.65))
  const sun=new T.DirectionalLight(0xffe6ce,2.25)

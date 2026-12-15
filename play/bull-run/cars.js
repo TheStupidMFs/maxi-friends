@@ -1,6 +1,6 @@
 import * as T from '../three.js'
-import {cars} from './motor.js?v=br3'
-import {batch,group,texture,plane,glow,TAU,haze,unlit} from './model.js?v=br3'
+import {cars} from './motor.js?v=br4'
+import {batch,group,texture,plane,glow,TAU,haze,unlit} from './model.js?v=br4'
 const black=0x090b14,rubber=0x111122,silver=0xd1e0ed
 const clearCoat=new T.MeshPhongMaterial({vertexColors:true,shininess:60,specular:0xb489a8,side:T.DoubleSide})
 clearCoat.onBeforeCompile=s=>{

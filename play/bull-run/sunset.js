@@ -1,6 +1,6 @@
-import {nearBranch} from './routes.js?v=br3'
+import {nearBranch} from './routes.js?v=br4'
 import * as T from '../three.js'
-import {batch,texture,unlit} from './model.js?v=br3'
+import {batch,texture,unlit} from './model.js?v=br4'
 
 // A distant painted horizon and a near row of palms give the boulevard depth.
 export function sunset(scene,route,lit,rand){

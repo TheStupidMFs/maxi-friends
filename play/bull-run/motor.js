@@ -1,4 +1,5 @@
-import {branches} from './routes.js?v=br3'
+import {createBattle} from './battle.js?v=br4'
+import {branches} from './routes.js?v=br4'
 // Distances are in RC scale. The simulation runs in course coordinates:
 // distance along the surveyed line, offset to the right, height above pavement.
 export const cars=[
@@ -87,7 +88,7 @@ export function obstacles(market,track=route){
 export function contactWidth(h){
  return h.kind==='pad'||h.kind==='ramp'?h.w:h.w*.8+bodyWidth*.45
 }
-export function race(index=0,market=conditions(),stampede=true,track=route,explore=false){
+export function race(index=0,market=conditions(),stampede=true,track=route,explore=false,items=false,random=Math.random){
  if(explore)stampede=false
  const hazards=obstacles(market,track)
  const grid=[index,...cars.map((_,i)=>i).filter(i=>i!==index)].map((id,i)=>({
@@ -97,6 +98,7 @@ export function race(index=0,market=conditions(),stampede=true,track=route,explo
  if(explore)grid.length=1
  const me=grid[0],finish=laps*track.length
  const state={explore,discoveries:{},track,me,grid,market,hazards,stampede,herd:-37.6,time:0,result:'',place:6,flash:'',notice:0,bump:0,sound:'',lapTime:0,splits:[]}
+ const battle=state.battle=items&&!explore?createBattle(state,random):null
  if(explore){
   me.charge=1
   const spawn={...me}
@@ -188,6 +190,7 @@ export function race(index=0,market=conditions(),stampede=true,track=route,explo
   }
   const hit=label=>{
    if(r.inv||r.air>.48)return
+   if(battle&&!battle.impact(r))return
    r.inv=.76;r.stun=.16;r.turbo=0;r.v*=.47;r.hits++
    if(player){state.bump=.21;say(label,'hit')}
   }
@@ -231,6 +234,7 @@ export function race(index=0,market=conditions(),stampede=true,track=route,explo
    const start=state.time<9?-2.8:state.time<37?.9:0
    state.herd+=step*(market.herd+Math.min(3.15,state.time*.044)+1.32*Math.sin(state.time*.74)-Math.max(0,15-3.5*state.time)+start)
   }
+  battle?.begin(input,step)
   for(const r of grid)car(r,input)
   for(const a of grid)for(const b of grid){
    if(a.i>=b.i||a.branch!==b.branch||a.out||b.out||a.done||b.done||Math.abs(a.s-b.s)>bodyLength||Math.abs(a.air-b.air)>.38)continue
@@ -240,7 +244,11 @@ export function race(index=0,market=conditions(),stampede=true,track=route,explo
     const rear=a.s<b.s?a:b,front=rear===a?b:a
     if(rear.v>front.v){
      const impact=rear.v-front.v
-     rear.v-=impact*.64;front.v+=impact*.32
+     // Only the car driving into a much slower rival takes body damage.
+     if(battle&&impact>13&&!rear.inv&&battle.impact(rear)){
+      rear.inv=.76;rear.hits++
+     }
+     rear.v=Math.max(0,rear.v-impact*.64);front.v+=impact*.32
     }
     rear.s=Math.max(rear.s-step*rear.v,front.s-bodyLength)
     continue
@@ -249,6 +257,7 @@ export function race(index=0,market=conditions(),stampede=true,track=route,explo
    const limit=a.branch?Math.min(a.branch.at(a.s).width,b.branch.at(b.s).width)-bodyWidth/2:rail
    a.x=clamp(a.x+x,-limit,limit);b.x=clamp(b.x-x,-limit,limit);a.side+=x*2;b.side-=x*2
   }
+  battle?.end(step)
   state.place=1+grid.slice(1).filter(r=>!r.out&&(r.done&&(!me.done||r.done<me.done)||!me.done&&r.s>me.s)).length
   if(me.done)state.time=me.done
   if(me.out||me.done)state.result=me.out?'Liquidated':state.place===1?'Victory':'Finished'

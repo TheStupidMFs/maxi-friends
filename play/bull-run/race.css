@@ -199,3 +199,46 @@ html.driving body{position:fixed;inset:0}
  #dock{grid-template-columns:41% 1fr;gap:0 6px}.modes button{padding-inline:3px;font-size:10px}
  .bottom .go{min-width:78px;font-size:14px;padding:0 7px}
 }
+/* Single item control, separated from steering and reachable above Drift. */
+#gear{--size:clamp(68px,18vw,85px);--lift:calc(var(--safe) + 20px)}
+#use,#reserve{position:absolute;right:var(--edge);bottom:var(--lift);border-radius:18px;display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--item);border:2px solid currentColor;background:#100d2ce8;width:var(--size);height:var(--size);padding:3px;font-weight:900;font-size:10px;line-height:1.05;gap:4px;text-transform:uppercase;white-space:normal;text-shadow:0 1px 3px #030419;touch-action:none}
+#use svg{width:46%;pointer-events:none}
+#use span{pointer-events:none}
+#use.charged{box-shadow:0 0 16px color-mix(in srgb,var(--item) 48%,transparent),inset 0 0 14px #ffffff25}
+#use.down{transform:scale(.94)}
+#use.combo{border-color:var(--gold);outline:2px solid var(--gold);outline-offset:3px}
+#reserve{bottom:calc(var(--lift) + var(--size) - 26px);right:calc(var(--edge) + var(--size) + 7px);width:36px;height:36px;padding:6px;pointer-events:none;border-radius:12px}
+#effects{position:absolute;left:50%;bottom:calc(var(--safe) + 126px);transform:translateX(-50%);background:#100c29df;color:var(--ice);font-size:11px;padding:6px 10px;white-space:nowrap;font-weight:900;text-transform:uppercase;border-radius:7px;pointer-events:none}
+#effects.danger{color:#fff;background:#d21e52}
+#integrity{position:absolute;bottom:calc(var(--lift) - 9px);right:var(--edge);width:var(--size);height:4px;background:linear-gradient(90deg,#7fffb7 var(--health),#ff4361 var(--health));mask:repeating-linear-gradient(to right,#000 0 29%,transparent 29% 33.333%);pointer-events:none}
+#manual{text-align:left;margin:16px 0;color:#e1e3ff;font-size:14px}
+#manual summary{cursor:pointer;color:var(--gold);font-weight:bold;padding:8px 0}
+.spec{display:flex;gap:12px;align-items:center;line-height:1.4}
+.spec svg{width:25px}
+.spec b{display:block;color:white}
+#call.small{font-size:min(6.1vw,4.5vh,34px);top:34%;letter-spacing:-.025em;pointer-events:none}
+@media(pointer:coarse),(max-width:760px){
+ #gear{--lift:calc(var(--safe) + clamp(53px,16vw,82px) + 21px)}
+}
+@media(max-width:740px) and (orientation:portrait){
+ .bottom{grid-template-columns:36% 1fr}
+ .bottom .modes{grid-area:1/1/2/-1}
+ .bottom .go{grid-area:2/2;min-width:0}
+ .modes button{font-size:clamp(11px,3.1vw,13px);padding:0 5px}
+ #effects{bottom:calc(var(--safe) + 77px);font-size:10px;padding:5px 6px;max-width:44vw;white-space:normal;text-align:center}
+ #use{font-size:9px}
+ #reserve{right:calc(var(--edge) + var(--size) - 7px);bottom:calc(var(--lift) + var(--size) - 4px)}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #gear{--size:58px;--lift:calc(var(--safe) + 89px)}
+ #use{font-size:8px;border-radius:14px;gap:1px}
+ #effects{bottom:calc(var(--safe) + 73px);font-size:9px}
+ #dock{grid-template-columns:41% 1fr}
+ .modes button{padding-inline:6px;font-size:11px}
+ .bottom .go{min-width:90px;font-size:16px}
+}
+@media(max-height:540px) and (max-width:685px) and (orientation:landscape){
+ #dock{grid-template-columns:38% 1fr}
+ .modes button{padding-inline:4px;font-size:10px}
+ .bottom .go{min-width:65px;font-size:12px;padding:0 5px}
+}
