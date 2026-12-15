@@ -21,9 +21,9 @@ function fixture(){
    ensureConversation(db,...args){chats.push(args);return {id:28}}
   })
  }
- function join(id,mode='quick',code='',blocked=[],racing=false,gp=false){
+ function join(id,mode='quick',code='',blocked=[],racing=false,gp=false,says=false){
   const messages=[],ws={messages,addEventListener(){},send:s=>messages.push(JSON.parse(s)),close(n,s){this.reason=s}}
-  server.enter(ws,{id,mode,code,blocked,racing,gp,name:'Player '+id,avatar:0,expires:Date.now()+30000})
+  server.enter(ws,{id,mode,code,blocked,racing,gp,says,name:'Player '+id,avatar:0,expires:Date.now()+30000})
   clearInterval(server.timer);server.timer=null
   return ws
  }
@@ -193,4 +193,67 @@ test('The Maxi requires an earned summit even with a saved avatar or client clai
  assert.equal((await call('wardrobe',1)).maxi,true)
  assert.equal(await select(),2)
  assert.equal((await call('wardrobe',2)).maxi,false)
+})
+
+test('MAXI Says public matchmaking is separate, capacity is 16, viewers cannot see identity or hear the room',async()=>{
+ const {server,call,join}=fixture()
+ await call('me',1)
+ join(1)
+ const enter=(id,mode='quick',code='')=>join(id,mode,code,[],false,false,true)
+ for(let i=2;i<=17;i++)enter(i)
+ const [,r]=server.rooms.values()
+ assert.equal(r.players.filter(Boolean).length,16)
+ enter(18)
+ assert.equal(server.rooms.size,3)
+ for(const p of r.players)server.action(r,p,{type:'ready'},Date.now())
+ const viewer=enter(0,'watch',r.code)
+ assert.equal(viewer.messages.at(-1).players[1].name,undefined)
+ r.show.until=0;server.tick()
+ const [a,b]=r.players
+ const data='A'.repeat(1366)+'=='
+ for(const p of [a,b])server.action(r,p,{type:'listen',on:true},Date.now())
+ const heard=ws=>ws.messages.filter(m=>m.type==='audio').length
+ for(const p of [a,b])server.action(r,p,{type:'audio',data},Date.now())
+ assert.equal(heard(a.ws),0);assert.equal(heard(b.ws),1)
+ assert.equal(heard(r.players[2].ws),0);assert.equal(heard(viewer),0)
+ assert.equal(enter(19,'join',r.code).reason,'Room full, unavailable or in progress.')
+})
+test('MAXI Says persists completed online games once, counts online activity and never alters ranked records',async()=>{
+ const {server,call,join,db}=fixture()
+ await call('me',1)
+ let saved
+ server.ctx.waitUntil=p=>saved=p
+ for(let i=1;i<=2;i++)join(i,'quick','',[],false,false,true)
+ const [r]=server.rooms.values()
+ const tick=()=>{r.show.until=0;server.tick()}
+ const act=(slot,m)=>server.action(r,r.players[slot],m,Date.now())
+ for(const p of r.players.filter(Boolean))act(p.slot,{type:'ready'})
+ for(let n=1;n<=5;n++){
+  tick()
+  const a=(n-1)%2
+  act(a,{type:'call',number:n,real:true,move:0})
+  tick()
+  act(1-a,{type:'answer',number:n,move:1-a})
+  tick()
+ }
+ tick();await saved
+ assert.equal(r.phase,'end')
+ assert.deepEqual(r.show.winners,[0])
+ assert.ok(r.players[0].saved)
+ await saveMatch(db,r)
+ const rows=db.db.prepare('SELECT xp,ranked,won FROM world_results ORDER BY player').all()
+ assert.deepEqual(rows.map(p=>[p.xp,p.ranked,p.won]),[[22,0,1],[15,0,0]])
+})
+test('MAXI Says private shows reject spectators and do not reward an early exit',async()=>{
+ const {server,call,join,db}=fixture()
+ await call('me',1)
+ join(1,'private','',[],false,false,true)
+ const [r]=server.rooms.values()
+ join(2,'join',r.code,[],false,false,true)
+ for(const p of r.players.filter(Boolean))server.action(r,p,{type:'ready'},Date.now())
+ assert.equal(join(0,'watch',r.code,[],false,false,true).reason,'Spectating unavailable')
+ server.drop(r,r.players[1],true)
+ r.show.until=0;server.tick()
+ assert.equal(r.phase,'end')
+ assert.deepEqual(await saveMatch(db,r),[])
 })

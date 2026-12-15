@@ -1,5 +1,5 @@
 // Short mono PCM packets go only to other opted-in visitors within five world units.
-export function nearby({send,me,people,muted,notice,renderButton}){
+export function nearby({send,me,people,muted,notice,renderButton,voicePrompt,voiceHint,canTalk}){
  let context,stream,processor,source,epoch=0
  const queue=new Map()
  const button=document.createElement('button')
@@ -24,7 +24,7 @@ export function nearby({send,me,people,muted,notice,renderButton}){
  }
  button.onclick=async()=>{
   if(context)return stop()
-  if(!confirm('Turn on nearby voice? Other voice participants within five steps can hear your microphone. Your audio travels through MAXI World. Tap Mic on to stop.'))return
+  if(!confirm(voicePrompt||'Turn on nearby voice? Other voice participants within five steps can hear your microphone. Your audio travels through MAXI World. Tap Mic on to stop.'))return
   const version=++epoch
   try{
    context=new AudioContext()
@@ -39,7 +39,7 @@ export function nearby({send,me,people,muted,notice,renderButton}){
    processor=context.createScriptProcessor(4096,1,1)
    let packet='',step=0,sum=0,count=0
    processor.onaudioprocess=event=>{
-    if(version!==epoch||!me.id)return
+    if(version!==epoch||!me.id||canTalk&&!canTalk())return
     for(const sample of event.inputBuffer.getChannelData(0)){
      sum+=sample;count++;step+=12000
      if(step<context.sampleRate)continue
@@ -50,7 +50,7 @@ export function nearby({send,me,people,muted,notice,renderButton}){
     }
    }
    source.connect(processor);processor.connect(context.destination)
-   send({type:'listen',on:true});notice('Nearby voice on. Tap Mic on to leave.')
+   send({type:'listen',on:true});notice(voiceHint||'Nearby voice on. Tap Mic on to leave.')
   }catch{if(version===epoch){stop();notice('Microphone unavailable. Check your browser permission.')}}
  }
  function play({id,data}){

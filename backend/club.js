@@ -1,9 +1,10 @@
 // HQ parties live on the same short-lived, authenticated sockets as the lobby.
 // No public list of members or private room codes is stored outside the party.
+import {stage} from './says.js'
 export const clubSpace=s=>s==='maxi-club'||s==='maxi-terrace'
 const send=(p,m)=>{try{p.ws.send(JSON.stringify(m))}catch{}}
 const note=(p,text)=>send(p,{type:'notice',text})
-const games=['circuit','gp','race']
+const games=['circuit','gp','race','says']
 function sync(team){
  const ids=team.members.map(m=>m.id)
  for(const p of team.members)send(p,{type:'crew',ids,game:team.game,ready:team.members.filter(m=>m.confirmed).map(m=>m.id)})
@@ -45,9 +46,10 @@ export function clubAction(plaza,p,m,now){
   if(!r)return note(p,'All rooms are busy. Try again in a moment.')
   r.reserved=members.map(a=>a.id)
   r.racing=team.game!=='circuit';r.gp=team.game==='gp'
+  if(team.game==='says')stage(r)
   for(const a of members){
    a.team=null
-   send(a,{type:'party',code:r.code})
+   send(a,{type:'party',code:r.code,says:!!r.says})
    plaza.drop(a)
   }
   return

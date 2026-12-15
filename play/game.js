@@ -562,8 +562,13 @@ function browse(){
   try{
    const d=await api('/world/list')
    if(!target.isConnected)return
-   target.innerHTML=d.rooms.map(r=>'<div class="member"><span><b>'+r.code+' · '+r.count+'/4</b><br>'+(r.phase==='lobby'?(r.gp?'Grand Prix':r.racing?'Race Cup':'Party circuit'):rounds[r.round][0]+' · '+r.watchers+' watching')+'</span><button data-code="'+r.code+'" '+(r.join?'data-join':r.phase==='lobby'?'disabled':'')+'>'+(r.join?'Join':r.phase==='lobby'?'Full':'Watch')+'</button></div>').join('')||'<p>No public games yet. Start a room or practice while you wait.</p>'
-   target.querySelectorAll('button').forEach(b=>b.onclick=()=>b.hasAttribute('data-join')?pick('join',b.dataset.code):connect('watch',b.dataset.code))
+   target.innerHTML=d.rooms.map(r=>'<div class="member"><span><b>'+r.code+' · '+r.count+'/'+(r.capacity||4)+'</b><br>'+(r.says?'MAXI Says':r.phase==='lobby'?(r.gp?'Grand Prix':r.racing?'Race Cup':'Party circuit'):rounds[r.round][0]+' · '+r.watchers+' watching')+'</span><button data-code="'+r.code+'" '+(r.join?'data-join':r.phase==='lobby'?'disabled':'')+'>'+(r.join?'Join':r.phase==='lobby'?'Full':'Watch')+'</button></div>').join('')||'<p>No public games yet. Start a room or practice while you wait.</p>'
+   target.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const join=b.hasAttribute('data-join'),code=b.dataset.code
+    if(d.rooms.find(r=>r.code===code)?.says)return location.assign('/play/says/?'+(join?'room':'watch')+'='+code)
+    if(join)pick('join',code)
+    else connect('watch',code)
+   })
   }catch{target.textContent='Rooms unavailable. Retrying…'}
   if(target.isConnected)setTimeout(()=>target.isConnected&&refresh(),6000)
  }
@@ -608,6 +613,7 @@ async function connect(mode,code='',retry=0){
   socket.onmessage=e=>{
    if(v!==version)return
    const msg=JSON.parse(e.data)
+   if(msg.type==='routeSays')return location.assign('/play/says/?'+(msg.watch?'watch':'room')+'='+msg.code)
    if(msg.type==='seat'){slot=msg.slot;code=msg.code;retry=0}
    if(msg.type==='room')showRoom(msg,v)
    if(msg.type==='frame')snapshot=msg

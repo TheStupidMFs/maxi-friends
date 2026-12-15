@@ -22,9 +22,9 @@ const shared='FROM world_results a JOIN world_results b ON a.match=b.match AND a
 export async function saveMatch(db,r){
  const active=r.players.filter(p=>p?.ws&&p.rounds>=3)
  if(active.length<2)return []
- const ranked=+(!r.racing&&!r.private&&active.length===4),now=Date.now()
+ const ranked=+(!r.says&&!r.racing&&!r.private&&active.length===4),now=Date.now()
  await db.batch(active.map(p=>db.prepare('INSERT OR IGNORE INTO world_results(match,player,xp,ranked,won,finished) VALUES(?,?,?,?,?,?)')
-  .bind(r.id,p.id,p.xp,ranked,+(r.wins[p.slot>>1]>r.wins[1-(p.slot>>1)]),now)))
+  .bind(r.id,p.id,p.xp,ranked,+(r.says?p.won:r.wins[p.slot>>1]>r.wins[1-(p.slot>>1)]),now)))
  return active.map(p=>p.id)
 }
 export async function world(req,url,env,cors,h){
@@ -97,7 +97,7 @@ export async function world(req,url,env,cors,h){
   if(mode==='plaza')await install(db)
   const outfit=mode==='plaza'?await worn(db,id,true):{}
   const maxi=!watch&&(mode==='plaza'||avatar===2)&&await summitStatus(db,id,true)
-  const ticket=await send('ticket',{mode,maxi,gp:body.gp===true,racing:body.gp===true||body.racing===true,outfit,space,code,id,blocked,public:!!user?.is_public,name:user?name(user):'',avatar:(avatar!==2||maxi)&&Number.isInteger(avatar)&&avatar>=0&&avatar<26?avatar:0,expires:watch?Date.now()+900000:Date.parse(s.expires_at)})
+  const ticket=await send('ticket',{mode,maxi,says:body.says===true,gp:body.gp===true,racing:body.gp===true||body.racing===true,outfit,space,code,id,blocked,public:!!user?.is_public,name:user?name(user):'',avatar:(avatar!==2||maxi)&&Number.isInteger(avatar)&&avatar>=0&&avatar<26?avatar:0,expires:watch?Date.now()+900000:Date.parse(s.expires_at)})
   if(!ticket.key)fail(429,'Busy right now. Try again soon.')
   return ok(ticket)
  }

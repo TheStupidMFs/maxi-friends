@@ -5,7 +5,7 @@ const {token,api,esc,login}=window.MF
 const roof=new URLSearchParams(location.search).get('deck')==='roof',space=roof?'maxi-terrace':'maxi-club'
 const me={id:0,x:0,z:3.65,tx:0,tz:3.65,avatar:0},others=new Map(),muted=new Set(),lines=[]
 const sheet=$('sheet'),page=$('content'),owner=token()
-const labelGame={circuit:'Party Circuit',gp:'Grand Prix',race:'Sprints'}
+const labelGame={says:'MAXI Says',circuit:'Party Circuit',gp:'Grand Prix',race:'Sprints'}
 let socket,joining=false,crew=[],ready=[],game='circuit',mode='',stage,skins,lastMove=0,moveTimer,timeout,offer=0,unread=false,skinAt=0
 const paths={
  down:'M5 9l7 7 7-7',next:'M9 5l7 7-7 7',close:'M5 5l14 14M19 5L5 19',
@@ -73,7 +73,7 @@ function places(){
 }
 $('location').onclick=places
 function games(){
- open('games','Games',item('quick','Online matches','Party Circuit, Grand Prix & Sprints · 2–4')+
+ open('games','Games',item('says','MAXI Says','Live elimination · 2–16 players or practice','says/')+item('quick','Online matches','Party Circuit, Grand Prix & Sprints · 2–4')+
  item('lobbies','Browse rooms','Join, spectate or enter a code','?lobby=rooms')+
  item('bull','Bull Run','RC racing · Local vs AI','bull-run/')+
  item('peak','Ascent','Mountain expedition · Saved progress','ascent/')+
@@ -86,7 +86,7 @@ function games(){
 }
 $('games').onclick=games
 function online(){
- open('online','Play online',item('together',crew.length?'My party':'Party up','Invite people in this lobby')+
+ open('online','Play online',item('says','MAXI Says','Quick play or private show · 2–16','says/')+item('together',crew.length?'My party':'Party up','Invite people in this lobby')+
  item('fast','Quick play','Find an open match','?lobby=quick')+
  item('host','Create private room','Invite friends by code or link','?lobby=private')+
  item('public','Host public room','Anyone can request an open seat','?lobby=public')+
@@ -264,6 +264,10 @@ function message(m){
   case 'cancelled':invitation(0);return
   case 'notice':notice(m.text);return
   case 'party':
+   if(m.says){
+    sessionStorage.setItem('says.party',m.code)
+    leave();location.assign('/play/says/?room='+m.code);return
+   }
    sessionStorage.setItem('plaza.party',m.code);sessionStorage.setItem('hq.ready',m.code)
    leave();location.assign('/play/?party='+m.code);return
   default:return
