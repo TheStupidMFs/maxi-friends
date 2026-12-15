@@ -1,5 +1,5 @@
 import {stage,startShow,showState,showMessage,stepShow} from './says.js'
-import {seconds} from '../play/grand-prix.js'
+import {seconds} from './paused-play/grand-prix.js'
 import {Plaza} from './plaza.js'
 import {advance,startRound,finishRound} from './world-game.js'
 import {saveMatch} from './world.js'

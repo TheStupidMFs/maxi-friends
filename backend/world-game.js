@@ -1,4 +1,4 @@
-export {startRound,advance} from '../play/circuit.js'
+export {startRound,advance} from './paused-play/circuit.js'
 export function finishRound(r){
  const [a,b]=r.game.scores,win=a===b?-1:a>b?0:1
  if(win>=0)r.wins[win]++

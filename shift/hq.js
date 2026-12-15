@@ -33,7 +33,7 @@ function art(item){
 }
 export function store(d,s){
  const items=d.catalogue.filter(i=>!i.until||i.until>=s.today||d.owned.includes(i.key))
- return '<div class="shopHead"><div><small>Virtual rewards · No transfers or cash value</small><h2>MAXI Store</h2><p>Wear gear in the Plaza and District. Furnishings apply to your HQ and listed spaces. Each slot holds one selection.</p></div><div class="inline">'+a('/play/?hq=1','See my office')+a('#bank','MAXI ID')+'</div></div>'+
+ return '<div class="shopHead"><div><small>Virtual rewards · No transfers or cash value</small><h2>MAXI Store</h2><p>Your collection is saved. You can still claim earned rewards.</p></div><div class="inline">'+a('#bank','MAXI ID')+'</div></div>'+
  ['Wardrobe','Office & storefront','Mission rewards'].map((t,j)=>'<h3>'+t+'</h3><div class="rack">'+items.filter(i=>!i.cost?j===2:['head','feet','neck'].includes(i.slot)?j===0:j===1).map(i=>{
   const on=d.equipped[i.slot]===i.key,owned=d.owned.includes(i.key),can=owned||s.active&&(i.cost?i.cost<=d.balance:d.rewards.includes(i.key))
   return '<article class="pane">'+art(i)+'<small>'+type[i.slot]+'</small><h3>'+e(i.name)+'</h3><p>'+e(i.info)+(i.until?' · Through '+i.until+' PT':'')+'</p><button class="btn" data-item="'+i.key+'" data-cost="'+i.cost+'" data-action="'+(on?'remove':owned?'equip':'buy')+'" '+(can?'':'disabled')+'>'+ (on?'Remove':owned?'Equip':!s.active?'Clock in first':i.cost?(can?'Buy · ':'')+i.cost+' MB':can?'Claim':'Locked')+'</button></article>'
@@ -65,12 +65,6 @@ export async function fill(data,s,request){
  $('ask').onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();research()}
  $('examples').onclick=ev=>{if(ev.target.matches('button')){$('question').value=ev.target.textContent;research()}}
  $('pauseWire').onclick=()=>{paused=!paused;$('pauseWire').textContent=paused?'Play':'Pause'}
- $('presence').onchange=async ev=>{
-  const c=ev.target;c.disabled=true
-  try{await request('hq-presence',{on:c.checked});$('statusInfo').textContent=c.checked?'Visible to mutual World contacts on next refresh.':'Presence off.'}
-  catch{c.checked=!c.checked;$('statusInfo').textContent='Could not save. Try again.'}
-  finally{c.disabled=false}
- }
  async function updateMarket(){
   if(!inside()||document.hidden)return
   await Promise.all(Object.entries(paths).map(async([k,p])=>{const fresh=await fetchData(p)||{};bundle[k]=fresh}))
@@ -105,10 +99,10 @@ export async function fill(data,s,request){
   if(!inside()||document.hidden)return
   for(const [id,path,render] of [
    ['projects','/district/me',v=>v.projects.filter(p=>p.stage==='active'||p.stage==='pending').slice(0,4).map(p=>target(p.chat?'/inbox/'+p.chat:'/district/#projects',p.title,p.stage+' · '+(p.sender===v.id?p.partner:p.creator))).join('')||'<p>No open projects.</p>'],
-   ['friends','/world/friends',v=>v.online.map(p=>target('/people/'+p.id,p.name,'In the Plaza')).join('')||'<p>No contacts sharing Plaza presence.</p>'],
+
    ['mail','/messages',v=>v.items.slice(0,3).map(p=>target('/inbox/'+p.id,p.otherName,p.contextTitle)).join('')||'<p>No recent threads.</p>'],
-   ['events','/district/events',v=>v.events.map(r=>target(r.path,r.title,new Date(r.start).toLocaleString())).join('')],
-   ['world','/world/list',v=>target('/play/',(v.visitors||0)+' in the Plaza',(v.rooms||[]).length+' public games · Join or watch')]
+
+
   ])fetchData(path).then(v=>{if(!inside())return;try{$(id).innerHTML=render(v)}catch{$(id).textContent='Temporarily unavailable.'}})
  }
  const visible=()=>{if(inside()&&!document.hidden&&!dispose){activity();updateMarket()}}
@@ -120,9 +114,9 @@ export async function fill(data,s,request){
 }
 export function dashboard(d,s,focus,jobs,people,events){
  const busy='<p>Checking…</p>',slot=id=>'<div id="'+id+'">'+busy+'</div>'
- return '<div id="hq"><section class="hero"><div><small>Clocked in · '+e(s.today)+' · PT</small><h2>Welcome, '+e(s.person.name)+'.</h2><p id="pulse">Building your briefing…</p><div class="inline">'+a('/play/?hq=1','Enter 3D office →')+a('#store','MAXI Store')+a('#bank','MAXI ID')+'</div></div><aside><b>'+s.balance+' <small>MB</small></b><span>+'+s.award+' today · '+s.streak+' day streak</span>'+summary(d,s)+'</aside></section>'+
+ return '<div id="hq"><section class="hero"><div><small>Clocked in · '+e(s.today)+' · PT</small><h2>Welcome, '+e(s.person.name)+'.</h2><p id="pulse">Building your briefing…</p><div class="inline">'+a('/markets/','Explore Markets →')+a('#store','MAXI Store')+a('#bank','MAXI ID')+'</div></div><aside><b>'+s.balance+' <small>MB</small></b><span>+'+s.award+' today · '+s.streak+' day streak</span>'+summary(d,s)+'</aside></section>'+
  '<div class="newsline"><b>WIRE</b><div id="wire">Checking news…</div>'+button('pauseWire','Pause')+'</div>'+
- '<nav class="jump">'+[['deskMoney','Money'],['career','Career'],['networkHQ','Network'],['myWorld','World'],['progressHQ','Progress']].map(([id,k])=>'<button data-jump="'+id+'">'+k+'</button>').join('')+'</nav>'+
+ '<nav class="jump">'+[['deskMoney','Money'],['career','Career'],['networkHQ','Network'],['macro','Calendar'],['progressHQ','Progress']].map(([id,k])=>'<button data-jump="'+id+'">'+k+'</button>').join('')+'</nav>'+
  '<div class="grid"><div class="stack">'+
  section('deskMoney','Morning Shift · MAXI Bot','Daily briefing',slot('digest')+slot('myRadar')+'<form id="ask"><label>Research a coin, market topic or event<input id="question" maxlength="140" required autocomplete="off" placeholder="What’s moving on my watchlist?"></label><button class="btn">Ask MAXI Bot</button></form><div id="examples" class="inline">'+['Top gainers','Biggest losers','Next releases'].map(t=>'<button class="btn light">'+t+'</button>').join('')+'</div><div id="answer" aria-live="polite"></div><p class="fine">Local source matching with on-device AI where available. Market data is informational. Verify timestamps before relying on it.</p>')+
  section('market','Your money · 24 hours','Market board',slot('prices')+slot('mood')+a('/markets/','All markets'))+
@@ -132,5 +126,5 @@ export function dashboard(d,s,focus,jobs,people,events){
  section('progressHQ','Progress · Self-reported','Today’s missions',focus+'<p id="weekly">'+d.week+'/3 complete days this week · Resets Monday PT</p><p class="fine">Check all three for striped shoes. Finish three days for Comet. Claim in the store before the daily or weekly reset.</p>'+a('#store','View rewards')+a('#bank','Timecard'))+
  section('career','Career','Active projects',slot('projects')+a('/district/#projects','Project desk')+'<h3>Skill matches</h3>'+jobs+a('/work','Explore Work')+a('#resume','Edit résumé'))+
  section('networkHQ','Network','People to meet',people+'<h3>Recent conversations</h3>'+slot('mail')+a('/inbox','Open Inbox'))+
- section('myWorld','World','Around the Plaza',slot('world')+slot('friends')+'<label><input id="presence" type="checkbox" '+(d.presence?'checked':'')+'>Show when I’m in the Plaza to mutual World contacts</label><p class="fine" id="statusInfo">Public profiles only. Private offices and District visits are excluded.</p><h3>Meetups</h3>'+slot('events')+events+a('/district/#events','Events & Cup')+a('/district/#space','Edit space'))+'</div></div></div>'
+ section('upcoming','Community','Upcoming events',events+a('/calendar','Full calendar'))+'</div></div></div>'
 }

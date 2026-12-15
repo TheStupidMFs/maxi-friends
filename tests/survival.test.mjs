@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {effort,recovery,available,supplySites,collect,usePack,capacity,weight,readPack} from '../play/ascent/survival.js'
-import {start,landing,levels,onTrail,tick,recover,routes} from '../play/ascent/climb.js?v=peak10'
-import {snapshot,restore} from '../play/ascent/trail.js'
+import {effort,recovery,available,supplySites,collect,usePack,capacity,weight,readPack} from '../backend/paused-play/ascent/survival.js'
+import {start,landing,levels,onTrail,tick,recover,routes} from '../backend/paused-play/ascent/climb.js?v=peak10'
+import {snapshot,restore} from '../backend/paused-play/ascent/trail.js'
 import {checkpoint} from '../backend/ascent-save.js'
 import {memory} from './memory-db.js'
 

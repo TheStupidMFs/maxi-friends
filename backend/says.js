@@ -1,4 +1,4 @@
-import {capacity,newGame,input,advanceGame,snapshot} from '../play/says/rules.js'
+import {capacity,newGame,input,advanceGame,snapshot} from './paused-play/says/rules.js'
 export function stage(r){
  r.says=true;r.gp=r.racing=false
  r.players=Array(capacity).fill(null)

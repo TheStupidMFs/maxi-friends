@@ -67,7 +67,7 @@
     const member=id
     return api('/district/history?id='+member).then(x=>{
       if(!zone.isConnected)return
-      const actions=(x.home?link('/play/?space=h'+member,'Visit '+x.home):'')+(own?link('/district/#space','My space'):link('/district/?pitch='+member,'Pitch a project'))
+      const actions=(own?link('/district/#space','My space'):link('/district/?pitch='+member,'Pitch a project'))
       zone.insertAdjacentHTML('afterbegin','<div class="shift-links">'+actions+'</div>'+x.jobs.map(item=>section('Completed on MAXI Work',e(item.title)+' · '+link('/people/'+item.peer,item.name))).join('')+x.history.map(item=>section('Both members confirmed · '+item.kind,e(item.title)+' · '+link('/people/'+item.peer,item.name))).join(''))
     })
    })

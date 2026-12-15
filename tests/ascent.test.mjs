@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {start,tick,clip,choose,challenge,options,peak,routes,width} from '../play/ascent/climb.js'
+import {start,tick,clip,choose,challenge,options,peak,routes,width} from '../backend/paused-play/ascent/climb.js'
 
 function until(p,goal,control=()=>({})){
  for(let i=0;i<2400000&&!goal(p);i++)tick(p,1/60,control(p))
@@ -118,7 +118,7 @@ test('loose rock breaks and catches on last solid clip, blue traverse bypasses i
 })
 
 test('each shelf has a continuous walkable return line and no side shortcuts up the wall',async()=>{
- const {levels,clearing,span,landing,onTrail,walkBounds,lookouts}=await import('../play/ascent/climb.js')
+ const {levels,clearing,span,landing,onTrail,walkBounds,lookouts}=await import('../backend/paused-play/ascent/climb.js')
  for(let n=0;n<levels;n++){
   for(const side of [-1,1]){
    const extent=span(n,side)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {startRound,advance,exit,rounds,lavaTile,paintTile} from '../play/circuit.js'
+import {startRound,advance,exit,rounds,lavaTile,paintTile} from '../backend/paused-play/circuit.js'
 function match(round){
  const players=Array.from({length:4},()=>({ws:true}))
  const r={round,players}
@@ -55,7 +55,7 @@ test('Every arena runs with bots at phone and room step sizes',()=>{
  }
 })
 
-import {gate} from '../play/sprint.js'
+import {gate} from '../backend/paused-play/sprint.js'
 test('A boost chains, a firewall stalls, a timed dash clears it and idle players get no activity',()=>{
  for(const k of [7,8,9]){
   const r=match(k),g=r.game
@@ -71,7 +71,7 @@ test('A boost chains, a firewall stalls, a timed dash clears it and idle players
  }
 })
 
-import {finish,limit,section,place,seconds} from '../play/grand-prix.js'
+import {finish,limit,section,place,seconds} from '../backend/paused-play/grand-prix.js'
 test('Grand Prix runs two laps at both simulation rates and awards places only once',()=>{
  for(let round=10;round<rounds.length;round++)for(const dt of [.02,.08]){
   const r={round,players:Array(4).fill(null)}

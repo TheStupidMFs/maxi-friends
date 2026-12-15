@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {sites,completed,sealCode,prices,byPrice,finishStop,records,stopAt} from '../play/ascent/backcountry.js'
-import {start,landing,clearing,onTrail,recover,walkBounds} from '../play/ascent/climb.js?v=peak10'
-import {landmark,atSite} from '../play/ascent/landmarks.js'
-import {snapshot,restore} from '../play/ascent/trail.js'
-import {newFind,found} from '../play/ascent/collection.js'
+import {sites,completed,sealCode,prices,byPrice,finishStop,records,stopAt} from '../backend/paused-play/ascent/backcountry.js'
+import {start,landing,clearing,onTrail,recover,walkBounds} from '../backend/paused-play/ascent/climb.js?v=peak10'
+import {landmark,atSite} from '../backend/paused-play/ascent/landmarks.js'
+import {snapshot,restore} from '../backend/paused-play/ascent/trail.js'
+import {newFind,found} from '../backend/paused-play/ascent/collection.js'
 import {expedition} from '../backend/expedition.js'
 import {checkpoint} from '../backend/ascent-save.js'
 import {memory} from './memory-db.js'
-import {nearest} from '../play/ascent/survival.js'
+import {nearest} from '../backend/paused-play/ascent/survival.js'
 function arrive(n){
  const s=landmark(n),p=start(n)
  p.x=s.x;p.z=s.z

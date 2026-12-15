@@ -1,4 +1,4 @@
-import {idCard,store,dashboard,fill,clearHQ} from './hq.js?v=radar1'
+import {idCard,store,dashboard,fill,clearHQ} from './hq.js?v=markets7'
 const {token,api,login,esc:e}=window.MF
 const $=id=>document.getElementById(id)
 const root=$('body'),pt='America/Los_Angeles'
@@ -79,7 +79,7 @@ function bank(desk){
  const next=ranks.find(([n])=>n>state.total)
  const history=state.ledger.map(r=>'<div class="row"><div><strong>'+e(r.amount>0?'Morning Shift':r.entry.startsWith('item/')?desk.catalogue.find(i=>i.key===r.entry.slice(5))?.name||'Store item':r.entry.split('/')[1]+' card')+'</strong>'+tag(date(r.day,{month:'short',day:'numeric',year:'numeric'}))+'</div><em class="'+(r.amount>0?'pos':'')+'">'+(r.amount>0?'+':'')+amount(r.amount)+'</em></div>').join('')
  const styles=Object.entries({ink:0,cobalt:25,rose:75,jade:125}).map(([k,v])=>'<div class="row"><strong>'+k[0].toUpperCase()+k.slice(1)+'</strong>'+(state.desk.theme===k?'Selected':'<button class="btn light" data-style="'+k+'">'+(state.styles.includes(k)?'Use':'Unlock · '+amount(v))+'</button>')+'</div>').join('')
- root.innerHTML=columns(block(date(first,{month:'long',year:'numeric'}),calendar+stats()+fine(next?(next[0]-state.total)+' more shifts to '+next[1]+'. Your total survives a missed day.':'All milestones reached.')+'<div class="inline">'+ranks.filter(([n])=>state.total>=n).map(([,t])=>'<b class="pill">'+t+'</b>').join('')+'</div>','Timecard · Pacific time')+block('Activity',history||empty('Your clock-in credits will appear here.'),'Most recent 30 entries'),idCard(desk,state)+block('My collection',btn('#store','MAXI Store')+' '+btn('/play/?hq=1','3D office')+fine('Equipment is visible to visitors. Your ID and balance stay private.'))+block('Card finishes',styles+fine('One-time unlocks. MB are virtual MAXI Bucks with no cash value or promised conversion.')+'<label><input id="sound" type="checkbox" '+(localStorage.getItem('mf.clockSound')==='yes'?'checked':'')+'>Play a sound on punch</label>','Personalize'))
+ root.innerHTML=columns(block(date(first,{month:'long',year:'numeric'}),calendar+stats()+fine(next?(next[0]-state.total)+' more shifts to '+next[1]+'. Your total survives a missed day.':'All milestones reached.')+'<div class="inline">'+ranks.filter(([n])=>state.total>=n).map(([,t])=>'<b class="pill">'+t+'</b>').join('')+'</div>','Timecard · Pacific time')+block('Activity',history||empty('Your clock-in credits will appear here.'),'Most recent 30 entries'),idCard(desk,state)+block('My collection',btn('#store','My rewards')+fine('Your ID and balance stay private.'))+block('Card finishes',styles+fine('One-time unlocks. MB are virtual MAXI Bucks with no cash value or promised conversion.')+'<label><input id="sound" type="checkbox" '+(localStorage.getItem('mf.clockSound')==='yes'?'checked':'')+'>Play a sound on punch</label>','Personalize'))
  $('sound').onchange=ev=>localStorage.setItem('mf.clockSound',ev.target.checked?'yes':'no')
 }
 const field=(data,k,label,max=100,area=false,required=false)=>'<label>'+e(label)+(area?'<textarea':'<input')+' name="'+k+'" maxlength="'+max+'" '+(required?'required ':'')+(area?'>'+e(data[k])+'</textarea>':' value="'+e(data[k])+'"'+(k==='url'?' type="url" placeholder="https://"':'')+'>')+'</label>'
@@ -90,7 +90,7 @@ async function resume(v){
  if(v!==version)return
  const fields=select(d,'preset','Layout',['Professional','Creator','Social'])+field(d,'specialty','What are you a MAXI of?')+field(d,'open','Open to',110)+field(d,'experience','Experience',600,true)+field(d,'project','Featured project',140)+field(d,'url','Portfolio',400)+field(d,'goal','What’s next?',180)
  const refs=requests.map(r=>'<article><h3>'+e(r.project)+'</h3><p>'+e(r.body)+'</p>'+row('/people/'+r.author,r.name,r.skill)+'<div class="inline">'+(r.accepted?'<b class="pill">Confirmed</b>':'<button class="btn" data-accept="'+r.author+'">Confirm & publish</button>')+'<button class="btn light" data-remove="'+r.author+'">Remove</button></div></article>').join('<hr>')
- root.innerHTML=columns(block('Make your introduction.','<form data-save="resume">'+fields+publish(d)+'</form>','Résumé · Choose what to share'),block('Collaborations',fine('A member can credit a project and endorse a skill. Confirming displays their reference on your public profile, separately from your résumé.')+(refs||empty('No references yet.')),'Your approval required')+block('Profile tools',row('/profile','View your profile','Edit your photo, skills and availability')+row('/quick-find','Quick Find','Find a collaborator')+row('/play/','Meet in the Plaza','Optional social space')))
+ root.innerHTML=columns(block('Make your introduction.','<form data-save="resume">'+fields+publish(d)+'</form>','Résumé · Choose what to share'),block('Collaborations',fine('A member can credit a project and endorse a skill. Confirming displays their reference on your public profile, separately from your résumé.')+(refs||empty('No references yet.')),'Your approval required')+block('Profile tools',row('/profile','View your profile','Edit your photo, skills and availability')+row('/quick-find','Quick Find','Find a collaborator')))
 }
 function logoField(s){
  return '<label>Business logo<input type="file" accept="image/png,image/jpeg,image/webp" data-image></label><input type="hidden" name="logo" value="'+e(s.logo)+'"><img width="96" alt="Logo preview" '+(s.logo?'src="'+e(s.logo)+'"':'hidden')+'>'+(s.logo?'<label><input type="checkbox" name="clearLogo">Remove logo</label>':'')
@@ -127,7 +127,7 @@ async function briefing(v){
  root.innerHTML=dashboard(hq,state,focus,jobs||empty('No openings right now.'),people||empty('Check Quick Find for more people.'),events)
  fill(data,state,request)
  const dest=location.hash.slice(1)
- if(['career','deskMoney','money','progressHQ','myWorld','networkHQ'].includes(dest))$(dest)?.scrollIntoView()
+ if(['career','deskMoney','money','progressHQ','macro','networkHQ'].includes(dest))$(dest)?.scrollIntoView()
 }
 async function load(current){
  clearHQ()
@@ -170,7 +170,7 @@ root.onclick=async ev=>{
   try{
    await request('hq-item',{item,cost:Number(cost),action,day:state.today})
    if(v!==version)return
-   await load();window.scrollTo(0,top);msg(action==='remove'?'Unequipped.':'Equipped. Reopen the world to see changes.')
+   await load();window.scrollTo(0,top);msg(action==='remove'?'Unequipped.':'Equipped.')
   }catch(err){msg(err.message)}finally{b.disabled=false}
   return
  }

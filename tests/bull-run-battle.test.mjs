@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {race,conditions,route,hollywood,step} from '../play/bull-run/motor.js'
-import {items,supply,draw} from '../play/bull-run/battle.js'
+import {race,conditions,route,hollywood,step} from '../backend/paused-play/bull-run/motor.js'
+import {items,supply,draw} from '../backend/paused-play/bull-run/battle.js'
 
 function match(track=route){
  const g=race(0,conditions(),false,track,false,true,()=>.55)

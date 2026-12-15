@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {memory} from './memory-db.js'
 import {checkpoint} from '../backend/ascent-save.js'
 import {world} from '../backend/world.js'
-import {journal} from '../play/ascent/journal.js'
-import {start,levels,peak,clip,tick} from '../play/ascent/climb.js?v=peak10'
-import {restore,snapshot} from '../play/ascent/trail.js'
+import {journal} from '../backend/paused-play/ascent/journal.js'
+import {start,levels,peak,clip,tick} from '../backend/paused-play/ascent/climb.js?v=peak10'
+import {restore,snapshot} from '../backend/paused-play/ascent/trail.js'
 const make=n=>({...snapshot(start(n),{n:n-1,color:3}),skin:25})
 function browser(db,owner,cache=new Map(),transport){
  return journal({user:'s',session:()=> 's',change(){},valid:restore,

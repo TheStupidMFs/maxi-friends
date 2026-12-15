@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script>if(!location.search&&!location.hash)location.replace('/play/hq/')</script><title>MAXI World · Maxi Friends</title>
+<link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="./game.css"><link rel="stylesheet" href="/network.css?v=more2"><link rel="stylesheet" href="/gather.css?v=g1"><link rel="stylesheet" href="./world.css">
+<link rel="stylesheet" href="./plaza.css?v=peak5">
+<link rel="stylesheet" href="./party.css?v=studio1"><body><script>document.body.className=/[?&](?:plaza|meet|space|venue|hq)=/.test(location.search)?'square':'rooftop'</script><script src="/account-guard.js?v=6"></script>
+<canvas id="sky"></canvas><div id="view"></div>
+<div id="intro"><section><small>MAXI WORLD &nbsp; ★ &nbsp; PARTY CIRCUIT</small><h1>LINK<br><em>UP!</em></h1>
+<p><button id="openStudio">Choose your MF</button></p>
+<div class="choices"><button id="online" class="go">Play online →</button>
+<div class="modes"><button id="practice">Local play</button><button id="host">Invite friends</button></div>
+<div id="fine"><a href="/play/hq/">HQ</a> · <a href="/play/bull-run/">Bull Run</a> · <a href="/play/ascent/">Ascent</a> · <button id="gp">Grand Prix</button> · <button id="rooms">Rooms</button> · <a href="/play/?plaza=1">Plaza</a></div>
+</div>
+</section></div>
+<div id="top">
+<a class="brand" href="/"><img src="/assets/maxi-wordmark.svg" alt="Maxi Friends"></a>
+<nav><a href="/">Floor</a><a href="/live/">Live</a><a class="active" href="/play/">Play</a><a href="/markets/">Markets</a><a href="/work">Work</a><a href="/teams">Teams</a><a href="/inbox">Inbox</a></nav>
+<button id="account">Sign in</button></div>
+<nav class="live-mobile-nav" hidden></nav>
+<main id="plaza" aria-label="MAXI Plaza">
+ <div id="town">
+  <div id="screen"><div id="poster"><span>★ &nbsp; MAXI FRIENDS &nbsp; ★</span><b>THE<br>PLAZA</b><strong id="broadcast">Checking the lineup…</strong></div><div id="feed"></div><button id="tune" aria-label="Open the Club screen"></button></div>
+  <div id="tags"></div>
+ </div>
+ <div id="squareHead"><div id="badge"><span>PLAZA</span><button id="population">People</button></div>
+ <button id="joinPlaza">Join Plaza</button></div>
+ <button id="returnCity" class="cityPill" hidden>← Plaza</button><button id="chapterBtn" class="cityPill" hidden>★ Chapter 01</button>
+ <button id="door" hidden></button><div id="walkTip">Tap to walk &nbsp; · &nbsp; WASD or arrows</div>
+ <div id="actions">
+ <button id="wardrobe" title="Change character" aria-label="Change character"><svg viewBox="0 0 24 24"><path d="M9 4c0 4 6 4 6 0l6 3-2 5-3-1v9H8v-9l-3 1-2-5z"/></svg><span>Avatar</span></button>
+ <button id="map" aria-label="Places"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>Places</button>
+ <button id="chatBtn"><svg viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4zM8 9h8m-8 4h5"/></svg>Chat</button>
+ <button id="arcadeBtn">Link Up <span>→</span></button>
+ </div>
+ <div id="offer" hidden></div>
+ <dialog id="sheet"><button id="dismiss" aria-label="Close">×</button><section id="contents"></section></dialog>
+ <div id="alert" role="status" hidden></div>
+</main>
+<div id="tools"><button id="weekly">Weekly ranks</button><button id="recent">Recent</button><button id="help">How to</button><button id="audio">Sound off</button><div id="xp" hidden></div></div>
+<div id="play" hidden><div id="labels"><i></i><i></i><i></i><i></i></div>
+<div id="hud"><div id="score"><b></b><span id="time"></span><b></b></div><div id="info"></div><div id="progressGP" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div><div id="gains"><span id="plus0" hidden></span><span id="plus1" hidden></span></div><button id="pause" aria-label="Pause game">II</button></div>
+<div class="pad" id="p0"><b>P1</b></div><div class="pad" id="p1"><b>P2</b></div>
+<button id="dash0" class="dash">Dash</button><button id="dash1" class="dash" hidden>Dash</button><div id="callout" hidden role="status"></div><div id="big"></div><div id="hint"></div></div>
+<div id="overlay" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div id="controls" hidden><button id="mic">Team voice</button><button id="talk">Chat</button><button id="out">Leave</button></div>
+<dialog id="social"><div class="flex"><h3>Room chat</h3><button id="done">Close</button></div><div id="people"></div><div id="log" aria-live="polite"></div>
+<form id="say" class="flex"><input name="message" maxlength="120" placeholder="Say something…" required autocomplete="off"><button>Send</button></form>
+<div class="flex" id="emotes"><button>GG</button><button>🔥</button><button>🙌</button><button>😂</button></div></dialog>
+<audio id="speaker" autoplay></audio><div id="toast" role="status" hidden></div>
+<script src="/network.js?v=6"></script><script src="/gather.js?v=g2"></script><script src="./cast.js?v=peak8"></script>
+<script type="module">if(document.body.classList.contains('square'))import('./plaza.js?v=peak8');else import('./game.js?v=says1')</script></body></html>

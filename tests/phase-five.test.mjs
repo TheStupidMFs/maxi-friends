@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import {memory} from './memory-db.js'
 import {checkpoint} from '../backend/ascent-save.js'
 import {world} from '../backend/world.js'
-import {start} from '../play/ascent/climb.js?v=peak10'
-import {snapshot,restore} from '../play/ascent/trail.js'
-import {stop} from '../play/ascent/lodge.js'
-import {routes5,feature,front,progress,tally} from '../play/ascent/ridge.js'
+import {start} from '../backend/paused-play/ascent/climb.js?v=peak10'
+import {snapshot,restore} from '../backend/paused-play/ascent/trail.js'
+import {stop} from '../backend/paused-play/ascent/lodge.js'
+import {routes5,feature,front,progress,tally} from '../backend/paused-play/ascent/ridge.js'
 test('every stage has a separate cave and rescue, with one reward each',()=>{
  const p=start(0)
  for(const {cave,side,call,stage} of routes5){

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {advanceGame,input,newGame,snapshot,standings,required} from '../play/says/rules.js'
+import {advanceGame,input,newGame,snapshot,standings,required} from '../backend/paused-play/says/rules.js'
 
 function next(g,phase){
  assert.equal(advanceGame(g,g.until-1),false)

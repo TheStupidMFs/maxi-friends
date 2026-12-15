@@ -1,6 +1,6 @@
-import {earned,selection} from '../play/ascent/collection.js'
-import {onTrail,pitch} from '../play/ascent/climb.js'
-import {weight,capacity} from '../play/ascent/survival.js'
+import {earned,selection} from './paused-play/ascent/collection.js'
+import {onTrail,pitch} from './paused-play/ascent/climb.js'
+import {weight,capacity} from './paused-play/ascent/survival.js'
 import {summitStatus,checkpoint} from './ascent-save.js'
 // A non-ranked presence snapshot. Never used for XP, payments or match scores.
 let ready

@@ -1,13 +1,13 @@
-import {selection,finds,found,newFind,cleared,earned} from '../play/ascent/collection.js'
+import {selection,finds,found,newFind,cleared,earned} from '../backend/paused-play/ascent/collection.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {memory} from './memory-db.js'
 import {expedition} from '../backend/expedition.js'
 import {checkpoint} from '../backend/ascent-save.js'
-import {snapshot,restore} from '../play/ascent/trail.js'
-import {start} from '../play/ascent/climb.js?v=peak10'
-import {upgrade,rest} from '../play/ascent/homestead.js'
-import {journal} from '../play/ascent/journal.js'
+import {snapshot,restore} from '../backend/paused-play/ascent/trail.js'
+import {start} from '../backend/paused-play/ascent/climb.js?v=peak10'
+import {upgrade,rest} from '../backend/paused-play/ascent/homestead.js'
+import {journal} from '../backend/paused-play/ascent/journal.js'
 const day=86400000
 function setup(){
  const db=memory()

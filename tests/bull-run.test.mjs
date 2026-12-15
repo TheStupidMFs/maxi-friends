@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {race,route,hollywood,rcScale,bodyWidth,bodyLength,cars,conditions,mod,obstacles,laps,half} from '../play/bull-run/motor.js'
+import {race,route,hollywood,rcScale,bodyWidth,bodyLength,cars,conditions,mod,obstacles,laps,half} from '../backend/paused-play/bull-run/motor.js'
 
 const now=Date.parse('2026-05-01T12:00:00Z')
 const quote=(change24h,age=0)=>({assets:[{symbol:'BTC',change24h}],updatedAt:new Date(now-age).toISOString()})

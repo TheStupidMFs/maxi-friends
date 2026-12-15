@@ -1,2 +1,4 @@
+/play /markets/ 302
+/play/* /markets/ 302
 /markets/* /markets/index.html 200
 /* /index.html 200

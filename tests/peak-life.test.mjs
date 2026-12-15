@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {memory} from './memory-db.js'
 import {checkpoint,summitStatus} from '../backend/ascent-save.js'
 import {extras} from '../backend/social.js'
-import {start,levels,peak,tick,slip} from '../play/ascent/climb.js?v=peak10'
-import {snapshot,restore} from '../play/ascent/trail.js'
-import {visitor,stop,stock,sip,meet,inns} from '../play/ascent/lodge.js'
+import {start,levels,peak,tick,slip} from '../backend/paused-play/ascent/climb.js?v=peak10'
+import {snapshot,restore} from '../backend/paused-play/ascent/trail.js'
+import {visitor,stop,stock,sip,meet,inns} from '../backend/paused-play/ascent/lodge.js'
 const run=n=>({...snapshot(start(n),{n:0,color:1}),time:n*21,steps:23*n,skin:21})
 const put=(db,revision,save,now)=>checkpoint(db,5,{action:'save',save,revision},now)
 function environment(){

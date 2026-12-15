@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<base href="/play/">
+<title>MAXI Says · MAXI World</title>
+<meta name="theme-color" content="#100e0a">
+<link rel="icon" href="/assets/maxi.svg">
+<link rel="stylesheet" href="/network.css?v=more2">
+<link rel="stylesheet" href="says/show.css?v=2">
+<link rel="modulepreload" href="three.js">
+</head>
+<body>
+<script src="/account-guard.js?v=6"></script>
+<main id="set">
+ <picture><source media="(max-aspect-ratio: 4/5)" srcset="says/hall-mobile.webp"><img src="says/hall.webp" alt="" fetchpriority="high"></picture>
+ <div id="lights"></div>
+ <div id="marquee" aria-live="polite"><div id="display"></div><div id="timer" hidden><div></div></div></div>
+ <canvas id="stage" aria-hidden="true"></canvas>
+ <div id="names"></div>
+</main>
+<div id="scrim"></div>
+<header>
+ <a id="hq" href="hq/" aria-label="Back to MAXI HQ"><svg viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7"/></svg><img src="/assets/maxi-wordmark.svg" alt="MAXI"><b>HQ</b></a>
+ <button id="leave" hidden>Leave</button>
+ <span id="squareHead">
+  <button id="people" hidden>Room</button>
+  <button id="sound" aria-pressed="false" aria-label="Enable sound"></button>
+  <button id="how" aria-label="How to play">?</button>
+ </span>
+</header>
+<button id="skin" hidden></button>
+<div id="mine" hidden><span id="round"></span><b id="score"></b><span id="lives"></span></div>
+<div id="flash" role="status" hidden></div>
+<section id="home">
+ <div id="guide">Move only when <strong>MAXI says.</strong></div>
+ <div class="choices">
+  <button class="gold" id="quick">Play online <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+  <button id="local">Practice</button>
+  <button id="rooms">Rooms</button>
+ </div>
+</section>
+<section id="pad" hidden>
+ <div id="chain" hidden></div><div id="prompt"></div>
+ <div id="mode" hidden><button id="real">MAXI says</button><button id="fake">Fake out</button></div>
+ <div id="moves"></div>
+</section>
+<section id="wait" hidden></section>
+<dialog id="sheet" aria-labelledby="title">
+ <article><div class="row"><small>MAXI SAYS</small><button id="close" aria-label="Close">×</button></div>
+ <h1 id="title"></h1><div id="content"></div><p id="note" role="status"></p></article>
+</dialog>
+<script src="/network.js?v=6"></script>
+<script src="cast.js?v=peak8"></script>
+<script type="module" src="says/show.js?v=2"></script>
+</body></html>

@@ -1,7 +1,6 @@
 import {access} from './access.js'
-import {district,spaceInfo} from "./district.js"
+import {district} from "./district.js"
 import {shift} from './shift.js'
-import {world} from './world.js'
 export {WorldRoom} from './world-room.js'
 import {shop} from './shop.js'
 import {reserve,recordAndSend,finish,credit} from './job-ledger.js'
@@ -100,10 +99,12 @@ export default {
 // Routing table (v0.7.0+: split out of fetch() so thrown errors are caught and returned as JSON).
 async function routeRequest(request, env, cors) {
     const url = new URL(request.url)
+    // Pause the game service, including old clients and invite links. Keep all saves.
+    if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
+      return json({success:false,error:'Play is currently unavailable.'},410,cors)
     if(url.pathname.startsWith('/access/'))return access(request,url,env,cors,{json,readJson,securityRateLimit,sha256,ensureMarketplaceAccounts,createEmployeeNumber,issueEmployeeSession,requireModerator,requireSession,portalRole})
     if(url.pathname.startsWith('/district/'))return district(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ownedNfts,sha256,ensureJobsTables,ensureConversation,ensureDiscoveryTables})
     if(url.pathname.startsWith('/shift/'))return shift(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,pacificDate,ownedNfts,sha256,ensureDiscoveryTables,ensureJobsTables,ensureMaxiCalendarTables})
-    if(url.pathname.startsWith('/world/'))return world(request,url,env,cors,{space:key=>spaceInfo(env,{ownedNfts,sha256},key),requireSession,json,readJson,securityRateLimit,ensureJobsTables,ensureConversation})
     // No new deposits. Keep status, confirmation of prior transfers, refunds and release available.
     if(['/jobs/funding-quote','/jobs/fund','/jobs/x402/blockhash','/jobs/verify-paid'].includes(url.pathname))
       throw httpError(410,'Job funding is closed. Discuss terms directly in Inbox.')

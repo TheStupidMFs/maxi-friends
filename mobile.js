@@ -76,7 +76,7 @@
  }
  function signIn(){
   if(!sessionStorage.getItem('maxi.auth.return'))sessionStorage.setItem('maxi.auth.return',location.pathname+location.search+location.hash)
-  draw('Welcome to MAXI','<p>Meet collaborators, follow markets and join the World. Returning members should use their original sign-in method.</p>'+btn('v6wallet','Continue with wallet')+'<div id="otherMethods"></div><p class="hint">New sign-in methods create separate profiles. Never share a seed phrase or a sign-in code.</p>'+btn('v6browse','Keep browsing','soft'))
+  draw('Welcome to MAXI','<p>Follow markets, watch live streams and meet collaborators. Returning members should use their original sign-in method.</p>'+btn('v6wallet','Continue with wallet')+'<div id="otherMethods"></div><p class="hint">New sign-in methods create separate profiles. Never share a seed phrase or a sign-in code.</p>'+btn('v6browse','Keep browsing','soft'))
   $('#v6wallet').onclick=()=>{sessionStorage.setItem('maxi.guest.signin','1');location.assign('/')}
   $('#v6browse').onclick=()=>{sessionStorage.removeItem('maxi.auth.return');panel.close()}
   const host=$('#otherMethods')
@@ -101,7 +101,7 @@
   sessionStorage.setItem('mf.invite',incoming)
   const clean=new URL(location.href);clean.searchParams.delete('invite');history.replaceState(history.state,'',clean)
  }
- const goals=[['Work','/district/','Find people and projects'],['Markets','/markets/','Build a watchlist'],['Live','/live/','Watch or host a stream'],['Play','/play/','Meet in the Plaza']]
+ const goals=[['Markets','/markets/','Explore markets'],['Watchlist','/markets/?watchlist=1','Build a watchlist'],['Work','/district/','Find people and projects'],['Live','/live/','Watch or host a stream']]
  const goalKey=()=> 'mf.start.'+hub.me.code
  function welcome(){
   if(!localStorage.getItem(goalKey()))localStorage.setItem(goalKey(),'Floor')
@@ -113,6 +113,7 @@
   const result=await api('/access/hub')
   if(token()!==account)return
   hub=result
+  if(localStorage.getItem(goalKey())==="Play")localStorage.setItem(goalKey(),"Markets")
   const invite=sessionStorage.getItem('mf.invite')
   if(invite&&(invite===hub.me.code||!hub.eligible))sessionStorage.removeItem('mf.invite')
   if(invite&&invite!==hub.me.code&&hub.eligible&&!panel.open){
@@ -122,7 +123,7 @@
   }else if(!localStorage.getItem(goalKey())&&location.pathname==='/'&&!panel.open&&!menu.open&&!$('dialog[open]')&&!location.search)welcome()
  }
  function profile(){
-  draw('My account','<form><label>Display name<input name="name" maxlength="24" required value="'+e(hub.me.name)+'"></label><label><input type="checkbox" name="visible" '+(hub.me.visible?'checked':'')+'> Public profile</label><button>Save profile</button></form><p>Profile visibility also controls your published résumé and spaces.</p>'+link('/shift/#membership','Membership',hub.wallet?'Check licenses and manage businesses':'Builder account · Separate from wallet memberships')+link('/shift/#bank','MAXI ID','Attendance, rewards and finishes')+link('/alerts','Alerts & preferences')+btn('v6goal','Change my shortcut','soft')+btn('v6copy','Invite a friend · '+hub.count+' accepted','soft')+(hub.moderator?btn('v6cases','World moderation','soft')+link('/manager','Manager panel'):'')+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger'))
+  draw('My account','<form><label>Display name<input name="name" maxlength="24" required value="'+e(hub.me.name)+'"></label><label><input type="checkbox" name="visible" '+(hub.me.visible?'checked':'')+'> Public profile</label><button>Save profile</button></form><p>Profile visibility also controls your published résumé and spaces.</p>'+link('/shift/#membership','Membership',hub.wallet?'Check licenses and manage businesses':'Builder account · Separate from wallet memberships')+link('/shift/#bank','MAXI ID','Attendance, rewards and finishes')+link('/alerts','Alerts & preferences')+btn('v6goal','Change my shortcut','soft')+btn('v6copy','Invite a friend · '+hub.count+' accepted','soft')+(hub.moderator?btn('v6cases','Past reports','soft')+link('/manager','Manager panel'):'')+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger'))
   const f=panel.querySelector('form')
   f.onsubmit=ev=>{ev.preventDefault();action(f.querySelector('button'),async()=>{
    await api('/access/profile',{name:f.elements.name.value,public:f.elements.visible.checked});location.reload()
@@ -137,7 +138,7 @@
   if(hub.moderator)$('#v6cases').onclick=ev=>action(ev.target,async()=>review(await api('/access/cases')))
  }
  function review(d){
-  draw('World reports',link('/manager','View other moderation tools')+'<p>Timeout prevents new World joins for 24 hours. Existing sessions can finish.</p>'+d.items.map(r=>'<details><summary>'+e(r.name)+' · '+e(r.decision||'Open')+'</summary><p>'+e(r.room)+' · '+e(new Date(r.created).toLocaleString())+'</p><p>'+e(r.reason)+'</p><form data-case="'+r.id+'"><select aria-label="Decision"><option value="dismiss">Dismiss</option><option value="timeout">24-hour timeout</option><option value="restore">Restore</option></select><input required maxlength="300" placeholder="Reason for decision"><button>Record decision</button></form></details>').join('')+'<h3>Recent decisions</h3>'+d.audit.map(r=>'<p>#'+r.report+' · '+e(r.decision)+' by '+r.moderator+' · '+e(r.reason)+'</p>').join(''))
+  draw('Past reports',link('/manager','View other moderation tools')+'<p>Review previously submitted reports.</p>'+d.items.map(r=>'<details><summary>'+e(r.name)+' · '+e(r.decision||'Open')+'</summary><p>'+e(r.room)+' · '+e(new Date(r.created).toLocaleString())+'</p><p>'+e(r.reason)+'</p><form data-case="'+r.id+'"><select aria-label="Decision"><option value="dismiss">Dismiss</option><option value="timeout">24-hour timeout</option><option value="restore">Restore</option></select><input required maxlength="300" placeholder="Reason for decision"><button>Record decision</button></form></details>').join('')+'<h3>Recent decisions</h3>'+d.audit.map(r=>'<p>#'+r.report+' · '+e(r.decision)+' by '+r.moderator+' · '+e(r.reason)+'</p>').join(''))
   for(const f of panel.querySelectorAll('form'))f.onsubmit=ev=>{ev.preventDefault();action(f.querySelector('button'),async()=>review(await api('/access/cases',{report:Number(f.dataset.case),decision:f.querySelector('select').value,reason:f.querySelector('input').value})))}
  }
  const nav=menu.querySelector('nav')

@@ -1,8 +1,8 @@
 // Private progress is independent of the opt-in public presence table.
-import {trailRecord,validRecord} from '../play/ascent/backcountry.js'
-import {earned,validDisplay} from '../play/ascent/collection.js'
-import {readPack} from '../play/ascent/survival.js'
-import {onTrail,levels,peak,makePitch} from '../play/ascent/climb.js'
+import {trailRecord,validRecord} from './paused-play/ascent/backcountry.js'
+import {earned,validDisplay} from './paused-play/ascent/collection.js'
+import {readPack} from './paused-play/ascent/survival.js'
+import {onTrail,levels,peak,makePitch} from './paused-play/ascent/climb.js'
 const int=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max
 function invalid(){throw Object.assign(Error('Invalid expedition checkpoint.'),{status:400})}
 function canonical(s){
