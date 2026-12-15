@@ -1,5 +1,5 @@
 // Private progress is independent of the opt-in public presence table.
-import {levels,peak,makePitch} from '../play/ascent/climb.js'
+import {onTrail,levels,peak,makePitch} from '../play/ascent/climb.js'
 const int=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max
 function invalid(){throw Object.assign(Error('Invalid expedition checkpoint.'),{status:400})}
 function canonical(s){
@@ -24,7 +24,7 @@ function canonical(s){
  if(brace&&(!hold||brace[0]+1!==hold[0]))invalid()
  if(anchor&&(!hold||anchor[0]>hold[0]))invalid()
  const {n,stamps,skin,steps,clips,falls,bolts,time,grip,best,camp}=s
- return {n,hand,brace,strain,stamps,skin,steps,clips,falls,bolts,time,grip,best,hold,anchor,caves:s.caves??0,rescues:s.rescues??0,mission:s.mission??-1,tea:s.tea??0,met:s.met??0,stocked:s.stocked??-1,camp:{n:camp.n,color:camp.color}}
+ return {...(!hold&&onTrail(n,s.walkX,s.walkZ)?{walkX:s.walkX,walkZ:s.walkZ}:{}),n,hand,brace,strain,stamps,skin,steps,clips,falls,bolts,time,grip,best,hold,anchor,caves:s.caves??0,rescues:s.rescues??0,mission:s.mission??-1,tea:s.tea??0,met:s.met??0,stocked:s.stocked??-1,camp:{n:camp.n,color:camp.color}}
 }
 let initialized
 async function init(db){

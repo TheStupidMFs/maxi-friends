@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {memory} from './memory-db.js'
 import {expedition} from '../backend/expedition.js'
 import {snapshot,restore,forecast} from '../play/ascent/trail.js'
-import {start,tick,clip} from '../play/ascent/climb.js?v=peak7'
+import {start,tick,clip} from '../play/ascent/climb.js?v=peak9'
 const sync={action:'sync',skin:0,x:1,y:60,camp:3,color:2}
 const note={action:'note',peer:2,msg:1}
 function setup(){
@@ -73,4 +73,20 @@ test('walking off the main line finds a lookout and preserves it on reload',()=>
  for(let i=0;i<54;i++)tick(p,1/60,{x:-1})
  assert.equal(p.stamps,2)
  assert.equal(restore(snapshot(p,{})).stamps,2)
+})
+
+test('shared trails upgrade existing camps and only send walking depth for active players',async()=>{
+ const db=setup()
+ db.db.exec('CREATE TABLE peak_people(player INTEGER PRIMARY KEY,seen INTEGER,x REAL,y REAL,skin INTEGER,camp INTEGER,color INTEGER);INSERT INTO peak_people VALUES(2,80000,0,0,1,0,1)')
+ const base={...sync,x:0,y:0,camp:0}
+ const old=await expedition(db,1,base,100000)
+ assert.equal(old.people[0].camp,0)
+ const east={...base,x:22,walkZ:12}
+ await expedition(db,2,east,101000)
+ const other=(await expedition(db,1,base,102000)).people[0]
+ assert.deepEqual([other.x,other.walkZ],[22,12])
+ for(const s of [{x:48},{walkZ:5000},{walkZ:-25},{y:19},{walkZ:NaN}])await assert.rejects(expedition(db,2,{...east,...s},103000))
+ const away=(await expedition(db,1,base,123000)).people[0]
+ assert.ok(!('walkZ' in away))
+ assert.equal(away.camp,0)
 })

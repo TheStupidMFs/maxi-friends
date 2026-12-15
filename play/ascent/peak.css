@@ -39,7 +39,7 @@ footer{bottom:9%;display:grid;gap:11px}
 #scale b{position:absolute;left:-4px;border:2px solid white;border-radius:50%;width:12px;height:12px;background:var(--gold);transform:translateY(50%)}
 #buttons{position:absolute;bottom:calc(var(--b) + 12px);right:5%;display:grid;grid-template-columns:60px 80px;gap:10px;align-items:end}
 #buttons button{height:58px;border-radius:50%;font-size:14px}
-#buttons #jump{background:var(--gold);color:var(--ink);height:80px;border:2px solid white;box-shadow:0 4px #ac731a;font-size:18px;font-style:italic}
+#buttons #jump{grid-column:2;background:var(--gold);color:var(--ink);height:80px;border:2px solid white;box-shadow:0 4px #ac731a;font-size:18px;font-style:italic}
 #buttons #look{position:absolute;right:0;bottom:94px;width:58px}
 #buttons #look.on{background:var(--mint);color:var(--ink)}
 #buttons button:disabled{opacity:.52}
@@ -146,3 +146,5 @@ dialog.fireside small,.logbook{color:#ffcd71;font-weight:bold;font-size:12px}
  #message{bottom:calc(var(--b) + 46px);max-width:42vw}
  #balance{bottom:calc(var(--b) + 21px)}
 }
+
+#message.pointing::before{content:"";display:inline-block;width:12px;height:14px;vertical-align:-2px;margin-right:8px;background:var(--gold);clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);transform:rotate(var(--bearing))}

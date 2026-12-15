@@ -10,7 +10,41 @@ export const mix=(a,b,t)=>a+(b-a)*t
 export const wall=(n,y,x)=>-n*terrace-.21*y+.29*Math.sin(x*.73+n)+.16*Math.sin(y*.9+x*.36)
 export const width=n=>7.4-Math.min(n,6)*.4
 export const landing=n=>wall(n,n*pitch,0)
-export const groundEdge=n=>n===0?14:n===levels?3.2:terrace
+// Keep the face and holds independent of the traversable terrain. Both the
+// renderer and walking controls sample this same irregular ridge outline.
+export const clearing=n=>n<levels&&(n%10===0||n%50===25||[3,6,9].includes(n))
+export function span(n,side){
+ if(!n)return side<0?31:29
+ if(n===levels)return 8
+ const long=(n%2?1:-1)===side
+ if(clearing(n))return (n%50===0?24:17)+(long?3:0)
+ return width(n)+(long?3.8:1.9)+Math.cos(n*3+side)*.65
+}
+export function edgeAt(n,x){
+ const a=Math.abs(x),side=Math.sign(x)||1,t=a/span(n,side)
+ if(!n)return 33-12*t*t+2*Math.sin(x*.29)+1.2*Math.cos(x*.65)
+ if(n===levels)return 4.2-.85*t*t
+ const wing=clamp((a-width(n)+.2)/3,0,1)
+ const swell=clearing(n)?7.5+2*Math.sin(n+x*.51):1.1+.54*Math.sin(x*1.6+n)
+ return 4.04+.17*Math.cos(2*x+n)+wing*swell*(1-.75*t**5)
+}
+export function bankAt(n,x){
+ const a=Math.abs(x)
+ if(n===levels)return -10
+ return -1.35-clamp((a-width(n)-2)/4,0,1)*(clearing(n)?5+1.45*Math.cos(x*.62+n):0)
+}
+export const groundEdge=n=>edgeAt(n,0)
+export function walkBounds(n,x){
+ const center=landing(n)
+ const rx=clamp(x,-span(n,-1)+.68,span(n,1)-.68)
+ const back=mix(surface(n,rx),center+bankAt(n,rx),clamp(Math.abs(rx)-width(n)-1,0,1))
+ return {x:rx,min:back+.72,max:center+edgeAt(n,rx)-.59}
+}
+export function onTrail(n,x,z){
+ if(!Number.isFinite(x)||!Number.isFinite(z)||n>=levels)return false
+ const b=walkBounds(n,x)
+ return b.x===x&&z>=b.min-.001&&z<=b.max+.001
+}
 export const surface=(n,x)=>n===levels?landing(n)-3:wall(n,n*pitch,x)
 export function makePitch(n){
  const nodes=[]
@@ -75,9 +109,9 @@ export function challenge(p,next){
  }
 }
 export const looseLimit=n=>4.5-region(n)*.105
-export const lookouts=[{n:3,x:4.1},{n:6,x:-3.85},{n:9,x:3.85},...stages.map((_,i)=>({n:i*50+25,x:i%2?-3.85:3.85}))]
+export const lookouts=[{n:3,x:4.1},{n:6,x:-3.85},{n:9,x:3.85},...stages.map((_,i)=>({n:i*50+25,x:i%2?-14:14}))]
 export function start(n=0){
- return {n,hand:0,previousHand:0,brace:null,previousBrace:null,broken:null,caves:0,rescues:0,mission:-1,tea:0,met:0,stocked:-1,stamps:0,x:0,y:n*pitch,z:n===0?8:landing(n)+2.15,mode:'walk',grip:100,hold:null,anchor:null,
+ return {n,hand:0,previousHand:0,brace:null,previousBrace:null,broken:null,caves:0,rescues:0,mission:-1,tea:0,met:0,stocked:-1,stamps:0,x:0,y:n*pitch,z:n===0?19:landing(n)+2.15,mode:'walk',grip:100,hold:null,anchor:null,
   bolts:2,clock:0,v:0,angle:0,dist:0,stride:0,falls:0,clips:0,best:n*pitch,time:0,high:n,
   wait:0,flash:'',notice:0,paused:false,steps:0,air:0}
 }
@@ -105,6 +139,7 @@ export function recover(p){
  Object.assign(p,{...state,caves:p.caves,rescues:p.rescues,mission:p.mission,tea:p.tea,met:p.met,stocked:p.stocked,stamps:p.stamps,best:p.best,falls:p.falls,clips:p.clips,time:p.time,steps:p.steps,
   bolts:p.bolts,anchor:p.anchor})
  if(p.anchor){Object.assign(p,target(p.anchor));p.hold=p.anchor;p.mode='cling'}
+ else p.z=landing(p.n)+1.85
  say(p,p.anchor?'Rope caught you':'Back on the ledge')
 }
 function move(p,q,hand=0){
@@ -130,7 +165,7 @@ export function tick(p,dt,input={}){
   const speed=Math.hypot(x,up)
   p.stride=speed>.78?4.35:2.2
   if(speed>.05){
-   p.x=clamp(p.x+x*p.stride*dt,-width(p.n)+.5,width(p.n)-.5)
+   p.x+=x*p.stride*dt
    p.z-=up*p.stride*dt;p.angle=Math.atan2(x,up);p.dist+=speed*p.stride*dt
   }
   p.walking=speed>.05
@@ -138,8 +173,9 @@ export function tick(p,dt,input={}){
   p.v-=dt*14;p.air+=p.v*dt
   if(p.air<=0)p.air=p.v=0
   p.y=p.n*pitch+p.air
+  const limits=walkBounds(p.n,p.x)
+  p.x=limits.x;p.z=clamp(p.z,limits.min,limits.max)
   const back=surface(p.n,p.x)
-  p.z=clamp(p.z,back+.72,landing(p.n)+groundEdge(p.n)-.53)
   const k=lookouts.findIndex(a=>a.n===p.n)
   if(k>=0&&!(p.stamps&(1<<k))){
    const x=lookouts[k].x
@@ -149,7 +185,7 @@ export function tick(p,dt,input={}){
    }else if(p.notice<=0)say(p,x>0?'Explore right for a lookout →':'← Explore left for a lookout')
   }
   p.grip=Math.min(100,p.grip+dt*42)
-  if((up>.2||tap||action)&&p.z-back<1.68){
+  if(Math.abs(p.x)<width(p.n)&&(up>.2||tap||action)&&p.z-back<1.68){
    if(Math.abs(p.x)<1.48){
     p.angle=0;p.v=p.air=0;move(p,routes[p.n][0])
    }else say(p,p.x>0?'← Move left to the chalk mark':'Move right to the chalk mark →')

@@ -4,7 +4,7 @@ import {memory} from './memory-db.js'
 import {checkpoint} from '../backend/ascent-save.js'
 import {world} from '../backend/world.js'
 import {journal} from '../play/ascent/journal.js'
-import {start,levels,peak,clip,tick} from '../play/ascent/climb.js?v=peak7'
+import {start,levels,peak,clip,tick} from '../play/ascent/climb.js?v=peak9'
 import {restore,snapshot} from '../play/ascent/trail.js'
 const make=n=>({...snapshot(start(n),{n:n-1,color:3}),skin:25})
 function browser(db,owner,cache=new Map(),transport){
@@ -102,4 +102,16 @@ test('loose rock countdown and hand survive transfer, older saves start with bot
  const old=restore(save)
  assert.equal(old.hand,0)
  assert.equal(old.clock,0)
+})
+
+test('save and restore a side trail between devices, falling back safely for invalid positions',async()=>{
+ const db=memory(),p=start()
+ Object.assign(p,{x:-23,z:12})
+ const save={...snapshot(p,{n:-1,color:0}),skin:1}
+ await checkpoint(db,2,{action:'save',revision:0,save})
+ const loaded=restore((await checkpoint(db,2,{action:'load'})).save)
+ assert.deepEqual([loaded.x,loaded.z],[-23,12])
+ await checkpoint(db,2,{action:'save',revision:1,save:{...save,walkZ:500}})
+ const fallback=restore((await checkpoint(db,2,{action:'load'})).save)
+ assert.deepEqual([fallback.x,fallback.z],[start().x,start().z])
 })

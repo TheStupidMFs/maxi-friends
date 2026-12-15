@@ -1,5 +1,5 @@
 import * as T from '../three.js'
-import {region,looseLimit,levels,lookouts,wall,landing,width,routes,pitch,peak,clamp} from './climb.js?v=peak7'
+import {clearing,span,bankAt,edgeAt,region,looseLimit,levels,lookouts,wall,landing,width,routes,pitch,peak,clamp} from './climb.js?v=peak9'
 const V=(...args)=>new T.Vector3(...args),pi=Math.PI
 const sun=V(-.84,.48,.48).normalize()
 const rock=['#835852','#936657','#b77d59','#c29072','#98726c','#776476']
@@ -113,11 +113,11 @@ export function mountain(scene){
   for(let i=0;i<N;i++){
    const a=i*2*pi/N
    const ridge=Math.sin(9*a+layer*7)*.57+Math.cos(20*a-layer)*.27+rand()*.105
-   const h=146-layer*73+ridge*(204-layer*74)
+   const h=116-layer*66+ridge*(167-layer*69)
    const r=470-layer*146
    const column=[]
    for(let j=0;j<=9;j++){
-    const d=r*(1-.064*j)+rand()*16,t=a+Math.sin(j*.8+i*.12)*.018
+    const d=r*(1-.054*j)+rand()*16,t=a+Math.sin(j*.8+i*.12)*.018
     column.push(V(d*Math.sin(t),h-(h+77)*j/9+rand()*9,d*Math.cos(t)))
    }
    rows.push(column)
@@ -129,7 +129,7 @@ export function mountain(scene){
   }
   flush()
  }
- const ridges=scene.children.slice(ridgeStart)
+
  const lake=new T.Mesh(new T.CircleGeometry(470,90),new T.MeshBasicMaterial({color:0x16869a}))
  lake.rotation.x=-pi/2;lake.position.y=-47;scene.add(lake)
  for(let i=0;i<600;i++){
@@ -138,12 +138,13 @@ export function mountain(scene){
  }
  for(let i=0;i<63;i++){
   const a=rand()*6.28,d=42+rand()*97,x=Math.sin(a)*d,z=Math.cos(a)*d
-  if(z<2&&Math.abs(x)<25)continue
+  if(z<39&&z>-32&&Math.abs(x)<36)continue
   const h=12+rand()*67
   lump(x,-48,z,10+rand()*12,h,14,'#264b55',8,.42)
   for(let j=0;j<6;j++)tree(x+rand()*7-3,-48+.55*h,z+rand()*6-3,3+rand()*8)
  }
  flush()
+ const ridges=scene.children.slice(ridgeStart)
  const bands=new Map()
  const faces=[
   rock,
@@ -230,32 +231,102 @@ export function mountain(scene){
 
  }
  function ledge(n,ice,trees){
-  const y=n*pitch,z=landing(n),w=width(n)+.35,front=z+(n===0?14:n===levels?3.6:4.1)
-  const far=n===levels?z-10:z-1.4
-  for(let j=0;j<24;j++){
-   const x=w*(j/12-1),xx=x+w/12
-   const a=V(x,y,far),b=V(xx,y,far),c=V(x,y,front),d=V(xx,y,front)
-   const tint=ice?'#e2efff':n===0?'#b6986c':'#c79d72'
-   tri(a,c,d,tint);tri(a,d,b,tint)
-   const depth=n?1.3:62
-   tri(c,V(x,y-depth,front-1),d,rock[1]);tri(d,V(x,y-depth,front-1),V(xx,y-depth,front-1),rock[2])
+  const y=n*pitch,z=landing(n),open=clearing(n),meadow=trees&&open
+  const tint=ice?'#e2efff':meadow?'#9dba68':n>300?'#aa8d7d':'#c79d72'
+  // Sample a continuous rim. Keep the lip directly over the previous
+  // climbing line thin, with heavier buttresses under the side trails.
+  const left=-span(n,-1),right=span(n,1),count=Math.ceil((right-left)*1.65)
+  let prev
+  function rim(x){
+   const floor=V(x,y,z+edgeAt(n,x)),rear=V(x,y,z+bankAt(n,x))
+   const outer=clamp((Math.abs(x)-width(n))/3,0,1)
+   const depth=n?1.15+outer*(9+rand()*7):63
+   const base=x*(1-.56*outer)
+   return [rear,floor,V(base,y-depth,floor.z-1-outer*3),V(base,y-depth,rear.z+1)]
+  }
+  for(let i=0;i<=count;i++){
+   const x=left+(right-left)*i/count,row=rim(x)
+   if(prev){
+    tri(prev[0],prev[1],row[1],tint);tri(prev[0],row[1],row[0],tint)
+    for(let j=1;j<=3;j++){
+     const k=(j+1)%4,c=pick(ice?faces[6]:rock)
+     tri(prev[j],prev[k],row[k],c);tri(prev[j],row[k],row[j],c,.78)
+    }
+   }
+   if(i===0||i===count){
+    tri(row[0],row[1],row[2],rock[1]);tri(row[0],row[2],row[3],rock[2])
+   }
+   prev=row
   }
   flush(stone)
-  for(const s of [-1,1]){
-   for(let i=0;i<17;i++){
-    const x=(w+rand()*.9)*s
-    lump(x,y-.8,z+(front-z)*rand(),1.15,1.45,2.1,pick(rock))
+  // A light, winding track links the approach, the two overlooks and the wall.
+  function path(length,sample,r,reverse=false){
+   let a,b
+   for(let i=0;i<=length;i++){
+    const [x,d,dx,dz]=sample(i/length)
+    const w=r*(.87+.26*rand())*(reverse?-1:1),level=y+(dx?.014:.023),c=V(x+dx*w,level,z+d+dz*w),e=V(x-dx*w,level,z+d-dz*w)
+    if(a){
+     const sand=ice?'#c5d7eb':'#d7ad77'
+     tri(a,b,e,sand);tri(a,e,c,sand)
+    }
+    if(meadow)for(const v of [c,e]){
+     for(let j=0;j<4;j++){
+      const a=v.x+(rand()-.5)*.68,b=v.z+(rand()-.5)*.65
+      lump(a,y+.018,b,.058+rand()*.18,.033,.1+rand()*.14,pick(['#dbc094','#bab474','#c49b63']),4)
+     }
+    }
+    a=c;b=e
    }
-   for(let i=0;i<(n===0?7:2);i++)if(trees)tree(s*(w-.35-rand()),y,z+1+rand()*(front-z-1),n?2+rand()*2:4+rand()*5,n>2)
   }
-  for(let i=0;i<150;i++){
-   const x=(rand()-.5)*w*2,zz=far+rand()*(front-far)
-   if(trees&&Math.abs(x)>2.4&&rand()<.66){
+  if(!n)path(42,t=>[1.1*Math.sin(2*pi*t),.6+t*30,1,0],1.47)
+  for(const s of [-1,1]){
+   const w=span(n,s)
+   if(open)path(Math.ceil(w*1.7),t=>[s*(w-1.1)*t,n?2.03+.51*Math.sin(t*8):13+3*Math.sin(t*6+s)*t,0,1],n?.65:1.05,s>0)
+   // Group trees near the banks, leaving long views over the valley.
+   for(let i=0;i<(open?16:4);i++){
+    const x=s*(width(n)*.9+rand()*(w-width(n)*.9)),d=bankAt(n,x)
+    lump(x,y-.45,z+d,1.1+rand(),.85+rand(),1.18,pick(ice?faces[6]:rock))
+    if(trees&&i%2===0)tree(x,y,z+d+.24,2.6+rand()*4.1,n>2)
+   }
+   if(open){
+    for(let i=0;i<(n?14:41);i++){
+     const x=s*(width(n)+rand()*(w-width(n))),d=edgeAt(n,x)
+     lump(x,y-.7,z+d-.14,.55+rand()*.8,1.18,.73,pick(ice?faces[6]:rock))
+    }
+    // A single pennant marks each outer viewpoint.
+    const x=s*(w-1.25),d=n?3.4:13+3*Math.sin(6+s)+1.8
+    post(x,y,z+d,2.45,.05,'#4e3627')
+    tri(V(x,y+2.45,z+d),V(x,y+1.86,z+d),V(x-s*1.14,y+2.15,z+d-.16),'#ffd340',1.5)
+    for(let j=0;j<4;j++)lump(x,y+.11+j*.19,z+d,.54-j*.075,.21,.46-j*.07,pick(rock))
+   }
+  }
+  for(let i=0;i<(n?open?200:69:870);i++){
+   const x=left+rand()*(right-left),d=bankAt(n,x),zz=d+rand()*(edgeAt(n,x)-d)
+   if(Math.abs(x)<2.1||open&&Math.abs(zz-(n?2:13))<(n?1.28:3.5))continue
+   if(trees&&rand()<.79){
     for(let j=0;j<4;j++){
      const dx=rand()*.27
-     tri(V(x+dx,y,zz),V(x+dx+.07,y,zz),V(x+.52*dx,y+.12+rand()*.37,zz+.1),pick(['#ca9e3d','#92a13a','#65915a']))
+     tri(V(x+dx,y,z+zz),V(x+dx+.07,y,z+zz),V(x+.52*dx,y+.12+rand()*.32,z+zz+.1),pick(['#ca9e3d','#92a13a','#65915a']))
     }
-   }else lump(x,y,zz,.04+rand()*.16,.035,.12,ice?pick(frost):pick(rock),4)
+   }else lump(x,y,z+zz,.04+rand()*.16,.035,.12,ice?pick(frost):pick(rock),4)
+  }
+  if(!n){
+   for(const s of [-1,1]){
+    for(let i=0;i<24;i++){
+     const x=s*(3+rand()*20),d=8+rand()*13
+     if(Math.abs(d-13)<2.7)continue
+     const blooms=pick(['#ffe56a','#f3fbf0','#ee854a'])
+     for(let j=0;j<9;j++){
+      const u=x+rand()*1.7,v=d+rand()*1.5,h=.09+rand()*.15
+      tri(V(u,y,v),V(u+.047,y,v),V(u+.04,y+h,v),pines[2])
+      lump(u+.04,y+h,v,.065,.053,.061,blooms,4)
+     }
+    }
+    for(let i=0;i<15;i++){
+     const x=s*(13+rand()*12),d=i<9?1.1+rand()*3:edgeAt(n,x)-1
+     tree(x,y,z+d,2.4+rand()*5)
+    }
+   }
   }
   flush()
   const x=n===levels?-1.42:-2.95
@@ -267,41 +338,6 @@ export function mountain(scene){
   }
   flush()
  }
- // Alpine trail markers and canvas tents at the approach.
- for(const [x,z] of [[-3.6,5],[4.3,9]]){
-  const top=V(x,1.75,z),end=V(x,1.75,z-2.3)
-  for(const s of [-1,1]){
-   const b=V(x+s*1.45,0,z),c=V(x+s*1.45,0,z-2.3)
-   tri(b,top,end,'#ffa321');tri(b,end,c,'#fa651c')
-   tri(top,b,V(x,0,z),'#faad25')
-   tri(V(x,1.34,z+.01),V(x+s*.83,0,z+.01),V(x,0,z+.01),'#392842')
-  }
- }
- for(let i=0;i<7;i++){
-  const x=-6+i*2
-  post(x,0,13,1.08,.07,'#6d3a28')
-  if(i<6)for(let j=0;j<12;j++){
-   const t=j/12
-   const y=.9-.21*Math.sin(pi*t)
-   lump(x+2*t,y,13,.147,.037,.033,'#b97237',4,.87)
-   if(j===4||j===8)tri(V(x+2*t,y,13),V(x+2*t+.24,y,13),V(x+2*t+.12,y-.34,13.06),pick(['#e74221','#1da7a3','#ffad03']),1.5)
-  }
- }
- for(let i=0;i<76;i++){
-  const x=(rand()-.5)*12,z=rand()*12
-  if(Math.abs(x)>1.4)lump(x,.04,z,.13+rand()*.36,.15+rand()*.38,.33,pick(rock))
- }
- for(const s of [-1,1]){
-  for(let i=0;i<4;i++){
-   const x=s*(2.9+rand()*2.5),z=10+rand()*2.9
-   tree(x,0,z,2.4+rand()*4)
-  }
-  for(let i=0;i<150;i++){
-   const x=s*(1+rand()*3.5),z=8+rand()*5
-   tri(V(x,0,z),V(x+.11,0,z),V(x+.2,.11+rand()*.5,z),pick(['#dea83c','#e58928','#739444','#93b056']))
-  }
- }
- flush()
  const beacons=lookouts.map(({n,x})=>{
   const y=n*pitch,z=landing(n)+2
   for(let i=0;i<4;i++)lump(x,y+.15+i*.22,z,.49-i*.068,.25,.39-i*.06,i===2?'#ffc13a':'#49445a',7,.74)
@@ -341,9 +377,9 @@ export function mountain(scene){
    mesh.position.set(tremor*Math.sin(time*41),-5*drop*drop,drop*1.4)
   }
   // Keep the distant skyline around the current ridge, independently of the local cliffs.
-  const lift=Math.max(0,camera.position.y-154)
+  const lift=Math.max(0,camera.position.y-65)
   for(const ridge of ridges){
-   ridge.position.set(0,lift,-lift*.39)
+   ridge.position.set(0,lift-(ridge===lake?47:0),-lift*.39)
    ridge.rotation.y=lift*.00041
   }
   sky.material.uniforms.night.value=Math.pow(Math.sin(Math.PI*camera.position.y/3000),4)

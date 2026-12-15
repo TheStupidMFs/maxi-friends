@@ -116,3 +116,28 @@ test('loose rock breaks and catches on last solid clip, blue traverse bypasses i
  tick(p,.016,{hand:1})
  assert.equal(p.hold.line,1)
 })
+
+test('each shelf has a continuous walkable return line and no side shortcuts up the wall',async()=>{
+ const {levels,clearing,span,landing,onTrail,walkBounds,lookouts}=await import('../play/ascent/climb.js')
+ for(let n=0;n<levels;n++){
+  for(const side of [-1,1]){
+   const extent=span(n,side)
+   assert.ok(extent>width(n))
+   if(clearing(n))assert.ok(extent>=17)
+   for(let d=0;d<extent-.68;d+=.35){
+    assert.ok(onTrail(n,d*side,landing(n)+2.15))
+   }
+   const p=start(n)
+   p.x=side*(extent-.7)
+   p.z=walkBounds(n,p.x).min
+   tick(p,1/60,{up:1,action:true})
+   assert.equal(p.mode,'walk')
+   assert.ok(onTrail(n,p.x,p.z))
+  }
+ }
+ for(const [i,{n,x}] of lookouts.entries()){
+  const p=start(n)
+  for(let j=0;j<220&&p.stamps===0;j++)tick(p,1/60,{x:Math.sign(x)})
+  assert.equal(p.stamps,1<<i)
+ }
+})

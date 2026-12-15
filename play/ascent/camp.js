@@ -1,6 +1,5 @@
 import * as T from '../three.js'
-import {stop,visitor} from './lodge.js?v=peak7'
-import {landing,wall} from './climb.js?v=peak7'
+import {clearing,landing,wall} from './climb.js?v=peak9'
 import {climber} from './climber.js?v=peak7'
 export const colors=['#ff8839','#36e1be','#e65b99','#6389ff']
 export const notes=['See you at the top!','Left route has good rests.','I passed your camp!','Save a clip for the gap.']
@@ -45,30 +44,37 @@ export function parties(scene){
    const n=a.camp
    if(n<0||Math.abs(p.y-n*20)>34||i>=tents.length)continue
    const slot=slots.get(n)||0
-   if(slot>1||stop(n)&&slot>0)continue
+   const wide=clearing(n)
+   if(slot>=(wide?4:2))continue
    slots.set(n,slot+1)
-   const t=tents[i++],s=stop(n)?-1:slot?-1:1
+   const t=tents[i++],s=slot%2?1:-1
    t.group.visible=true;t.panel.color.set(colors[a.color])
-   t.group.position.set(s*(visitor(n)?3.36:n?2.15:1.96),n*20+.03,landing(n)+(n?1.42:4.35))
+   const x=wide?(n?8.2:5.8)+3.25*Math.floor(slot/2):4.72
+   const depth=!n?8.65:wide?0.42:1.5
+   t.group.position.set(s*x,n*20+.03,landing(n)+depth)
    t.group.rotation.y=-s*.38;t.ring.scale.setScalar(1+.09*Math.sin(time*7))
   }
-  const visible=people.filter(a=>Number.isInteger(a.skin)&&Math.abs(a.y-p.y)<14).slice(0,3)
+  const distance=a=>Math.hypot(a.x-p.x,a.y-p.y,(a.walkZ??wall(Math.floor(a.y/20),a.y,a.x))-p.z)
+  const visible=people.filter(a=>Number.isInteger(a.skin)&&Math.abs(a.y-p.y)<14).sort((a,b)=>distance(a)-distance(b)).slice(0,3)
   for(const [id,g] of guests)if(!visible.some(a=>a.id===id&&a.skin===g.skin)){
    if(g.rig)scene.remove(g.rig.root)
    guests.delete(id)
   }
   for(const a of visible){
    if(!guests.has(a.id)){
-    const g={skin:a.skin,x:a.x,y:a.y};guests.set(a.id,g)
+    const g={skin:a.skin,x:a.x,y:a.y,z:a.walkZ};guests.set(a.id,g)
     climber(a.skin,true).then(r=>{if(guests.get(a.id)===g){g.rig=r;scene.add(r.root)}}).catch(()=>guests.delete(a.id))
    }
    const g=guests.get(a.id)
    if(!g.rig)continue
    const f=1-Math.exp(-dt*.78)
    g.x+=(a.x-g.x)*f;g.y+=(a.y-g.y)*f
-   const n=Math.floor(g.y/20),x=g.x,y=g.y,z=y%20<.1?landing(n)+2:wall(n,y,x)+.69
-   g.rig.root.visible=Math.hypot(x-p.x,y-p.y)>.92
-   g.rig.update({x,y,z,mode:y%20<.1?'walk':'cling',hold:{x,y:y+1.44,z:z-.47},hand:1,angle:0,air:0,grip:100,clock:0,duration:1},dt,false)
+   const n=Math.floor(g.y/20),x=g.x,y=g.y,walking=a.walkZ!=null||y%20<.1
+   const target=a.walkZ??(walking?landing(n)+2:wall(n,y,x)+.69)
+   g.z=a.walkZ!=null&&g.z!=null?g.z+(target-g.z)*f:target
+   const z=g.z
+   g.rig.root.visible=Math.hypot(x-p.x,y-p.y,z-p.z)>.92
+   g.rig.update({x,y,z,mode:walking?'walk':'cling',hold:{x,y:y+1.44,z:z-.47},hand:1,angle:0,air:0,grip:100,clock:0,duration:1},dt,false)
   }
  }
 }

@@ -1,3 +1,4 @@
+import {onTrail,pitch} from '../play/ascent/climb.js'
 import {summitStatus} from './ascent-save.js'
 // A non-ranked presence snapshot. Never used for XP, payments or match scores.
 let ready
@@ -9,10 +10,16 @@ const visible=`JOIN employees e ON e.id=a.player AND e.status='ACTIVE'
 export async function expedition(db,id,b,now=Date.now()){
  if(ready!==db){
   await db.batch([
-   'CREATE TABLE IF NOT EXISTS peak_people(player INTEGER PRIMARY KEY,seen INTEGER,x REAL,y REAL,skin INTEGER,camp INTEGER,color INTEGER)',
+   'CREATE TABLE IF NOT EXISTS peak_people(player INTEGER PRIMARY KEY,seen INTEGER,x REAL,y REAL,skin INTEGER,camp INTEGER,color INTEGER,walk_z REAL)',
    'CREATE INDEX IF NOT EXISTS peak_seen ON peak_people(seen)',
    'CREATE TABLE IF NOT EXISTS peak_notes(owner INTEGER,player INTEGER,msg INTEGER,sent INTEGER,PRIMARY KEY(owner,player))'
   ].map(q=>db.prepare(q)))
+  // Shared camps from before the open trails have no depth coordinate.
+  const hasDepth=async()=> (await db.prepare('PRAGMA table_info(peak_people)').all()).results.some(c=>c.name==='walk_z')
+  if(!await hasDepth()){
+   try{await db.prepare('ALTER TABLE peak_people ADD COLUMN walk_z REAL').run()}
+   catch(error){if(!await hasDepth())throw error}
+  }
   ready=db
  }
  const fail=()=>{throw Object.assign(Error('Check the camp and try again.'),{status:400})}
@@ -36,9 +43,11 @@ export async function expedition(db,id,b,now=Date.now()){
  }
  if(b.action==='check')return {shared:!!await db.prepare('SELECT 1 FROM peak_people WHERE player=? AND seen>?').bind(id,cutoff).first()}
  if(b.action!=='sync'||!valid(b.skin,0,25)||!valid(b.color,0,3)||!valid(b.camp,-1,1049)||
-  !Number.isFinite(b.x)||Math.abs(b.x)>8||!Number.isFinite(b.y)||b.y<0||b.y>21000)fail()
+  !Number.isFinite(b.x)||!Number.isFinite(b.y)||b.y<0||b.y>21000)fail()
+ const walkZ=b.walkZ??null
+ if(walkZ===null?Math.abs(b.x)>8:!onTrail(Math.floor(b.y/pitch),b.x,walkZ)||b.y%pitch>1.1)fail()
  if(b.skin===2&&!await summitStatus(db,id,true))b={...b,skin:0}
- await db.prepare('INSERT OR REPLACE INTO peak_people(player,seen,x,y,skin,camp,color) VALUES(?,?,?,?,?,?,?)').bind(id,now,b.x,b.y,b.skin,b.camp,b.color).run()
+ await db.prepare('INSERT OR REPLACE INTO peak_people(player,seen,x,y,skin,camp,color,walk_z) VALUES(?,?,?,?,?,?,?,?)').bind(id,now,b.x,b.y,b.skin,b.camp,b.color,walkZ).run()
  const rows=await db.prepare(`SELECT a.*,e.display_name,e.is_public FROM peak_people a ${visible}
  AND ((seen>? AND abs(y-?)<25) OR (camp>=0 AND seen>? AND abs(camp*20-?)<35)) ORDER BY seen DESC LIMIT 14`)
  .bind(...args,now-18000,b.y,cutoff,b.y).all()
@@ -47,6 +56,6 @@ export async function expedition(db,id,b,now=Date.now()){
  const name=r=>r.is_public&&r.display_name?r.display_name.slice(0,22):'Climber'
  return {notes:inbox.results.map(r=>({name:name(r),msg:r.msg})),people:rows.results.map(r=>({
   id:r.player,name:name(r),camp:r.camp,color:r.color,
-  ...(now-r.seen<18000?{x:r.x,y:r.y,skin:r.skin}:{})
+  ...(now-r.seen<18000?{x:r.x,y:r.y,skin:r.skin,...(r.walk_z!=null?{walkZ:r.walk_z}:{})}:{})
  }))}
 }
