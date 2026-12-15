@@ -72,7 +72,7 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
   const ageSeconds = cached ? Math.max(0, (Date.now() - Date.parse(cached.updated_at)) / 1000) : Infinity
 
   if (cached && ageSeconds <= freshness) {
-    return json({ ...JSON.parse(cached.payload_json), cached: true }, 200, cors)
+    return json({ ...cachedMarketPayload(cached), cached: true }, 200, cors)
   }
 
   try {
@@ -92,7 +92,7 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
   } catch (error) {
     observe(url.pathname,'unavailable')
     if (cached) {
-      const payload = JSON.parse(cached.payload_json)
+      const payload = cachedMarketPayload(cached)
       return json(
         {
           ...payload,
@@ -253,6 +253,19 @@ async function readCache(db, cacheKey = CACHE_KEY) {
   return db.prepare(`SELECT payload_json,updated_at FROM maxi_market_cache WHERE cache_key=?`).bind(cacheKey).first()
 }
 
+// Older cached Coinbase directories used array positions as ranks.
+function cachedMarketPayload(row) {
+  const payload = JSON.parse(row.payload_json)
+  if (payload.source === 'Coinbase Exchange' && Array.isArray(payload.assets)) {
+    for (const asset of payload.assets) if ('rank' in asset) asset.rank = null
+  }
+  return payload
+}
+
+function validPrice(value) {
+  return (typeof value === 'string' || typeof value === 'number') && finiteOrNull(value) > 0
+}
+
 async function fetchMarketAssets() {
   const headers = { Accept: 'application/json', 'User-Agent': 'MaxiFriends/1.0 (maxifriends.com)' }
   try {
@@ -273,8 +286,9 @@ async function fetchCoinGeckoAssets(headers) {
   const url = `${COINGECKO_API}/coins/markets?vs_currency=usd&ids=${ids}&order=market_cap_desc&per_page=${CURATED_ASSETS.length}&page=1&sparkline=true&price_change_percentage=1h,24h,7d`
   const response = await fetch(url, { headers, cf: { cacheEverything: true, cacheTtl: ASSETS_FRESH_SECONDS } })
   if (!response.ok) throw new Error(`CoinGecko assets returned ${response.status}`)
-  const rows = await response.json()
-  if (!Array.isArray(rows) || rows.length < 3) throw new Error('CoinGecko assets were incomplete')
+  const payload = await response.json()
+  const rows = Array.isArray(payload) ? payload.filter(item => validPrice(item?.current_price)) : []
+  if (rows.length < 3) throw new Error('CoinGecko assets were incomplete')
   return {
     success: true,
     source: 'CoinGecko',
@@ -314,7 +328,7 @@ async function fetchCoinPaprikaAssets(headers) {
     if (!response.ok) continue
     const item = await response.json()
     const quote = item?.quotes?.USD || {}
-    if (!Number.isFinite(Number(quote.price))) continue
+    if (!validPrice(quote.price)) continue
     const [id, , symbol, name] = CURATED_ASSETS[index]
     assets.push({
       id,
@@ -355,21 +369,21 @@ async function fetchCoinbaseAssets(headers) {
     ['LINK-USD', 'chainlink', 'LINK', 'Chainlink'],
     ['DOT-USD', 'polkadot', 'DOT', 'Polkadot'],
   ]
-  const results = await Promise.all(products.map(async ([product, id, symbol, name], index) => {
+  const results = await Promise.all(products.map(async ([product, id, symbol, name]) => {
     const response = await fetch(`${COINBASE_API}/products/${product}/stats`, {
       headers,
       cf: { cacheEverything: true, cacheTtl: ASSETS_FRESH_SECONDS },
     })
     if (!response.ok) return null
     const item = await response.json()
-    const price = Number(item?.last), open = Number(item?.open), baseVolume = Number(item?.volume)
-    if (!Number.isFinite(price)) return null
+    const price = Number(item?.last), open = Number(item?.open), baseVolume = finiteOrNull(item?.volume)
+    if (!validPrice(item?.last)) return null
     return {
       id, symbol, name, image: '', priceUsd: price, change1h: null,
       change24h: Number.isFinite(open) && open > 0 ? ((price - open) / open) * 100 : null,
       change7d: null, marketCapUsd: null,
       volume24hUsd: Number.isFinite(baseVolume) ? baseVolume * price : null,
-      rank: index + 1, high24h: finiteOrNull(item?.high), low24h: finiteOrNull(item?.low), sparkline: [],
+      rank: null, high24h: finiteOrNull(item?.high), low24h: finiteOrNull(item?.low), sparkline: [],
     }
   }))
   const assets = results.filter(Boolean)
@@ -431,7 +445,7 @@ async function fetchCoinGecko(headers) {
   ]
   const assets = config.map(([id, symbol, name]) => {
     const item = prices?.[id]
-    if (!item || !Number.isFinite(Number(item.usd))) throw new Error(`Missing ${symbol} market price`)
+    if (!item || !validPrice(item.usd)) throw new Error(`Missing ${symbol} market price`)
     return {
       id,
       symbol,
@@ -477,7 +491,7 @@ async function fetchCoinPaprika(headers) {
   const global = payloads.pop() || {}
   const assets = payloads.map((item) => {
     const quote = item?.quotes?.USD || {}
-    if (!item?.symbol || !Number.isFinite(Number(quote.price))) throw new Error('CoinPaprika returned incomplete data')
+    if (!item?.symbol || !validPrice(quote.price)) throw new Error('CoinPaprika returned incomplete data')
     return {
       id: item.id,
       symbol: String(item.symbol),
@@ -526,8 +540,8 @@ async function fetchCoinbase(headers) {
     const [, id, symbol, name] = products[index]
     const price = Number(item?.last)
     const open = Number(item?.open)
-    const baseVolume = Number(item?.volume)
-    if (!Number.isFinite(price)) throw new Error(`Coinbase returned incomplete ${symbol} data`)
+    const baseVolume = finiteOrNull(item?.volume)
+    if (!validPrice(item?.last)) throw new Error(`Coinbase returned incomplete ${symbol} data`)
     return {
       id,
       symbol,
