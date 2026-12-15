@@ -1,13 +1,7 @@
 .floor-main .bell{display:block;order:-10;background:white;border-bottom:1px solid #dfded9;font:14px/1.4 Arial,Helvetica,sans-serif;color:#121b30;max-width:100%;min-width:0;isolation:isolate}
-.bell .bell-face{position:relative;isolation:isolate;background:#112656;color:white;padding:21px 24px;overflow:hidden}
-.bell .bell-face:after{content:"";inset:0;position:absolute;background:linear-gradient(90deg,#101e42 0%,#101e42c4 33%,transparent 74%),url(/assets/bell-sky.svg) right bottom/auto 100% no-repeat,linear-gradient(120deg,#111f47 30%,#2458ca);z-index:-1}
-.bell .bell-face.after:after{filter:hue-rotate(17deg) saturate(.78)}
-.bell .bell-face h2{font-size:clamp(26px,3vw,36px);letter-spacing:-1.45px;line-height:1.14;margin:6px 0 14px;font-weight:850;width:72%;color:white;overflow-wrap:anywhere}
 .bell small{display:block;font:bold 10px/1.45 Arial,sans-serif;letter-spacing:1.35px;text-transform:uppercase;color:#1b48ae}
-.bell .bell-face small{color:#ffe260}
-.bell .bell-face>div,.bell .bell-line,.bell .bell-end{display:flex;align-items:center;gap:18px}
+.bell .bell-line,.bell .bell-end{display:flex;align-items:center;gap:18px}
 .bell :is(button,a){display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;min-height:36px;text-decoration:none;cursor:pointer;font:bold 13px/1.3 Arial,sans-serif;color:inherit;touch-action:manipulation;box-shadow:none}
-.bell .bell-face :is(button,a):not(.bell-button){color:white!important;text-shadow:0 1px 2px #101e42}
 .bell button.bell-button{background:#ffda32;color:#141b2c!important;min-height:39px;padding:9px 17px;border-radius:12px;font-size:14px;gap:13px}
 .bell .bell-button span{font-size:17px;line-height:1}
 .bell .bell-button[aria-expanded=true] span{transform:rotate(180deg)}
@@ -18,13 +12,13 @@
 .bell .bell-trail a{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;line-height:36px;color:#1544b6}
 .bell .bell-short{flex-shrink:0;padding-left:14px;border-left:1px solid #eae1ce}
 .bell .bell-line button{color:#172453;justify-content:center;width:36px}
-.bell .bell-panel{padding:18px;background:#fffcf8;border-bottom:1px solid #e9e2d6}
+.bell .bell-panel{padding:18px 22px;background:#f7f9ff;border-bottom:1px solid #d9e2fb}
 .bell-panel[hidden]{display:none!important}
-.bell .bell-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.bell .bell-group{padding-bottom:6px;border-bottom:1px solid #e5e3dc}
-.bell .bell-group a{display:flex;justify-content:space-between;min-height:32px;padding-block:6px;overflow-wrap:anywhere}
+.bell .bell-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 22px}
+.bell .bell-group{padding-bottom:6px;border-bottom:1px solid #d7dff0}
+.bell .bell-group a{display:flex;justify-content:space-between;min-height:35px;font-size:14px;padding-block:6px;overflow-wrap:anywhere}
 .bell .bell-group a span{color:#1545c1}
-.bell .bell-end{color:#1442a9;justify-content:space-between;padding-top:12px}
+.bell .bell-end{color:#1442a9;justify-content:space-between;padding-top:12px;flex-wrap:wrap;gap:6px}
 .bell a:hover,.bell button:hover{text-decoration:underline}
 .bell .bell-close{display:block}
 .bell .bell-close h3{font-size:20px;margin:8px 0}
@@ -32,18 +26,12 @@
 .bell details{padding-top:15px}.bell summary{font-weight:bold;cursor:pointer}
 .bell output{color:#164094;font-weight:bold}
 .bell .bell-panel p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-@media(prefers-reduced-motion:no-preference){.bell-rung .bell-face{animation:ring .7s ease-out}@keyframes ring{30%{filter:brightness(1.35)}}}
 @media(max-width:630px){
- .bell .bell-face{padding:17px 16px}
- .bell .bell-face:after{background:linear-gradient(90deg,#101e42 5%,#101e42ba 48%,transparent 74%),url(/assets/bell-sky.svg) right -28px bottom/70% auto no-repeat,linear-gradient(110deg,#111e43 8%,#285acc)}
- .bell .bell-face h2{font-size:25px;margin:6px 0 10px;max-width:67%}
- .bell .bell-face>div{gap:10px}
  .bell small{font-size:9px;letter-spacing:1px}
  .bell .bell-line{padding:3px 10px;gap:7px}
  .bell .bell-short{display:none}
  .bell .bell-grid{grid-template-columns:minmax(0,1fr)}
  .bell .bell-panel{padding:15px}
- .bell .bell-face :is(a,button):not(.bell-button){font-size:12px}
  .bell button.bell-button{min-height:37px;padding:8px 12px;font-size:13px;gap:7px}
  .bell .bell-line :is(button,a){font-size:12px}
 }
@@ -53,3 +41,61 @@
 .floor-main .feed[data-show=media] .bell-move{display:none}
 @media(min-width:921px){body:has(.floor-main .bell) .sidebar .clock-button{display:none!important}}
 .bell .bell-panel a span{display:inline-block;font-size:15px}
+
+/* Time clock on the Floor. Use the feed width so the illustration clears both rails. */
+.floor-main .bell{container:timecard / inline-size}
+.bell .bell-face{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(110deg,#102b8e 0%,#1543cd 52%,#367aff);color:#fff;padding:21px 26px}
+.bell .bell-face:before,.bell .bell-face:after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none}
+.bell .bell-face:before{background:repeating-conic-gradient(from 17deg at 79% 92%,#87c1ff35 0 8deg,transparent 8deg 20deg);mask-image:linear-gradient(90deg,transparent 32%,#000 92%)}
+.bell .bell-face:after{background:radial-gradient(#071f7866 1.2px,transparent 1.4px) 0 0/6px 6px;mask-image:linear-gradient(145deg,transparent 50%,#000)}
+.bell .punch-art{position:absolute;width:min(42%,246px);right:3%;bottom:0;z-index:-1;transform:rotate(5deg) translateY(2%);transform-origin:center bottom}
+.bell .punch-art svg{width:100%;height:auto;display:block}
+.bell .punch-display{position:absolute;left:24%;width:49%;top:55.5%;height:27%;display:flex;align-items:center;justify-content:center;gap:4%;color:#fff6ce;text-shadow:0 0 7px #fff5cf3d;font:bold min(5.5cqw,32px)/1 "Courier New",monospace;letter-spacing:-.085em;font-variant-numeric:tabular-nums}
+.bell .punch-display span{font:800 .3em/1.15 Arial,sans-serif;letter-spacing:0;color:#ffdc46}
+.bell .bell-copy{max-width:60%}
+.bell .punch-meta,.bell .punch-meta strong,.bell .bell-actions{display:flex;align-items:center;flex-wrap:wrap;gap:13px}
+.bell .punch-meta{font:700 11px/1.3 Arial,sans-serif;text-transform:uppercase;letter-spacing:1.1px;color:#deebff}
+.bell .punch-meta strong{color:#ffe259;font-weight:900;gap:7px}
+.bell .on-shift .punch-meta strong{color:#fff;letter-spacing:.85px}
+.bell .punch-meta i{width:9px;height:9px;background:#53f3a1;border-radius:50%;box-shadow:0 0 0 4px #29eea52b}
+.bell .punch-meta time{border-left:1px solid #b6d5ff80;padding-left:13px}
+.bell .bell-face h2{color:#fff;font:900 clamp(29px,6.5cqw,46px)/1.05 Arial,Helvetica,sans-serif;letter-spacing:-.055em;margin:12px 0 5px;overflow-wrap:anywhere}
+.bell .bell-copy p{color:#e4edff;margin:0 0 16px;font:600 14px/1.4 Arial,sans-serif}
+.bell .bell-actions{gap:18px}
+.bell .bell-actions .bell-button{border-radius:10px;background:#ffda2f;box-shadow:0 3px #081f71;min-height:40px;padding-inline:16px}
+.bell .bell-actions .bell-button:hover{background:#ffe670;text-decoration:none}
+.bell .bell-actions .bell-button:active{transform:translateY(2px);box-shadow:none}
+.bell .bell-actions [aria-expanded=true]{text-decoration:underline;text-underline-offset:4px}
+.bell .bell-actions .bell-button[aria-expanded=true]{background:white;text-decoration:none}
+.bell .bell-face :focus-visible{outline:3px solid white;outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){
+ .bell-rung .punch-paper{animation:feed-card .65s ease-out}
+ .bell-rung .punch-stamp{animation:ink-stamp .65s ease-in}
+ .bell-rung .punch-meta strong{animation:confirm-in .55s ease-out}
+ @keyframes feed-card{0%{transform:translateY(-9px)}45%{transform:translateY(67px)}78%{transform:translateY(-5px)}100%{transform:translateY(0)}}
+ @keyframes ink-stamp{0%,42%{opacity:0}43%,100%{opacity:1}}
+ @keyframes confirm-in{0%{transform:translateY(7px);opacity:.25}100%{opacity:1;transform:translateY(0)}}
+}
+@container timecard (max-width:540px){
+ .bell .bell-face{padding:17px 15px 18px}
+ .bell .punch-art{right:-3%;width:min(46%,216px)}
+ .bell .punch-display{font-size:min(6cqw,28px)}
+ .bell .bell-copy{max-width:69%}
+ .bell .punch-meta{font-size:10px;gap:8px;letter-spacing:.65px}
+ .bell .punch-meta time{padding-left:8px}
+ .bell .bell-face h2{font-size:clamp(26px,8.2cqw,38px);margin:11px 0 5px}
+ .bell .bell-copy p{font-size:12px;max-width:95%;margin-bottom:12px}
+ .bell .bell-actions{gap:12px}
+ .bell .bell-actions .bell-button{padding-inline:12px}
+ .bell .bell-actions :is(a,button){font-size:12px}
+ .bell .bell-panel{padding:14px}
+}
+@container timecard (max-width:365px){
+ .bell .punch-art{right:-6%}
+ .bell .bell-actions{gap:9px}
+ .bell .bell-actions .bell-button{padding-inline:9px}
+ .bell .punch-meta{font-size:9px}
+ .bell .bell-copy p{font-size:11px}
+}
+.bell .bell-group small{display:flex;align-items:center;gap:7px}
+.bell .bell-group svg{flex:0 0 auto;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}

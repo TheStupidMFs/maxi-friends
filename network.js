@@ -23,6 +23,7 @@
   const icons={
     Network:'M9 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M1 20v-2a5 5 0 0 1 10 0v2M21 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M13 20v-2a5 5 0 0 1 10 0v2',
     Me:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
+    Boardroom:'M3 6h7l2 2h9v12H3zM8 12h8M8 16h5',
     Boiler:'M12 3C10 9 18 9 13 15Q9 13 9 9Q3 14 6 19C11 25 24 20 18 10Z',
     HQ:'M4 21V9L12 3L20 9V21H15V14H9V21Z',
     Floor:'M3 10L12 3L21 10V21H15V14H9V21H3Z',
@@ -32,9 +33,9 @@
     Inbox:'M3 4H21V18H9L3 22ZM7 9H17M7 13H14',
     More:'M4 12h1m6 0h1m6 0h1'
   }
-  function item(label,path){
+  function item(label,path,title=label){
     const active=path===location.pathname||path==='/markets/?watchlist=1'&&location.pathname==='/markets/'&&new URLSearchParams(location.search).get('watchlist')==='1'
-    return `<${path?'a href="'+path+'"':'button type="button" data-more'} class="mf-item ${active?'selected':''}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[label]}"/></svg><span>${label}</span></${path?'a':'button'}>`
+    return `<${path?'a href="'+path+'"':'button type="button" data-more'} class="mf-item ${active?'selected':''}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[label]}"/></svg><span>${title}</span></${path?'a':'button'}>`
   }
   const primary=item('Floor','/')+item('Markets','/markets/')+item('Live','/live/')+item('Network','/district/')
   document.addEventListener('error',event=>{
@@ -51,7 +52,7 @@
     ['My profile','/profile',icons.Me],
     ['Inbox','/inbox',icons.Inbox],
     ['MAXI HQ','/shift/',icons.HQ],
-    ['Boardroom','/boardroom/','M3 5h18v14H3zM7 15v-3m5 3V8m5 7v-5'],
+    ['Boardroom','/boardroom/',icons.Boardroom],
     ['Boiler Room','/boiler/',icons.Boiler],
     ['Markets','/markets/',icons.Markets],
     ['Network','/district/','M4 21V5h10v16M14 9h6v12M2 21h20M8 9h2M8 13h2'],
@@ -227,9 +228,40 @@
     if(nav?.querySelector('a[href="/profile"]')&&!nav.querySelector('.mf-extra')){
       const extra=document.createElement('div')
       extra.className='mf-extra'
-      extra.innerHTML=item('Network','/district/')+item('Me','')+item('Boiler','/boiler/')+item('Watchlist','/markets/?watchlist=1')+item('Inbox','/inbox')
-      nav.querySelector('a[href="/profile"]')?.before(extra)
-      extra.querySelector('[href="/boiler/"] span').textContent='Boiler Room'
+      extra.innerHTML=item('Watchlist','/markets/?watchlist=1')+
+        '<div class="nav-section">Community</div>'+
+        item('Network','/district/','People &amp; teams')+
+        item('Boiler','/boiler/','Ideas &amp; feedback')+
+        item('Boardroom','/boardroom/','Project directory')+
+        item('Inbox','/inbox','Messages')+item('More','','More tools')
+      nav.querySelector('a[href="/profile"]').before(extra)
+      extra.querySelector('[href="/boiler/"]').title='Boiler Room · Pitch an idea or give feedback'
+      extra.querySelector('[href="/boardroom/"]').title='Boardroom · Browse projects and request introductions'
+      const sidebar=nav.closest('.sidebar')
+      const labels={
+        '/':'Home feed','/alerts':'Notifications','/holder-chat':'Holder chat',
+        '/career':'My progress','/calendar':'Calendar','/wallet':'Wallet & access'
+      }
+      for(const [href,label] of Object.entries(labels)){
+        const text=sidebar.querySelector('a[href="'+href+'"] span')
+        if(text)text.textContent=label
+      }
+      const heading=sidebar.querySelector('.utility-label')
+      if(heading)heading.textContent='My account'
+      nav.setAttribute('aria-label','Browse Maxi Friends')
+      sidebar.querySelector('.utility-nav')?.setAttribute('aria-label','My account')
+      const clock=sidebar.querySelector('.clock-button')
+      if(clock?.lastChild?.nodeType===3)clock.lastChild.textContent=' Time clock'
+      for(const el of nav.querySelectorAll('.mf-extra .mf-item')){
+        el.setAttribute('aria-label',el.textContent)
+      }
+    }
+    const messages=nav?.querySelector('.mf-extra [href="/inbox"]')
+    if(messages){
+      const on=/^\/inbox(?:\/|$)/.test(location.pathname)
+      messages.classList.toggle('selected',on)
+      if(on)messages.setAttribute('aria-current','page')
+      else messages.removeAttribute('aria-current')
     }
     const sign=$('.guest-create')
     if(sign&&sign.textContent!=='Sign in')sign.textContent='Sign in'

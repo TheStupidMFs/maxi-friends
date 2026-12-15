@@ -39,11 +39,10 @@
 
   function ensureNav() {
     if (document.querySelector('.maxi-live-nav')) return;
-    const floor = [...document.querySelectorAll('a,button,span,div')].find(el => !el.children.length && el.textContent.trim() === 'Floor');
-    const item = floor && floor.closest('a,button');
+    const item = document.querySelector('.sidebar .primary-nav a[href="/"]');
     if (!item || !item.parentElement) return;
     let live = document.querySelector('.maxi-live-nav');
-    if (!live) { live = document.createElement('a'); live.href = '/live/'; live.className = 'maxi-live-nav'; live.innerHTML = '<span>●</span><strong>Live</strong>'; item.insertAdjacentElement('afterend', live); }
+    if (!live) { live = document.createElement('a'); live.href = '/live/'; live.className = 'maxi-live-nav'; live.setAttribute('aria-label','Live streams'); live.innerHTML = '<span aria-hidden="true">●</span><strong>Live streams</strong>'; item.insertAdjacentElement('afterend', live); }
   }
 
   function place(el) {

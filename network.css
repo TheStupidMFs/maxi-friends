@@ -318,7 +318,6 @@ body .primary-nav>a[href="/profile"]{display:none!important}
 body .primary-nav .maxi-markets-nav-link{order:-2}
 body .primary-nav>a[href="/"]{order:-3}
 body .primary-nav .maxi-live-nav{order:-1}
-body .primary-nav .mf-extra a[href="/boiler/"]{border-top:1px solid #e8e4db;border-radius:0;margin-top:7px;padding-top:15px}
 body .primary-nav .mf-extra a[href="/boiler/"] svg{color:#e12b20}
 body .primary-nav .mf-extra button{width:100%}
 body .primary-nav .mf-extra button svg{flex-shrink:0}
@@ -328,3 +327,24 @@ body .mf-bottom{box-shadow:0 -6px 24px #14193708}
 .mf-menu nav a{word-break:normal}
 .mf-pane6 form select{font-size:16px;background:white;color:#161820}
 header.bar nav a.active{color:#163fa5;text-decoration:underline;text-decoration-color:#ffd831;text-decoration-thickness:3px;text-underline-offset:7px}
+
+@media(min-width:921px){
+ .parity-shell .sidebar .nav-section,.parity-shell .sidebar .utility-label{
+  display:flex;align-items:center;gap:10px;margin:11px 11px 5px;color:#667085;
+  text-transform:uppercase;font:750 10px/1.35 Arial,sans-serif;letter-spacing:1.25px
+ }
+ .parity-shell .sidebar :is(.nav-section,.utility-label):after{content:"";height:1px;flex:1;background:#e7e6e1}
+ .parity-shell .sidebar .primary-nav :is(a,.mf-item),.parity-shell .sidebar .manager-link,
+ .parity-shell .sidebar .utility-nav a{
+  min-height:39px!important;border-radius:11px;gap:12px;padding:8px 11px!important;
+  color:#23283a;font:650 14px/1.2 Arial,sans-serif!important;letter-spacing:-.15px
+ }
+ .parity-shell .sidebar .utility-nav a,.parity-shell .sidebar .manager-link{font-size:13px!important;min-height:34px!important;color:#495164}
+ .parity-shell .sidebar .primary-nav :is(svg,.maxi-nav-symbol,.maxi-live-nav>span){flex:0 0 20px;width:20px;height:20px;display:grid;place-items:center}
+ .parity-shell .sidebar .primary-nav :is(a.active,.selected){background:#fff2b2!important;color:#171821!important}
+ .parity-shell .sidebar .primary-nav a[href="/boardroom/"] svg{color:#194fc8}
+ .parity-shell .sidebar .primary-nav a[href="/markets/?watchlist=1"] svg{color:#986000}
+ .parity-shell .sidebar .primary-nav .maxi-live-nav strong{font:inherit}
+ .parity-shell .sidebar :is(button,a):focus-visible{outline:2px solid #2053c7;outline-offset:1px}
+}
+@media(max-width:920px){.nav-section{display:none}}

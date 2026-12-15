@@ -3,12 +3,23 @@ const pt=options=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles
 const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date())
 const $=s=>document.querySelector(s)
 const identity=token()
+let snapshot
 let version=0,focus=null,state,ideas=[],watched=[],quotes,loadedDay=day()
 const roles={Builder:['Ideas','/boiler/'],Creator:['Studio','/creator-studio/'],Professional:['Work','/work'],'Market watcher':['Watchlist','/markets/?watchlist=1']}
 const fmt=(n)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2})
 const anchor=(url,name)=>'<a href="'+e(url)+'">'+e(name)+' <span>→</span></a>'
+const marks={
+ 'Open work':'M3 7h18v13H3zM8 7V4h8v3M3 12h18m-9-1v3',
+ 'People to meet':'M15 20a6 6 0 0 0-12 0M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8m7 1a4 4 0 0 1 0 7m1 3q4 1 4 5',
+ 'Coming up':'M4 6h16v15H4zM8 3v5m8-5v5M4 11h16',
+ 'Boiler Room':'M12 2C11 8 19 9 13 15Q9 13 9 9C-5 26 27 25 19 10L17 7Q17 11 16 11Z',
+ Boardroom:'M3 6h7l2 2h9v12H3zM8 12h8M8 16h5',
+ Live:'M6 6a9 9 0 0 0 0 12M18 6a9 9 0 0 1 0 12M10 9l5 3-5 3z'
+}
 function group(name,body){
- return body?'<div class="bell-group"><small>'+e(name)+'</small>'+body+'</div>':''
+ const icon=marks[name]||'M3 17L10 10L14 14L21 6M15 6H21V12'
+ const symbol='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icon+'"/></svg>'
+ return body?'<div class="bell-group"><small>'+symbol+e(name)+'</small>'+body+'</div>':''
 }
 function watch(){
  if(!identity)return Promise.resolve([])
@@ -30,12 +41,12 @@ function showBrief(host,d){
  const updates=group('Boiler Room',ideas.slice(0,2).map(x=>anchor('/boiler/?id='+x.id,x.title+' · '+x.author)).join('')||anchor('/boiler/','Pitch an idea'))+group('Boardroom',anchor('/boardroom/','Explore projects & people')+anchor('/district/#projects','Review introductions'))
  const live=group('Live',anchor($('.maxi-live-watch')?.getAttribute('href')||'/live/',$('.maxi-live-watch strong')?.textContent||'Browse broadcasts'))
  const order={Builder:[updates,people,jobs,market(),events,live],Professional:[jobs,people,events,market(),updates,live],Creator:[live,updates,jobs,market(),people,events]}
- host.innerHTML='<div class="bell-grid">'+(order[focus?.role]||[market(),updates,jobs,people,events,live]).join('')+'</div><div class="bell-end">'+anchor('/shift/','Full briefing in MAXI HQ')+'<button data-bell="close">Evening Close →</button></div>'
+ host.innerHTML='<div class="bell-grid">'+(order[focus?.role]||[market(),updates,jobs,people,events,live]).join('')+'</div><div class="bell-end">'+anchor('/shift/','Full briefing in MAXI HQ')+'<button data-bell="close">Shift notes →</button></div>'
 }
 function showClose(host,d,brief){
  const today=d.items.find(x=>x.day===d.day)
  const prev=d.items.filter(x=>x.day!==d.day)
- host.innerHTML=`<form class="bell-close"><small>EVENING CLOSE · PRIVATE</small><h3>${state.streak} day streak · ${state.total} shifts</h3>
+ host.innerHTML=`<form class="bell-close"><small>SHIFT NOTES · PRIVATE</small><h3>${state.streak} day streak · ${state.total} shifts</h3>
  ${brief?.tasks?.length?'<p>Completed today · '+e(brief.tasks.join(', '))+'</p>':''}
  <p>${anchor('/boiler/?saved=1','Review saved ideas')}</p><label>What did you finish? What comes next?<textarea name="note" maxlength="400" rows="3" placeholder="Save a win or a reminder for tomorrow…">${e(today?.body||'')}</textarea></label>
  <button class="bell-button">Save note</button> <output role="status"></output></form>
@@ -73,23 +84,75 @@ async function loadPanel(el,mode){
   host.innerHTML='<p>'+e(err.message)+' <a href="/shift/">Check MAXI HQ →</a></p>'
  }
 }
+// The recorder shows the current Pacific time, independently of attendance.
+function timeDisplay(){
+ const time=pt({hour:'numeric',minute:'2-digit',hour12:true})
+ const [digits,period]=time.split(/\s+/)
+ return '<b>'+e(digits)+'</b><span>'+e(period)+'<br>PT</span>'
+}
+function updateTime(){
+ const clock=$('.bell .punch-display')
+ if(clock&&!document.hidden)clock.innerHTML=timeDisplay()
+}
+function scheduleTime(){
+ setTimeout(()=>{updateTime();scheduleTime()},60000-Date.now()%60000)
+}
+scheduleTime()
+document.addEventListener('visibilitychange',updateTime)
+function recorder(active){
+ return `<div class="punch-art" aria-hidden="true">
+ <svg viewBox="0 0 280 216" fill="none" stroke="#101a37" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+ <defs>
+ <linearGradient id="pc-case" x2="0" y2="1"><stop stop-color="#ffed85"/><stop offset=".16" stop-color="#ffdb32"/><stop offset="1" stop-color="#ffac0c"/></linearGradient>
+ <linearGradient id="pc-glass" x2=".2" y2="1"><stop stop-color="#2c4666"/><stop offset=".5" stop-color="#101e35"/><stop offset="1" stop-color="#1e304d"/></linearGradient>
+ <pattern id="pc-vents" width="7" height="13" patternUnits="userSpaceOnUse"><path d="M2 2v8" stroke-width="3"/></pattern>
+ <g id="pc-pin"><circle r="4.6" fill="#fff7bc" stroke-width="2"/><path d="M-1.5 1.5l3-3" stroke-width="1.8"/></g>
+ </defs>
+ <path stroke="#ffdf40" stroke-width="5" d="M38 85l-18-7m28-8L35 54m19 3-1-14"/>
+ <path fill="#fff4a9" stroke="none" d="M223 23q1 16 15 18-14 2-15 18-2-16-16-18 14-2 16-18M37 146q1 13 12 14-11 1-12 14-1-13-12-14 11-1 12-14M245 58q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9"/>
+ <path d="M47 132q0-20 20-20h160q23 0 23 24v92H47Z" fill="#0c2167" opacity=".65" stroke="none"/>
+ <path d="M44 116l9-30q3-11 17-11h135q13 0 19 11l16 26v114H44Z" fill="#d77c0c"/>
+ <path d="M45 113l8-27q3-11 17-11h135q13 0 19 11l13 23z" fill="#fff4ac"/>
+ <path d="M68 90h132" stroke-width="10"/>
+ <g class="punch-paper">
+ <path d="M78 90V11h23l6 5h52l6-5h24v79z" fill="#fff9e5"/>
+ <path d="M88 45h91M88 55h91M88 65h91M88 75h91M112 45v42m44-42v42" stroke-width="1.3" stroke="#b1baca"/>
+ <path d="M146 24v12m4-12v12m3-12v12m6-12v12m6-12v12m3-12v12m5-12v12m4-12v12" stroke-width="1.8"/>
+ <image href="/assets/maxi-wordmark.svg" x="87" y="21" width="49" height="17"/>
+ ${active?'<g class="punch-stamp" transform="rotate(-12 136 63)" stroke="#c62f20"><rect x="88" y="49" width="91" height="25" rx="3" fill="#fff8e5" stroke-width="2.5"/><text x="133.5" y="66" font-family="Arial,sans-serif" font-weight="900" font-size="12" text-anchor="middle" fill="#c62f20" stroke="none">CLOCKED IN</text></g>':''}
+ </g>
+ <path d="M69 92h130" stroke-width="6"/>
+ <rect x="44" y="99" width="185" height="142" rx="17" fill="url(#pc-case)"/>
+ <path d="M51 125v-7q0-12 13-12h144" stroke="#fff9bf" stroke-width="4"/>
+ <rect x="64" y="118" width="145" height="65" rx="11" fill="#ee9812" stroke-width="2"/>
+ <rect x="67" y="120" width="139" height="58" rx="9" fill="url(#pc-glass)"/>
+ <path d="M72 132q0-7 8-7h65l-21 47H73Z" fill="#fff" opacity=".06" stroke="none"/>
+ <rect x="109" y="194" width="53" height="11" fill="url(#pc-vents)" stroke="none"/>
+ <use href="#pc-pin" x="59" y="198"/><use href="#pc-pin" x="214" y="198"/>
+ <circle cx="186" cy="199" r="7.5" fill="${active?'#50ee9f':'#ff624c'}" stroke-width="3"/>
+ <circle cx="184" cy="197" r="2" fill="white" stroke="none"/>
+ </svg><div class="punch-display">${timeDisplay()}</div></div>`
+}
 function render(el){
- const active=state?.active&&state.today===day()
- const hour=+pt({hour:'2-digit',hourCycle:'h23'})
- const late=hour>=17
- const name=state?.person?.name?.split(' ')[0]
- const greeting=hour<12?'GM':late?'Good evening':'Good afternoon'
+ const active=!!(state?.active&&state.today===day())
+ const name=state?.person?.name?.trim().split(/\s+/)[0]
  const role=focus?.role==='Builder'?['My pitches','/boiler/?mine=1']:roles[focus?.role]
- const title=name?greeting+', '+name:identity?'Your daily brief':'Welcome to the Floor'
- const cta=active?'My briefing':identity?'Clock in':'Get started'
+ const streak=Number(state?.streak||0),total=Number(state?.total||0),award=Number(state?.award||0)
+ const date=pt({weekday:'short',month:'short',day:'numeric'})
+ const title=active?streak+'-day streak':name?'Ready, '+name+'?':'Start your shift'
+ const caption=active?total+(total===1?' shift':' shifts')+(award>0?' · +'+award+' MAXI Bucks today':''):identity&&streak?'Clock in to keep your '+streak+'-day streak.':'Clock in for your daily brief and rewards.'
+ const cta=active?'Daily brief':identity?'Clock in':'Sign in to clock in'
  const topic=focus?.topic&&focus.topic!=='All'?'?topic='+encodeURIComponent(focus.topic):''
  el.dataset.view=''
- el.innerHTML=`<div class="bell-face ${late?'after':''}">
- <small>${active?state.streak+' DAY STREAK':late?'EVENING SHIFT':hour<12?'MORNING BELL':'AFTERNOON SHIFT'} &nbsp; / &nbsp; ${e(pt({weekday:'short',month:'short',day:'numeric'}))} PT</small>
- <h2>${e(title)}</h2>
- <div><button class="bell-button" data-bell="${active?'brief':'punch'}" ${active?'aria-expanded="false"':''}>${cta} <span>${active?'↓':'→'}</span></button>
- ${active?'<button data-bell="close" aria-expanded="false">Evening Close</button>':identity?'<a href="/shift/">MAXI HQ →</a>':'<a href="/markets/">Explore Markets →</a>'}</div></div>
- <div class="bell-panel" hidden></div>
+ el.classList.remove('bell-rung')
+ el.innerHTML=`<div class="bell-face ${active?'on-shift':''}">
+ ${recorder(active)}
+ <div class="bell-copy">
+ <div class="punch-meta">${active?'<strong role="status"><i></i> Clocked in</strong>':'<strong>MAXI TIME CLOCK</strong>'}<time datetime="${day()}">${e(date)}</time></div>
+ <h2>${e(title)}</h2><p>${e(caption)}</p>
+ <div class="bell-actions"><button class="bell-button" data-bell="${active?'brief':'punch'}" ${active?'aria-expanded="false" aria-controls="daily-panel"':''}>${cta}<span aria-hidden="true">${active?'↓':'→'}</span></button>
+ ${active?'<button data-bell="close" aria-controls="daily-panel" aria-expanded="false">Shift notes</button>':identity?'<a href="/shift/#bank">My timecard</a>':''}</div></div></div>
+ <div class="bell-panel" id="daily-panel" hidden></div>
  <div class="bell-line"><a class="boiler-link" href="/boiler/${topic}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ec3826" d="M10 1c1 7-7 8-7 15a9 9 0 0 0 18 0c0-5-3-8-4-9 0 2-1 3-2 4 0-4-1-8-5-10Z"/><path fill="#ffda32" d="M12 11c0 3-4 4-4 8a4 4 0 0 0 8 0c0-3-2-5-4-8Z"/></svg>Boiler Room</a>
  <div class="bell-trail"><a href="/boiler/">Pitch an idea →</a></div>
  ${role?'<a class="bell-short" href="'+role[1]+'">'+role[0]+' →</a>':''}
@@ -135,6 +198,8 @@ async function init(el){
    render(el)
 
    el.classList.add('bell-rung')
+   const chip=$('.sidebar .profile-chip small')
+   if(chip)chip.textContent='ON SHIFT'
    await loadPanel(el,'brief')
   }catch(err){
    btn.textContent='Retry clock-in';btn.disabled=false
@@ -177,7 +242,6 @@ document.addEventListener('visibilitychange',tick)
 mount()
 
 // Use the same timestamped snapshot as the ticker. Never promote stale moves.
-let snapshot
 document.addEventListener('maxi:snapshot',ev=>{snapshot=ev.detail;move()})
 function move(){
  const feed=$('.floor-main .feed')
