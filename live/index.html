@@ -1,13 +1,43 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fffaf1"><title>Live — Maxi Friends</title><meta name="description" content="Watch verified Maxi Friends creators live."><link rel="stylesheet" href="/live-platform.css?v=profile8"><link rel="stylesheet" href="/live-directory.css?v=1"><link rel="stylesheet" href="/network.css?v=bell10">
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fffaf1"><title>Live — Maxi Friends</title><meta name="description" content="Watch verified Maxi Friends creators live."><link rel="stylesheet" href="/live-platform.css?v=profile8"><link rel="stylesheet" href="/network.css?v=bell10">
 <link rel="stylesheet" href="/maxi-brand.css?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=rise">
 <link rel="icon" type="image/svg+xml" href="/assets/maxi.svg?v=rise">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/maxi-touch.png">
 <link rel="stylesheet" href="/gather.css?v=g1">
 <script defer src="/gather.js?v=g2"></script>
-<link rel="stylesheet" href="/mobile.css?v=6"></head>
+<link rel="stylesheet" href="/mobile.css?v=6"><link rel="stylesheet" href="/live/watch.css?v=2"></head>
 <body><header class="live-topbar"><a class="live-brand" href="/"><img src="/assets/maxi-wordmark.svg" alt="Maxi Friends"></a><nav aria-label="Main navigation"><a href="/">Floor</a><a href="/markets/">Markets</a><a class="active" aria-current="page" href="/live/">Live</a><a href="/district/">Network</a><a href="/profile" data-more>Me</a></nav><a class="studio-link" href="/creator-studio/">Creator Studio</a></header>
-<main class="live-shell"><section class="live-heading"><div><span><i></i> LIVE ON MAXI FRIENDS</span><h1>Watch live.</h1><p>See who is on air, open a channel and watch without leaving Maxi Friends.</p></div><a href="/creator-studio/">Start streaming →</a></section>
-<section class="live-layout"><div class="live-main"><div class="live-empty-page"><div class="live-empty-logo">MF</div><span>CHECKING THE FLOOR</span><h2>Loading live channels…</h2><p>Finding creators currently connected through Maxi Friends.</p></div></div><aside class="live-rail"><div class="rail-head"><span>LIVE CHANNELS</span><b>Checking…</b></div></aside></section></main>
-<nav class="live-mobile-nav" aria-label="Mobile navigation"><a href="/">Floor</a><a class="active" href="/live/">Live</a><a href="/markets/">Markets</a><a href="/quick-find">Quick</a><a href="/teams">Teams</a></nav><script src="/account-guard.js?v=6"></script><script src="/network.js?v=board1"></script><script src="/profile-links.js?v=r1"></script><script src="/live-platform.js?v=profile8"></script></body></html>
+<main class="live-shell">
+  <header class="broadcast-bar">
+    <h1><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="16" r="4" fill="currentColor" stroke="none"/><path d="M10 10a8.5 8.5 0 000 12M22 10a8.5 8.5 0 010 12M6 5a15 15 0 000 22M26 5a15 15 0 010 22"/></svg>Live</h1>
+    <span id="air-count" role="status">Checking…</span>
+    <div class="view-actions">
+      <a href="#guide" id="browse-guide"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h2M3 10h2M3 16h2M9 4h8M9 10h8M9 16h8"/></svg>Guide</a>
+      <button id="toggle-chat" aria-controls="room-chat" aria-expanded="true" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 3h16v11H9l-5 4v-4H2zM6 7h8M6 10h5"/></svg>Chat</button>
+      <button id="theater" aria-pressed="false" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="4" width="17" height="12" rx="1"/><path d="M5 13h10"/></svg><span>Theater</span></button>
+    </div>
+  </header>
+  <section id="stage" tabindex="-1" class="live-layout" aria-label="Watch live">
+    <div class="live-main"><div class="standby loading"><span>MAXI LIVE</span><h2>Checking channels…</h2></div></div>
+  </section>
+  <section id="guide" aria-labelledby="guide-title" tabindex="-1" hidden>
+    <div class="guide-titlebar">
+      <div class="live-heading"><h2 id="guide-title">Channel guide</h2></div>
+    </div>
+    <div class="guide-controls">
+      <div class="guide-switch" role="group" aria-label="Show channels">
+        <button data-view="all" aria-pressed="true">All creators</button>
+        <button data-view="live" aria-pressed="false">On air</button>
+        <button data-view="upcoming" aria-pressed="false">Upcoming</button>
+      </div>
+      <div class="guide-filters">
+        <input type="search" id="find-channel" aria-label="Search by creator, title or ticker" placeholder="Find a creator" autocomplete="off">
+        <select id="genre" aria-label="Filter by category"><option value="">Category</option></select>
+      </div>
+    </div>
+    <div id="channel-results"></div>
+    <p id="guide-empty" role="status" hidden></p>
+  </section>
+</main>
+<nav class="live-mobile-nav" aria-label="Mobile navigation"><a href="/">Floor</a><a class="active" href="/live/">Live</a><a href="/markets/">Markets</a><a href="/quick-find">Quick</a><a href="/teams">Teams</a></nav><script src="/account-guard.js?v=6"></script><script src="/network.js?v=board1"></script><script src="/profile-links.js?v=r1"></script><script type="module" src="/live-platform.js?v=watch2"></script></body></html>

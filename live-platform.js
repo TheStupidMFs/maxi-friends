@@ -1,283 +1,397 @@
-(() => {
-  const API = 'https://maxi-friends-beta.foolyonsol.workers.dev';
-  const FALLBACK = '/assets/maxi.svg';
-  const SESSION = 'maxi.employee.session.v1';
-  const params = new URLSearchParams(location.search);
-  let activeUid = '';
-  let loading = false;
-  let directoryKey = '';
-  let lastConfirmed = 0;
-  let chatTimer = 0;
-  let lastMessageId = 0;
-  const escapeHtml = value => String(value || '').replace(/[&<>"']/g, character => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[character]);
+import {channelPlan, matchesChannel, showTime} from './live/guide.js?v=2'
 
-  async function load() {
-    const shell = document.querySelector('.live-layout');
-    if (!shell || loading || document.hidden) return;
-    loading = true;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 11000);
+const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
+const FALLBACK = '/assets/maxi.svg'
+const SESSION = 'maxi.employee.session.v1'
+const params = new URLSearchParams(location.search)
+let requested = params.get('channel')
+const $ = selector => document.querySelector(selector)
+const shell = $('.live-layout'), main = $('.live-main')
+const escapeHtml = MF.esc
+let activeUid = '', directoryKey = '', loading = false, lastConfirmed = 0
+let chatTimer = 0, lastMessageId = 0
+let plan, view = 'all', chatOpen = true, theater = false, theaterChat = false
+
+function updateMode() {
+  const show = !!activeUid && (theater ? theaterChat : chatOpen)
+  document.body.classList.toggle('theater',theater)
+  document.body.classList.toggle('mf-popout',!!activeUid && params.get('pop')==='1')
+  shell.classList.toggle('has-channel',!!activeUid)
+  shell.classList.toggle('chat-hidden',!show)
+  $('#toggle-chat').hidden = $('#theater').hidden = !activeUid
+  $('#toggle-chat').setAttribute('aria-expanded',String(show))
+  $('#theater').setAttribute('aria-pressed',String(theater))
+  $('#theater span').textContent = theater ? 'Exit theater' : 'Theater'
+  if (!show && $('.live-chat')?.contains(document.activeElement)) $('#toggle-chat').focus()
+}
+function toggleChat(){
+  if (theater) theaterChat = !theaterChat
+  else chatOpen = !chatOpen
+  updateMode()
+  if (!shell.classList.contains('chat-hidden')) {
+    const log = $('.chat-log')
+    if(log && $('.chat-jump').hidden) log.scrollTop=log.scrollHeight
+    refreshChat?.()
+  }
+}
+$('#toggle-chat').onclick = toggleChat
+$('#theater').onclick = () => {
+  theater = !theater
+  theaterChat = false
+  updateMode()
+  window.scrollTo(0,0)
+}
+document.addEventListener('keydown',event=>{
+  if (event.key==='Escape' && theater) {
+    $('#theater').click()
+    $('#theater').focus()
+  }
+})
+$('#browse-guide').onclick=event=>{
+  event.preventDefault()
+  $('#guide').focus({preventScroll:true})
+  $('#guide').scrollIntoView({block:'start'})
+}
+
+async function load(){
+  if (loading || document.hidden) return
+  loading = true
+  try {
+    const response = await fetch(API+'/stream/channels',{cache:'no-store',signal:AbortSignal.timeout(11000)})
+    const data = await response.json()
+    if (!response.ok || !data.success || !Array.isArray(data.channels)) throw Error()
+    const next = channelPlan(data.channels,requested,activeUid)
+    // A short interruption in signal checks should not eject a viewer.
+    if (activeUid && next.target?.uid===activeUid && next.target.inputState==='checking' && !next.target.isLive) throw Error()
+    const key = planKey(next)
+    if (key!==directoryKey) {
+      plan = next
+      renderStage()
+      renderGuide()
+      directoryKey = key
+    }
+    lastConfirmed = Date.now()
+    $('#air-count').textContent = next.live.length+' on air'
+    $('.live-player-badge')?.replaceChildren('LIVE')
+  } catch {
+    $('#air-count').textContent = 'Checking…'
+    if (activeUid && Date.now()-lastConfirmed<90000) {
+      $('.live-player-badge')?.replaceChildren('CHECKING SIGNAL')
+      return
+    }
+    directoryKey=''
+    stopPlayer()
+    $('#guide').hidden=true
+    main.innerHTML='<div class="standby"><span>MAXI LIVE</span><h2>Reconnecting…</h2><p>We’ll check the channels again automatically.</p><button class="mf-action">Retry now</button></div>'
+    main.querySelector('button').onclick=load
+  } finally { loading=false }
+}
+
+function stopPlayer(){
+  activeUid=''
+  clearInterval(chatTimer)
+  refreshChat=null
+  theater=false
+  updateMode()
+}
+function planKey(next){
+  return JSON.stringify([next.ordered,next.upcoming.map(c=>c.uid),next.selected?.uid,requested])
+}
+
+// Switch from the last confirmed directory, keeping the viewer's search and filters.
+function tune(uid){
+  requested=uid
+  plan=channelPlan(plan.ordered,requested,'')
+  renderStage()
+  renderGuide()
+  directoryKey=planKey(plan)
+  window.scrollTo(0,0)
+  $('#stage').focus({preventScroll:true})
+}
+$('#channel-results').addEventListener('click',event=>{
+  const link=event.target.closest('.channel-link')
+  if(!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return
+  if(!plan || Date.now()-lastConfirmed>20000)return
+  const url=new URL(link.href)
+  const uid=url.searchParams.get('channel')
+  if(!uid)return
+  event.preventDefault()
+  history.pushState(null,'',url)
+  tune(uid)
+})
+window.addEventListener('popstate',()=>{
+  const uid=new URLSearchParams(location.search).get('channel')
+  if(uid===requested)return
+  if(!plan || Date.now()-lastConfirmed>20000){location.reload();return}
+  tune(uid)
+})
+
+function channelLink(item){return '/live/?channel='+encodeURIComponent(item.uid)}
+function viewerButtons(item,playing){
+  const buttons=document.createElement('div')
+  buttons.className='mf-buttons'
+  buttons.innerHTML='<button class="mf-action follow-live">Get alerts</button><button class="mf-action" title="Copy channel link">Copy link</button>'
+  const url=location.origin+channelLink(item)
+  MF.alerts(buttons.firstChild,item.employeeId)
+  buttons.lastChild.onclick=async event=>{
+    const b=event.currentTarget
+    try{await navigator.clipboard.writeText(url);b.textContent='Copied!';setTimeout(()=>b.textContent='Copy link',2200)}
+    catch{window.prompt('Copy channel link',url)}
+  }
+  if(playing){
+    const pop=document.createElement('button')
+    pop.className='mf-action'
+    pop.textContent='Pop out ↗'
+    pop.onclick=()=>window.open(url+'&pop=1','_blank','noopener,width=800,height=450')
+    buttons.append(pop)
+  }
+  return buttons
+}
+function renderStage(){
+  const {live,selected:channel,target,upcoming,ordered}=plan
+  if(!channel){
+    stopPlayer()
+    const creator=requested?target:upcoming[0]
+    const pending=requested?target?.inputState==='checking':!creator && ordered.some(c=>c.inputState==='checking')
+    const scheduled=creator && upcoming.includes(creator)
+    const title=requested&&!target?'Channel unavailable':scheduled?creator.displayName:pending?'Checking the signal…':
+      creator?creator.displayName+' is offline':'Between shows'
+    const note=scheduled?showTime(creator.nextShow):live.length?'Choose a channel below to watch now.':
+      requested&&!target?'Check the channel link or browse the guide.':'This page updates automatically when a stream starts.'
+    main.innerHTML=`<section class="standby">
+      <div class="test-pattern" aria-hidden="true"><div><img src="/assets/maxi-wordmark.svg" alt=""></div></div>
+      <div><span>${scheduled?'UP NEXT':creator?'CHANNEL STATUS':'MAXI LIVE'}</span>
+      <h2>${escapeHtml(title)}</h2>${scheduled&&creator.title?'<strong>'+escapeHtml(creator.title)+'</strong>':''}
+      <p>${escapeHtml(note)}</p>
+      <a class="standby-link" href="${requested?'/live/':'#guide'}">${live.length?'Watch live':requested?'Browse Live':'Explore creators'} →</a></div>
+    </section>`
+    if(creator)main.querySelector('.standby-link').before(viewerButtons(creator,false))
+    return
+  }
+  const name=escapeHtml(channel.displayName || 'Creator')
+  const same=activeUid===channel.uid && $('#cloudflare-player')
+  if(!same){
+    activeUid=channel.uid
+    const profile='/people/'+Number(channel.employeeId)
+    main.innerHTML=`<div class="watch-shell">
+      <div class="watch-content">
+        <div class="player-wrap"><iframe id="cloudflare-player" src="${playerUrl(channel)}" title="${name} live on Maxi Friends" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="live-player-badge">LIVE</div></div>
+        <div class="stream-info">
+          <a class="stream-avatar" href="${profile}"><img width="28" height="28" alt="${name} profile"></a>
+          <div><p><a href="${profile}"><b>${name}</b></a><span class="category"></span></p><h2 id="stream-title"></h2></div>
+        </div>
+        <details class="creator-about"><summary>About ${name}</summary><p></p><a href="${profile}">View profile →</a></details>
+      </div>${chatMarkup(channel)}</div>`
+    $('.stream-info').after(viewerButtons(channel,true))
+    updateMode()
+    if(params.get('pop')!=='1') startChat(channel)
+  }
+  const image=$('.stream-avatar img')
+  if(image.getAttribute('src')!==(channel.avatarUrl||FALLBACK))image.src=channel.avatarUrl||FALLBACK
+  image.alt=(channel.displayName||'Creator')+' profile'
+  $('.stream-info p b').textContent=channel.displayName||'Creator'
+  $('.category').textContent=channel.category||'Live'
+  $('#stream-title').textContent=channel.title||`${channel.displayName||'A creator'} is live`
+  $('.creator-about summary').textContent='About '+(channel.displayName||'the creator')
+  $('.creator-about p').innerHTML=MF.linkCoins(channel.notificationMessage||'')
+  $('.creator-about p').hidden=!channel.notificationMessage
+}
+
+const search=$('#find-channel'), genre=$('#genre')
+function renderGuide(){
+  $('#guide').hidden=false
+  const current=genre.value
+  const categories=[...new Set(plan.ordered.map(c=>c.category||'Live'))].sort()
+  genre.replaceChildren(new Option('Category',''),...categories.map(c=>new Option(c,c)))
+  genre.value=categories.includes(current)?current:''
+  genre.hidden=categories.length<2
+  const upcoming=new Set(plan.upcoming)
+  $('#channel-results').innerHTML=plan.ordered.map(item=>{
+    const watching=item.uid===activeUid, onAir=item.isLive===true, scheduled=upcoming.has(item)
+    const status=watching?'Watching':onAir?'Live':scheduled?'Upcoming':item.inputState==='checking'?'Checking':'Offline'
+    const name=escapeHtml(item.displayName||'Creator')
+    const line=scheduled?showTime(item.nextShow):onAir?item.title:''
+    return `<article class="channel-row ${onAir?'on-air':''} ${watching?'watching':''}">
+      ${creatorPhoto(item,44)}
+      <a class="channel-link" href="${watching?'#stage':channelLink(item)}">
+        <div><b>${name}</b><small>${escapeHtml(item.category||'Live')}</small></div>
+        <div class="show-desc">${scheduled?'<b>'+escapeHtml(item.title)+'</b>':''}${escapeHtml(line)}</div>
+        <span class="channel-status">${watching?'<i aria-hidden="true"></i>':''}${status}</span>
+      </a>
+    </article>`
+  }).join('')
+  const back=$('.watching .channel-link')
+  if(back)back.onclick=e=>{e.preventDefault();window.scrollTo(0,0);$('#theater').focus({preventScroll:true})}
+  applyGuide()
+}
+function applyGuide(){
+  if(!plan)return
+  const allowed=new Set(view==='live'?plan.live:view==='upcoming'?plan.upcoming:plan.ordered)
+  let shown=0
+  Array.from($('#channel-results').children).forEach((row,i)=>{
+    const c=plan.ordered[i]
+    row.hidden=!allowed.has(c)||!matchesChannel(c,search.value,genre.value)
+    if(!row.hidden)shown++
+  })
+  const empty=$('#guide-empty')
+  empty.hidden=!!shown
+  empty.textContent=search.value||genre.value?'No channels match these filters.':view==='upcoming'?'No upcoming shows scheduled.':view==='live'?'No one is on air right now.':'No public channels yet.'
+  for(const btn of document.querySelectorAll('[data-view]'))btn.setAttribute('aria-pressed',String(btn.dataset.view===view))
+}
+search.oninput=genre.onchange=applyGuide
+for(const btn of document.querySelectorAll('[data-view]'))btn.onclick=()=>{view=btn.dataset.view;applyGuide()}
+
+let refreshChat
+function playerUrl(channel) {
+  return `https://customer-${encodeURIComponent(channel.customerCode || '')}.cloudflarestream.com/${encodeURIComponent(channel.uid)}/iframe?autoplay=true&muted=true&preload=true`;
+}
+
+function creatorPhoto(item, size=42) {
+  const id=Number(item?.employeeId)
+  const photo=`<img width="${size}" height="${size}" src="${escapeHtml(item?.avatarUrl || FALLBACK)}" alt="${escapeHtml(item?.displayName || 'Creator')}">`
+  return Number.isSafeInteger(id) && id>0 ? `<a class="creator-photo" href="/people/${id}" aria-label="${escapeHtml(item.displayName)} profile">${photo}</a>` : photo
+}
+
+
+function chatMarkup(channel){
+  return `<aside id="room-chat" class="live-chat" data-channel="${escapeHtml(channel.uid)}">
+    <header><div><i></i><b>Live chat</b></div><button class="chat-close" type="button" aria-label="Hide chat">×</button></header>
+    <div class="chat-messages"><div class="chat-log" role="log" aria-live="polite" tabindex="0"><div class="chat-state">Opening chat…</div></div>
+      <button class="chat-jump" hidden>New messages ↓</button></div>
+    <div class="chat-status" role="status"></div>
+    <form class="chat-composer">
+      <textarea maxlength="280" rows="2" placeholder="Say something…" aria-label="Chat message"></textarea>
+      <div><span class="chat-count">0/280</span><button type="submit">Send</button></div>
+    </form>
+  </aside>`
+}
+
+async function chatFetch(url, options) {
+  const session = localStorage.getItem(SESSION);
+  const response = await fetch(url, {signal:AbortSignal.timeout(12000),...options});
+  window.MFAccount?.checkResponse(session,response);
+  return response;
+}
+
+function authHeaders() {
+  const token = localStorage.getItem(SESSION);
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function fetchChat(channel, append = false) {
+  const log = document.querySelector('.chat-log');
+  if (!log || activeUid !== channel.uid) return;
+  const response = await chatFetch(`${API}/stream/chat?channel=${encodeURIComponent(channel.uid)}${append && lastMessageId ? `&afterId=${lastMessageId}` : ''}`, { headers: authHeaders(), cache: 'no-store' });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.success) throw new Error(data.error || 'Chat is unavailable.');
+  if (!log.isConnected || activeUid !== channel.uid) return;
+  document.querySelector('.live-chat')?.classList.toggle('can-moderate', Boolean(data.viewer?.canModerate));
+  const messages = Array.isArray(data.messages) ? data.messages : [];
+  const jump = $('.chat-jump')
+  const pinned = !append || log.scrollHeight-log.clientHeight-log.scrollTop<32
+  let added = false
+  if (!append || log.querySelector('.chat-state')) log.innerHTML = '';
+  messages.forEach(message => {
+    if (log.querySelector(`[data-message-id="${Number(message.id)}"]`)) return;
+    added = true
+    log.insertAdjacentHTML('beforeend', messageMarkup(message, Boolean(data.viewer?.canModerate)));
+    lastMessageId = Math.max(lastMessageId, Number(message.id || 0));
+  });
+  if (!log.children.length) log.innerHTML = '<div class="chat-state">Chat is quiet. Say what’s up.</div>';
+  if (added && pinned) {
+    while(log.childElementCount>250) log.firstElementChild.remove()
+    log.scrollTop=log.scrollHeight
+    jump.hidden=true
+  } else if (added) jump.hidden=false
+  const composer = document.querySelector('.chat-composer');
+  if (composer) {
+    composer.classList.toggle('guest', !data.viewer?.signedIn);
+    const textarea = composer.querySelector('textarea');
+    textarea.placeholder = data.viewer?.signedIn ? 'Say something…' : 'Sign in to join the chat';
+    textarea.readOnly = !data.viewer?.signedIn;
+    composer.querySelector('button').textContent = data.viewer?.signedIn?'Send':'Sign in to chat'
+  }
+}
+
+function messageMarkup(message, canModerate) {
+  const avatar = escapeHtml(message.avatarUrl || FALLBACK);
+  const badge = message.verified ? '<em title="Maxi Verified">MAXI</em>' : '';
+  const time = message.createdAt ? new Date(`${message.createdAt}Z`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  return `<article class="chat-message" data-message-id="${Number(message.id)}"><a href="/people/${Number(message.employeeId)}"><img src="${avatar}" alt=""></a><div><header><a href="/people/${Number(message.employeeId)}"><b>${escapeHtml(message.displayName)}</b></a>${badge}<time>${escapeHtml(time)}</time></header><p>${MF.linkCoins(message.body)}</p></div>${canModerate ? `<button class="chat-delete" type="button" data-delete="${Number(message.id)}" aria-label="Delete message">×</button>` : ''}</article>`;
+}
+
+function startChat(channel) {
+  clearInterval(chatTimer);
+  lastMessageId = 0;
+  const chat = document.querySelector('.live-chat');
+  const form = chat?.querySelector('.chat-composer');
+  const textarea = form?.querySelector('textarea');
+  const status = chat?.querySelector('.chat-status');
+  const log=chat.querySelector('.chat-log'),jump=chat.querySelector('.chat-jump')
+  chat.querySelector('.chat-close').onclick=toggleChat
+  jump.onclick=()=>{log.scrollTop=log.scrollHeight;jump.hidden=true;log.focus({preventScroll:true})}
+  log.onscroll=()=>{if(log.scrollHeight-log.clientHeight-log.scrollTop<32)jump.hidden=true}
+  textarea.onkeydown=event=>{
+    if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&!matchMedia('(pointer: coarse)').matches){
+      event.preventDefault()
+      if(!form.querySelector('button').disabled)form.requestSubmit()
+    }
+  }
+  textarea?.addEventListener('input', () => { chat.querySelector('.chat-count').textContent = `${textarea.value.length}/280`; });
+  textarea?.addEventListener('click', () => {
+    if (textarea.readOnly || !localStorage.getItem(SESSION)) {
+      sessionStorage.setItem('maxi.auth.return', `/live/?channel=${channel.uid}`);
+      if(window.maxiSignIn)return window.maxiSignIn()
+      sessionStorage.setItem('maxi.guest.signin', '1');
+      location.assign('/');
+    }
+  });
+  form?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (textarea.readOnly || !localStorage.getItem(SESSION)) return textarea.click();
+    const message = textarea.value.trim();
+    if (!message) return;
+    form.querySelector('button').disabled = true;
+    delete status.dataset.poll
+    status.textContent = '';
     try {
-      const response = await fetch(`${API}/stream/channels`, { cache: 'no-store', signal: controller.signal });
-      const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.error || 'Live directory unavailable.');
-      if (!Array.isArray(data.channels)) throw new Error('Invalid channel list');
-      const all = data.channels;
-      const live = all.filter(channel => channel.isLive === true);
-      const requested = params.get('channel');
-      const target = all.find(item => item.uid === (requested || activeUid));
-      const selected = requested ? live.find(item => item.uid === requested) : live.find(item => item.uid === activeUid) || live[0];
-      if (target?.inputState === 'checking' && activeUid === target.uid) throw new Error('Checking stream');
-      if (!selected && (target?.inputState === 'checking' || (!requested && all.some(item => item.inputState === 'checking')))) throw new Error('Checking stream');
-      const upcoming=all.filter(item=>!item.isLive&&Date.parse(item.nextShow)>Date.now()).sort((a,b)=>Date.parse(a.nextShow)-Date.parse(b.nextShow))
-      const key = JSON.stringify([live, upcoming, requested && target?.displayName]);
-      if (directoryKey !== key || activeUid !== (selected?.uid || '')) {
-        render(shell, selected, live, requested, target);
-        toolsForViewer(shell,selected,live,upcoming,requested && target);
-        directoryKey = key;
-      }
-      lastConfirmed = Date.now();
-      shell.querySelector('.live-player-badge')?.replaceChildren('LIVE');
-    } catch (error) {
-      if (activeUid && Date.now() - lastConfirmed < 90000) {
-        shell.querySelector('.live-player-badge')?.replaceChildren('CHECKING SIGNAL');
-        return;
-      }
-      document.body.classList.remove('mf-popout')
-      document.querySelector('.mf-schedule')?.remove()
-      directoryKey = activeUid = '';
-      clearInterval(chatTimer);
-      document.querySelector('.live-directory')?.remove();
-      shell.classList.remove('has-channel');
-      renderError(shell);
-    } finally {
-      clearTimeout(timeout);
-      loading = false;
-    }
+      const response = await chatFetch(`${API}/stream/chat`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: channel.uid, message }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) throw new Error(data.error || 'Message could not be sent.');
+      if(textarea.value.trim()===message)textarea.value=''
+      chat.querySelector('.chat-count').textContent=textarea.value.length+'/280'
+      if(chat.isConnected){jump.click();textarea.focus({preventScroll:true});poll()}
+    } catch (error) { status.textContent = error.message; }
+    finally { form.querySelector('button').disabled = false; }
+  });
+  chat?.addEventListener('click', async event => {
+    const button = event.target.closest('[data-delete]');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      const response = await chatFetch(`${API}/stream/chat/moderate`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: channel.uid, action: 'delete', messageId: Number(button.dataset.delete) }) });
+      if (!response.ok) throw new Error('Message could not be removed.');
+      button.closest('.chat-message')?.remove();
+    } catch (error) { status.textContent = error.message; button.disabled = false; }
+  });
+  let busy=false,loaded=false
+  async function poll(){
+    if(busy || !chat.isConnected || document.hidden || shell.classList.contains('chat-hidden'))return
+    busy=true
+    try{
+      await fetchChat(channel,loaded)
+      loaded=true
+      if(status.dataset.poll){status.textContent='';delete status.dataset.poll}
+    }catch{
+      if(!loaded)log.textContent='Waiting for chat…'
+      if(!status.textContent){status.textContent='Reconnecting to chat…';status.dataset.poll='1'}
+    }finally{busy=false}
   }
+  refreshChat=poll
+  poll()
+  chatTimer=setInterval(poll,2500)
+}
 
-  function playerUrl(channel) {
-    return `https://customer-${encodeURIComponent(channel.customerCode || '')}.cloudflarestream.com/${encodeURIComponent(channel.uid)}/iframe?autoplay=true&muted=true&preload=true`;
-  }
-
-  function render(shell, channel, live, requested, target) {
-    const main = shell.querySelector('.live-main');
-    const rail = shell.querySelector('.live-rail');
-    document.querySelector('.live-directory')?.remove();
-
-    if (!channel) {
-      shell.classList.remove('has-channel');
-      activeUid = '';
-      clearInterval(chatTimer);
-      const headline = requested ? (target ? `${escapeHtml(target.displayName)} is offline.` : 'Channel unavailable.') : 'No one is live right now.';
-      main.innerHTML = `<div class="live-empty-page">${creatorPhoto(target,64)}<h2>${headline}</h2><p>${requested && !target ? 'Check the channel link or browse Live.' : 'This page updates automatically when the stream starts.'}</p><a href="${live.length || requested ? '/live/' : '/'}">${live.length || requested ? 'Browse Live' : 'Back to the Floor'} →</a></div>`;
-      rail.innerHTML = `<div class="rail-head"><span>LIVE CHANNELS</span><b>${live.length} on air</b></div>${live.map(item => channelCard(item, false)).join('')}`;
-      return;
-    }
-
-    const avatar = escapeHtml(channel.avatarUrl || FALLBACK);
-    const name = escapeHtml(channel.displayName || 'Maxi Friends Creator');
-    const title = escapeHtml(channel.title || `${channel.displayName || 'A creator'} is live`);
-    const category = escapeHtml(channel.category || 'Live');
-    const samePlayer = channel.uid === activeUid && main.querySelector('.live-chat');
-    activeUid = channel.uid;
-    shell.classList.add('has-channel');
-    if (samePlayer) {
-      const photo=main.querySelector('.stream-avatar img');
-      if(photo.getAttribute('src')!==(channel.avatarUrl||FALLBACK))photo.src=channel.avatarUrl||FALLBACK;
-      photo.alt=(channel.displayName||'Creator')+' profile';
-      main.querySelector('.stream-info p b').textContent=channel.displayName||'Creator';
-      main.querySelector('#stream-title').textContent = channel.title || `${channel.displayName} is live`;
-      main.querySelector('.stream-info small').textContent = 'MAXI VERIFIED · ' + (channel.category || 'Live').toUpperCase();
-      main.querySelector('.live-panel p').textContent = channel.notificationMessage || 'Live now on Maxi Friends.';
-    } else {
-      main.innerHTML = `<div class="watch-shell"><div class="watch-content"><div class="player-wrap"><iframe id="cloudflare-player" src="${playerUrl(channel)}" title="${name} live on Maxi Friends" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="live-player-badge">LIVE</div></div><div class="stream-info"><a class="stream-avatar" href="/people/${Number(channel.employeeId)}"><img width="26" height="26" src="${avatar}" alt="${name} profile"></a><div><small>MAXI VERIFIED · ${category.toUpperCase()}</small><h2 id="stream-title">${title}</h2><p>Live with <a href="/people/${Number(channel.employeeId)}"><b>${name}</b></a></p></div></div><div class="live-tabs"><button class="active" type="button">About</button></div><div class="live-panel active"><h3>${name}</h3><p>${escapeHtml(channel.notificationMessage || 'Live now on Maxi Friends. Watch the show and connect with the creator through their public profile.')}</p></div></div>${chatMarkup(channel)}</div>`;
-
-      startChat(channel);
-    }
-    rail.innerHTML = `<div class="rail-head"><span>LIVE CHANNELS</span><b>${live.length} on air</b></div>${live.map(item => channelCard(item, item.uid === channel.uid)).join('')}`;
-
-    const directory = document.createElement('section');
-    directory.className = 'live-directory';
-    directory.innerHTML = `<header><div><span>ON AIR NOW</span><h2>Live channels</h2></div><b>${live.length} LIVE</b></header><div class="live-directory-grid">${live.map(item => directoryCard(item)).join('')}</div>`;
-    shell.insertAdjacentElement('afterend', directory);
-  }
-
-  let filter = 'All'
-  function toolsForViewer(shell, channel, live, upcoming, target) {
-    document.querySelector('.mf-schedule')?.remove()
-    if(upcoming.length) {
-      const panel=document.createElement('section')
-      panel.className='mf-schedule'
-      panel.innerHTML='<h2>Coming up</h2>'+upcoming.map(item=>`<div><a href="?channel=${encodeURIComponent(item.uid)}"><b>${escapeHtml(item.displayName)}</b> ${escapeHtml(item.title||item.category)} · ${new Date(item.nextShow).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</a><button class="mf-action">Get alerts</button></div>`).join('')
-      panel.querySelectorAll('button').forEach((b,i)=>MF.alerts(b,upcoming[i].employeeId))
-      shell.parentElement.append(panel)
-    }
-    if(channel && params.get('pop')==='1')document.body.classList.add('mf-popout')
-    else document.body.classList.remove('mf-popout')
-    const item=channel||target
-    const holder=shell.querySelector(channel?'.watch-content':'.live-empty-page')
-    if(item && holder && !holder.querySelector('.mf-buttons')){
-      const buttons=document.createElement('div')
-      buttons.className='mf-buttons'
-      buttons.innerHTML='<button class="mf-action">Get alerts</button><button class="mf-action">Copy channel link</button>'
-      MF.alerts(buttons.firstChild,item.employeeId)
-      const url=location.origin+'/live/?channel='+encodeURIComponent(item.uid)
-      buttons.lastChild.onclick=async e=>{
-        const b=e.currentTarget
-        try{await navigator.clipboard.writeText(url);b.textContent='Copied'}
-        catch{window.prompt('Copy channel link',url)}
-      }
-      if(channel){
-        const pop=document.createElement('button')
-        pop.className='mf-action'
-        pop.textContent='Pop out'
-        pop.onclick=()=>window.open(url+'&pop=1','_blank','noopener,width=800,height=450')
-        buttons.append(pop)
-        holder.querySelector('.stream-info').after(buttons)
-      }else holder.append(buttons)
-    }
-    const directory=document.querySelector('.live-directory')
-    if(!directory)return
-    const tags=live.map(x=>[x.category||'Live',...(x.title||'').toUpperCase().match(/\$[A-Z0-9]{1,20}\b/g)||[]])
-    const options=['All',...new Set(tags.flat())]
-    if(!options.includes(filter))filter='All'
-    const controls=document.createElement('div')
-    controls.className='mf-filters'
-    directory.querySelector('header').after(controls)
-    function apply(){
-      controls.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===filter)))
-      directory.querySelectorAll('.directory-card').forEach((card,i)=>card.hidden=filter!=='All'&&!tags[i].includes(filter))
-    }
-    for(const key of options){
-      const b=document.createElement('button')
-      b.textContent=key
-      b.onclick=()=>{filter=key;apply()}
-      controls.append(b)
-    }
-    apply()
-  }
-
-  function chatMarkup(channel) {
-    return `<aside class="live-chat" data-channel="${escapeHtml(channel.uid)}"><header><div><i></i><span><b>LIVE CHAT</b><small>Community conversation</small></span></div><button class="chat-close" type="button" aria-label="Collapse chat">×</button></header><div class="chat-log" role="log" aria-live="polite"><div class="chat-state">Opening live chat…</div></div><div class="chat-status" role="status"></div><form class="chat-composer"><textarea maxlength="280" rows="2" placeholder="Say something…" aria-label="Chat message"></textarea><div><span class="chat-count">0/280</span><button type="submit">SEND</button></div></form></aside>`;
-  }
-
-  async function chatFetch(url, options) {
-    const session = localStorage.getItem(SESSION);
-    const response = await fetch(url, options);
-    window.MFAccount?.checkResponse(session,response);
-    return response;
-  }
-
-  function authHeaders() {
-    const token = localStorage.getItem(SESSION);
-    return token ? { Authorization: `Bearer ${token}` } : {};
-  }
-
-  async function fetchChat(channel, append = false) {
-    const log = document.querySelector('.chat-log');
-    if (!log || activeUid !== channel.uid) return;
-    const response = await chatFetch(`${API}/stream/chat?channel=${encodeURIComponent(channel.uid)}${append && lastMessageId ? `&afterId=${lastMessageId}` : ''}`, { headers: authHeaders(), cache: 'no-store' });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.success) throw new Error(data.error || 'Chat is unavailable.');
-    if (!log.isConnected || activeUid !== channel.uid) return;
-    document.querySelector('.live-chat')?.classList.toggle('can-moderate', Boolean(data.viewer?.canModerate));
-    const messages = Array.isArray(data.messages) ? data.messages : [];
-    if (!append || messages.length && log.querySelector('.chat-state')) log.innerHTML = '';
-    messages.forEach(message => {
-      if (log.querySelector(`[data-message-id="${Number(message.id)}"]`)) return;
-      log.insertAdjacentHTML('beforeend', messageMarkup(message, Boolean(data.viewer?.canModerate)));
-      lastMessageId = Math.max(lastMessageId, Number(message.id || 0));
-    });
-    if (!log.children.length) log.innerHTML = '<div class="chat-state">Chat is quiet. Say what’s up.</div>';
-    if (messages.length) log.scrollTop = log.scrollHeight;
-    const composer = document.querySelector('.chat-composer');
-    if (composer) {
-      composer.classList.toggle('guest', !data.viewer?.signedIn);
-      const textarea = composer.querySelector('textarea');
-      textarea.placeholder = data.viewer?.signedIn ? 'Say something…' : 'Sign in to join the chat';
-      textarea.readOnly = !data.viewer?.signedIn;
-    }
-  }
-
-  function messageMarkup(message, canModerate) {
-    const avatar = escapeHtml(message.avatarUrl || FALLBACK);
-    const badge = message.verified ? '<em title="Maxi Verified">MAXI</em>' : '';
-    const time = message.createdAt ? new Date(`${message.createdAt}Z`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    return `<article class="chat-message" data-message-id="${Number(message.id)}"><a href="/people/${Number(message.employeeId)}"><img src="${avatar}" alt=""></a><div><header><a href="/people/${Number(message.employeeId)}"><b>${escapeHtml(message.displayName)}</b></a>${badge}<time>${escapeHtml(time)}</time></header><p>${MF.linkCoins(message.body)}</p></div>${canModerate ? `<button class="chat-delete" type="button" data-delete="${Number(message.id)}" aria-label="Delete message">×</button>` : ''}</article>`;
-  }
-
-  function startChat(channel) {
-    clearInterval(chatTimer);
-    lastMessageId = 0;
-    const chat = document.querySelector('.live-chat');
-    const form = chat?.querySelector('.chat-composer');
-    const textarea = form?.querySelector('textarea');
-    const status = chat?.querySelector('.chat-status');
-    chat?.querySelector('.chat-close')?.addEventListener('click', () => chat.classList.toggle('collapsed'));
-    textarea?.addEventListener('input', () => { chat.querySelector('.chat-count').textContent = `${textarea.value.length}/280`; });
-    textarea?.addEventListener('click', () => {
-      if (!localStorage.getItem(SESSION)) {
-        sessionStorage.setItem('maxi.auth.return', `/live/?channel=${channel.uid}`);
-        if(window.maxiSignIn)return window.maxiSignIn()
-        sessionStorage.setItem('maxi.guest.signin', '1');
-        location.assign('/');
-      }
-    });
-    form?.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (!localStorage.getItem(SESSION)) return textarea.click();
-      const message = textarea.value.trim();
-      if (!message) return;
-      form.querySelector('button').disabled = true;
-      status.textContent = '';
-      try {
-        const response = await chatFetch(`${API}/stream/chat`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: channel.uid, message }) });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok || !data.success) throw new Error(data.error || 'Message could not be sent.');
-        textarea.value = '';
-        chat.querySelector('.chat-count').textContent = '0/280';
-        await fetchChat(channel, true);
-      } catch (error) { status.textContent = error.message; }
-      finally { form.querySelector('button').disabled = false; }
-    });
-    chat?.addEventListener('click', async event => {
-      const button = event.target.closest('[data-delete]');
-      if (!button) return;
-      button.disabled = true;
-      try {
-        const response = await chatFetch(`${API}/stream/chat/moderate`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: channel.uid, action: 'delete', messageId: Number(button.dataset.delete) }) });
-        if (!response.ok) throw new Error('Message could not be removed.');
-        button.closest('.chat-message')?.remove();
-      } catch (error) { status.textContent = error.message; button.disabled = false; }
-    });
-    fetchChat(channel).catch(error => { if (chat.isConnected) chat.querySelector('.chat-log').innerHTML = `<div class="chat-state error">${escapeHtml(error.message)}</div>`; });
-    chatTimer = setInterval(() => fetchChat(channel, true).catch(() => {}), 2500);
-  }
-
-  function creatorPhoto(item, size=42) {
-    const id=Number(item?.employeeId)
-    const photo=`<img width="${size}" height="${size}" src="${escapeHtml(item?.avatarUrl || FALLBACK)}" alt="${escapeHtml(item?.displayName || 'Creator')}">`
-    return Number.isSafeInteger(id) && id>0 ? `<a class="creator-photo" href="/people/${id}" aria-label="${escapeHtml(item.displayName)} profile">${photo}</a>` : photo
-  }
-
-  function channelCard(item, selected) {
-    return `<div class="channel-card${selected ? ' selected' : ''}">${creatorPhoto(item,43)}<a href="?channel=${encodeURIComponent(item.uid)}"><span><b>${escapeHtml(item.displayName || 'Creator')}</b><small>${escapeHtml(item.category || 'Live')}</small></span></a><i>LIVE</i></div>`;
-  }
-
-  function directoryCard(item) {
-    const href='?channel='+encodeURIComponent(item.uid)
-    return `<article class="directory-card"><a class="directory-thumb" href="${href}" aria-label="Watch ${escapeHtml(item.displayName)} live"><img src="${escapeHtml(item.avatarUrl || FALLBACK)}" style="width:100%;height:100%;object-fit:contain" alt="" loading="lazy"><span>LIVE</span></a><div>${creatorPhoto(item)}<a href="${href}"><b>${escapeHtml(item.title || `${item.displayName} is live`)}</b><small>${escapeHtml(item.displayName)} · ${escapeHtml(item.category || 'Live')}</small></a></div></article>`;
-  }
-
-  function renderError(shell) {
-    shell.querySelector('.live-main').innerHTML = `<div class="live-empty-page"><div class="live-empty-logo">!</div><span>RECONNECTING</span><h2>The directory missed a beat.</h2><p>We could not refresh the live channels. The page will try again automatically.</p></div>`;
-    shell.querySelector('.live-rail').innerHTML = `<div class="rail-head"><span>LIVE CHANNELS</span><b>Refreshing…</b></div>`;
-  }
-
-  load();
-  document.addEventListener('visibilitychange', load);
-  setInterval(load, 10000);
-})();
+load()
+document.addEventListener('visibilitychange',()=>{load();refreshChat?.()})
+setInterval(load,10000)
