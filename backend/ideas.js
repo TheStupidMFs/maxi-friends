@@ -193,3 +193,4 @@ export async function ideas(req,url,env,cors,h){
  }else fail(404,'Unknown action.')
  return ok({})
 }
+export {setup as installIdeas}

@@ -224,3 +224,4 @@ export async function district(req,url,env,cors,h){
  }
  fail(404,'Unavailable.')
 }
+export {setup as installDistrict}
