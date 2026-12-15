@@ -85,11 +85,15 @@
     activeUid = channel.uid;
     shell.classList.add('has-channel');
     if (samePlayer) {
+      const photo=main.querySelector('.stream-avatar img');
+      if(photo.getAttribute('src')!==(channel.avatarUrl||FALLBACK))photo.src=channel.avatarUrl||FALLBACK;
+      photo.alt=(channel.displayName||'Creator')+' profile';
+      main.querySelector('.stream-info p b').textContent=channel.displayName||'Creator';
       main.querySelector('#stream-title').textContent = channel.title || `${channel.displayName} is live`;
       main.querySelector('.stream-info small').textContent = 'MAXI VERIFIED · ' + (channel.category || 'Live').toUpperCase();
       main.querySelector('.live-panel p').textContent = channel.notificationMessage || 'Live now on Maxi Friends.';
     } else {
-      main.innerHTML = `<div class="watch-shell"><div class="watch-content"><div class="player-wrap"><iframe id="cloudflare-player" src="${playerUrl(channel)}" title="${name} live on Maxi Friends" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="live-player-badge">LIVE</div></div><div class="stream-info"><a class="stream-avatar" href="/people/${Number(channel.employeeId)}"><img src="${avatar}" alt="${name} profile"></a><div><small>MAXI VERIFIED · ${category.toUpperCase()}</small><h2 id="stream-title">${title}</h2><p>Live with <a href="/people/${Number(channel.employeeId)}"><b>${name}</b></a></p></div><a href="/people/${Number(channel.employeeId)}">View profile</a></div><div class="live-tabs"><button class="active" type="button">About</button></div><div class="live-panel active"><h3>${name}</h3><p>${escapeHtml(channel.notificationMessage || 'Live now on Maxi Friends. Watch the show and connect with the creator through their public profile.')}</p></div></div>${chatMarkup(channel)}</div>`;
+      main.innerHTML = `<div class="watch-shell"><div class="watch-content"><div class="player-wrap"><iframe id="cloudflare-player" src="${playerUrl(channel)}" title="${name} live on Maxi Friends" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="live-player-badge">LIVE</div></div><div class="stream-info"><a class="stream-avatar" href="/people/${Number(channel.employeeId)}"><img width="26" height="26" src="${avatar}" alt="${name} profile"></a><div><small>MAXI VERIFIED · ${category.toUpperCase()}</small><h2 id="stream-title">${title}</h2><p>Live with <a href="/people/${Number(channel.employeeId)}"><b>${name}</b></a></p></div></div><div class="live-tabs"><button class="active" type="button">About</button></div><div class="live-panel active"><h3>${name}</h3><p>${escapeHtml(channel.notificationMessage || 'Live now on Maxi Friends. Watch the show and connect with the creator through their public profile.')}</p></div></div>${chatMarkup(channel)}</div>`;
 
       startChat(channel);
     }

@@ -100,6 +100,7 @@ export class WorldRoom {
     if(idx>=0)r.roster[idx]=r.roster[slot]
     r.roster[slot]=t.avatar
    }
+   if(r.roster[slot]===2&&!t.maxi)r.roster[slot]=[0,1,3,4,5].find(i=>!r.roster.includes(i))
    p=r.players[slot]={slot,id:t.id,name:t.name,ready:false,xp:0}
    if(r.reserved&&r.players.filter(Boolean).length===2)delete r.reserved
   }

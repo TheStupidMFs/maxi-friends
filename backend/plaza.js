@@ -29,7 +29,7 @@ export class Plaza {
   if(!t.id||this.people.has(t.id)||[...this.host.rooms.values()].some(r=>r.players.some(p=>p?.id===t.id)))return close(ws,'You already have a seat. Close the other tab or try again in 25 seconds.')
   if(this.people.size>=100||[...this.people.values()].filter(p=>p.space===(t.space||'')).length>=20)return close(ws,'This Plaza is full. Try again soon.')
   const now=Date.now(),x=this.people.size?Math.random()*7-3.5:0
-  const p={ws,outfit:t.outfit,space:t.space||'',id:t.id,name:t.name,avatar:t.avatar,public:!!t.public,blocked:new Set(t.blocked),expires:t.expires,
+  const p={ws,outfit:t.outfit,space:t.space||'',id:t.id,name:t.name,maxi:t.maxi===true,avatar:t.avatar===2&&!t.maxi?0:t.avatar,public:!!t.public,blocked:new Set(t.blocked),expires:t.expires,
    x,tx:x,z:2,tz:2,at:now,last:now,rate:0,window:now}
   const people=[]
   for(const q of this.people.values()){
@@ -88,7 +88,7 @@ export class Plaza {
    move(p,now);p.walk=now;p.tx=limit(m.x,11.5);p.tz=Math.max(-3,Math.min(6,m.z))
    this.broadcast(p,{type:'walk',...position(p)})
   }
-  if(m.type==='skin'&&Number.isInteger(m.avatar)&&m.avatar>=0&&m.avatar<26&&now-(p.skin||0)>1200){
+  if(m.type==='skin'&&(m.avatar!==2||p.maxi)&&Number.isInteger(m.avatar)&&m.avatar>=0&&m.avatar<26&&now-(p.skin||0)>1200){
    move(p,now);p.skin=now;p.avatar=m.avatar;this.broadcast(p,{type:'arrived',person:profile(p)})
   }
   if(m.type==='say'&&typeof m.text==='string'&&m.text.trim()&&now-(p.said||0)>1100){

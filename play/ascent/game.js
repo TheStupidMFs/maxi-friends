@@ -11,10 +11,11 @@ import {mountain} from './mountain.js?v=peak7'
 import {start,tick,clip,choose,challenge,looseLimit,options,clamp,landing,names,pitch,peak,levels,region,stages,lookouts} from './climb.js?v=peak7'
 const $=id=>document.getElementById(id),canvas=$('view'),sheet=$('sheet')
 const V=(...a)=>new T.Vector3(...a),pi=Math.PI
-const roster=window.cast.map((_,i)=>i)
+const roster=window.cast.map((_,i)=>i).filter(i=>i!==2)
 function saved(k,f){try{return localStorage.getItem(k)??f}catch{return f}}
 function save(k,v){try{localStorage.setItem(k,v)}catch{}}
-let index=window.originalSkin(Number(saved('world.skin',0)))
+const preferred=Number(saved('world.skin',0))
+let index=preferred===2?0:window.originalSkin(preferred)
 
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(55,1,.065,900)
 let renderer
@@ -279,7 +280,7 @@ function award(){
  const el=$('award')
  if(!el)return
  if(book.maxi){
-  el.innerHTML='<a href="../?venue=summit" class="maxiAward">Enter Summit Club →</a><a href="/profile/" class="maxiAward">MAXI · View profile</a>'
+  el.innerHTML='<p>Character unlocked · The Maxi</p><a href="../?venue=summit" class="maxiAward">Enter Summit Club →</a><a href="/profile/" class="maxiAward">MAXI · View profile</a>'
  }else if(!user){
   el.innerHTML='<p>Sign in, import this climb and replay the last stage to earn MAXI on your profile.</p><button class="secondary">Sign in</button>'
   el.firstElementChild.nextElementSibling.onclick=signIn
@@ -693,6 +694,7 @@ function summary(){
   (!user?'<br>Sign in by 20,000 m for MAXI status.':'')+'<span id="syncStatus">'+book.status()+'</span></div>'
 }
 function updateSave(){
+ if(book.maxi&&!roster.includes(2))roster.push(2)
  $('members').hidden=!book.maxi
  if($('award'))award()
  $('journal').textContent=book.status()
@@ -704,7 +706,8 @@ function applyCheckpoint(){
  suspended=book.current
  const t=suspended?.camp
  camp=t&&Number.isInteger(t.n)&&t.n>=-1&&t.n<=Math.min(suspended.n,levels-1)&&Number.isInteger(t.color)&&colors[t.color]?{...t}:{n:-1,color:0}
- if(suspended)index=window.originalSkin(suspended.skin)
+ const wanted=window.originalSkin(suspended?.skin??preferred)
+ index=wanted===2&&!book.maxi?0:wanted
  lastStamp=''
 }
 async function boot(){

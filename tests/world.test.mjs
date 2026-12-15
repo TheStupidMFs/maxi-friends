@@ -180,3 +180,17 @@ test('Studio character IDs survive tickets and the first unassigned ID is reject
   assert.equal(server.tickets.get(key).avatar,avatar<26?avatar:0)
  }
 })
+
+test('The Maxi requires an earned summit even with a saved avatar or client claim',async()=>{
+ const {call,db,server}=fixture()
+ const select=async()=>{
+  const {key}=await call('enter',1,{mode:'quick',avatar:2,maxi:true})
+  return server.tickets.get(key).avatar
+ }
+ assert.equal((await call('wardrobe',1)).maxi,false)
+ assert.equal(await select(),0)
+ db.db.exec('INSERT INTO summit_records(player,origin,started,earned) VALUES(1,0,1,2)')
+ assert.equal((await call('wardrobe',1)).maxi,true)
+ assert.equal(await select(),2)
+ assert.equal((await call('wardrobe',2)).maxi,false)
+})

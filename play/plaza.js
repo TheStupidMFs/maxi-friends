@@ -4,7 +4,8 @@ import {createPlaza} from './plaza-scene.js?v=peak6'
 const $=id=>document.getElementById(id)
 const {api,esc,login,token}=window.MF
 const url='wss://maxi-friends-beta.foolyonsol.workers.dev/world/socket'
-const me={id:0,x:0,z:2,tx:0,tz:2,self:true,name:'You',avatar:window.originalSkin(Number(localStorage.getItem('world.skin')))}
+const selectable=await window.availableSkins()
+const me={id:0,x:0,z:2,tx:0,tz:2,self:true,name:'You',avatar:selectable.current()}
 const people=new Map(),muted=new Set(),log=[],keys=new Set()
 let stage,visitorCount=0,joining=false,ws,mode='',lastWalk=0,pending=false,going,waiting,noticeTimer
 const send=msg=>{if(ws?.readyState===1)ws.send(JSON.stringify(msg))}
@@ -101,7 +102,7 @@ function update(){
  if(mode==='people')directory()
 }
 function wardrobe(){
- sheet('skin','Your character','<p>Use the same character in the Plaza and Link Up.</p><label>Choose your MF<select id="look">'+window.cast.map((p,i)=>'<option value="'+i+'" '+(i===me.avatar?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></label><button class="go" id="wear">Wear it →</button>')
+ sheet('skin','Your character','<p>Use the same character in the Plaza and Link Up.</p><label>Choose your MF<select id="look">'+selectable.list().map(({d:p,i})=>'<option value="'+i+'" '+(i===me.avatar?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></label><button class="go" id="wear">Wear it →</button>')
  $('wear').onclick=()=>{
   me.avatar=Number($('look').value);localStorage.setItem('world.skin',me.avatar);stage.actor(me,true)
   send({type:'skin',avatar:me.avatar});close()

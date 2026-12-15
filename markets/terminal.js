@@ -1,3 +1,4 @@
+import {positioning} from './positioning.js?v=p8'
 import {radar} from './radar.js?v=r1'
 import {markets,returns,checkLevels} from './metrics.js?v=t1'
 
@@ -21,8 +22,9 @@ const funding=v=>(v>0?'+':'')+v.toFixed(5)+'%'
 export function terminal({money,percent,escapeHtml:e,state,assetHref}){
  const $=s=>document.querySelector(s),root=$('#research'),body=$('#tool-body'),params=new URLSearchParams(location.search)
  let syncRadar
- const tabs=['radar','spot','perps','compare','alerts']
- let tab=tabs.includes(params.get('tool'))?params.get('tool'):'spot'
+ const dashboard=positioning(body)
+ const tabs=['pulse','radar','spot','perps','compare','alerts']
+ let tab=tabs.includes(params.get('tool'))?params.get('tool'):params.has('search')||params.has('watchlist')?'spot':'pulse'
  let coin=params.get('coin')||'SOL',peer=params.get('vs')||(coin==='BTC'?'ETH':'BTC'),range=['24H','7D','30D'].includes(params.get('range'))?params.get('range'):'24H'
  let rows=[],last=0,loading=false,failed=false,sort='volume',query='',limit=8,version=0,levels=read(),blocked=false
  const get=n=>rows.find(r=>r.name===n)
@@ -43,7 +45,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
   tab=next
   const url=new URL(location.href)
   for(const k of ['tool','coin','vs','range'])url.searchParams.delete(k)
-  if(tab!=='spot')url.searchParams.set('tool',tab)
+  if(tab!=='pulse')url.searchParams.set('tool',tab)
   if(['alerts','compare','radar'].includes(tab))url.searchParams.set('coin',coin)
   history.replaceState(null,'',url)
   render()
@@ -52,10 +54,11 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
  function render(){
   version++
   root.hidden=blocked
-  $('#markets-home').classList.toggle('tool-open',!blocked&&tab!=='spot')
+  $('#markets-home').classList.toggle('tool-open',!blocked&&tab!=='spot'&&tab!=='pulse')
   for(const b of root.querySelectorAll('#tool-nav button'))b.setAttribute('aria-pressed',String(b.dataset.tool===tab))
   badge()
   if(blocked)return
+  if(tab==='pulse'){dashboard.show(rows,failed);return}
   if(tab==='spot'){
    body.innerHTML='<div id="pulse"></div>'
    pulse()
@@ -187,12 +190,13 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
    const next=checkLevels(levels,rows,last)
    if(next.some((l,i)=>l!==levels[i]))save(next)
    if(initial)render()
+   else if(tab==='pulse'&&!blocked)dashboard.show(rows,failed)
    else{
     if(tab==='compare'&&$('#graph')&&!blocked&&Date.now()-lastChart>300000&&!$('#graph').contains(document.activeElement))graph()
     if(tab==='radar'&&!blocked)syncRadar?.(rows,force)
     rank();pulse();metrics();current();list()
    }
-  }catch{failed=true;if(!rows.length)render();else{pulse();list()}}
+  }catch{failed=true;if(!rows.length||tab==='pulse')render();else{pulse();list()}}
   finally{
    loading=false
    if($('#reload'))$('#reload').textContent=status()+' ↻'

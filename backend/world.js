@@ -48,6 +48,7 @@ export async function world(req,url,env,cors,h){
  const body=req.method==='POST'?await h.readJson(req,2048):{}
  const watch=action==='enter'&&body?.mode==='watch'
  const s=watch?null:await h.requireSession(req,env),id=Number(s?.employee_id||0)
+ if(action==='wardrobe'&&req.method==='GET')return ok({maxi:await summitStatus(db,id,true)})
  if(action==='summit'&&req.method==='GET'){
   await prepare(db)
   if(!await summitStatus(db,id,true)||await db.prepare('SELECT 1 FROM mf_timeouts WHERE target=? AND until>?').bind(id,Date.now()).first())fail(403,'Earn MAXI status at 21,000 m to enter.')
@@ -94,7 +95,8 @@ export async function world(req,url,env,cors,h){
   }
   if(mode==='plaza')await install(db)
   const outfit=mode==='plaza'?await worn(db,id,true):{}
-  const ticket=await send('ticket',{mode,gp:body.gp===true,racing:body.gp===true||body.racing===true,outfit,space,code,id,blocked,public:!!user?.is_public,name:user?name(user):'',avatar:Number.isInteger(avatar)&&avatar>=0&&avatar<26?avatar:0,expires:watch?Date.now()+900000:Date.parse(s.expires_at)})
+  const maxi=!watch&&(mode==='plaza'||avatar===2)&&await summitStatus(db,id,true)
+  const ticket=await send('ticket',{mode,maxi,gp:body.gp===true,racing:body.gp===true||body.racing===true,outfit,space,code,id,blocked,public:!!user?.is_public,name:user?name(user):'',avatar:(avatar!==2||maxi)&&Number.isInteger(avatar)&&avatar>=0&&avatar<26?avatar:0,expires:watch?Date.now()+900000:Date.parse(s.expires_at)})
   if(!ticket.key)fail(429,'Busy right now. Try again soon.')
   return ok(ticket)
  }

@@ -298,7 +298,8 @@ function home(){
  layout()
 }
 function localGame(){document.body.classList.add('inside');users=[];matches=[];round=chosen===-3?10:chosen===-2?7:chosen<0?0:chosen;wins=[0,0];earned=0;unlocked=false;topics=prompts.slice().sort(()=>Math.random()-.5);setup(0)}
-const savedSkin=()=>window.originalSkin(Number(localStorage.getItem('world.skin')))
+const selectable=await window.availableSkins()
+const savedSkin=()=>selectable.current()
 function chooser(select){
  const stage=document.createElement('div')
  stage.className='turntable'
@@ -350,7 +351,7 @@ function chooser(select){
  show()
 }
 function studio(){
- const options=window.cast.map((d,i)=>({d,i}))
+ const options=selectable.list()
  const selected=savedSkin()
  back('<small>MAXI World · Character studio</small><h2>Choose your MF.</h2><div id="showroom"><label><select aria-label="Choose character" id="studioPick">'+options.map(({d,i})=>'<option value="'+i+'" '+(i===selected?'selected':'')+'>'+d.name+'</option>').join('')+'</select></label></div><button id="useLook" class="go">Use character →</button>')
  chooser($('studioPick'))
@@ -372,7 +373,7 @@ function studio(){
 $('openStudio').onclick=studio
 function setup(i){
  phase='setup'
- const choices=window.cast.map((d,k)=>k===roster[0]&&i?'':'<option value="'+k+'" '+(k===roster[i]?'selected':'')+'>'+d.name+'</option>').join('')
+ const choices=selectable.list().map(({d,i:k})=>k===roster[0]&&i?'':'<option value="'+k+'" '+(k===roster[i]?'selected':'')+'>'+d.name+'</option>').join('')
  modal('<small>Gold team · '+(duo?'Player '+(i+1)+' of 2':'Solo practice')+'</small><h2>Pick your MF.</h2><form id="join"><label>Character<select id="avatar">'+choices+'</select></label>'+
  (duo?'<label>Into<select id="interest">'+['Music','Gaming','Design','Streaming','Building','Sports','Markets'].map(x=>'<option>'+x+'</option>').join('')+'</select></label><label class="check"><input id="consent" type="checkbox">Swap public handles after the match</label><label id="handlebox" hidden>Public handle<input id="handle" autocomplete="off" placeholder="@username" maxlength="25" pattern="@?[A-Za-z][A-Za-z0-9_]{1,23}" title="Start with a letter. Use 2–24 letters, numbers or underscores."></label><p class="sub">Optional. Both players must opt in. Cards appear on this shared screen until you leave. No phone, email or password.</p>':'<p>Your teammate and both opponents are bots. Try two-player mode with a friend to trade profile cards.</p>')+
  '<button class="go" id="joinbtn">'+(duo&&!i?'Pass to player 2 →':'Ready up →')+'</button></form><button class="back" id="cancel">Back to lobby</button>')
@@ -575,7 +576,7 @@ function pick(mode,code=''){
  if(code)history.replaceState(null,'','?room='+code)
  if(!auth())return
  const label=mode==='quick'?'Quick play':code?'Room '+code:mode==='private'?'Invite only':'Public room'
- back('<small>'+label+'</small><h2>Pick your MF.</h2>'+(code?'':'<label>Game<select id="series"><option>Party circuit · 7 arenas</option><option value="race">Sprints · Unranked</option><option value="gp">Grand Prix · 3 circuits · Unranked</option></select></label>')+'<label>Character<select id="skin">'+window.cast.map((c,i)=>'<option value="'+i+'" '+(i===savedSkin()?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label><p class="sub">'+(mode==='private'?'Only people with your code can join.':'If your character is taken, you’ll get another one.')+' Your public profile name appears to players. Microphone starts off.</p><button class="go" id="enter">'+(mode==='private'?'Create private room':mode==='public'?'Start a room':'Join room')+' →</button>')
+ back('<small>'+label+'</small><h2>Pick your MF.</h2>'+(code?'':'<label>Game<select id="series"><option>Party circuit · 7 arenas</option><option value="race">Sprints · Unranked</option><option value="gp">Grand Prix · 3 circuits · Unranked</option></select></label>')+'<label>Character<select id="skin">'+selectable.list().map(({d:c,i})=>'<option value="'+i+'" '+(i===savedSkin()?'selected':'')+'>'+c.name+'</option>').join('')+'</select></label><p class="sub">'+(mode==='private'?'Only people with your code can join.':'If your character is taken, you’ll get another one.')+' Your public profile name appears to players. Microphone starts off.</p><button class="go" id="enter">'+(mode==='private'?'Create private room':mode==='public'?'Start a room':'Join room')+' →</button>')
  chooser($('skin'))
  $('enter').onclick=()=>{gp=$('series')?.value==='gp';racing=gp||$('series')?.value==='race';localStorage.setItem('world.skin',$('skin').value);connect(mode,code)}
 }
@@ -643,7 +644,7 @@ function showRoom(r,v){
   loaded=r.roster.join();roster=[]
   for(const old of r.roster){
    let id=window.originalSkin(old)
-   while(roster.includes(id))id=(id+1)%window.cast.length
+   while(roster.includes(id)||id===2&&old!==2)id=(id+1)%window.cast.length
    roster.push(id)
   }
   const requested=loaded

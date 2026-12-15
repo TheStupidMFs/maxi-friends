@@ -1,4 +1,4 @@
-import {terminal} from './terminal.js?v=t2'
+import {terminal} from './terminal.js?v=p8'
 import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
 (() => {
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'

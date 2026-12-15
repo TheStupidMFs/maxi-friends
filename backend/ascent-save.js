@@ -58,7 +58,9 @@ export async function checkpoint(db,id,b,now=Date.now()){
  }
  if(b.action==='load')return read()
  if(b.action!=='save'||!int(b.revision,0,Number.MAX_SAFE_INTEGER-1))invalid()
- const run=canonical(b.save),payload=JSON.stringify(run)
+ const run=canonical(b.save)
+ if(run?.skin===2&&!await status())run.skin=0
+ const payload=JSON.stringify(run)
  const write=b.revision===0?
   db.prepare('INSERT OR IGNORE INTO ascent_saves(player,revision,payload) VALUES(?,1,?)').bind(id,payload):
   db.prepare('UPDATE ascent_saves SET payload=?,revision=revision+1 WHERE player=? AND revision=?').bind(payload,id,b.revision)
