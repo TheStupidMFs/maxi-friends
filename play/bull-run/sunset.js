@@ -1,5 +1,6 @@
+import {nearBranch} from './routes.js?v=br3'
 import * as T from '../three.js'
-import {batch,texture,unlit} from './model.js?v=br2'
+import {batch,texture,unlit} from './model.js?v=br3'
 
 // A distant painted horizon and a near row of palms give the boulevard depth.
 export function sunset(scene,route,lit,rand){
@@ -25,16 +26,16 @@ export function sunset(scene,route,lit,rand){
  const ridge=batch(),foliage=batch(),signs=batch()
  for(let i=0;i<36;i++){
   const a=i*Math.PI/18
-  ridge.ball(i%2?0x533060:0x392057,-60+246*Math.cos(a),-2,242*Math.sin(a),57,18+rand()*24,52)
+  ridge.ball(i%2?0x533060:0x392057,-60+268*Math.cos(a),-2,274*Math.sin(a),55,18+rand()*24,46)
  }
- ridge.ball(0x492855,0,-4,-186,102,29,34)
+ ridge.ball(0x492855,0,-4,-226,102,34,24)
  ridge.mesh(scene,new T.MeshBasicMaterial({vertexColors:true,fog:false}))
  const hill=texture(1536,192,c=>{
   c.fillStyle='#fff9da';c.font='1000 169px Arial';c.textAlign='center'
   c.fillText('HOLLYWOOD',768,166,1430)
  })
- const letters=new T.Mesh(new T.PlaneGeometry(83,10.5),new T.MeshBasicMaterial({map:hill,transparent:true,alphaTest:.28,fog:false}))
- letters.position.set(0,25.6,-164);scene.add(letters)
+ const letters=new T.Mesh(new T.PlaneGeometry(96,12.3),new T.MeshBasicMaterial({map:hill,transparent:true,alphaTest:.28,fog:false}))
+ letters.position.set(0,32.2,-202);scene.add(letters)
  const atlas=texture(1024,1024,c=>{
   const names=['MAXI CINEMA','★  SUNSET  ★','RC MOTORS','F O O L Y','VINE STREET','STUDIO 09','BOX OFFICE','★  MAXI  ★']
   names.forEach((s,i)=>{
@@ -53,6 +54,7 @@ export function sunset(scene,route,lit,rand){
   const s=(i+.4)*route.length/40
   const p=route.at(s,side*11.6),h=10+rand()*10
   const point=(x,y,z)=>[p.x+x*Math.cos(p.a)-z*Math.sin(p.a),y,p.z+x*Math.sin(p.a)+z*Math.cos(p.a)]
+  if(nearBranch(route,p.x,p.z,3.9))continue
   const peak=point(side*(rand()-.5)*2,h,0)
   lit.rod(0x391c39,point(0,0,0),peak,.45,.24)
   for(let j=0;j<11;j++){
@@ -79,7 +81,7 @@ export function sunset(scene,route,lit,rand){
   const tall=6+Math.floor(rand()*7)
   const box=(c,x,y,z,w,h,d)=>lit.box(c,...point(x*side,y,z),w,h,d,0,-p.a)
   const [cx,,cz]=point(10*side,0,0)
-  if(route.map.some((m,n)=>n%5===0&&Math.hypot(m.x-cx,m.y+cz)<21))continue
+  if(nearBranch(route,cx,cz,12)||route.map.some((m,n)=>n%5===0&&Math.hypot(m.x-cx,m.y+cz)<21))continue
   box([0x713460,0x4b2959,0x312451,0x302139][i%4],10,tall/2,0,9,tall,19)
   box(0x21183d,5.3,2,0,.5,4,18)
   for(let j=-3;j<=3;j++)box(j%2?0xffaa71:0x9e417c,5,2,j*2.5,.15,2.9,2)

@@ -129,3 +129,70 @@ test('Hollywood has a separate loop with six jump lines and both modes',()=>{
  }
  assert.ok(play(race(0,market(6),false,hollywood),false).me.done)
 })
+test('all four roads meet both ends of the main road, even after multiple laps',()=>{
+ for(const track of [route,hollywood]){
+  assert.equal(track.branches.length,2)
+  for(const b of track.branches){
+   for(const d of [b.start,b.end]){
+    const p=track.at(d,b.entry)
+    for(const lap of [0,1,2]){
+     const q=b.at(d+lap*track.length)
+     assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.001)
+     assert.ok(Math.abs(p.a-q.a)<.001)
+     assert.ok(q.width>2)
+    }
+   }
+   for(let s=b.start;s<=b.end;s+=.25){
+    const p=b.at(s)
+    assert.ok([p.x,p.z,p.k,p.pitch,p.width,p.y,p.a].every(Number.isFinite))
+    assert.ok(p.width>=2.7&&p.y>=0)
+   }
+  }
+ }
+})
+test('entry depends on steering, and detours rejoin without spending or skipping laps',()=>{
+ for(const t of [route,hollywood])for(const b of t.branches){
+  for(const useGate of [false,true]){
+   const g=race(0,conditions(),false,t),r=g.me
+   Object.assign(r,{s:t.length+b.start-.01,x:useGate?b.entry:0,lap:2,v:24})
+   g.tick()
+   assert.equal(r.branch,useGate?b:null)
+   if(!useGate)continue
+   for(let i=0;i<2000&&r.branch;i++)g.tick()
+   assert.equal(r.branch,null)
+   assert.ok(r.s>=t.length+b.end&&r.s<t.length+b.end+1)
+   assert.equal(r.lap,2);assert.equal(g.splits.length,0)
+  }
+ }
+})
+test('Explore is solo, stops on brake, loops freely and retries all entrances',()=>{
+ for(const track of [route,hollywood])for(const id of cars.keys()){
+  const g=race(id,market(-6),true,track,true)
+  assert.equal(g.grid.length,1);assert.equal(g.stampede,false)
+  const r=g.me
+  for(const b of track.branches){
+   g.retry(b)
+   for(let i=0;i<165&&!r.branch;i++)g.tick()
+   assert.equal(r.branch,b)
+   for(let i=0;i<100;i++)g.tick({drift:true})
+   const dist=r.s
+   g.tick({drift:true});assert.equal(r.v,0);assert.equal(r.s,dist)
+  }
+  Object.assign(r,{branch:null,v:28,s:track.length-.01})
+  g.tick()
+  assert.ok(r.s<1);assert.equal(g.splits.length,0);assert.equal(g.result,'')
+ }
+})
+test('stars grant speed once per crossing and progress survives a route retry',()=>{
+ for(const t of [route,hollywood])for(const b of t.branches){
+  const g=race(0,conditions(),false,t,true)
+  const r=g.me
+  for(const star of b.stars){
+   g.retry(b)
+   Object.assign(r,{branch:b,x:star.x,s:star.s-.1,v:20})
+   g.tick();assert.equal(r.stars,star.bit);assert.ok(r.turbo>0)
+   const boost=r.turbo;g.tick();assert.ok(r.turbo<boost)
+  }
+  g.retry(b);assert.equal(g.discoveries[b.id],7);assert.equal(r.stars,0)
+ }
+})

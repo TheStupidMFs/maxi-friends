@@ -1,7 +1,8 @@
-import {sunset} from './sunset.js?v=br2'
+import {nearBranch} from './routes.js?v=br3'
+import {sunset} from './sunset.js?v=br3'
 import * as T from '../three.js'
-import {batch,texture,group,unlit} from './model.js?v=br2'
-import {route as ny,half} from './motor.js?v=br2'
+import {batch,texture,group,unlit} from './model.js?v=br3'
+import {route as ny,half} from './motor.js?v=br3'
 const white=0xffffff
 const paints=[0xff1461,0xa440ff,0x23dcff,0xff9828,0x345aff,0xff3364]
 function rng(){
@@ -126,6 +127,8 @@ export function city(scene,route=ny){
    function ribbon(a,b,h,j,col){
     lit.quad(col,pt(s,a*side,h),pt(t,a*side,h),pt(t,b*side,j),pt(s,b*side,j))
    }
+   const edge=route.at(s,side*half)
+   if(nearBranch(route,edge.x,edge.z,1.7))continue
    ribbon(half,half,0,.62,i%2?0x252046:0x4d4983)
    ribbon(half,half,.45,.55,side>0?0xff398a:0x45efff)
    ribbon(half,half+.3,.62,.64,i%3?0xece7ff:0xff4074)
@@ -141,7 +144,8 @@ export function city(scene,route=ny){
    const p=route.at(s,x),w=7+rand()*4,h=26+Math.floor(rand()*67)
    const point=(dx,dz)=>[p.x+dx*Math.cos(p.a)-dz*Math.sin(p.a),0,p.z+dx*Math.sin(p.a)+dz*Math.cos(p.a)]
    const facade=[point(0,side*w),point(0,-side*w),point(17*side,-side*w),point(17*side,side*w)]
-   if(!facade.some(f=>route.map.some((m,k)=>k%6===0&&Math.hypot(m.x-f[0],m.y+f[2])<10))){
+   const [cx,,cz]=point(8*side,0)
+   if(!nearBranch(route,cx,cz,14)&&!facade.some(f=>route.map.some((m,k)=>k%6===0&&Math.hypot(m.x-f[0],m.y+f[2])<10))){
     for(let k=0;k<4;k++){
      const a=facade[k],b=facade[(k+1)%4]
      for(let top=0;top<h;top+=30)billboard((j+k)%4,a,b,top,Math.min(top+30,h),k?0x888cb4:0xd2caff)
@@ -152,6 +156,7 @@ export function city(scene,route=ny){
     if(j%2)billboard(4+j%12,point(-side*1.4,-side*w*.7),point(-side*1.4,side*w*.7),29,44)
    }
    const lamp=route.at(s,side*10.8)
+   if(nearBranch(route,lamp.x,lamp.z,10))continue
    const cube=(b,c,x,y,z,w,h,d)=>{
     const k=1.63
     b.box(c,lamp.x+k*(x*Math.cos(lamp.a)-z*Math.sin(lamp.a)),k*y,lamp.z+k*(x*Math.sin(lamp.a)+z*Math.cos(lamp.a)),k*w,k*h,k*d,0,-lamp.a)
@@ -173,6 +178,7 @@ export function city(scene,route=ny){
  // Broadway's tall stacked screens terminate the view down the starting straight.
  if(!route.west)for(let [s,x] of [[104,-18],[236,-19],[421,21],[642,-21],[787,-20]]){
   const p=route.at(s,x)
+  if(nearBranch(route,p.x,p.z,11))continue
   lit.box(0x0f102e,p.x,39,p.z,14,78,14,0,-p.a)
   for(let j=0;j<4;j++){
    const at=d=>[p.x+d*Math.cos(p.a)-7.1*Math.sin(p.a),0,p.z+d*Math.sin(p.a)+7.1*Math.cos(p.a)]

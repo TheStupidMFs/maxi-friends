@@ -1,26 +1,33 @@
+import {detours} from './detours.js?v=br3'
+import {drivingControls} from './controls.js?v=br3'
 import * as T from '../three.js'
-import {cars,route as ny,hollywood,rcScale,clamp,mod,race,conditions,step} from './motor.js?v=br2'
-import {plane,haze} from './model.js?v=br2'
-import {raceMap} from './map.js?v=br2'
-import {car} from './cars.js?v=br2'
-import {city,furniture} from './city.js?v=br2'
-import {light,bulls,operator} from './actors.js?v=br2'
+import {cars,route as ny,hollywood,rcScale,clamp,mod,race,conditions,step} from './motor.js?v=br3'
+import {plane,haze} from './model.js?v=br3'
+import {raceMap} from './map.js?v=br3'
+import {car} from './cars.js?v=br3'
+import {city,furniture} from './city.js?v=br3'
+import {light,bulls,operator} from './actors.js?v=br3'
 
 const $=id=>document.getElementById(id)
 const read=k=>{try{return localStorage.getItem(k)}catch{return null}}
 const save=(k,v)=>{try{localStorage.setItem(k,String(v))}catch{}}
+const stars=new Map([...ny.branches,...hollywood.branches].map(b=>[b,Number(read('bull.stars.'+b.id))&7]))
+const collected=b=>stars.get(b)||0
+const total=()=>route.branches.reduce((s,b)=>s+countStars(collected(b)),0)
+const countStars=mask=>[1,2,4].filter(bit=>mask&bit).length
 const api='https://maxi-friends-beta.foolyonsol.workers.dev'
 const label=m=>'BTC '+(m.value===null?'· Neutral':(m.value>0?'+':'')+m.value.toFixed(2)+'% · '+m.state)
 function time(seconds){
  const ticks=Math.round(seconds*100)
  return Math.floor(ticks/6000)+':'+(ticks%6000/100).toFixed(2).padStart(5,'0')
 }
-let data,market=conditions(),stampede=read('bull.mode')!=='circuit'
+let data,market=conditions(),stampede=true,explore=false
 let selected=cars[Number(read('bull.car'))]?Number(read('bull.car')):0
 let route=read('bull.track')==='la'?hollywood:ny
-let screen='garage',run,remaining,previous,acc=0,reverse=false,remove
+let screen='garage',run,remaining,previous,acc=0,remove
 let driver,show=read('bull.pilot')!=='0',muted=read('bull.audio')!=='1'
-const keys=new Set(),fingers=new Map()
+const keys=new Set()
+const pads=drivingControls(()=>screen==='race',()=>{boostBuffer=.2})
 let renderer
 try{
  renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'})
@@ -34,7 +41,7 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.085,235)
 const inset=new T.Scene(),opCam=new T.PerspectiveCamera(31,1,.02,8)
 opCam.position.set(0,1.305,2.03);opCam.lookAt(0,1.302,0)
 light(scene);light(inset)
-let world,arch,drawMap,boostBuffer=0
+let world,arch,drawMap,animateStars,boostBuffer=0
 function setTrack(track){
  if(world){
   world.removeFromParent()
@@ -49,9 +56,11 @@ function setTrack(track){
  route=track;save('bull.track',route.key)
  world=new T.Group()
  city(world,route)
+ animateStars=detours(world,route)
  scene.background=world.background;scene.fog=world.fog
  scene.add(world)
  arch=world.getObjectByName('start');arch.visible=false
+ if(explore)$('mode').textContent='Solo · '+total()+' / 6 stars'
  $('venue').textContent=route.name+'  /  '+route.city+'   ›'
  $('venue').setAttribute('aria-label',route.name+'. Change track to '+(route.west?ny.name:hollywood.name))
 }
@@ -73,8 +82,8 @@ function trails(r,t){
   const k=i%2?1:-1,life=(t*4+i*.135)%1
   const x=r.x+k*(.3+life*.16)+r.turn*.32
   for(let j=0;j<=1;j++){
-   const p=route.at(r.s-.72-life*1.66-j*(r.turbo?.65:.17),x+j*.04*k)
-   points.set([p.x,.072+life*(.11+.11*Math.sin(i*30)),p.z],i*6+j*3)
+   const p=(r.branch||route).at(r.s-.72-life*1.66-j*(r.turbo?.65:.17),x+j*.04*k)
+   points.set([p.x,(p.y||0)+.072+life*(.11+.11*Math.sin(i*30)),p.z],i*6+j*3)
   }
  }
  trail.attributes.position.needsUpdate=true
@@ -177,12 +186,15 @@ function choose(diff){
 }
 $('prev').onclick=()=>choose(-1);$('next').onclick=()=>choose(1)
 function mode(value){
- stampede=value;save('bull.mode',value?'stampede':'circuit')
- $('stampede').setAttribute('aria-pressed',value)
- $('circuit').setAttribute('aria-pressed',!value)
- $('mode').textContent=value?'Outrun the bulls · 3 laps':'No bulls · 3 laps'
+ explore=value==='explore'
+ stampede=!explore&&value!=='circuit'
+ const key=explore?'explore':stampede?'stampede':'circuit'
+ save('bull.mode',key)
+ for(const id of ['stampede','circuit','explore'])$(id).setAttribute('aria-pressed',id===key)
+ $('mode').textContent=explore?'Solo · '+total()+' / 6 stars':stampede?'Outrun the bulls · 3 laps':'No bulls · 3 laps'
+ $('start').textContent=explore?'Explore →':'Race →'
 }
-$('stampede').onclick=()=>mode(true);$('circuit').onclick=()=>mode(false)
+for(const id of ['stampede','circuit','explore'])$(id).onclick=()=>mode(id)
 async function refresh(){
  if(screen!=='garage'||document.hidden)return
  try{
@@ -194,12 +206,13 @@ async function refresh(){
 }
 setInterval(refresh,60000)
 function modal(title,details,action,fn,caption=route.name+'   /   '+route.city){
- release()
+ release();pads.lock(false)
  $('overlay').hidden=false
  $('garage').inert=true;$('hud').inert=true;$('portrait').inert=true
  $('heading').textContent=title;$('caption').textContent=caption
  $('details').innerHTML=details
  $('primary').textContent=action;$('primary').onclick=fn
+ $('jump').hidden=!explore||screen!=='pause'
  $('settings').hidden=screen==='end'
  $('back').hidden=screen==='help';$('primary').focus()
 }
@@ -209,12 +222,14 @@ function close(){
 }
 function help(){
  screen='help'
- modal('How to race','<p>Tap the track name to switch cities. Race five AI cars over three laps. The yellow dot is you, blue dots are rivals and red marks the herd.</p><p><b>Auto throttle.</b> Hold left or right to steer. Use the arrows or A / D on a keyboard.</p><p><b>Drift</b> through turns with the Drift button or Space. Fill the cyan bar, then tap <b>Boost</b> or Shift.</p><p>Hit cyan strips for speed. Aim for orange ramps to clear striped barriers.</p><p><b>Stampede</b> ends if the bulls catch you. Hold the gap indicator for a herd camera. Circuit skips the herd.</p><p>BTC’s 24-hour change is fixed at the start. At +2% you get extra boost strips, at −2% you face bear traps. Bigger moves speed up the herd. Missing or stale quotes use neutral rules.</p>','Got it',garage)
+ modal('How to race','<p>Tap the track name to switch cities. Race five AI cars over three laps. The yellow dot is you, blue dots are rivals and red marks the herd.</p><p><b>Explore.</b> Steer through a gold gate to take a side route. Find its three stars across any number of races. Each star gives you speed. Choose Explore to drive solo, brake and retry routes from Pause.</p><p><b>Auto throttle.</b> Hold left or right to steer. Use the arrows or A / D on a keyboard.</p><p><b>Drift</b> through turns with the Drift button or Space. Fill the cyan bar, then tap <b>Boost</b> or Shift.</p><p>Hit cyan strips for speed. Aim for orange ramps to clear striped barriers.</p><p><b>Stampede</b> ends if the bulls catch you. Hold the gap indicator for a herd camera. Circuit skips the herd.</p><p>BTC’s 24-hour change is fixed at the start. At +2% you get extra boost strips, at −2% you face bear traps. Bigger moves speed up the herd. Missing or stale quotes use neutral rules.</p>','Got it',garage)
 }
 $('help').onclick=help
 function garage(){
- screen='garage';arch.visible=false;close();remove?.();remove=null
- document.body.classList.remove('racing')
+ screen='garage';arch.visible=false;close()
+ if(explore)$('mode').textContent='Solo · '+total()+' / 6 stars'
+ remove?.();remove=null
+ pads.lock(false);document.body.classList.remove('racing')
  $('garage').hidden=false;$('hud').hidden=true
  herd(0,0,false);trails(null);choose(0);resize();refresh()
 }
@@ -222,7 +237,11 @@ function start(){
  if(Number($('driver').value)===2&&(!owner||owner!==token())){dispose(driver);driver=null;owner=null;roster()}
  close();release();remove?.()
  for(const v of vehicles)v.root.scale.setScalar(rcScale)
- screen='race';arch.visible=true;remaining=3;run=race(selected,conditions(data),stampede,route)
+ pads.lock(true);screen='race';arch.visible=true;remaining=explore?0:3;run=race(selected,conditions(data),stampede,route,explore)
+ $('hud').classList.toggle('solo',explore)
+ $('found').hidden=!explore
+ $('drift').textContent=explore?'Brake':'Drift'
+ $('keys').textContent='A / D   Steer   ·   Space   '+(explore?'Brake':'Drift')+'   ·   Shift   Boost'
  remove=furniture(scene,run.hazards,route)
  drawMap=raceMap($('radar'),route)
  $('garage').hidden=true;$('hud').hidden=false;document.body.classList.add('racing')
@@ -230,18 +249,30 @@ function start(){
  resize();note(410);updateHUD()
 }
 $('start').onclick=start
-function resume(){screen='race';close()}
+function resume(){pads.lock(true);screen='race';close()}
 function pause(){
  if(gain)gain.gain.setTargetAtTime(0,audio.currentTime,.01)
  if(screen!=='race')return
  screen='pause'
+ if(explore){
+  $('jump').replaceChildren()
+  for(const b of route.branches){
+   const button=document.createElement('button')
+   button.textContent=b.name+'  ·  '+countStars(collected(b))+'/3 ★'
+   button.onclick=()=>{run.retry(b);resume();updateHUD()}
+   $('jump').append(button)
+  }
+  modal('Explore','<p>Hold Brake or Space to stop. Follow the gold gates, or pick a route to start near its entrance.</p>','Resume',resume)
+  return
+ }
  modal('Paused','<p>'+cars[selected].name+' '+cars[selected].no+' · '+(stampede?'Stampede':'Circuit')+' · '+label(run.market)+'</p><p>Steer with ◀ ▶ or A / D. Hold Drift or Space while turning. Use Boost or Shift when charged.</p>','Resume',resume)
 }
 $('pause').onclick=pause;$('back').onclick=garage
 function finish(){
  screen='end'
+ rememberStars()
  const win=run.place===1&&!run.me.out
- const k='bull.pb.2.'+route.key+'.'+Number(stampede)+'.'+run.market.state
+ const k='bull.pb.3.'+route.key+'.'+Number(stampede)+'.'+run.market.state
  let best=Number(read(k))||Infinity
  const record=!run.me.out&&run.time<best
  if(record)save(k,best=run.time)
@@ -250,37 +281,12 @@ function finish(){
   '<p><b>'+cars[selected].name+' '+cars[selected].no+'</b> · '+(stampede?'Stampede':'Circuit')+' · '+label(run.market)+'</p>'+
   (run.me.out?'<p>The bulls caught you on lap '+run.me.lap+'. Try Circuit to practice the racing line.</p>':'<p><b>'+time(run.time)+'</b> · '+(record?'New local best':'Local best '+time(best))+'</p>')+
   run.splits.map((s,i)=>'<p>Lap '+(i+1)+' &nbsp; '+time(s)+'</p>').join('')+
+  route.branches.map(b=>'<p>'+b.name+'　'+countStars(collected(b)|run.discoveries[b.id])+' / 3 ★</p>').join('')+
   '<p>'+run.me.boosts+' manual boosts · '+run.me.hits+' impacts</p>','Race again',start)
 }
 function release(){
- fingers.clear();keys.clear();reverse=false;boostBuffer=0
- document.querySelectorAll('.on').forEach(o=>o.classList.remove('on'))
+ pads.reset();keys.clear();boostBuffer=0
 }
-function touch(id){
- const el=$(id)
- const apply=e=>{
-  if(id==='steer'){
-   const b=el.getBoundingClientRect()
-   const side=e.clientX<b.x+b.width/2?-1:1
-   fingers.set(e.pointerId,side)
-   for(let i=0;i<2;i++)el.children[i].classList.toggle('on',i===(side>0?1:0))
-  }else if(id==='dist')reverse=true
-  else{fingers.set(e.pointerId,id);el.classList.add('on')}
- }
- el.onpointerdown=e=>{
-  e.preventDefault()
-  if(screen!=='race')return
-  if(id==='boost')boostBuffer=.2
-  el.setPointerCapture(e.pointerId);apply(e)
- }
- el.onpointermove=e=>{if(screen==='race'&&el.hasPointerCapture(e.pointerId))apply(e)}
- el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{
-  fingers.delete(e.pointerId);el.classList.remove('on')
-  if(id==='dist')reverse=false
-  if(id==='steer')for(const span of el.children)span.classList.remove('on')
- }
-}
-for(const k of ['drift','boost','steer','dist'])touch(k)
 addEventListener('keydown',e=>{
  if(e.target.tagName==='SELECT'||e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.code
@@ -295,15 +301,35 @@ addEventListener('keyup',e=>keys.delete(e.code))
 addEventListener('blur',pause)
 document.addEventListener('visibilitychange',()=>document.hidden?pause():refresh())
 function input(){
- const f=[...fingers.values()],held=(...c)=>c.some(k=>keys.has(k))
- return {steer:f.find(Number.isFinite)??(Number(held('KeyD','ArrowRight'))-Number(held('ArrowLeft','KeyA'))),
- drift:held('Space')||f.includes('drift'),boost:boostBuffer>0||held('ShiftLeft','ShiftRight')||f.includes('boost')}
+ const held=(...c)=>c.some(k=>keys.has(k))
+ return {steer:pads.steer||(Number(held('KeyD','ArrowRight'))-Number(held('ArrowLeft','KeyA'))),
+ drift:held('Space')||pads.held('drift'),boost:boostBuffer>0||held('ShiftLeft','ShiftRight')||pads.held('boost')}
+}
+function rememberStars(){
+ for(const b of route.branches){
+  const mask=collected(b)|run.discoveries[b.id]
+  if(mask===collected(b))continue
+  stars.set(b,mask)
+  save('bull.stars.'+b.id,mask)
+  if(total()===6){run.flash='City complete!';run.notice=1.6}
+ }
 }
 function updateHUD(){
  drawMap(run)
  const r=run.me,gap=Math.max(0,Math.floor(r.s-run.herd))
+ if(explore)$('total').textContent=total()
+ const progress=mod(r.s,route.length)
+ const ahead=route.branches.find(b=>b.start>progress&&b.start-progress<56)
+ const guide=$('guide')
+ guide.hidden=!(r.branch||ahead)
+ if(r.branch){
+  const mask=collected(r.branch)|r.stars
+  guide.textContent=r.branch.name+'  '+[1,2,4].map(n=>n&mask?'★':'☆').join('')
+ }else if(ahead){
+  guide.textContent=(ahead.side<0?'◀  ':'')+ahead.name+(ahead.side>0?'  ▶':'')+'   '+Math.ceil(ahead.start-progress)+' m'
+ }
  $('gap').textContent='Bulls  /  '+gap+' m';$('gap').classList.toggle('danger',gap<15)
- $('clock').textContent=time(run.time);$('place').textContent=run.place;$('lap').textContent=r.lap
+ $('clock').textContent=explore?route.name:time(run.time);$('place').textContent=run.place;$('lap').textContent=r.lap
  $('speed').textContent=Math.round(r.v*3.6)
  $('bar').firstElementChild.style.width=r.charge*100+'%'
  $('boost').classList.toggle('ready',r.charge>=.999)
@@ -322,6 +348,7 @@ function tick(dt){
   acc+=dt
   while(acc>=step&&!run.result){run.tick(controls);acc-=step;boostBuffer=Math.max(0,boostBuffer-step)}
   if(run.sound){
+   if(run.me.branch&&run.me.stars)rememberStars()
    const [a,b]={hit:[126,28],jump:[250,670],land:[160,78],boost:[380,980],lap:[670,990]}[run.sound]
    note(a,.28,b);run.sound=''
   }
@@ -356,33 +383,41 @@ function chase(t){
  feet.visible=false
  if(driver&&driver.parent===scene)driver.removeFromParent()
  for(const r of run.grid){
-  const v=vehicles[r.id],p=route.at(r.s,r.x)
+  const v=vehicles[r.id],p=(r.branch||route).at(r.s,r.x)
   const behind=run.me.s-r.s
-  const blocksView=behind>3.2&&behind<11&&Math.abs(r.x-run.me.x)<.84
+  const blocksView=r.branch===run.me.branch&&behind>3.2&&behind<11&&Math.abs(r.x-run.me.x)<.84
   v.root.visible=r===run.me||!r.out&&!r.done&&!blocksView
   if(!v.root.visible)continue
   let rise=0
-  if(!r.air&&!r.lift)for(const h of run.hazards){
+  if(!r.branch&&!r.air&&!r.lift)for(const h of run.hazards){
    if(h.kind!=='ramp'||Math.abs(r.x-h.x)>h.w)continue
    const d=h.s-mod(r.s,route.length)
    if(d>=0&&d<=4)rise=.65*(1-d/4)
   }
-  v.root.position.set(p.x,r.air+rise,p.z)
-  v.root.rotation.order="YXZ";v.root.rotation.x=rise*.22
+  v.root.position.set(p.x,(p.y||0)+r.air+rise,p.z)
+  v.root.rotation.order="YXZ";v.root.rotation.x=rise*.22+(p.pitch||0)
   v.root.rotation.y=-p.a-r.turn*(.16+r.style*.39)-r.side*.015
   v.animate(rise?{...r,air:rise}:r,t)
  }
  const r=run.me
  herd(run.herd,t,stampede,route);trails(r,t)
- if(stampede&&(remaining>1.84||reverse)){
+ if(stampede&&(remaining>1.84||pads.held('dist'))){
   const p=route.at(run.herd+8,0),q=route.at(run.herd-4)
   cam.position.set(p.x,1.34,p.z);cam.lookAt(q.x,1.52,q.z);cam.fov=W<H?85:54
   return
  }
  const d=W<H?7.18:4.94
- const back=route.at(r.s-d,r.x*.945),front=route.at(r.s+6.5,r.x*.86+r.turn*.26)
- cam.position.set(back.x,(W<H?2.36:1.63)+r.air*.73+run.bump*Math.sin(t*103),back.z)
- cam.lookAt(front.x,(W<H?1.38:1.02)+r.air*.48,front.z)
+ const line=r.branch||route,ratio=r.branch?(r.branch.end-r.branch.start)/r.branch.length:1
+ const back=line.at(r.s-d*ratio,r.x*.945),front=line.at(r.s+6.5*ratio,r.x*.86+r.turn*.26)
+ // A tight bend at a fork can put the car at the screen edge. Aim through
+ // its center with a little look-ahead so a thumb never hides it.
+ if(r.branch){
+  const p=line.at(r.s,r.x),t=6.5/d
+  front.x=front.x*.36+(p.x+(p.x-back.x)*t)*.64
+  front.z=front.z*.36+(p.z+(p.z-back.z)*t)*.64
+ }
+ cam.position.set(back.x,(back.y||0)+(W<H?2.36:1.63)+r.air*.73+run.bump*Math.sin(t*103),back.z)
+ cam.lookAt(front.x,(front.y||0)+(W<H?1.38:1.02)+r.air*.48,front.z)
  cam.fov=(W<H?69:57)+r.v*.18+(r.turbo?5:0)
 }
 let lastPaint=0,elapsed=0
@@ -401,6 +436,7 @@ function frame(now){
  lastPaint=now
  if(screen==='garage'||screen==='help')garageView(elapsed)
  else chase(elapsed)
+ animateStars(screen==='race'?run.me:null,elapsed)
  if(driver)driver.visible=show
  cam.updateProjectionMatrix()
  renderer.setViewport(0,0,W,H);renderer.clear();renderer.render(scene,cam)
@@ -421,6 +457,6 @@ function frame(now){
   }
  }
 }
-settings();mode(stampede);roster();garage()
-$('start').disabled=false;$('start').textContent='Race  →'
+settings();mode(read('bull.mode'));roster();garage()
+$('start').disabled=false
 requestAnimationFrame(frame)

@@ -1,3 +1,4 @@
+import {branches} from './routes.js?v=br3'
 // Distances are in RC scale. The simulation runs in course coordinates:
 // distance along the surveyed line, offset to the right, height above pavement.
 export const cars=[
@@ -54,7 +55,9 @@ export function course(west=false){
   const f=mod(s,length)*N/length,i=Math.floor(f),t=f-i,p=map[i],q=map[(i+1)%N],a=p.a+angle(p.a,q.a)*t
   return {x:p.x+(q.x-p.x)*t+Math.cos(a)*x,z:-p.y-(q.y-p.y)*t+Math.sin(a)*x,a,k:p.k+(q.k-p.k)*t}
  }
- return {length,at,map,west,key:west?'la':'ny',name:west?'Hollywood':'Times Square',city:west?'LA':'NYC'}
+ const track={length,at,map,west,key:west?'la':'ny',name:west?'Hollywood':'Times Square',city:west?'LA':'NYC'}
+ track.branches=branches(track)
+ return track
 }
 export const route=course()
 export const hollywood=course(true)
@@ -84,19 +87,36 @@ export function obstacles(market,track=route){
 export function contactWidth(h){
  return h.kind==='pad'||h.kind==='ramp'?h.w:h.w*.8+bodyWidth*.45
 }
-export function race(index=0,market=conditions(),stampede=true,track=route){
+export function race(index=0,market=conditions(),stampede=true,track=route,explore=false){
+ if(explore)stampede=false
  const hazards=obstacles(market,track)
  const grid=[index,...cars.map((_,i)=>i).filter(i=>i!==index)].map((id,i)=>({
-  id,i,s:Math.floor((i+1)/2)*3.3-10.6,x:[0,-2.6,2.6,-3.4,3.4,0][i],v:0,side:0,turn:0,air:0,lift:0,
+  id,i,branch:null,stars:0,s:Math.floor((i+1)/2)*3.3-10.6,x:[0,-2.6,2.6,-3.4,3.4,0][i],v:0,side:0,turn:0,air:0,lift:0,
   drift:0,turbo:0,stun:0,charge:0,boosts:0,hits:0,lap:1,done:0,out:false,style:0,inv:0
  }))
+ if(explore)grid.length=1
  const me=grid[0],finish=laps*track.length
- const state={track,me,grid,market,hazards,stampede,herd:-37.6,time:0,result:'',place:6,flash:'',notice:0,bump:0,sound:'',lapTime:0,splits:[]}
+ const state={explore,discoveries:{},track,me,grid,market,hazards,stampede,herd:-37.6,time:0,result:'',place:6,flash:'',notice:0,bump:0,sound:'',lapTime:0,splits:[]}
+ if(explore){
+  me.charge=1
+  const spawn={...me}
+  state.retry=b=>{
+   if(!track.branches.includes(b))return
+   Object.assign(me,spawn,{s:b.start-10,x:b.entry})
+   state.notice=0;state.bump=0;state.sound=''
+  }
+ }
  function say(text,sound){
   state.flash=text;state.notice=1.12;state.sound=sound
  }
  function bot(r,k){
   const d=mod(r.s,track.length)
+  if(r.branch){
+   const star=r.branch.stars.find(p=>p.s>d&&p.s-d<26)
+   return clamp(((star?.x||0)-r.x)*.28+k*9-.05*r.side,-1,1)
+  }
+  const gate=track.branches.find(b=>b.start>d&&b.start-d<29)
+  if(gate&&(r.lap+r.i)%3===0)return clamp((gate.entry-r.x)*.29+k*9-.05*r.side,-1,1)
   const next=hazards.find(h=>h.s>d+1&&h.s<d+37)
   let lane=(r.i-3)*1.77+Math.sin(r.s*.034+r.i)*1.35
   if(next&&['block','gate','bear'].includes(next.kind)&&Math.abs(lane-next.x)<next.w+.55)lane=next.x-(Math.sign(next.x)||Math.sign(r.i-3.5))*(next.w+1.1+r.i*.24)
@@ -106,21 +126,27 @@ export function race(index=0,market=conditions(),stampede=true,track=route){
  function car(r,input){
   if(r.out||r.done)return
   const [speed,acc,response,grip]=cars[r.id].spec
-  const k=track.at(r.s).k,player=r===me
+  const here=(r.branch||track).at(r.s)
+  const k=r.branch?clamp(here.k*.71,-.031,.031):here.k,player=r===me
   const steer=player?clamp(input.steer||0,-1,1):bot(r,k)
-  const slide=player&&input.drift&&r.v>11&&!r.air&&!r.stun
+  const braking=explore&&input.drift&&!r.air
+  const slide=player&&!explore&&input.drift&&r.v>11&&!r.air&&!r.stun
   const last=r.s
   r.inv=Math.max(0,r.inv-step);r.turbo=Math.max(0,r.turbo-step);r.stun=Math.max(0,r.stun-step)
-  if(player&&input.boost&&r.charge>=.999&&!r.stun&&!r.turbo){
+  if(explore)r.charge=Math.min(1,r.charge+.125*step)
+  if(braking)r.turbo=0
+  if(player&&!braking&&input.boost&&r.charge>=.999&&!r.stun&&!r.turbo){
    r.charge=0;r.turbo=1.68;r.boosts++;say('Overdrive','boost')
   }
   r.turn+=(steer-r.turn)*step*(r.air?4:slide?6:10)
-  const cap=(player?speed:25.55+.69*r.i+Math.sin(r.i+r.lap)*.8)+(r.turbo?9:0)-(slide?3:0)
+  const cap=(explore?18:player?speed:25.55+.69*r.i+Math.sin(r.i+r.lap)*.8)+(r.turbo?9:0)-(slide?3:0)
   r.v+=clamp(cap-r.v,-9*step,(r.turbo?38:acc)*step)
+  if(braking)r.v=Math.max(0,r.v-54*step)
   const force=k*r.v*r.v*(slide?.64:1.02)
   const want=(r.stun?0:r.turn)*response*(slide?1.23:1)*Math.min(1,r.v*.086)
   r.side+=((want-r.side)*(r.air?1.4:slide?3.2:grip)-(r.air?0:force))*step
   if(player&&!r.air&&!slide&&!r.turbo)r.v=Math.max(0,r.v-Math.max(0,Math.abs(k)*r.v*r.v*1.075-2.45)*step*Math.max(0,1-Math.sign(k)*r.turn*2.6))
+  if(braking&&!r.v)r.side=0
   r.x+=r.side*step
   r.s+=step*r.v*clamp(1+k*r.x*.78,.74,1.23)
   r.style+=((slide?1:0)-r.style)*step*8
@@ -132,19 +158,48 @@ export function race(index=0,market=conditions(),stampede=true,track=route){
    r.lift-=23*step;r.air=Math.max(0,r.air+r.lift*step)
    if(!r.air){r.lift=0;if(player){state.bump=.105;say('Clean landing','land');r.charge=Math.min(1,r.charge+.45)}}
   }
+  const d=mod(r.s,track.length),before=d-(r.s-last)
+  if(!r.branch){
+   const gate=track.branches.find(b=>before<b.start&&d>=b.start&&Math.abs(b.entry-r.x)<=2.36)
+   if(gate){
+    r.branch=gate;r.x-=gate.entry;r.side*=.23;r.turn*=.4;r.stars=0
+    if(player){state.notice=0;state.sound='jump'}
+   }
+  }else{
+   const b=r.branch
+   b.stars.forEach(({s,x,bit})=>{
+    if(before<s&&d>=s&&Math.abs(r.x-x)<1.54){
+     r.stars|=bit
+     r.charge=Math.min(1,r.charge+.38)
+     r.turbo=Math.max(r.turbo,.7)
+     if(player){
+      state.discoveries[b.id]=(state.discoveries[b.id]||0)|bit
+      say(r.stars===7?'Perfect run':'Star boost','boost')
+     }
+    }
+   })
+   if(d>=b.end){
+    r.branch=null;r.x=clamp(r.x+b.entry,-rail,rail);r.side*=.45
+    if(player){
+     state.discoveries[b.id]??=0
+     say(b.name+'  ✓','lap')
+    }
+   }
+  }
   const hit=label=>{
    if(r.inv||r.air>.48)return
    r.inv=.76;r.stun=.16;r.turbo=0;r.v*=.47;r.hits++
    if(player){state.bump=.21;say(label,'hit')}
   }
-  if(Math.abs(r.x)>rail){
+  const limit=r.branch?r.branch.at(r.s).width-bodyWidth/2:rail
+  if(Math.abs(r.x)>limit){
    const side=Math.sign(r.x)
-   r.x=side*rail
-   if(r.side*side>1.3)hit('Rail impact')
+   r.x=side*limit
+   if(r.side*side>(r.branch?3.8:1.3))hit('Rail impact')
    r.side=-side*Math.max(1.25,Math.abs(r.side)*.46)
    r.v=Math.max(0,r.v-step*12)
   }
-  for(const h of hazards){
+  if(!r.branch)for(const h of hazards){
    const loc=h.s+Math.floor(r.s/track.length)*track.length
    if(last>=loc||loc>r.s||Math.abs(h.x-r.x)>contactWidth(h)||r.air>.48)continue
    if(h.kind==='ramp'){
@@ -155,7 +210,8 @@ export function race(index=0,market=conditions(),stampede=true,track=route){
     if(player)say('Boost strip','boost')
    }else hit(h.kind==='bear'?'Bear trap':'Barrier hit')
   }
-  if(r.s>=r.lap*track.length){
+  if(explore&&r.s>=track.length)r.s-=track.length
+  if(!explore&&r.s>=r.lap*track.length){
    // Interpolate the crossing within the fixed step for photo finishes.
    const crossed=state.time-step*(r.s-r.lap*track.length)/Math.max(1e-8,r.s-last)
    if(player){
@@ -177,7 +233,7 @@ export function race(index=0,market=conditions(),stampede=true,track=route){
   }
   for(const r of grid)car(r,input)
   for(const a of grid)for(const b of grid){
-   if(a.i>=b.i||a.out||b.out||a.done||b.done||Math.abs(a.s-b.s)>bodyLength||Math.abs(a.air-b.air)>.38)continue
+   if(a.i>=b.i||a.branch!==b.branch||a.out||b.out||a.done||b.done||Math.abs(a.s-b.s)>bodyLength||Math.abs(a.air-b.air)>.38)continue
    const dx=a.x-b.x
    if(Math.abs(dx)>bodyWidth)continue
    if(Math.abs(dx)<bodyWidth*.73&&Math.abs(a.s-b.s)>bodyLength*.72){
@@ -190,7 +246,8 @@ export function race(index=0,market=conditions(),stampede=true,track=route){
     continue
    }
    const x=(dx>=0?1:-1)*(bodyWidth-Math.abs(dx))*.49
-   a.x=clamp(a.x+x,-rail,rail);b.x=clamp(b.x-x,-rail,rail);a.side+=x*2;b.side-=x*2
+   const limit=a.branch?Math.min(a.branch.at(a.s).width,b.branch.at(b.s).width)-bodyWidth/2:rail
+   a.x=clamp(a.x+x,-limit,limit);b.x=clamp(b.x-x,-limit,limit);a.side+=x*2;b.side-=x*2
   }
   state.place=1+grid.slice(1).filter(r=>!r.out&&(r.done&&(!me.done||r.done<me.done)||!me.done&&r.s>me.s)).length
   if(me.done)state.time=me.done
