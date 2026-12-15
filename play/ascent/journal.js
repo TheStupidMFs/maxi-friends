@@ -16,7 +16,7 @@ export function journal({user,session,send,valid,change,storage}){
  }
  function same(a,b){
   if(!a||!b)return a===b
-  const fields=Object.keys({...a,...b,color:0}).sort()
+  const fields=Object.keys({...a,...b,...a.pack,...b.pack,...a.camp,...b.camp}).sort()
   return JSON.stringify(a,fields)===JSON.stringify(b,fields)
  }
  async function load(){
@@ -53,6 +53,25 @@ export function journal({user,session,send,valid,change,storage}){
   })()
   await flight;flight=null
  }
+ // Only apply an inventory transfer after the server commits the matching
+ // revision. Recover a lost reply by checking the resulting checkpoint.
+ async function transfer(action,body){
+  await flush()
+  if(!owner||other||pending||flight||!value||!active())throw Error('Sync your climb first.')
+  const before=value,expected={...before,pack:{...before.pack}}
+  expected.pack[body.item]+=action==='give'?-1:1
+  const base=revision
+  let r
+  try{r=await send(action,{...body,revision:base})}
+  catch{r=await send('load')}
+  if(!active()||r.owner!==owner||revision!==base||value!==before||pending)throw Error('Save changed.')
+  if(r.revision!==base+1||!same(r.save,expected)){
+   if(r.revision!==base&&r.revision>0){other=r;persist()}
+   throw Error('Transfer unavailable.')
+  }
+  value=r.save;revision=r.revision;persist()
+  return value
+ }
  function choose(local){
   if(!other)return
   revision=other.revision
@@ -68,6 +87,6 @@ export function journal({user,session,send,valid,change,storage}){
   if(pending)return 'Syncing…'
   return 'Cloud saved'
  }
- return {load,write,flush,choose,status,guest,get maxi(){return maxi},get current(){return value},get conflict(){return other},
+ return {load,write,flush,transfer,choose,status,guest,get maxi(){return maxi},get current(){return value},get conflict(){return other},
   get safe(){return device||!!owner&&!pending},get pending(){return pending}}
 }

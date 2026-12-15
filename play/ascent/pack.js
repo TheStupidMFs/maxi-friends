@@ -12,7 +12,7 @@ const icon=k=>'<svg width="27" height="27" viewBox="0 0 24 24" fill="none" strok
 const names={wood:'Wood',berries:'Berries',raw:'Catch',meals:'Meals'}
 const meter=(title,n)=>'<div><b>'+title+'</b> '+Math.floor(n)+'%<i><b style="width:'+n+'%"></b></i></div>'
 const action=(key,text)=>'<button class="secondary" data-use="'+key+'">'+text+'</button>'
-export function backpack({player,popup,close,tone,commit,reduced,weather,orient}){
+export function backpack({player,popup,close,tone,commit,reduced,weather,orient,stove=()=>false}){
  let target=null
  const depth=p=>p.z-landing(p.n)
  function tracked(){
@@ -21,7 +21,7 @@ export function backpack({player,popup,close,tone,commit,reduced,weather,orient}
   return target
  }
  function open(note=''){
-  const p=player(),b=p.pack,walk=p.mode==='walk',fire=stop(p.n)||b.lit
+  const p=player(),b=p.pack,walk=p.mode==='walk',fire=stop(p.n)||stove()||b.lit
   const list=walk?available(p):[]
   const effects=recovery(b)
   const benefit=effects>1?'Well fed and warm · 18% faster grip recovery':effects<1?'Low reserves · Slower grip recovery':'Reach 80% on both for 18% faster grip recovery'
@@ -39,7 +39,7 @@ export function backpack({player,popup,close,tone,commit,reduced,weather,orient}
      (b.berries&&b.food<100?action('snack','Eat berry · +22 food'):'')+
      (b.meals&&(b.food<100||b.heat<100)?action('eat','Eat meal · +65'):'')+
      (fire&&b.berries>=2&&p.tea<2?action('brew','Brew tea · 2 berries'):'')+'</div>'+
-     '<p>'+(fire?(b.lit?'Your fire':'Shelter fire')+' · Cook one catch per meal.': 'Gather 2 wood for a fire on this ledge. Shelters have a fire ready.')+'</p>':
+     '<p>'+(fire?(stove()?'Cabin stove':b.lit?'Your fire':'Shelter fire')+' · Cook one catch per meal.': 'Gather 2 wood for a fire on this ledge. Shelters have a fire ready.')+'</p>':
      '<p>Eat, cook and rest when you reach a ledge.</p>')+
     (list.length?'<small>Find on this ledge</small><div class="recipes">'+list.map(s=>'<button data-find="'+s.id+'">'+(tracked()?.id===s.id?'Stop · ':'')+labels[s.id]+' · '+Math.ceil(Math.hypot(s.x-p.x,s.d-depth(p)))+' m</button>').join('')+'</div>':'')+
     '<button class="primary" id="packExit">Back to climb</button>'+
@@ -55,7 +55,7 @@ export function backpack({player,popup,close,tone,commit,reduced,weather,orient}
   for(const btn of document.querySelectorAll('[data-use]'))btn.onclick=()=>{
    if(!btn.isConnected||player()!==p)return
    const key=btn.dataset.use
-   if(!usePack(p,key,stop(p.n)))return
+   if(!usePack(p,key,stop(p.n)||stove()))return
    tone(key==='fire'?195:440,.21,700)
    const notes={cook:'Meal packed · +65 food and +30 warmth when eaten',brew:'Tea brewed · Use it on the wall',warm:'Warmth restored',fire:'Fire lit · Warmth restored'}
    open(notes[key]||(names[key]?'One item dropped':''))

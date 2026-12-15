@@ -6,7 +6,7 @@ function invalid(){throw Object.assign(Error('Invalid expedition checkpoint.'),{
 function canonical(s){
  if(s===null)return null
  if(!s||!int(s.n,0,levels)||!int(s.stamps,0,16777215)||!int(s.skin,0,25)||
-    !int(s.camp?.n,-1,Math.min(s.n,levels-1))||!int(s.camp?.color,0,3)||
+    !int(s.camp?.n,-1,Math.min(s.n,levels-1))||!int(s.camp?.color,0,3)||!int(s.camp?.tier??0,0,2)||
     !int(s.bolts,0,2)||!int(s.steps,0,1e9)||!int(s.clips,0,1e9)||!int(s.falls,0,1e9)||
     !Number.isFinite(s.time)||s.time<0||s.time>1e10||
     !Number.isFinite(s.grip)||s.grip<0||s.grip>100||
@@ -27,7 +27,7 @@ function canonical(s){
  if(brace&&(!hold||brace[0]+1!==hold[0]))invalid()
  if(anchor&&(!hold||anchor[0]>hold[0]))invalid()
  const {n,stamps,skin,steps,clips,falls,bolts,time,grip,best,camp}=s
- return {pack,...(!hold&&onTrail(n,s.walkX,s.walkZ)?{walkX:s.walkX,walkZ:s.walkZ}:{}),n,hand,brace,strain,stamps,skin,steps,clips,falls,bolts,time,grip,best,hold,anchor,caves:s.caves??0,rescues:s.rescues??0,mission:s.mission??-1,tea:s.tea??0,met:s.met??0,stocked:s.stocked??-1,camp:{n:camp.n,color:camp.color}}
+ return {pack,...(!hold&&onTrail(n,s.walkX,s.walkZ)?{walkX:s.walkX,walkZ:s.walkZ}:{}),n,hand,brace,strain,stamps,skin,steps,clips,falls,bolts,time,grip,best,hold,anchor,caves:s.caves??0,rescues:s.rescues??0,mission:s.mission??-1,tea:s.tea??0,met:s.met??0,stocked:s.stocked??-1,camp:{n:camp.n,color:camp.color,...(camp.tier!=null?{tier:camp.tier}:{})}}
 }
 let initialized
 async function init(db){

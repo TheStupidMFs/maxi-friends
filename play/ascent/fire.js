@@ -4,7 +4,7 @@ import {landing} from './climb.js?v=peak7'
 import {hut,visitor,stop,inPerson} from './lodge.js?v=peak7'
 
 // Bake the timber, trim, bulbs, stones and logs into a single draw per prop.
-function prop(build){
+export function prop(build){
  const positions=[],colors=[]
  const sunlight=new T.Vector3(-.45,.86,.46).normalize()
  function add(g,x,y,z,c,rot=0){

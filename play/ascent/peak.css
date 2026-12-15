@@ -197,3 +197,29 @@ dialog.fireside small,.logbook{color:#ffcd71;font-weight:bold;font-size:12px}
 }
 @media(max-width:360px){dialog:has(.inventory){padding:16px}.inventory small{letter-spacing:.5px}}
 .inventory .weatherCost{font-size:12px;margin:-3px 0 12px;color:var(--mint)}
+
+/* Camp log and cutaway */
+dialog:has(.basecamp){padding:18px}
+.basecamp nav,.buildSteps{display:flex;gap:5px;margin:10px 0 18px}
+.basecamp nav button{margin:0;flex:1;font-size:14px;border-radius:12px;background:#ffffff0b}
+.basecamp nav button[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+.basecamp details{margin:10px 0;color:#bed7e2;font-size:14px}
+.basecamp #palette{justify-content:center}
+.basecamp p,.entries,#visitors{font-size:14px;line-height:1.5;color:#d9e9ec}
+.buildSteps{margin:0}
+.buildSteps i{height:5px;border-radius:4px;background:#ffffff24;flex:1}
+.buildSteps .built{background:var(--gold)}
+#visitors,.entries{margin:12px 0;overflow-wrap:anywhere}
+#visitors button,.entries button{padding:10px}
+#visitors small{display:block;margin-top:4px}
+.entries p{border-top:1px solid #ffffff24;padding-top:10px;white-space:pre-line}
+dialog.inCamp{width:100%;max-width:none;margin:auto auto 0;max-height:46dvh;min-height:39.5dvh;padding:20px 22px var(--b);border:1px solid #faae5b75;border-bottom:0;border-radius:25px 25px 0 0;background:linear-gradient(145deg,#42262a,#191722 75%);overflow-wrap:anywhere}
+dialog.inCamp::backdrop{background:transparent;backdrop-filter:none}
+.cabinPanel{max-width:500px;margin:auto}
+.cabinPanel small{color:#ffcc70}
+.roomActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.roomActions button{margin:0;font-size:14px}
+#roomStatus,#choices:not(:empty){font-size:14px;color:#ffdebb;margin:12px 0}
+@media(min-aspect-ratio:1/1){
+ dialog.inCamp{width:40vw;height:100dvh;max-height:100dvh;margin:auto 0 auto auto;border-radius:22px 0 0 22px;padding:var(--t) max(15px,env(safe-area-inset-right)) var(--b);align-content:safe center}
+}

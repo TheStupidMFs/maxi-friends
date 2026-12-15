@@ -1,5 +1,6 @@
+import {exterior} from './cabins.js?v=peak11'
 import * as T from '../three.js'
-import {clearing,landing,wall} from './climb.js?v=peak9'
+import {clearing,landing,span,wall} from './climb.js?v=peak10'
 import {climber} from './climber.js?v=peak7'
 export const colors=['#ff8839','#36e1be','#e65b99','#6389ff']
 export const notes=['See you at the top!','Left route has good rests.','I passed your camp!','Save a clip for the gap.']
@@ -35,12 +36,15 @@ function tent(){
 }
 export function parties(scene){
  const tents=Array.from({length:6},()=>{const t=tent();t.group.visible=false;scene.add(t.group);return t})
- const guests=new Map()
+ const guests=new Map(),styles=new Map()
  return (p,camp,people,time,dt)=>{
-  for(const t of tents)t.group.visible=false
+  for(const t of tents){t.group.visible=false;if(t.hut)t.hut.visible=false}
+  let nearest=null,range=2.4
   const slots=new Map()
   let i=0
-  for(const a of [{camp:camp.n,color:camp.color},...people]){
+  const all=[{camp:camp.n,color:camp.color,tier:camp.tier},...people]
+  all.sort((a,b)=>Math.abs(a.camp-p.n)-Math.abs(b.camp-p.n)||(a.id||0)-(b.id||0))
+  for(const a of all){
    const n=a.camp
    if(n<0||Math.abs(p.y-n*20)>34||i>=tents.length)continue
    const slot=slots.get(n)||0
@@ -49,10 +53,27 @@ export function parties(scene){
    slots.set(n,slot+1)
    const t=tents[i++],s=slot%2?1:-1
    t.group.visible=true;t.panel.color.set(colors[a.color])
-   const x=wide?(n?8.2:5.8)+3.25*Math.floor(slot/2):4.72
-   const depth=!n?8.65:wide?0.42:1.5
+   // Reserve the long side of narrow ledges for the supply pickup.
+   const supplySide=s===(n%2?1:-1)
+   const x=wide?(n?8.2:5.8)+3.25*Math.floor(slot/2):supplySide?Math.min(8,span(n,s)-1.36):4.72
+   const depth=!n?8.65:wide?1.22:supplySide?1.12:1.5
    t.group.position.set(s*x,n*20+.03,landing(n)+depth)
-   t.group.rotation.y=-s*.38;t.ring.scale.setScalar(1+.09*Math.sin(time*7))
+   t.group.rotation.y=-s*.38
+   if(a.tier===1||a.tier===2){
+    const style=a.tier+'-'+a.color
+    if(t.style!==style){
+     if(t.hut)scene.remove(t.hut)
+     if(!styles.has(style))styles.set(style,exterior(a.tier,colors[a.color]))
+     t.hut=styles.get(style).clone();scene.add(t.hut);t.style=style
+    }
+    t.group.visible=false;t.hut.visible=true
+    t.hut.position.copy(t.group.position);t.hut.rotation.copy(t.group.rotation)
+   }
+   if(n===p.n&&p.mode==='walk'&&!(p.air>.05)){
+    const d=Math.hypot(p.x-s*x,p.z-landing(n)-depth)
+    if(d<range){range=d;nearest=a}
+   }
+   t.ring.scale.setScalar(1+.09*Math.sin(time*7))
   }
   const distance=a=>Math.hypot(a.x-p.x,a.y-p.y,(a.walkZ??wall(Math.floor(a.y/20),a.y,a.x))-p.z)
   const visible=people.filter(a=>Number.isInteger(a.skin)&&Math.abs(a.y-p.y)<14).sort((a,b)=>distance(a)-distance(b)).slice(0,3)
@@ -76,5 +97,6 @@ export function parties(scene){
    g.rig.root.visible=Math.hypot(x-p.x,y-p.y,z-p.z)>.92
    g.rig.update({x,y,z,mode:walking?'walk':'cling',hold:{x,y:y+1.44,z:z-.47},hand:1,angle:0,air:0,grip:100,clock:0,duration:1},dt,false)
   }
+  return nearest
  }
 }
