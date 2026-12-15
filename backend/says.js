@@ -23,7 +23,7 @@ export function showMessage(r,p,m,now,send,update){
  }
  if(r.phase!=='play'||!input(r.show,p.slot,m,now))return
  if(m.type==='call'){r.until=r.show.until;update(r)}
- else send(p.ws,{type:'ack',number:r.show.number,move:m.move})
+ else send(p.ws,{type:'ack',number:r.show.number,step:m.step??0,move:m.move})
 }
 export function stepShow(r,now){
  const g=r.show

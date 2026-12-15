@@ -231,9 +231,10 @@ test('MAXI Says persists completed online games once, counts online activity and
  for(let n=1;n<=5;n++){
   tick()
   const a=(n-1)%2
-  act(a,{type:'call',number:n,real:true,move:0})
+  act(a,{type:'call',number:n,real:true,move:0,sequence:Array(r.show.size).fill(0)})
   tick()
-  act(1-a,{type:'answer',number:n,move:1-a})
+  if(r.show.phase==='study')tick()
+  for(let step=0;step<r.show.size;step++)act(1-a,{type:'answer',number:n,move:1-a,step})
   tick()
  }
  tick();await saved

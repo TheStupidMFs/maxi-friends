@@ -128,6 +128,10 @@ export class WorldRoom {
   const lost=()=>{if(p.ws===ws)this.drop(r,p,false)}
   ws.addEventListener('close',lost);ws.addEventListener('error',lost)
   send(ws,{type:'seat',slot:p.slot,code:r.code})
+  if(r.says&&!watch&&r.show?.phase==='act'){
+   const answers=r.show.seats.find(s=>s.slot===p.slot)?.answers
+   if(answers)send(ws,{type:'resumeSteps',number:r.show.number,answers})
+  }
   state(r)
   if(!this.timer){this.last=Date.now();this.timer=setInterval(()=>this.tick(),80)}
  }

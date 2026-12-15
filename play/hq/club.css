@@ -131,3 +131,26 @@ h1{margin:0 0 18px;font-weight:950;letter-spacing:-.055em;font-size:34px;line-he
 #content #says{background:linear-gradient(90deg,#100e17 20%,#110c10e0 52%,#120d1c33),url(../says/hall.webp) right 45% / cover;border-color:#ffe176aa;color:#ffdf52;min-height:78px;font-size:19px;font-weight:900}
 #content #says small{color:white}
 #content .row:has([data-game]){display:grid;grid-template-columns:1fr 1fr}
+#departure{color:white;background:linear-gradient(150deg,#322641,#12101f 70%);padding:26px 22px 16px;width:min(92vw,398px);border:1px solid #ffffff38;border-radius:24px;box-shadow:0 20px 90px #04020bdd;max-height:90dvh;overflow:auto}
+#departure::backdrop{background:#090415ac;backdrop-filter:blur(8px)}
+#departure small{color:var(--gold)}
+#departure h2{margin:9px 0;font-size:34px;letter-spacing:-.05em;line-height:1.03}
+#departure p{color:#ddd9eb;font-size:15px;line-height:1.45;margin:12px 0}
+#departure .warning{font-size:13px;padding:12px 0 0;border-top:1px solid var(--rim);color:#ffdeb7;margin:19px 0}
+#departure button{display:flex;width:100%;min-height:50px;border-radius:13px}
+#proceed{color:#161222;background:var(--gold);font-size:17px}
+#departure #proceed:disabled{opacity:.79}
+#stay{margin-top:6px}
+#content .gameNote{border-left:2px solid var(--gold);padding-left:12px}
+#content .gameNote b{color:var(--gold)}
+@media(max-width:535px){
+ #closet{flex-direction:column;gap:1px;padding:0 8px}
+ #closet span,#closet small{display:block;font-size:9px;text-transform:none;letter-spacing:0;color:white}
+ #closet b{display:none}
+ #closet i:first-child,#closet i:first-child svg{width:20px;height:20px}
+ #radio{flex-direction:column;gap:1px;font-size:9px;line-height:1}
+ #radio span{display:block;font-size:0}
+ #radio span:after{content:'FM';font-size:9px}
+ #radio i,#radio svg{width:17px;height:17px}
+}
+@media(max-width:390px){#squareHead button{min-width:39px;padding:0 4px}#games{padding:0 9px}#closet{padding:0 5px}#games i{display:none}}

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {advanceGame,input,newGame,snapshot,standings} from '../play/says/rules.js'
+import {advanceGame,input,newGame,snapshot,standings,required} from '../play/says/rules.js'
 
 function next(g,phase){
  assert.equal(advanceGame(g,g.until-1),false)
@@ -34,32 +34,43 @@ test('MAXI Says keeps a call secret and accepts one timely answer per runner',()
  assert.equal(g.missed,1)
  assert.equal(g.seats[0].points,95)
 })
-test('MAXI Says rewards stillness on fakes, rotates callers and disallows consecutive fakes',()=>{
+test('MAXI Says rewards stillness on fakes, rotates callers and caps consecutive fakes at two',()=>{
  const g=newGame([0,1,2],0)
  next(g,'pick');assert.ok(call(g,0,false));next(g,'act')
  assert.ok(tap(g,1));next(g,'reveal')
  assert.equal(g.seats[1].lives,2)
  assert.equal(g.seats[2].points,100)
  next(g,'pick');assert.equal(g.caller,1)
- assert.equal(call(g,1,false),false)
- next(g,'armed');next(g,'act')
+ assert.ok(input(g,1,{type:'call',number:2,real:false,move:2,sequence:[2,3]},g.until-1))
+ next(g,'act');next(g,'reveal');next(g,'pick')
+ assert.equal(g.allowFake,false)
+ assert.equal(input(g,2,{type:'call',number:3,real:false,move:2,sequence:Array(g.size).fill(2)},g.until-1),false)
+ next(g,'armed')
+ if(g.rule==='memory')next(g,'study')
+ next(g,'act')
  assert.equal(g.real,true)
  next(g,'reveal')
  assert.equal(g.seats[1].lives,1)
- assert.equal(g.seats[1].points,0)
+ assert.equal(g.seats[1].points,50)
 })
 test('MAXI Says practice teaches both calls, doubles streaks, accelerates and ends at ten',()=>{
  const g=newGame([0,1,2],0,true)
- let duration=Infinity
+ const deck=[]
  for(let i=1;i<=10;i++){
-  next(g,'pick');next(g,'armed');next(g,'act')
+  next(g,'pick');next(g,'armed')
+  if(g.rule==='memory')next(g,'study')
+  next(g,'act')
+  if(i>=3&&i<=6)deck.push(g.rule)
   assert.equal(g.caller,-1)
   assert.equal(g.real,i!==2)
-  assert.ok(g.duration<duration);duration=g.duration
-  if(g.real)for(let s=0;s<3;s++)assert.ok(tap(g,s))
+  assert.ok(g.duration>=1100&&g.duration<4000)
+  if(g.real)for(let s=0;s<3;s++)required(g).forEach((move,step)=>{
+   assert.ok(input(g,s,{type:'answer',number:i,move,step},g.until-100))
+  })
   next(g,'reveal')
   if(i===3)assert.ok(g.seats[0].delta>=200)
  }
+ assert.deepEqual(deck.sort(),['double','memory','reverse','rush'])
  next(g,'end');assert.deepEqual(g.winners,[0,1,2])
  assert.ok(standings(g).every(s=>s.lives===3))
 })
@@ -68,4 +79,73 @@ test('MAXI Says gives priority to lives and excludes leavers even if they scored
  g.seats[0].left=true;g.seats[1].lives=0;g.seats[1].points=999
  next(g,'end')
  assert.deepEqual(g.winners,[2])
+})
+test('MAXI Says triple sequences are ordered, immutable per step, scored once and private until reveal',()=>{
+ const g=newGame([0,1,2,3],0)
+ g.number=8;g.deck=['triple']
+ next(g,'pick')
+ const pick=sequence=>input(g,0,{type:'call',number:9,real:true,move:1,sequence},g.until-100)
+ assert.equal(pick([1,2]),false)
+ assert.equal(pick([1,4,3]),false)
+ assert.equal(pick([1,2,3,0]),false)
+ assert.ok(pick([1,2,3]))
+ assert.equal(snapshot(g).sequence,undefined)
+ next(g,'act')
+ const submit=(slot,step,move)=>input(g,slot,{type:'answer',number:9,step,move},g.until-250)
+ assert.equal(submit(1,1,2),false)
+ assert.ok(submit(1,0,1))
+ assert.equal(submit(1,0,2),false)
+ assert.ok(submit(1,1,2));assert.ok(submit(1,2,3))
+ assert.equal(submit(1,3,3),false)
+ assert.ok(submit(2,0,1))
+ ;[1,3,2].forEach((move,i)=>assert.ok(submit(3,i,move)))
+ assert.equal(snapshot(g).seats[1].answers,undefined)
+ next(g,'reveal')
+ assert.deepEqual(snapshot(g).seats[1].answers,[1,2,3])
+ assert.equal(g.seats[1].active,1)
+ assert.ok(g.seats[1].delta>=170)
+ assert.deepEqual(g.seats.map(s=>s.lives),[3,3,2,2])
+ next(g,'pick')
+ assert.equal(snapshot(g).seats[1].answers,undefined)
+})
+test('MAXI Says any tap on a decoy sequence is a mistake, including a partial chain',()=>{
+ const g=newGame([0,1,2],0);g.number=3;g.deck=['double']
+ next(g,'pick')
+ assert.ok(input(g,0,{type:'call',number:4,real:false,move:2,sequence:[2,3]},g.until-1))
+ next(g,'act');assert.ok(tap(g,1));next(g,'reveal')
+ assert.equal(g.seats[1].lives,2)
+ assert.equal(g.seats[2].lives,3)
+ assert.equal(g.seats[2].points,100)
+})
+test('Memory shows the sequence before the command and hides it when tapping is enabled',()=>{
+ const g=newGame([0,1],0);g.number=4;g.deck=['memory']
+ next(g,'pick')
+ assert.ok(input(g,0,{type:'call',number:5,real:true,move:0,sequence:[0,1]},g.until-1))
+ next(g,'study')
+ assert.deepEqual(snapshot(g).sequence,[0,1])
+ assert.equal(snapshot(g).real,undefined)
+ assert.equal(tap(g,1,0),false)
+ next(g,'act')
+ assert.equal(snapshot(g).real,true)
+ assert.equal(snapshot(g).sequence,undefined)
+ assert.equal(snapshot(g).move,undefined)
+ assert.ok(tap(g,1,0))
+ assert.ok(input(g,1,{type:'answer',number:5,step:1,move:1},g.until-1))
+ next(g,'reveal')
+ assert.equal(g.seats[1].ok,true)
+ assert.deepEqual(snapshot(g).sequence,[0,1])
+})
+test('Reverse requires the opposite order and preserves the original display order',()=>{
+ const g=newGame([0,1,2],0);g.number=4;g.deck=['reverse']
+ next(g,'pick')
+ assert.ok(input(g,0,{type:'call',number:5,real:true,move:0,sequence:[0,3]},g.until-1))
+ next(g,'act')
+ for(const i of [1,2]){
+  const seq=i===1?[3,0]:[0,3]
+  seq.forEach((move,step)=>input(g,i,{type:'answer',number:5,move,step},g.until-1))
+ }
+ next(g,'reveal')
+ assert.deepEqual(g.sequence,[0,3])
+ assert.equal(g.seats[1].ok,true)
+ assert.equal(g.seats[2].ok,false)
 })

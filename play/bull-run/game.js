@@ -1,3 +1,4 @@
+import {podium} from './podium.js?v=br5'
 import {battleView,battleHUD,catalog} from './battle-view.js?v=br4'
 import {items} from './battle.js?v=br4'
 import {detours} from './detours.js?v=br4'
@@ -23,6 +24,7 @@ function time(seconds){
  const ticks=Math.round(seconds*100)
  return Math.floor(ticks/6000)+':'+(ticks%6000/100).toFixed(2).padStart(5,'0')
 }
+let celebration,startedAt=0
 let data,market=conditions(),stampede=false,explore=false,armed=false
 const modes={battle:'Battle Run',stampede:'Stampede',circuit:'Circuit',explore:'Explore'}
 let selectedMode='battle',action=''
@@ -146,7 +148,7 @@ async function changeDriver(){
  const seq=++request,id=Number($('driver').value)
  if(id===2&&(!owner||owner!==token())){owner=null;return roster()}
  dispose(driver);driver=null
- if(!show)return
+ if(!show&&screen!=="end")return
  try{
   const o=await operator(id)
   if(seq!==request)return dispose(o)
@@ -231,6 +233,11 @@ function modal(title,details,action,fn,caption=route.name+'   /   '+route.city){
  $('back').hidden=screen==='help';$('primary').focus()
 }
 function close(){
+ if($('overlay').classList.contains('finish')){
+  celebration.stop(scene)
+  $('overlay').classList.remove('finish')
+  $('shade').hidden=false;$('portrait').hidden=!show
+ }
  $('garage').inert=false;$('hud').inert=false;$('portrait').inert=false
  $('overlay').hidden=true;previous=performance.now();acc=0;unlock()
 }
@@ -295,13 +302,22 @@ function finish(){
  const record=!run.me.out&&run.time<best
  if(record)save(k,best=run.time)
  note(win?620:270,.75,win?1450:75)
+ celebration??=podium()
+ startedAt=performance.now()
+ $('overlay').classList.add('finish')
+ $('shade').hidden=$('hud').hidden=$('portrait').hidden=true
+ if(!driver)changeDriver()
+ const pilot=window.cast[Number($('driver').value)].name
+ const vehicle=cars[selected].name+' '+cars[selected].no
  modal(run.me.out?'Liquidated':win?'Victory!':'P'+run.place+' finish',
-  '<p><b>'+cars[selected].name+' '+cars[selected].no+'</b> · '+modes[selectedMode]+' · '+label(run.market)+'</p>'+
-  (run.me.out?'<p>The bulls caught you on lap '+run.me.lap+'. Try Circuit to practice the racing line.</p>':'<p><b>'+time(run.time)+'</b> · '+(record?'New local best':'Local best '+time(best))+'</p>')+
+  '<div id="podium" aria-hidden="true"></div><div class="team"><span>'+pilot+'</span><i> × </i>'+vehicle+'</div>'+
+  '<div class="raceTime"><strong>'+time(run.time)+'</strong><span>'+(run.me.out?'Caught on lap '+run.me.lap:record?'New local best':'Best '+time(best))+'</span></div>'+
+  '<details id="report"><summary>Race report</summary><div><b>'+modes[selectedMode]+'</b> · '+label(run.market)+
   run.splits.map((s,i)=>'<p>Lap '+(i+1)+' &nbsp; '+time(s)+'</p>').join('')+
   route.branches.map(b=>'<p>'+b.name+'　'+countStars(collected(b)|run.discoveries[b.id])+' / 3 ★</p>').join('')+
   (armed?'<p>'+run.me.kit.hits+' hits landed · '+run.me.kit.blocks+' blocked · '+run.me.kit.combos+' combos</p>':'')+
-  '<p>'+run.me.boosts+' manual boosts · '+run.me.hits+' impacts</p>','Race again',start)
+  '<p>'+run.me.boosts+' manual boosts · '+run.me.hits+' impact'+(run.me.hits===1?'':'s')+'</p></div></details>','Race again',start)
+ $('report').ontoggle=()=>{if($('report').open)$('report').scrollIntoView({block:'nearest'})}
 }
 function release(){
  pads.reset();keys.clear();boostBuffer=0;action=''
@@ -459,6 +475,12 @@ function frame(now){
  if(gain){
   gain.gain.setTargetAtTime(screen==='race'&&!muted&&!remaining?.029:0,audio.currentTime,.05)
   engine.frequency.setTargetAtTime(92+(run?.me.v||0)*7,audio.currentTime,.05)
+ }
+ if(screen==='end'){
+  if(now-lastPaint<30)return
+  lastPaint=now
+  celebration.render(renderer,$('podium').getBoundingClientRect(),H,vehicles[selected],driver,(now-startedAt)/1000,run.place===1&&!run.me.out)
+  return
  }
  if(screen==='race'||screen==='garage')elapsed+=dt
  if(screen!=='race'&&now-lastPaint<(screen==='garage'?33:120))return

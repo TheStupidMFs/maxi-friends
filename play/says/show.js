@@ -1,4 +1,4 @@
-import {moves,newGame,input,advanceGame,standings,snapshot} from './rules.js?v=1'
+import {moves,required,newGame,input,advanceGame,standings,snapshot} from './rules.js?v=2'
 import {nearby} from '../nearby.js?v=show1'
 
 const $=id=>document.getElementById(id),{api,token,esc,login}=window.MF
@@ -15,6 +15,7 @@ const svg=d=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg
 const btn=(id,label,cls='')=>'<button id="'+id+'" class="'+cls+'">'+esc(label)+'</button>'
 const me={id:0,x:0,z:0},others=new Map(),muted=new Set(),log=[]
 let skins,skin=0,stage,room,g,practice,slot=0,ws,revision=0,view='',onAir=false,action=-1,real=true,end=0,phaseKey='',toastId,auto='',tall,loading=false
+let taps=[],acknowledged=0,resumeSteps
 const local=()=>!!practice
 const self=()=>g?.seats.find(s=>s.slot===slot)
 const watching=()=>slot<0
@@ -59,7 +60,7 @@ function cast(){
  const add=i=>{if(i>=0&&person(i)&&!list.includes(i))list.push(i)}
  const ranks=g?standings(g):room.players.map((p,slot)=>({slot})).filter(s=>person(s.slot))
  if(g?.phase==='end')g.winners.forEach(add)
- if(!g||self()?.lives||self()?.ok!=null||g.phase==="reveal"&&g.caller===slot)add(slot)
+ if(!g||self()?.lives||self()?.ok!=null||g.phase==='reveal'&&g.caller===slot)add(slot)
  if(g?.phase!=="end")add(g?.caller)
  ranks.filter(s=>s.lives!==0&&!s.left).forEach(s=>add(s.slot))
  if(g?.phase==="reveal")ranks.filter(s=>s.ok!=null).forEach(s=>add(s.slot))
@@ -79,7 +80,7 @@ function cast(){
   }else if(host){label=hero?'Caller':'◆ '+label;style='host'}
   else if(hero&&action>=0&&g?.phase==='act')move=action
   else if(s&&!s.lives)label='Out'
-  return {slot:i,avatar:window.originalSkin(room.roster[i]),label,style,move,action:move<0?'':g.number+'-'+g.phase}
+  return {slot:i,avatar:window.originalSkin(room.roster[i]),label,style,move,action:move<0?'':g.number+'-'+g.phase+'-'+(hero?taps.length:0),sequence:reveal&&s.ok&&!hero?s.answers:null}
  }))
 }
 let audio
@@ -102,9 +103,9 @@ $('sound').onclick=async()=>{
 sound(false)
 $('how').onclick=()=>panel('rules','Read the call',`
 <p><b>MAXI says jump</b> means tap Jump. <b>Jump</b> on its own is a fake. Keep your hands off the controls until time runs out.</p>
-<p>Only your first tap counts. Use keys 1–4 on desktop. Three mistakes knock you out. The last player standing wins. At the final bell, most lives wins, then points.</p>
-<p>Earn 100 points for a correct response and up to 40 for speed. A streak of three doubles your points. Watch the countdown shrink with every call.</p>
-<p><b>Calling online</b> · Choose MAXI says or Fake out, then tap a move. You score 50 points plus up to 90 for fooling the room. Miss your turn and you lose a life. You cannot fake twice in a row.</p>
+<p>A double or triple takes two or three taps, left to right. <b>Reverse</b> goes right to left. <b>Rush</b> gives you one quick move. For <b>Memory</b>, study the sequence, then replay it only if MAXI says. Every tap locks in. A fake means skip the entire sequence. Use keys 1–4 on desktop. Three mistakes knock you out. The last player standing wins. At the final bell, most lives wins, then points.</p>
+<p>Earn 100 points for a correct response plus 35 per extra move on real calls and up to 40 for speed. A streak of three doubles your points. Longer sequences give you extra time.</p>
+<p><b>Calling online</b> · Choose MAXI says or Fake out, then tap the requested number of moves. You score 50 points plus up to 90 for fooling the room. Miss your turn and you lose a life. You can bluff twice in a row.</p>
 <p>Online World XP requires two players who each actively call or answer three times and stay through the finish. Practice is local with no XP. The screen always decides the call.</p>`+btn('got','Got it','gold'))
 $('how').addEventListener('click',()=>$('got').onclick=close)
 $('skin').onclick=()=>{
@@ -117,6 +118,7 @@ $('skin').onclick=()=>{
 }
 function home(){
  close();room=g=practice=null;slot=0;phaseKey='';action=-1;auto=''
+ $('set').dataset.rule=''
  $('display').className=''
  $('display').innerHTML='<b class="logo">MAXI<span>SAYS</span></b>'
  for(const id of ['pad','mine','wait','timer','leave','people'])show(id,false)
@@ -132,7 +134,7 @@ const voice=nearby({me,people:others,send,notice:toast,muted,
  renderButton:(b,on)=>{b.textContent=on?'Mic on':'Voice'}
 })
 function exit(){
- revision++;loading=false;voice.stop();me.id=0;voice.update();send({type:'leave'})
+ revision++;loading=false;resumeSteps=null;voice.stop();me.id=0;voice.update();send({type:'leave'})
  const prev=ws;ws=null;prev?.close();others.clear();log.length=0;muted.clear()
  history.replaceState(null,'','/play/says/')
  home()
@@ -184,7 +186,7 @@ function roster(){
 }
 function players(){
  if(!room)return
- panel('people',watching()?'Standings':'Room '+room.code,(watching()||local()?'':'<div id="transcript"></div><form id="say"><input id="message" aria-label="Message" placeholder="Room chat" maxlength="120" required autocomplete="off"><button>Send</button></form>')+'<div id="roster"></div>')
+ panel('people',watching()?'Standings':local()?'Practice scores':'Room '+room.code,(watching()||local()?'':'<div id="transcript"></div><form id="say"><input id="message" aria-label="Message" placeholder="Room chat" maxlength="120" required autocomplete="off"><button>Send</button></form>')+'<div id="roster"></div>')
  $('people').textContent=local()||watching()?'Scores':'Room'
  if($('say'))$('say').onsubmit=e=>{
   e.preventDefault()
@@ -217,7 +219,7 @@ $('rooms').onclick=rooms
 $('quick').onclick=()=>connect('quick')
 function enterUI(){
  close()
- for(const id of ['home','hq','skin','flash'])show(id,false)
+ for(const id of ['home','hq','skin','flash','pad','mine','timer'])show(id,false)
  show('leave',true);show('wait',true);show('people',false)
  display('MAXI Says','Joining');$('wait').textContent='Connecting to the stage…'
 }
@@ -246,7 +248,10 @@ async function connect(mode,code='',retry=0){
      auto='';send({type:'ready'})
     }
    }
-   if(m.type==='ack'&&m.number===g?.number){action=m.move;cast()}
+   if(m.type==='resumeSteps')resumeSteps=m
+   if(m.type==='ack'&&m.number===g?.number&&g.phase==='act'){
+    acknowledged=Math.max(acknowledged,m.step+1);feedback()
+   }
    if(m.type==='audio')voice.play(m)
    if(m.type==='chat'){
     const p=person(m.slot)
@@ -275,7 +280,7 @@ function practiceStart(){
  slot=0;phaseKey='';action=-1
  const ids=[skin,...[1,7,3,14,0].filter(x=>x!==skin)].slice(0,4)
  room={roster:ids,players:ids.map((i,j)=>({name:window.cast[i].name,online:true,slot:j}))}
- practice=newGame([0,1,2,3],performance.now(),true)
+ practice=newGame([0,1,2,3],performance.now(),true,!sessionStorage.getItem('says.trained'))
  syncPractice()
 }
 function syncPractice(){
@@ -283,18 +288,44 @@ function syncPractice(){
 }
 $('local').onclick=practiceStart
 function select(flag){
- if(!flag&&!g?.allowFake)return
+ if(taps.length||!flag&&!g?.allowFake)return
  real=flag
  $('real').setAttribute('aria-pressed',String(real));$('fake').setAttribute('aria-pressed',String(!real))
 }
 $('real').onclick=()=>select(true);$('fake').onclick=()=>select(false)
+const sequenceText=steps=>steps.map(n=>moves[n]).join(' › ')
+function feedback(){
+ const call=g.caller===slot
+ const active=(call?g.phase==='pick':g.phase==='act')&&!watching()&&self()?.lives
+ show('chain',!!active&&g.size>1)
+ if(!active)return
+ const full=taps.length===g.size
+ if(g.size>1){
+  const slots=Array.from({length:g.size},(_,i)=>{
+   const picked=taps[i]!=null
+   return '<span class="'+(picked?'hit':i===taps.length?'next':'')+'">'+(picked?moves[taps[i]]:i+1)+'</span>'
+  })
+  $('chain').innerHTML=slots.join('')
+ }
+ if(full)$('prompt').textContent=call?'Call locked':acknowledged===g.size?'Answer locked':'Sending…'
+ else if(taps.length)$('prompt').textContent='Next move · '+(taps.length+1)+' of '+g.size
+}
 function choose(move){
- if(!g||action>=0||watching()||!self()?.lives||performance.now()>=end||sheet.open||loading)return
+ if(!g||taps.length>=g.size||watching()||!self()?.lives||performance.now()>=end||sheet.open||loading)return
  const call=g.phase==='pick'&&g.caller===slot
  if(!call&&(g.phase!=='act'||g.caller===slot))return
- const m={type:call?'call':'answer',number:g.number,move,real}
- if(local()&&!input(practice,slot,m,performance.now()))return
- if(!local())send(m)
+ if(!local()&&ws?.readyState!==1)return
+ if(call){
+  taps.push(move)
+  if(taps.length===g.size)send({type:'call',number:g.number,move:taps[0],real,sequence:taps})
+ }else{
+  const m={type:'answer',number:g.number,move,step:taps.length}
+  if(local()){
+   if(!input(practice,slot,m,performance.now()))return
+   acknowledged++
+  }else send(m)
+  taps.push(move)
+ }
  action=move
  tone(325+move*78)
  buttons();cast()
@@ -310,26 +341,37 @@ addEventListener('keydown',e=>{
 function buttons(){
  const caller=g.caller===slot,eligible=!watching()&&self()?.lives>0
  const pick=caller&&g.phase==='pick'
- const enabled=eligible&&action<0&&(pick||!caller&&g.phase==='act')
+ const enabled=eligible&&taps.length<g.size&&(pick||!caller&&g.phase==='act')
  show('mode',pick);show('moves',eligible&&(!caller||pick))
- $('fake').disabled=!g.allowFake
+ $('real').disabled=taps.length>0
+ $('fake').disabled=!g.allowFake||taps.length>0
+ feedback()
  controls.forEach((b,i)=>{b.disabled=!enabled;b.classList.toggle('chosen',action===i)})
 }
 function draw(ms){
  const phase=g?.phase||'lobby',key=(g?.number||0)+'-'+phase
  const fresh=phaseKey!==key
  if(fresh){
-  phaseKey=key;action=-1;select(true)
+  phaseKey=key;action=-1;taps=[];acknowledged=0;select(true)
   if(phase==='count'||phase==='end')close()
+  if(local()&&phase==='reveal'&&g.number===2)sessionStorage.setItem('says.trained','1')
+  $('set').dataset.rule=g?.rule||''
+  if(phase==='study'){tone(520);tone(650,.2,.15)}
   if(phase==='act'){tone(740);tone(986,.18,.085)}
   else if(phase==='armed')tone(220,.19)
   else if(phase==='reveal')tone(self()?.ok===false?130:530,.38)
   else if(phase==='end')[523,659,784,1046].forEach((n,i)=>tone(n,.52,i*.146))
  }
+ if(resumeSteps){
+  if(resumeSteps.number===g?.number&&phase==='act'){
+   taps=resumeSteps.answers;action=taps.at(-1);acknowledged=taps.length
+  }
+  resumeSteps=null
+ }
  end=performance.now()+Math.max(0,ms)
  const live=phase!=='lobby'&&phase!=='end',mine=self()
  show('people',true);show('mine',live);show('pad',live);show('wait',!live)
- show('how',!live);show('timer',phase==='act'||phase==='pick'&&!local())
+ show('how',!live);show('timer',phase==='act'||phase==='study'||phase==='pick'&&!local())
  if(local()||watching())$('people').textContent='Scores'
  else if(!$('people').textContent.includes('•'))$('people').textContent='Room'
  if(view==='people')roster()
@@ -360,24 +402,48 @@ function draw(ms){
  $('score').textContent=watching()?'Watching':out?'Out':mine.points+' pts'
  $('lives').textContent=watching()?g.seats.filter(s=>s.lives&&!s.left).length+' left':'♥'.repeat(mine.lives)+'♡'.repeat(3-mine.lives)
  const who=name(g.caller).slice(0,14)
+ const size=g.size||1,kind=({reverse:'Reverse',rush:'Rush',memory:'Memory'})[g.rule]||['','Single','Double','Triple'][size]
+ const direction=({reverse:'Right to left',rush:'One quick tap',memory:'Learn the order'})[g.rule]||(size>1?'Left to right':'Watch the screen')
+ const instruction=size===1?'Choose a move':'Pick '+size+' moves in order'
  let prompt=''
  if(phase==='count'){
   display('MAXI says','Get ready','Three lives')
   prompt='Only move when the call starts with MAXI says.'
  }else if(phase==='pick'){
-  display('On the mic',caller?'Your call':who.slice(0,11),caller?'Choose a move':'Choosing a call')
-  prompt=caller?g.allowFake?'Pick the wording, then the move.':'Real call only · Choose a move.':'Wait for the call…'
+  display(kind+' call',caller?'Your call':who.slice(0,10),caller?instruction:'Choosing a call')
+  prompt=caller?(g.allowFake?'Real or fake? ':'Real only. ')+instruction+'.':direction+' · Wait for the call…'
  }else if(phase==='armed'){
-  display('Stand by','Ready?')
-  prompt=caller?'Call locked':'Watch the screen.'
+  display('Stand by',kind==='Single'?'Ready?':kind+'!',direction)
+  prompt=caller?'Call locked':direction+' · Wait for MAXI says'
+ }else if(phase==='study'){
+  display('Remember',sequenceText(g.sequence),'Wait for the call')
+  $('display').classList.add('size'+size)
+  prompt='Memorize the order. Don’t tap yet.'
  }else if(phase==='act'){
-  display(g.real?'MAXI says':'',moves[g.move])
-  prompt=caller?'The room is answering…':local()&&g.number<=2?(g.real?'It says MAXI says. Tap '+moves[g.move]+'!':'No MAXI says. Don’t tap!'):'Only move if MAXI says.'
+  const headline=g.real?'MAXI says':g.decoy
+  if(g.rule==='memory')display(headline,'Replay','From memory')
+  else if(g.rule==='reverse')display(headline,g.sequence.map(n=>moves[n]).join(' ‹ '),'Right to left')
+  else display(headline,sequenceText(g.sequence))
+  $('display').classList.add('size'+size)
+  if(caller)prompt='The room is answering…'
+  else if(g.tutorial&&g.number<=2)prompt=g.real?'Tap '+moves[g.move]+' now!':'No MAXI says. Don’t tap!'
+  else if(g.rule==='memory')prompt='Replay only if MAXI says'
+  else prompt=size>1?'Only MAXI says · '+direction:'Only move if MAXI says.'
  }else{
   const correct=caller?g.manual:mine?.ok
   const result=watching()||!mine||mine.ok==null&&!caller?'Results':caller?g.manual?g.missed+' fooled':'Too late':correct?mine.streak>=3?'2× streak':'Correct':out?'Out!':'−1 life'
-  display(g.real?'MAXI says '+moves[g.move]:'Fake out',result,watching()?'':mine?.delta?'+'+mine.delta+' pts':g.real?'Move required':'Stay still',correct?'good':correct===false?'bad':'')
-  prompt=g.real?'The call was '+moves[g.move]+'.':'No MAXI says. Staying still was correct.'
+  display(g.real?(size>1?kind+' call':'MAXI says '+moves[g.move]):'Fake out',result,watching()?'':mine?.delta?'+'+mine.delta+' pts':g.real?'Move required':'Stay still',correct?'good':correct===false?'bad':'')
+  const order=required(g)
+  prompt=g.real?sequenceText(order):'No MAXI says. Staying still was correct.'
+  if(!caller&&mine?.ok===false){
+   const missed=order.findIndex((n,i)=>mine.answers?.[i]!==n)
+   if(!g.real)prompt='Fake call · You tapped '+moves[mine.move]+'. Stay still.'
+   else if(missed>=0){
+    const played=mine.answers?.[missed]
+    prompt=(size>1?'Step '+(missed+1)+' · ':'')+(played==null?'Time ran out':'You tapped '+moves[played])+' · Needed '+moves[order[missed]]
+   }
+  }else if(caller&&!g.manual)prompt='Choose all moves before the timer runs out.'
+  else if(correct&&!caller&&mine.streak>=3)prompt='Streak of '+mine.streak+' · Double points'
  }
  $('prompt').textContent=out?'You’re out · Watch the rest of the show.':watching()?'Spectating · '+who+' calling':prompt
  buttons()
@@ -391,20 +457,23 @@ function clock(){
      if(!s.lives)continue
      const ok=Math.random()<.87-practice.number*.023
      if(!practice.real&&ok)continue
-     const move=ok?practice.move:(practice.move+1)%moves.length
-     input(practice,s.slot,{type:'answer',move,number:practice.number},now+practice.duration*(.32+Math.random()*.56))
+     const delay=.3+Math.random()*.58
+     required(practice).forEach((n,step)=>{
+      const move=ok||step>0?n:(n+1)%moves.length
+      input(practice,s.slot,{type:'answer',move,step,number:practice.number},now+practice.duration*delay*(step+1)/practice.size)
+     })
     }
    }
    syncPractice()
   }
  }
- if(g&&g.phase==='count'){
+ if(g&&g.phase==='count'&&!loading){
   const n=Math.max(1,Math.min(3,Math.ceil((end-now)/1000)))
   const el=$('display').querySelector('b')
   if(el&&el.textContent!==String(n)){el.textContent=n;tone(315)}
  }
  if(!$('timer').hidden&&g){
-  const f=Math.max(0,Math.min(1,(end-now)/(g.phase==='act'?g.duration:4200)))
+  const f=Math.max(0,Math.min(1,(end-now)/(g.phase==='pick'?g.pickTime:g.duration)))
   const bar=$('timer').firstElementChild
   bar.style.transform='scaleX('+f+')';bar.style.background=f<.25?'#ff684f':''
  }
@@ -413,7 +482,7 @@ function clock(){
 layout();addEventListener('resize',layout)
 requestAnimationFrame(clock)
 home()
-import('./stage.js?v=1').then(({makeStage})=>{
+import('./stage.js?v=2').then(({makeStage})=>{
  stage=makeStage(()=>toast('A character could not load. You can still play.'))
  cast()
 }).catch(()=>toast('3D unavailable. The controls and scoreboard still work.'))

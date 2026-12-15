@@ -132,7 +132,7 @@ export function makeStage(failed){
    const a=actors.get(e.slot)||build(e)
    a.tag.textContent=e.label||'';a.tag.className=e.style||''
    if(e.action&&a.action!==e.action){
-    a.action=e.action;a.start=performance.now();a.move=e.move
+    a.action=e.action;a.start=performance.now();a.move=e.move;a.sequence=e.sequence
    }
   }
   mirrorDirty=true
@@ -154,8 +154,10 @@ export function makeStage(failed){
    const scale=height/2.15
    a.tag.hidden=!e.label
    a.tag.style.left=x*100+'%';a.tag.style.top=(foot+.005)*100+'%'
-   const t=(now-a.start)/930
-   const move=a.move??-1,live=t>=0&&t<1&&move>=0
+   const sequence=a.sequence?.length>1?a.sequence:null
+   const progress=(now-a.start)/(sequence?1360/sequence.length:930)
+   const t=sequence?progress%1:progress
+   const move=(sequence?sequence[Math.floor(progress)]:a.move)??-1,live=t>=0&&t<1&&move>=0
    motion=motion||live
    const amount=live?Math.min(1,Math.sin(t*PI)*1.7):0
    const spin=move===3&&live?2*PI*t*t*(3-2*t):0

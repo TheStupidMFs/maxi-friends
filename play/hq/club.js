@@ -52,16 +52,71 @@ function item(id,name,desc='',href='',css=''){
 }
 const button=(id,label,cls='')=>'<button id="'+id+'" class="'+cls+'">'+esc(label)+'</button>'
 const row=(...args)=>'<div class="row">'+args.join('')+'</div>'
+// Keep the lobby and its active sheet intact until the player chooses to leave.
+const gate=document.createElement('dialog')
+gate.id='departure';gate.setAttribute('aria-labelledby','destination')
+document.body.append(gate)
+const gamesInfo={
+ says:'Take turns calling moves. Watch for memory, reverse and speed rounds. Freeze on a fake. Three mistakes and you’re out.',
+ gp:'Race two laps each at Maxi Mart, STUCK and Bitcoin Mountain. Place higher to score for your team.',
+ circuit:'Play seven team challenges. Move, dash and outscore the other side across the arenas.',
+ race:'Three 20-second sprints. Steer left and right to push your team’s total distance higher.'
+}
+function preview(title,detail,go,cta='Open '+title,kind='Leave HQ'){
+ const current=roof?'Rooftop':'Lounge'
+ const warning=crew.length?'You’ll leave your party and disconnect from lobby chat and voice.':me.id?'You’ll leave this lobby and disconnect from chat and voice.':'You’ll leave the '+current+' when you continue.'
+ gate.innerHTML='<small>'+esc(kind)+'</small><h2 id="destination">'+esc(title)+'</h2><p>'+esc(detail)+'</p><p class="warning">'+esc(warning)+'</p>'+
+  button('proceed',cta,'primary')+button('stay','Stay in '+current)
+ const submit=$('proceed')
+ // A double tap on a game must not also activate its launch button.
+ submit.disabled=true;setTimeout(()=>submit.disabled=false,400)
+ $('stay').onclick=()=>gate.close()
+ submit.onclick=()=>{gate.close();go()}
+ gate.onclick=e=>{
+  if(e.target!==gate)return
+  const r=gate.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)gate.close()
+ }
+ gate.showModal();$('stay').focus({preventScroll:true})
+}
+function destination(a){
+ const info={
+  brand:['The Floor','Return to the Maxi Friends social feed.'],
+  bull:['Bull Run','Drive an RC car through Times Square or Hollywood. Pick Battle Run, Stampede, Circuit or Explore.','Local · No World XP'],
+  cars:['Bull Run','Choose your driver, RC car and course in the garage.','Local · No World XP'],
+  says:['MAXI Says',gamesInfo.says,'2–16 online · Solo practice'],
+  peak:['Ascent','Climb the mountain, gather supplies and visit camps. Sign in to save your progress.','World · Exploration'],
+  couch:['Local arcade','Choose a map or a series to play solo or with a second player on this device.','Local · No World XP'],
+  prix:['Grand Prix',gamesInfo.gp,'Online · 2–4 players'],
+  localPrix:['Grand Prix',gamesInfo.gp,'Local · No World XP'],
+  host:['Private room','Select a series and share the invitation with friends.','Online · 2–4 players'],
+  public:['Public room','Choose a series. Other players can find and join this room.','Online · 2–4 players'],
+  rooms:['Game rooms','Browse active matches, enter a room code or watch a public game.'],
+  lobbies:['Game rooms','Browse active matches, enter a room code or watch a public game.'],
+  profile:['Player profile','Open the player’s public Maxi Friends profile.'],
+  recent:['World XP','Review your recent matches and online rewards.'],
+  other:[roof?'Lounge':'Rooftop',roof?'The main lobby, arcade and racing garage.':'Visit the outdoor lounge and listen to MAXI FM.','Switch lobby']
+ }
+ for(const k of ['circuit','gp','race'])info['team'+k]=[labelGame[k],gamesInfo[k],'Quick play · 2–4 online']
+ const [title,description,kind]=info[a.id]||[a.querySelector('span')?.firstChild.textContent,a.querySelector('small')?.textContent||'Open this destination.']
+ preview(title,description,()=>location.assign(a.href),undefined,kind)
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('#brand,#sheet a[href]')
+ if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+ e.preventDefault();destination(a)
+})
+
 function ask(){
  if(me.id)return session()
  open('entry','Join the lobby',"<p>Other players here will see your character and public profile name. Walk up to chat, or invite up to three people into a party. Your microphone starts off.</p>"+button('enterHQ',token()?'Go online':'Sign in to join','primary')+button('solo','Keep exploring solo'))
  $('solo').onclick=close
- $('enterHQ').onclick=()=>{close();if(!token())login();else join()}
+ $('enterHQ').onclick=()=>{close();if(!token())preview('Sign in','Continue to your Maxi Friends account to join a live lobby.',login,'Sign in');else join()}
 }
 function session(){
  open('session','In the '+(roof?'rooftop lobby':'lounge'),'<p>'+ (1+others.size)+' / 20 players here</p>'+item('directory','Players & party')+item('recent','My games & World XP','','?lobby=recent')+button('exit','Leave online lobby','warn'))
  $('directory').onclick=party
- $('exit').onclick=()=>{close();leave();notice('Exploring solo')}
+ $('exit').onclick=()=>preview('Go solo','You can still walk around HQ.',()=>{close();leave();notice('Exploring solo')},'Leave online lobby','Go offline')
 }
 $('access').onclick=ask
 function places(){
@@ -73,33 +128,32 @@ function places(){
 }
 $('location').onclick=places
 function games(){
- open('games','Games',item('says','MAXI Says','Live elimination · 2–16 players or practice','says/')+item('quick','Online matches','Party Circuit, Grand Prix & Sprints · 2–4')+
+ open('games','Games','<small>Preview a game before leaving HQ</small>'+item('says','MAXI Says','Follow calls or freeze · 2–16 online or solo','says/')+item('bull','Bull Run','RC racing · Local vs AI','bull-run/')+item('quick','Team games','Party Circuit, Grand Prix & Sprints · 2–4 online')+
  item('lobbies','Browse rooms','Join, spectate or enter a code','?lobby=rooms')+
- item('bull','Bull Run','RC racing · Local vs AI','bull-run/')+
  item('peak','Ascent','Mountain expedition · Saved progress','ascent/')+
  item('couch','Local arcade','Solo or two players on one device','?lobby=practice')+
  row(button('ranks','Weekly ranks'),button('recent','World XP'))+
  '<p>Only qualifying online matches earn World XP. Local games are free play.</p>')
  $('quick').onclick=()=>online()
- $('ranks').onclick=()=>location.assign('/play/?lobby=weekly')
- $('recent').onclick=()=>token()?location.assign('/play/?lobby=recent'):login()
+ $('ranks').onclick=()=>preview('Weekly ranks','View this week’s online standings.',()=>location.assign('/play/?lobby=weekly'))
+ $('recent').onclick=()=>preview('World XP','Review your recent matches and online rewards.',()=>token()?location.assign('/play/?lobby=recent'):login())
 }
 $('games').onclick=games
 function online(){
- open('online','Play online',item('says','MAXI Says','Quick play or private show · 2–16','says/')+item('together',crew.length?'My party':'Party up','Invite people in this lobby')+
- item('fast','Quick play','Find an open match','?lobby=quick')+
+ open('online','Team games',Object.keys(gamesInfo).filter(k=>k!=='says').map(k=>item('team'+k,labelGame[k],gamesInfo[k],'?lobby=quick&game='+k)).join('')+item('together',crew.length?'My party':'Party up','Invite people in this lobby')+
+
  item('host','Create private room','Invite friends by code or link','?lobby=private')+
  item('public','Host public room','Anyone can request an open seat','?lobby=public')+
  '<p>Online series include Party Circuit, Sprints and Grand Prix. Two players must each complete three active rounds and stay through the finish to earn World XP.</p>')
  $('together').onclick=party
 }
 function visit(key){
- if(key==='market')return location.assign('/markets/')
+ if(key==='market')return preview('Markets','Check the market pulse and your watchlist.',()=>location.assign('/markets/'))
  if(key==='fm')return $('radio').click()
  if(key==='arcade')return games()
  if(key==='garage')return open('car','Garage',item('bull','Bull Run','Battle, Stampede, Circuit and Explore','bull-run/')+item('prix','Grand Prix','Three tracks · Online','?lobby=quick&game=gp')+item('localPrix','Grand Prix','Local racing','?arena=gp'))
  const dest=key==='roof'?'Rooftop':'Lounge'
- open('travel',dest,item('travel','Enter '+dest,me.id?'Leaves the current lobby and party':'Visit the other side of HQ','hq/'+(roof?'':'?deck=roof')))
+ preview(dest,roof?'Return to the main lobby and arcade.':'Visit the outdoor lounge and listen to MAXI FM.',()=>location.assign('/play/hq/'+(roof?'':'?deck=roof')),'Enter '+dest,'Switch lobby')
 }
 function closet(){
  if(!skins)return notice('Loading your characters…')
@@ -145,8 +199,9 @@ function party(){
  const lead=crew[0]===me.id,here=[me,...others.values()]
  open('party',crew.length?'My party · '+crew.length+'/4':'Players here · '+here.length,
   (crew.length?'<div class="row">'+Object.entries(labelGame).map(([k,name])=>'<button data-game="'+k+'" class="'+(k===game?'selected':'')+'" '+(!lead?'disabled':'')+'>'+name+'</button>').join('')+'</div>'+
+  '<p class="gameNote"><b>'+labelGame[game]+'</b> · '+gamesInfo[game]+' Ready up to leave HQ together when the host starts.</p>'+
   crew.map(id=>'<div class="member"><b>'+esc(id===me.id?'You':others.get(id)?.name||'Player')+'</b><small>'+(crew[0]===id?'Host · ':'')+(ready.includes(id)?'Ready':'Waiting')+'</small></div>').join('')+
-  (crew.length>1?button('ready',ready.includes(me.id)?'Cancel ready':'Ready up',ready.includes(me.id)?'selected':'primary'):'')+
+  (crew.length>1?button('ready',ready.includes(me.id)?'Cancel ready':'Ready for '+labelGame[game],ready.includes(me.id)?'selected':'primary'):'')+
   (lead&&crew.length>=2&&ready.length===crew.length?button('launch','Enter '+labelGame[game]+' together','primary'):'')+
   button('disband','Leave party'):'')+
   (others.size?'<small>Lobby · Tap a player</small>':'<p>You’re here first. Share this lobby link to meet friends here.</p>')+
@@ -161,7 +216,7 @@ function party(){
  page.querySelectorAll('[data-game]').forEach(el=>el.onclick=()=>send({type:'choose',game:el.dataset.game}))
  if($('ready'))$('ready').onclick=()=>send({type:'confirm',game,on:!ready.includes(me.id)})
  if($('launch'))$('launch').onclick=()=>send({type:'launch',game})
- $('disband').onclick=()=>send({type:'leaveCrew'})
+ $('disband').onclick=()=>{if(confirm('Leave the party and stay in this lobby?'))send({type:'leaveCrew'})}
 }
 $('party').onclick=party
 function invitation(id,out){
@@ -223,6 +278,7 @@ function depart(id){
  if(mode==='chat')paintLog()
 }
 function leave(){
+ gate.close()
  clearTimeout(moveTimer)
  voice.stop();send({type:'leave'})
  const old=socket;socket=null;old?.close()
@@ -314,7 +370,7 @@ async function markets(){
 }
 markets();setInterval(markets,60000)
 update()
-const floor=import('./scene.js?v=1').catch(()=>null)
+const floor=import('./scene.js?v=2').catch(()=>null)
 skins=await window.availableSkins()
 if(!joining&&!me.id)me.avatar=skins.current()
 update()

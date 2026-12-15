@@ -129,7 +129,7 @@ export function createFloor({me,roof,move,person,visit,notice}){
   a.tag.append(msg);setTimeout(()=>msg.remove(),4600)
  }
  const spots=roof?[['Lounge',0,.335,'lounge'],['MAXI FM',10.5,.33,'fm'],['Markets',-10,.39,'market']]:
-  [['Arcade',-11.1,.49,'arcade'],['Rooftop',0,.328,'roof'],['Garage',11,.49,'garage']]
+  [['Games',-11.1,.49,'arcade'],['Rooftop',0,.328,'roof'],['Racing',11,.49,'garage']]
  const targets=spots.map(([name,x,y,key])=>{
   const b=document.createElement('button')
   b.innerHTML='<span>'+name+'</span>';b.onclick=()=>visit(key)
