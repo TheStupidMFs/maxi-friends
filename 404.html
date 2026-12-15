@@ -35,7 +35,6 @@
 
     <title>Maxi Friends · Follow coins. Find friends.</title>
     <script>
-      if (/^\/play(?:\/|$)/i.test(location.pathname)) location.replace('/markets/')
       if (location.pathname==='/' && new URLSearchParams(location.search).get('signin')==='wallet') {
         if(!localStorage.getItem('maxi.employee.session.v1'))sessionStorage.setItem('maxi.guest.signin','1')
         const back=new URLSearchParams(location.search).get('back')||''
@@ -55,7 +54,7 @@
     <link rel="stylesheet" href="/launch-studio.css?v=1">
     <link rel="stylesheet" href="/simple-build-flow.css?v=1">
     <link rel="stylesheet" href="/maxi-manuals.css?v=1">
-    <link rel="stylesheet" href="/maximart-live.css?v=8">
+    <link rel="stylesheet" href="/maximart-live.css?v=video1">
     <link rel="stylesheet" href="/live-guest.css?v=1">
     <link rel="stylesheet" href="/maxi-friends-layout.css?v=1">
     <link rel="stylesheet" href="/market-pulse.css?v=2">
@@ -69,17 +68,18 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/maxi-touch.png">
 <link rel="stylesheet" href="/gather.css?v=g1">
 <script defer src="/gather.js?v=g2"></script>
-<link rel="stylesheet" href="/mobile.css?v=6"></head>
+<link rel="stylesheet" href="/mobile.css?v=6"><link rel="stylesheet" href="/floor.css?v=f6"><link rel="stylesheet" href="/bell.css?v=1"></head>
   <body>
     <div id="root"></div>
-      <script defer src="/network.js?v=bell10"></script>
+      <script defer src="/network.js?v=bell10"></script><script type="module" src="/floor.js?v=bell10"></script><script type="module" src="/bell.js?v=1"></script>
       <script defer src="/profile-clock-polish.js?v=r2"></script>
       <script defer src="/build-lab.js?v=1"></script>
       <script defer src="/mobile-wallet-bridge.js?v=bell10"></script>
       <script defer src="/launch-studio.js?v=1"></script>
+    <script defer src="/shop-entry.js?v=direct1"></script>
       <script defer src="/maxi-manuals.js?v=direct1"></script>
-      <script defer src="/maximart-live.js?v=brand3"></script>
-      <script defer src="/market-pulse.js?v=world1"></script>
+      <script defer src="/maximart-live.js?v=floor6"></script>
+      <script defer src="/market-pulse.js?v=bell"></script>
       <script defer src="/guest-mode.js?v=6"></script>
       <script defer src="/profile-links.js?v=r1"></script>
       <script defer src="/profile-market.js?v=bell10"></script>
