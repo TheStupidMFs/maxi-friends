@@ -201,6 +201,7 @@
       market = data
       error = ''
       saveMarket(data)
+      document.dispatchEvent(new CustomEvent('maxi:snapshot',{detail:data}))
     } catch (refreshError) {
       error = refreshError?.message || 'Market data unavailable'
       market = market || readSavedMarket()

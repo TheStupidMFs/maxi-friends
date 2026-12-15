@@ -55,11 +55,15 @@
   old?.remove()
   const zone=document.createElement('div')
   zone.className='shift-cv';zone.dataset.key=key;identity.after(zone)
-  if(own)zone.innerHTML='<div class="shift-links">'+link('/shift/#resume','Edit résumé')+link('/shift/#membership','Membership')+link('/shift/','My desk')+link('/district/#projects','Projects')+'</div>'
+  if(own)zone.innerHTML='<div class="shift-links">'+link('/shift/#resume','Edit résumé')+link('/shift/#membership','Membership')+link('/shift/','My desk')+link('/district/#projects','Projects')+link('/boiler/?mine=1','My pitches')+link('/boiler/?saved=1','Saved ideas')+'</div>'
   Promise.resolve(own?status():null).then(d=>{
    const id=own?d?.person?.id:Number(key)
    if(own&&d?.streak&&zone.isConnected)zone.insertAdjacentHTML('afterbegin','<small>'+Number(d.streak)+' day clock-in streak</small>')
    if(!id)return
+   api('/ideas/list?recent=1&owner='+id).then(({items})=>{
+    if(!zone.isConnected||!items.length)return
+    zone.insertAdjacentHTML('beforeend',section('Boiler Room',items.map(x=>link('/boiler/?id='+x.id,x.title)).join(' · ')))
+   }).catch(()=>{})
    return api('/shift/profile?id='+id).then(r=>{
     if(!zone.isConnected)return
     zone.insertAdjacentHTML('beforeend',publish(r))

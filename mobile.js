@@ -101,14 +101,31 @@
   sessionStorage.setItem('mf.invite',incoming)
   const clean=new URL(location.href);clean.searchParams.delete('invite');history.replaceState(history.state,'',clean)
  }
- const goals=[['Markets','/markets/','Explore markets'],['Watchlist','/markets/?watchlist=1','Build a watchlist'],['Work','/district/','Find people and projects'],['Live','/live/','Watch or host a stream']]
+ const goals=[['Ideas','/boiler/','Visit the Boiler Room'],['Markets','/markets/','Explore markets'],['Watchlist','/markets/?watchlist=1','Build a watchlist'],['Work','/district/','Find people and projects'],['Live','/live/','Watch or host a stream']]
  const goalKey=()=> 'mf.start.'+hub.me.code
  function welcome(){
-  if(!localStorage.getItem(goalKey()))localStorage.setItem(goalKey(),'Floor')
-  draw('Where to first?','<p>Choose a shortcut for your menu. You can change it anytime.</p>'+goals.map(([n,url,h])=>link(url,n,h)).join('')+btn('v6later','Stay on the Floor','soft'))
-  panel.querySelectorAll('a').forEach((el,i)=>el.onclick=()=>localStorage.setItem(goalKey(),goals[i][0]))
-  $('#v6later').onclick=()=>{localStorage.setItem(goalKey(),'Floor');panel.close()}
+  const roles=['Builder','Creator','Professional','Market watcher','Explore']
+  draw('Make the Floor yours','<p>Choose what to see first. Only you can see these preferences.</p><form><label>I’m here as a<select name="role">'+roles.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Boiler Room interests<select name="topic">'+['All','Art','Crypto','Tech','Business','Media','Other'].map(x=>'<option>'+x+'</option>').join('')+'</select></label><button>Save preferences</button></form>'+btn('v6later','Skip for now','soft'))
+  const f=panel.querySelector('form')
+  const key=goalKey()
+  let touched=false
+  f.oninput=()=>touched=true
+  api('/ideas/focus').then(d=>{
+   if(d.focus&&f.isConnected&&!touched){f.elements.role.value=d.focus.role;f.elements.topic.value=d.focus.topic}
+  }).catch(()=>{})
+  f.onsubmit=ev=>{
+   ev.preventDefault()
+   action(f.querySelector('button'),async()=>{
+    const focus=Object.fromEntries(new FormData(f))
+    await api('/ideas/focus',focus)
+    localStorage.setItem(key,({'Creator':'Live','Builder':'Ideas','Professional':'Work','Market watcher':'Watchlist'})[focus.role]||'Floor')
+    if(f.isConnected)panel.close()
+    document.dispatchEvent(new Event('maxi:focus'))
+   })
+  }
+  $('#v6later').onclick=()=>{if(!localStorage.getItem(key))localStorage.setItem(key,'Floor');panel.close()}
  }
+ document.addEventListener('maxi:preferences',()=>{if(hub)welcome();else if(account)getHub().then(()=>{if(hub&&!panel.open)welcome()}).catch(()=>location.assign('/profile'));else signIn()})
  async function getHub(){
   const result=await api('/access/hub')
   if(token()!==account)return
@@ -123,7 +140,7 @@
   }else if(!localStorage.getItem(goalKey())&&location.pathname==='/'&&!panel.open&&!menu.open&&!$('dialog[open]')&&!location.search)welcome()
  }
  function profile(){
-  draw('My account','<form><label>Display name<input name="name" maxlength="24" required value="'+e(hub.me.name)+'"></label><label><input type="checkbox" name="visible" '+(hub.me.visible?'checked':'')+'> Public profile</label><button>Save profile</button></form><p>Profile visibility also controls your published résumé and spaces.</p>'+link('/shift/#membership','Membership',hub.wallet?'Check licenses and manage businesses':'Builder account · Separate from wallet memberships')+link('/shift/#bank','MAXI ID','Attendance, rewards and finishes')+link('/alerts','Alerts & preferences')+btn('v6goal','Change my shortcut','soft')+btn('v6copy','Invite a friend · '+hub.count+' accepted','soft')+(hub.moderator?btn('v6cases','Past reports','soft')+link('/manager','Manager panel'):'')+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger'))
+  draw('My account','<form><label>Display name<input name="name" maxlength="24" required value="'+e(hub.me.name)+'"></label><label><input type="checkbox" name="visible" '+(hub.me.visible?'checked':'')+'> Public profile</label><button>Save profile</button></form><p>Profile visibility also controls your published résumé and spaces.</p>'+link('/shift/#membership','Membership',hub.wallet?'Check licenses and manage businesses':'Builder account · Separate from wallet memberships')+link('/shift/#bank','MAXI ID','Attendance, rewards and finishes')+link('/alerts','Alerts & preferences')+btn('v6goal','Personalize my Floor','soft')+btn('v6copy','Invite a friend · '+hub.count+' accepted','soft')+(hub.moderator?btn('v6cases','Past reports','soft')+link('/boiler/?reports=1','Boiler Room reports')+link('/manager','Manager panel'):'')+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger'))
   const f=panel.querySelector('form')
   f.onsubmit=ev=>{ev.preventDefault();action(f.querySelector('button'),async()=>{
    await api('/access/profile',{name:f.elements.name.value,public:f.elements.visible.checked});location.reload()
@@ -171,7 +188,7 @@
   let found=false
   for(const a of document.querySelectorAll('.mf-bottom a')){
    const dest=a.pathname.replace(/\/$/,'')||'/'
-   const on=dest===path||(dest!=='/'&&path.startsWith(dest+'/'))
+   const on=dest==='/'&&path==='/boiler'||dest==='/district'&&['/work','/teams','/quick-find'].includes(path)||dest==='/live'&&path==='/creator-studio'||dest===path||(dest!=='/'&&path.startsWith(dest+'/'))
    found||=on;a.classList.toggle('selected',on)
    if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
   }

@@ -54,7 +54,7 @@ async function load(){
   mine=self
   if(mine){
    const n=mine.projects.filter(p=>p.recipient===mine.id&&p.stage==='pending').length
-   document.querySelector('[href="#projects"]').textContent='Projects'+(n?' ('+n+')':'')
+   document.querySelector('[href="#projects"]').textContent='Requests'+(n?' ('+n+')':'')
   }
   if(!account&&['space','projects'].includes(tab)){root.innerHTML=act('login',0,'Sign in to continue');return}
   if(tab==='projects')return projects()

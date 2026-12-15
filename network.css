@@ -312,3 +312,19 @@ dialog.mf-menu :focus-visible:not(h2){outline:3px solid #164bd4;outline-offset:2
  dialog.mf-menu[open]{animation:mf-rise .2s ease-out}
  @keyframes mf-rise{from{opacity:0;transform:translateY(32px)}}
 }
+
+/* Primary destinations and account shortcuts */
+body .primary-nav>a[href="/profile"]{display:none!important}
+body .primary-nav .maxi-markets-nav-link{order:-2}
+body .primary-nav>a[href="/"]{order:-3}
+body .primary-nav .maxi-live-nav{order:-1}
+body .primary-nav .mf-extra a[href="/boiler/"]{border-top:1px solid #e8e4db;border-radius:0;margin-top:7px;padding-top:15px}
+body .primary-nav .mf-extra a[href="/boiler/"] svg{color:#e12b20}
+body .primary-nav .mf-extra button{width:100%}
+body .primary-nav .mf-extra button svg{flex-shrink:0}
+body .mf-bottom .mf-item.selected{box-shadow:inset 0 3px #f4ca1a;background:linear-gradient(#fff5bf,#fffcf3)!important;color:#11182e!important;border-radius:0}
+body .mf-bottom .mf-item{font-weight:720;letter-spacing:-.2px}
+body .mf-bottom{box-shadow:0 -6px 24px #14193708}
+.mf-menu nav a{word-break:normal}
+.mf-pane6 form select{font-size:16px;background:white;color:#161820}
+header.bar nav a.active{color:#163fa5;text-decoration:underline;text-decoration-color:#ffd831;text-decoration-thickness:3px;text-underline-offset:7px}

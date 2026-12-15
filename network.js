@@ -21,6 +21,9 @@
   const coin=s=>'/markets/?'+(major.includes(s.toUpperCase())?'asset=':'search=')+encodeURIComponent(s)
   const linkCoins=text=>esc(text).replace(/(^|[^\w$])\$([a-z0-9]{1,20})\b/gi,(_,space,s)=>space+'<a class="mf-tag" href="'+coin(s)+'">$'+s.toUpperCase()+'</a>')
   const icons={
+    Network:'M9 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M1 20v-2a5 5 0 0 1 10 0v2M21 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M13 20v-2a5 5 0 0 1 10 0v2',
+    Me:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
+    Boiler:'M12 3C10 9 18 9 13 15Q9 13 9 9Q3 14 6 19C11 25 24 20 18 10Z',
     HQ:'M4 21V9L12 3L20 9V21H15V14H9V21Z',
     Floor:'M3 10L12 3L21 10V21H15V14H9V21H3Z',
     Live:'M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
@@ -33,7 +36,7 @@
     const active=path===location.pathname||path==='/markets/?watchlist=1'&&location.pathname==='/markets/'&&new URLSearchParams(location.search).get('watchlist')==='1'
     return `<${path?'a href="'+path+'"':'button type="button" data-more'} class="mf-item ${active?'selected':''}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[label]}"/></svg><span>${label}</span></${path?'a':'button'}>`
   }
-  const primary=item('Floor','/')+item('Live','/live/')+item('Markets','/markets/')+item('Inbox','/inbox')
+  const primary=item('Floor','/')+item('Markets','/markets/')+item('Live','/live/')+item('Network','/district/')
   document.addEventListener('error',event=>{
     if(event.target.matches?.('.floor-post .post-avatar img'))event.target.classList.add('mf-offline')
   },true)
@@ -45,12 +48,14 @@
   menu.setAttribute('aria-label','More destinations')
   const draw=path=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
   const destinations=[
+    ['My profile','/profile',icons.Me],
+    ['Inbox','/inbox',icons.Inbox],
+    ['MAXI HQ','/shift/',icons.HQ],
+    ['Boiler Room','/boiler/',icons.Boiler],
     ['Markets','/markets/',icons.Markets],
-    ['District','/district/','M4 21V5h10v16M14 9h6v12M2 21h20M8 9h2M8 13h2'],
+    ['Network','/district/','M4 21V5h10v16M14 9h6v12M2 21h20M8 9h2M8 13h2'],
     ['Projects','/district/#projects','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2'],
     ['Watchlist','/markets/?watchlist=1',icons.Watchlist],
-    ['Profile','/profile','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0'],
-    ['MAXI HQ','/shift/',icons.HQ],
     ['Alerts','/alerts','M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
     ['Work','/work','M3 7h18v13H3zM9 7V4h6v3M3 11q9 5 18 0M12 13v2'],
     ['Quick Find','/quick-find','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7z'],
@@ -60,7 +65,7 @@
     ['Membership','/shift/#membership','M3 5h18v14H3zM7 10h4m-4 4h10m-2-4h2'],
     ['Wallet','/wallet','M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14q0 2 2 2h15v-5m0-9v4m1 0h-5a2.5 2.5 0 0 0 0 5h5z']
   ]
-  menu.innerHTML=`<form method="dialog"><h2 tabindex="-1" autofocus>More</h2><button aria-label="Close menu">${draw('M6 6l12 12M6 18L18 6')}</button></form>
+  menu.innerHTML=`<form method="dialog"><h2 tabindex="-1" autofocus>Me &amp; more</h2><button aria-label="Close menu">${draw('M6 6l12 12M6 18L18 6')}</button></form>
     <div class="gs-menu">
       <button data-gs="pulse" data-value="">${draw('M2 12h5l3-9 4 18 3-9h5')}Community Pulse</button>
       <button data-gs="mine" data-value="">${draw('M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l3 2')}My activity</button>
@@ -82,6 +87,7 @@
   document.body.append(menu)
   document.addEventListener('click',e=>{
     if(e.target.closest('[data-more]')){
+      e.preventDefault()
       menu.querySelector('.mf-exit')?.remove()
       if(token()&&$('.signout')&&!window.maxiSignIn){
         const exit=document.createElement('button')
@@ -197,13 +203,13 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=markets7'
+  controls.src='/mobile.js?v=bell10'
   controls.defer=true
   document.head.append(controls)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
   if(document.getElementById('root')){
     const css=document.createElement('link');css.rel='stylesheet';css.href='/shift/connect.css'
-    const app=document.createElement('script');app.src='/shift/connect.js?v=markets7'
+    const app=document.createElement('script');app.src='/shift/connect.js?v=bell10'
     document.head.append(css,app)
   }
   function mount(){
@@ -212,7 +218,7 @@
       const bar=document.createElement('nav')
       bar.className='mf-bottom'
       bar.setAttribute('aria-label','Main menu')
-      bar.innerHTML=primary+item('More','')
+      bar.innerHTML=primary+item('Me','')
       document.body.append(bar)
     }
     if(!dock)$('.mf-bottom')?.remove()
@@ -220,9 +226,9 @@
     if(nav?.querySelector('a[href="/profile"]')&&!nav.querySelector('.mf-extra')){
       const extra=document.createElement('div')
       extra.className='mf-extra'
-      extra.innerHTML=item('Watchlist','/markets/?watchlist=1')+item('Inbox','/inbox')
+      extra.innerHTML=item('Network','/district/')+item('Me','')+item('Boiler','/boiler/')+item('Watchlist','/markets/?watchlist=1')+item('Inbox','/inbox')
       nav.querySelector('a[href="/profile"]')?.before(extra)
-      nav.insertAdjacentHTML('beforeend',item('More',''))
+      extra.querySelector('[href="/boiler/"] span').textContent='Boiler Room'
     }
     const sign=$('.guest-create')
     if(sign&&sign.textContent!=='Sign in')sign.textContent='Sign in'
@@ -239,7 +245,9 @@
       }).catch(()=>{})
       if(token()){
         const identity=token()
-        api('/market/watchlist').then(data=>{
+        const stars=api('/market/watchlist')
+        window.mfStarred=stars.then(d=>d.items||[]).catch(()=>[])
+        stars.then(data=>{
           if(!data.items.length||token()!==identity)return
           zone.firstElementChild.innerHTML='<strong>My watchlist</strong><div>'+data.items.slice(0,6).map(x=>`<a href="${x.chainId?'/markets/?dex='+encodeURIComponent(x.assetKey):coin(x.symbol)}">${coinImage(x)}$${esc(x.symbol)}</a>`).join('')+'</div>'
         }).catch(()=>{})
@@ -249,7 +257,8 @@
     if($('.floor-main')&&!$('link[href^="/floor.css"]')){
       const css=document.createElement('link')
       css.rel='stylesheet';css.href='/floor.css?v=f1';document.head.append(css)
-      import('/floor.js?v=f1').catch(()=>css.remove())
+      if(!$('link[href^="/bell.css"]')){const theme=document.createElement('link');theme.rel='stylesheet';theme.href='/bell.css?v=1';document.head.append(theme);import('/bell.js?v=1')}
+      import('/floor.js?v=bell10').catch(()=>css.remove())
     }
     const feed=$('.feed')
     if(feed){

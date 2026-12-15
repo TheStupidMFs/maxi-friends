@@ -23,3 +23,7 @@
 #desk .sections{gap:clamp(10px,3vw,30px);font-size:clamp(12px,3.3vw,15px)}
 @media(max-width:780px){.district>div{padding:25px}.district svg{height:auto;max-width:44%;right:-4%}.district p{max-width:57%}}
 @media(max-width:520px){.district>div{padding:20px 14px}.district svg{right:-12%;bottom:21%;max-width:59%}.district h1{font-size:38px}.district p{font-size:13px}.district .inline{gap:5px}.district .btn{padding:8px 12px}.district small{font-size:9px!important}#desk .sections{justify-content:space-between;gap:4px}#results .pane{padding:18px}#results .suite{padding:0}}
+.network-links{display:flex;gap:8px;margin-top:14px}
+.network-links a{flex:1;display:block;text-align:center;background:#fff;border:1px solid #ded9d1;border-radius:12px;font-size:14px;font-weight:bold;padding:12px 2px}
+.network-links a:hover{color:#1a48b5;border-color:#1a48b5}
+@media(max-width:720px){.district svg{bottom:12%;width:39%;height:auto}.district>div{width:100%}.district p{max-width:62%}.district .btn{font-size:13px;padding-inline:11px}}

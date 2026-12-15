@@ -1,0 +1,77 @@
+:root{--ink:#131d34;--red:#ea372a;--yellow:#ffda32;--line:#e3dfd5;--blue:#1d4ac3}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f8f6ef;font:15px/1.5 Arial,Helvetica,sans-serif}
+a,button,input,textarea,select{font:inherit;color:inherit;touch-action:manipulation}
+a{text-decoration:none}button{cursor:pointer;background:none;border:0;padding:0;font-weight:700}
+.br-top{border-bottom:1px solid var(--line);background:white}
+.br-top>div,.br-top nav,.br-flex,.ballot,.br-filters,.br-meta{display:flex;align-items:center;gap:12px}
+.br-top>div{margin:auto;width:min(1110px,94%);min-height:70px;gap:48px}
+.br-top nav{gap:28px;font-size:14px;font-weight:bold}
+.br-top img{display:block}
+.br-top .active{box-shadow:0 3px var(--yellow);padding:8px 0}
+.br-top .back{margin-left:auto;font-size:13px;font-weight:bold}
+.room{width:min(1110px,94%);margin:24px auto 90px}
+.room :is(h1,h2,h3,p){margin:0;line-height:1.16}
+.room :is(h2,h3,p,a){overflow-wrap:anywhere}
+.room h2{font-size:clamp(21px,2vw,28px);letter-spacing:-.7px}
+.room small{font-size:10px;font-weight:800;letter-spacing:1.6px;color:var(--blue)}
+.br-hero{isolation:isolate;position:relative;overflow:hidden;padding:30px 38px;background:linear-gradient(105deg,#101a32 30%,#214796);border-radius:22px;color:white}
+.br-hero small{color:#ffdb37}
+.br-hero h1{font-size:clamp(40px,6vw,76px);letter-spacing:-.065em;font-weight:900}
+.br-hero h1 span{color:var(--yellow)}
+.br-hero p{color:#d2dfff;margin:8px 0 22px;line-height:1.4}
+.br-gauge{position:absolute;right:-2%;bottom:0;height:100%;z-index:-1}
+.needle{transform:rotate(46deg)}
+@media(prefers-reduced-motion:no-preference){.needle{animation:pressure 6s ease-in-out infinite}@keyframes pressure{0%,100%{transform:rotate(46deg)}40%{transform:rotate(17deg)}55%{transform:rotate(58deg)}80%{transform:rotate(36deg)}}}
+.room .go,.room .outline{display:inline-flex;align-items:center;min-height:42px;justify-content:center;padding:10px 18px;border-radius:12px;background:var(--yellow);color:#111a2f;font-weight:bold;font-size:14px}
+.room .outline{background:white;border:1px solid var(--line)}
+.br-grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;align-items:start;gap:26px;margin-top:24px}
+.br-grid aside>div,.br-card,.br-form{background:white;border:1px solid var(--line);border-radius:18px;margin-bottom:16px;padding:23px}
+.br-grid aside h2{font-size:22px;margin-top:6px}
+.br-grid aside a,.room .text{font-size:14px;display:block;color:var(--blue);font-weight:700;padding:10px 0}
+.br-grid aside a+a{border-top:1px solid var(--line)}
+.room :is(.br-card,aside,.br-form,form) p,.room .copy{line-height:1.55;white-space:pre-wrap;margin:12px 0}
+.br-grid aside p,.sub{font-size:14px;color:#555f71}
+.br-filters,.br-meta,.br-flex{flex-wrap:wrap;gap:10px;justify-content:space-between}
+.br-filters{margin-bottom:16px}
+.br-filters a,.br-meta,.br-flex button:not(.go,.outline){font-weight:bold;font-size:13px;color:#555d72}
+.br-filters a{padding:9px 3px}
+.br-filters a.on{color:var(--ink);box-shadow:inset 0 -3px var(--yellow)}
+.br-meta{justify-content:start;margin-bottom:14px;font-size:12px}
+.br-meta b{color:var(--blue);padding:4px 9px;border-radius:7px;background:#edf3ff}
+.br-meta a{color:var(--ink)}
+.br-stage{color:#a8370b}
+.br-card .ask{background:#fff7d6;padding:14px;border-radius:12px;font-weight:600}
+.br-card .ask small{display:block;color:#975200;margin-bottom:4px}
+.br-card .art{display:block;width:100%;max-height:540px;object-fit:contain;border-radius:12px;background:#faf9f6;margin:14px auto}
+.br-card h2 a:hover,.room a:hover,.room .text:hover{text-decoration:underline}
+.br-card .bar{padding-top:14px;margin-top:12px;border-top:1px solid var(--line)}
+.room .ballot{gap:6px;margin:12px 0}
+.room .ballot button{flex:1;background:linear-gradient(90deg,#eef2ff var(--pct),white var(--pct));font-size:14px;padding:10px 3px;border-radius:11px;border:1px solid #d4d9e4}
+.ballot b{display:block;font-size:18px}
+.room .ballot button[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);color:#0a3da7}
+.room button:disabled{opacity:.65;cursor:default}
+.room :is(input,select,textarea){font-size:16px;border:1px solid #c8ceda;border-radius:10px;background:white;padding:11px;width:100%;min-width:0}
+.room input[type=file]{font-size:14px}
+.room .br-filters select{width:auto;margin-left:auto;padding:8px}
+.room label{display:block;font-weight:bold;font-size:14px;margin:12px 0}
+.room label>*{display:block;margin-top:5px;font-weight:400}
+.room textarea{resize:vertical}
+.room output{display:block;color:#ac240e;margin-top:10px}
+dialog.room{border:none;padding:24px;border-radius:19px;max-width:530px;max-height:90dvh;margin:auto;color:var(--ink);overscroll-behavior:contain}
+body:has(dialog[open]){overflow:hidden}
+dialog.room::backdrop{background:#080f25a8;backdrop-filter:blur(4px)}
+#notice{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#10192e;padding:12px 20px;color:white;border-radius:12px;max-width:90%;z-index:91}
+.br-card.update{border-left:5px solid var(--yellow)}
+.br-card.join{border-left:5px solid var(--blue)}
+.br-card .br-meta button{margin-left:auto}
+.room .br-link{color:var(--blue);font-weight:bold}
+.br-grid #room{min-width:0}
+@media(max-width:920px){.br-top nav,.br-grid aside{display:none}.br-grid{grid-template-columns:100%}.br-top>div{min-height:58px}.br-gauge{height:auto;width:49%}.br-hero{padding:24px}.room{margin-top:15px}}
+@media(max-width:650px){.room{width:94%}.br-hero{padding:19px}.br-hero h1{font-size:clamp(32px,9.7vw,50px)}.br-hero p{max-width:55%;font-size:13px;margin:8px 0 15px}.br-gauge{width:56%;right:-10%;bottom:-1%}.br-grid{margin-top:15px}.br-card,.br-form,dialog.room{padding:16px}.br-filters{gap:8px}.br-filters a{font-size:13px}.br-meta{gap:7px}.room .ballot button{font-size:13px}.br-hero small{font-size:9px}.br-top img{width:86px}.room .br-filters select{max-width:120px}}
+.br-starters{display:flex;gap:8px;flex-wrap:wrap}
+.br-starters button.outline{color:#143e9c;background:#f2f6ff;border-color:#d0defa}
+.br-starters button:hover{background:#dae6ff}
+.room [data-save][aria-pressed=true]{color:var(--blue)}
+@media(max-width:470px){.room .br-filters select{font-size:16px;width:101px;padding:7px}.br-filters{gap:5px}.br-filters a{font-size:12px}}
+@media(max-width:359px){.room .br-filters select{width:86px;padding:6px 3px}.br-filters a{padding-inline:0}}

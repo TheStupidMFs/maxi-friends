@@ -1,0 +1,55 @@
+.floor-main .bell{display:block;order:-10;background:white;border-bottom:1px solid #dfded9;font:14px/1.4 Arial,Helvetica,sans-serif;color:#121b30;max-width:100%;min-width:0;isolation:isolate}
+.bell .bell-face{position:relative;isolation:isolate;background:#112656;color:white;padding:21px 24px;overflow:hidden}
+.bell .bell-face:after{content:"";inset:0;position:absolute;background:linear-gradient(90deg,#101e42 0%,#101e42c4 33%,transparent 74%),url(/assets/bell-sky.svg) right bottom/auto 100% no-repeat,linear-gradient(120deg,#111f47 30%,#2458ca);z-index:-1}
+.bell .bell-face.after:after{filter:hue-rotate(17deg) saturate(.78)}
+.bell .bell-face h2{font-size:clamp(26px,3vw,36px);letter-spacing:-1.45px;line-height:1.14;margin:6px 0 14px;font-weight:850;width:72%;color:white;overflow-wrap:anywhere}
+.bell small{display:block;font:bold 10px/1.45 Arial,sans-serif;letter-spacing:1.35px;text-transform:uppercase;color:#1b48ae}
+.bell .bell-face small{color:#ffe260}
+.bell .bell-face>div,.bell .bell-line,.bell .bell-end{display:flex;align-items:center;gap:18px}
+.bell :is(button,a){display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;min-height:36px;text-decoration:none;cursor:pointer;font:bold 13px/1.3 Arial,sans-serif;color:inherit;touch-action:manipulation;box-shadow:none}
+.bell .bell-face :is(button,a):not(.bell-button){color:white!important;text-shadow:0 1px 2px #101e42}
+.bell button.bell-button{background:#ffda32;color:#141b2c!important;min-height:39px;padding:9px 17px;border-radius:12px;font-size:14px;gap:13px}
+.bell .bell-button span{font-size:17px;line-height:1}
+.bell .bell-button[aria-expanded=true] span{transform:rotate(180deg)}
+.bell .bell-line{padding:5px 18px;gap:12px;background:#fffaf0}
+.bell .bell-line svg{width:21px;height:21px;flex-shrink:0}
+.bell .boiler-link{flex-shrink:0}
+.bell .bell-trail{flex:1;overflow:hidden;min-width:0}
+.bell .bell-trail a{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;line-height:36px;color:#1544b6}
+.bell .bell-short{flex-shrink:0;padding-left:14px;border-left:1px solid #eae1ce}
+.bell .bell-line button{color:#172453;justify-content:center;width:36px}
+.bell .bell-panel{padding:18px;background:#fffcf8;border-bottom:1px solid #e9e2d6}
+.bell-panel[hidden]{display:none!important}
+.bell .bell-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.bell .bell-group{padding-bottom:6px;border-bottom:1px solid #e5e3dc}
+.bell .bell-group a{display:flex;justify-content:space-between;min-height:32px;padding-block:6px;overflow-wrap:anywhere}
+.bell .bell-group a span{color:#1545c1}
+.bell .bell-end{color:#1442a9;justify-content:space-between;padding-top:12px}
+.bell a:hover,.bell button:hover{text-decoration:underline}
+.bell .bell-close{display:block}
+.bell .bell-close h3{font-size:20px;margin:8px 0}
+.bell textarea{display:block;font-size:16px;padding:12px;width:100%;border-radius:9px;border:1px solid #c9cfdc;background:white;color:#141b2c;margin:9px 0}
+.bell details{padding-top:15px}.bell summary{font-weight:bold;cursor:pointer}
+.bell output{color:#164094;font-weight:bold}
+.bell .bell-panel p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){.bell-rung .bell-face{animation:ring .7s ease-out}@keyframes ring{30%{filter:brightness(1.35)}}}
+@media(max-width:630px){
+ .bell .bell-face{padding:17px 16px}
+ .bell .bell-face:after{background:linear-gradient(90deg,#101e42 5%,#101e42ba 48%,transparent 74%),url(/assets/bell-sky.svg) right -28px bottom/70% auto no-repeat,linear-gradient(110deg,#111e43 8%,#285acc)}
+ .bell .bell-face h2{font-size:25px;margin:6px 0 10px;max-width:67%}
+ .bell .bell-face>div{gap:10px}
+ .bell small{font-size:9px;letter-spacing:1px}
+ .bell .bell-line{padding:3px 10px;gap:7px}
+ .bell .bell-short{display:none}
+ .bell .bell-grid{grid-template-columns:minmax(0,1fr)}
+ .bell .bell-panel{padding:15px}
+ .bell .bell-face :is(a,button):not(.bell-button){font-size:12px}
+ .bell button.bell-button{min-height:37px;padding:8px 12px;font-size:13px;gap:7px}
+ .bell .bell-line :is(button,a){font-size:12px}
+}
+.floor-main .bell-move{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 18px;background:#f0f5ff;color:#142550;font:14px/1.35 Arial,sans-serif;border-block:1px solid #dbe6f7}
+.bell-move small{display:block;font-size:10px;font-weight:700;letter-spacing:1px;margin-bottom:5px;color:#2850a6}
+.bell-move a{font-weight:700;font-size:13px;color:#1242bd;text-decoration:none;text-align:right;max-width:40%}
+.floor-main .feed[data-show=media] .bell-move{display:none}
+@media(min-width:921px){body:has(.floor-main .bell) .sidebar .clock-button{display:none!important}}
+.bell .bell-panel a span{display:inline-block;font-size:15px}

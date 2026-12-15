@@ -128,6 +128,25 @@ function composer(box){
   document.body.append(d);d.onclose=()=>d.remove();d.querySelector('button').onclick=()=>d.close();d.showModal()
  }
 }
+let preference=null,stars=new Set()
+document.addEventListener('maxi:rank',({detail})=>{
+ preference=detail.focus
+ stars=new Set(detail.watched.filter(x=>!x.chainId).map(x=>x.symbol))
+ const select=$('.floor-filter select')
+ if(select&&!select.dataset.chosen&&(stars.size||preference)){
+  select.value='personal'
+  const feed=$('.floor-main .feed')
+  if(feed){feed.dataset.show='personal';sortFeed(feed)}
+ }
+})
+function priority(card,r){
+ const body=card.querySelector('p')?.textContent||''
+ const watched=Array.from(body.toUpperCase().matchAll(/\$([A-Z0-9]{2,20})\b/g)).some(m=>stars.has(m[1]))
+ const role=preference?.role
+ const matches=role==='Creator'?!!card.querySelector('.floor-post-image'):
+  role==='Market watcher'?r.market:role==='Builder'||role==='Professional'?/hire|hiring|collab|design|project|looking for|building|launch/i.test(body):false
+ return Number(watched)*2+Number(matches)
+}
 function sortFeed(feed){
  const mode=feed.dataset.show
  let count=0
@@ -138,7 +157,7 @@ function sortFeed(feed){
   c.classList.toggle('off-floor',!visible)
   if(visible)count++
   const value=[...c.querySelectorAll('.post-actions span')].reduce((n,x)=>n+(Number(x.textContent)||0),0)+(r.rows||[]).reduce((n,x)=>n+x.total,0)
-  c.style.order=mode==='hot'?-value:0
+  c.style.order=mode==='hot'?-value:mode==='personal'?-priority(c,r):0
  }
  const tip=feed.querySelector('.floor-sort small')
  const text=!count?'No matching posts here. Try Latest.':mode==='hot'?'Most interactions on loaded posts':''
@@ -167,8 +186,10 @@ function mount(){
  }
  const tabs=$('.floor-main .floor-tabs')
  if(tabs&&!tabs.querySelector('.floor-filter')){
-  const filter=add(tabs,'floor-filter','<select aria-label="Filter posts"><option value="latest">Latest</option><option value="hot">Hot</option><option value="markets">Markets</option><option value="media">Media</option></select>')
+  const filter=add(tabs,'floor-filter','<select aria-label="Filter posts"><option value="personal">My mix</option><option value="latest">Latest</option><option value="hot">Hot</option><option value="markets">Markets</option><option value="media">Media</option></select>')
+  filter.querySelector('select').value=preference||stars.size?'personal':'latest'
   filter.onchange=ev=>{
+   ev.target.dataset.chosen='1'
    const list=$('.floor-main .feed')
    if(!list)return
    list.dataset.show=ev.target.value
