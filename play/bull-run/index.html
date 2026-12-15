@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#080722">
 <title>Bull Run · MAXI Friends</title>
 <link rel="icon" href="/assets/maxi.svg">
-<link rel="stylesheet" href="race.css?v=br1">
+<link rel="stylesheet" href="race.css?v=br2">
 </head>
 <body>
 <canvas id="view" aria-label="Bull Run RC racing circuit"></canvas>
@@ -17,7 +17,7 @@
  <div class="mast">
   <div class="eyebrow">MAXI WORLD &nbsp; / &nbsp; RC SERIES</div>
   <h1>BULL <i>RUN</i></h1>
-  <div class="venue"><span>TIMES SQUARE</span> &nbsp; NYC &nbsp; • &nbsp; 3 LAPS</div>
+  <button class="venue" id="venue" aria-label="Change track">Times Square / NYC ›</button>
  </div>
  <div id="dock">
   <div class="select">
@@ -41,6 +41,7 @@
   <div class="timing"><b id="clock">0:00.00</b><small id="market"></small></div>
   <button id="pause" aria-label="Pause">Ⅱ</button>
  </div>
+ <canvas id="radar" width="224" height="224" aria-label="Course map. You are yellow, rivals blue, bulls red."></canvas>
  <div id="dist"><span id="gap"></span></div>
  <div id="call" role="status"></div>
  <div id="readout"><strong id="speed"></strong> KM/H<div id="bar"><div></div></div><span id="status"></span></div>
@@ -61,6 +62,6 @@
 </div>
 <noscript>Enable JavaScript to race.</noscript>
 <script src="../cast.js?v=peak8"></script>
-<script type="module" src="game.js?v=br1"></script>
+<script type="module" src="game.js?v=br2"></script>
 </body>
 </html>

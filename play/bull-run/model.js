@@ -10,6 +10,7 @@ export function texture(w,h,draw){
 }
 export const unlit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 export const matte=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:14,specular:0x252435})
+unlit.userData.shared=matte.userData.shared=true
 export function batch(){
  const pos=[],colors=[],uv=[],rgb=new T.Color()
  function point(x,y,z,u,v){
@@ -30,7 +31,7 @@ export function batch(){
  const rod=(c,a,b,w,end=w,n=8)=>{
   const start=new T.Vector3(...a),delta=new T.Vector3(...b).sub(start)
   const g=new T.CylinderGeometry(end,w,delta.length(),n)
-  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize()))
+  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),delta.clone().normalize()))
   add(g,c,...start.addScaledVector(delta,.5).toArray())
  }
  function quad(c,a,b,d,e,rect=[0,0,1,1]){

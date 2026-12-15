@@ -151,3 +151,23 @@ section button{width:100%}
  #portrait{bottom:auto;top:24%}
  .racing #portrait{top:auto;bottom:calc(var(--safe) + 92px)}
 }
+#venue{display:inline-flex;min-height:35px;line-height:1;white-space:pre;justify-content:center;align-items:center;padding:0 16px;border-radius:25px;background:#080721db;border-color:#ffe1539c;color:#ffdf46}
+#portrait{visibility:hidden}
+.racing #portrait{visibility:visible;width:clamp(98px,13vw,148px)}
+@media(max-height:540px) and (orientation:landscape){
+ #venue{margin-top:7px;min-height:30px;font-size:10px}
+ .racing #portrait{width:82px}
+}
+@media(max-height:540px) and (max-width:735px) and (orientation:landscape){
+ .mast{top:var(--top)}.mast h1{display:none}
+ #venue{margin:0;min-height:38px;padding:0 8px;font-size:9px}
+ header a:not(:first-child){display:none}
+ #pilot{left:calc(var(--edge) + 68px);width:96px}
+}
+.mast{pointer-events:none}
+#venue{pointer-events:auto}
+#radar{position:absolute;inset:auto;top:calc(var(--top) + 50px);right:var(--edge);height:clamp(74px,13vh,116px);width:auto;pointer-events:none;filter:drop-shadow(0 2px 4px #11072990)}
+@media(max-width:760px){#radar{height:84px}}
+@media(max-height:540px) and (orientation:landscape){#radar{height:70px;top:calc(var(--top) + 44px)}}
+@media (max-height:720px) and (orientation:portrait){#stats{display:none}.select{margin-bottom:10px}.mast{top:calc(var(--top) + 53px)}#venue{margin-top:10px;min-height:31px}}
+@media (min-width:741px) and (min-height:541px) and (max-height:680px){#stats{margin:9px auto}#venue{margin-top:9px;min-height:32px}}

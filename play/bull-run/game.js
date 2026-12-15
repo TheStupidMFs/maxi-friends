@@ -1,17 +1,23 @@
 import * as T from '../three.js'
-import {cars,route,clamp,mod,race,conditions,step} from './motor.js?v=br1'
-import {car} from './cars.js?v=br1'
-import {city,furniture} from './city.js?v=br1'
-import {light,bulls,operator} from './actors.js?v=br1'
+import {cars,route as ny,hollywood,rcScale,clamp,mod,race,conditions,step} from './motor.js?v=br2'
+import {plane,haze} from './model.js?v=br2'
+import {raceMap} from './map.js?v=br2'
+import {car} from './cars.js?v=br2'
+import {city,furniture} from './city.js?v=br2'
+import {light,bulls,operator} from './actors.js?v=br2'
 
 const $=id=>document.getElementById(id)
 const read=k=>{try{return localStorage.getItem(k)}catch{return null}}
 const save=(k,v)=>{try{localStorage.setItem(k,String(v))}catch{}}
 const api='https://maxi-friends-beta.foolyonsol.workers.dev'
 const label=m=>'BTC '+(m.value===null?'· Neutral':(m.value>0?'+':'')+m.value.toFixed(2)+'% · '+m.state)
-const time=t=>Math.floor(Math.round(t*100)/6000)+':'+(Math.round(t*100)%6000/100).toFixed(2).padStart(5,'0')
+function time(seconds){
+ const ticks=Math.round(seconds*100)
+ return Math.floor(ticks/6000)+':'+(ticks%6000/100).toFixed(2).padStart(5,'0')
+}
 let data,market=conditions(),stampede=read('bull.mode')!=='circuit'
 let selected=cars[Number(read('bull.car'))]?Number(read('bull.car')):0
+let route=read('bull.track')==='la'?hollywood:ny
 let screen='garage',run,remaining,previous,acc=0,reverse=false,remove
 let driver,show=read('bull.pilot')!=='0',muted=read('bull.audio')!=='1'
 const keys=new Set(),fingers=new Map()
@@ -26,9 +32,33 @@ try{
 renderer.autoClear=false
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.085,235)
 const inset=new T.Scene(),opCam=new T.PerspectiveCamera(31,1,.02,8)
-opCam.position.set(0,1.4,2.03);opCam.lookAt(0,1.39,0)
-light(scene);light(inset);city(scene)
-const arch=scene.getObjectByName('start')
+opCam.position.set(0,1.305,2.03);opCam.lookAt(0,1.302,0)
+light(scene);light(inset)
+let world,arch,drawMap,boostBuffer=0
+function setTrack(track){
+ if(world){
+  world.removeFromParent()
+  world.traverse(o=>{
+   if(!o.isMesh)return
+   o.geometry.dispose()
+   if(!o.material.userData.shared){
+    o.material.map?.dispose();o.material.dispose()
+   }
+  })
+ }
+ route=track;save('bull.track',route.key)
+ world=new T.Group()
+ city(world,route)
+ scene.background=world.background;scene.fog=world.fog
+ scene.add(world)
+ arch=world.getObjectByName('start');arch.visible=false
+ $('venue').textContent=route.name+'  /  '+route.city+'   ›'
+ $('venue').setAttribute('aria-label',route.name+'. Change track to '+(route.west?ny.name:hollywood.name))
+}
+$('venue').onclick=()=>setTrack(route.west?ny:hollywood)
+setTrack(route)
+const feet=plane(scene,haze,0,.024,12.25,4.8,2.3,0x060417,.95)
+feet.rotation.x=-Math.PI/2
 const herd=bulls(scene)
 // Build both tire trails into one dynamic line buffer.
 const trail=new T.BufferGeometry(),points=new Float32Array(48*3)
@@ -41,10 +71,10 @@ function trails(r,t){
  streaks.material.color.set(r.turbo?0x4dfcff:r.stun?0xff6326:0xffd122)
  for(let i=0;i<24;i++){
   const k=i%2?1:-1,life=(t*4+i*.135)%1
-  const x=r.x+k*(.64+life*.31)+r.turn*.67
+  const x=r.x+k*(.3+life*.16)+r.turn*.32
   for(let j=0;j<=1;j++){
-   const p=route.at(r.s-1.58-life*2.72-j*(r.turbo?.65:.17),x+j*.04*k)
-   points.set([p.x,.12+life*(.18+.2*Math.sin(i*30)),p.z],i*6+j*3)
+   const p=route.at(r.s-.72-life*1.66-j*(r.turbo?.65:.17),x+j*.04*k)
+   points.set([p.x,.072+life*(.11+.11*Math.sin(i*30)),p.z],i*6+j*3)
   }
  }
  trail.attributes.position.needsUpdate=true
@@ -91,7 +121,7 @@ function dispose(o){
  o.traverse(m=>{
   if(m.geometry)resources.add(m.geometry)
   if(m.isSkinnedMesh)resources.add(m.skeleton)
-  if(m.isMesh&&m.material.map){resources.add(m.material);resources.add(m.material.map)}
+  if(m.isMesh&&!m.material.userData.shared){resources.add(m.material);if(m.material.map)resources.add(m.material.map)}
  })
  resources.forEach(r=>r.dispose())
 }
@@ -103,8 +133,8 @@ async function changeDriver(){
  try{
   const o=await operator(id)
   if(seq!==request)return dispose(o)
-  driver=o;inset.add(o)
- }catch{$('pilot').firstElementChild.textContent='Model unavailable';return}
+  driver=o;opCam.fov=o.userData.fov;opCam.updateProjectionMatrix()
+ }catch{if(seq===request)$('pilot').firstElementChild.textContent='Model unavailable';return}
  $('pilot').firstElementChild.textContent='Operator'
 }
 $('driver').onchange=()=>{save('bull.driver',$('driver').value);show=true;settings();changeDriver()}
@@ -150,7 +180,7 @@ function mode(value){
  stampede=value;save('bull.mode',value?'stampede':'circuit')
  $('stampede').setAttribute('aria-pressed',value)
  $('circuit').setAttribute('aria-pressed',!value)
- $('mode').textContent=value?'Outrun the herd · 5 AI rivals':'No herd · 5 AI rivals'
+ $('mode').textContent=value?'Outrun the bulls · 3 laps':'No bulls · 3 laps'
 }
 $('stampede').onclick=()=>mode(true);$('circuit').onclick=()=>mode(false)
 async function refresh(){
@@ -163,9 +193,10 @@ async function refresh(){
  $('btc').textContent=label(market)
 }
 setInterval(refresh,60000)
-function modal(title,details,action,fn,caption='Times Square   /   NYC'){
+function modal(title,details,action,fn,caption=route.name+'   /   '+route.city){
  release()
  $('overlay').hidden=false
+ $('garage').inert=true;$('hud').inert=true;$('portrait').inert=true
  $('heading').textContent=title;$('caption').textContent=caption
  $('details').innerHTML=details
  $('primary').textContent=action;$('primary').onclick=fn
@@ -173,11 +204,12 @@ function modal(title,details,action,fn,caption='Times Square   /   NYC'){
  $('back').hidden=screen==='help';$('primary').focus()
 }
 function close(){
+ $('garage').inert=false;$('hud').inert=false;$('portrait').inert=false
  $('overlay').hidden=true;previous=performance.now();acc=0;unlock()
 }
 function help(){
  screen='help'
- modal('How to race','<p><b>Auto throttle.</b> Hold left or right to steer. Use the arrows or A / D on a keyboard.</p><p><b>Drift</b> through turns with the Drift button or Space. Fill the cyan bar, then tap <b>Boost</b> or Shift.</p><p>Hit cyan strips for speed. Aim for orange ramps to clear striped barriers.</p><p><b>Stampede</b> ends if the bulls catch you. Hold the gap indicator for a herd camera. Circuit skips the herd.</p><p>BTC’s 24-hour change is fixed at the start. At +2% you get extra boost strips, at −2% you face bear traps. Bigger moves speed up the herd. Missing or stale quotes use neutral rules.</p>','Got it',garage)
+ modal('How to race','<p>Tap the track name to switch cities. Race five AI cars over three laps. The yellow dot is you, blue dots are rivals and red marks the herd.</p><p><b>Auto throttle.</b> Hold left or right to steer. Use the arrows or A / D on a keyboard.</p><p><b>Drift</b> through turns with the Drift button or Space. Fill the cyan bar, then tap <b>Boost</b> or Shift.</p><p>Hit cyan strips for speed. Aim for orange ramps to clear striped barriers.</p><p><b>Stampede</b> ends if the bulls catch you. Hold the gap indicator for a herd camera. Circuit skips the herd.</p><p>BTC’s 24-hour change is fixed at the start. At +2% you get extra boost strips, at −2% you face bear traps. Bigger moves speed up the herd. Missing or stale quotes use neutral rules.</p>','Got it',garage)
 }
 $('help').onclick=help
 function garage(){
@@ -189,8 +221,10 @@ function garage(){
 function start(){
  if(Number($('driver').value)===2&&(!owner||owner!==token())){dispose(driver);driver=null;owner=null;roster()}
  close();release();remove?.()
- screen='race';arch.visible=true;remaining=3;run=race(selected,conditions(data),stampede)
- remove=furniture(scene,run.hazards)
+ for(const v of vehicles)v.root.scale.setScalar(rcScale)
+ screen='race';arch.visible=true;remaining=3;run=race(selected,conditions(data),stampede,route)
+ remove=furniture(scene,run.hazards,route)
+ drawMap=raceMap($('radar'),route)
  $('garage').hidden=true;$('hud').hidden=false;document.body.classList.add('racing')
  $('market').textContent=label(run.market);$('dist').hidden=!stampede
  resize();note(410);updateHUD()
@@ -207,7 +241,7 @@ $('pause').onclick=pause;$('back').onclick=garage
 function finish(){
  screen='end'
  const win=run.place===1&&!run.me.out
- const k='bull.pb.1.'+Number(stampede)+'.'+run.market.state
+ const k='bull.pb.2.'+route.key+'.'+Number(stampede)+'.'+run.market.state
  let best=Number(read(k))||Infinity
  const record=!run.me.out&&run.time<best
  if(record)save(k,best=run.time)
@@ -219,7 +253,7 @@ function finish(){
   '<p>'+run.me.boosts+' manual boosts · '+run.me.hits+' impacts</p>','Race again',start)
 }
 function release(){
- fingers.clear();keys.clear();reverse=false
+ fingers.clear();keys.clear();reverse=false;boostBuffer=0
  document.querySelectorAll('.on').forEach(o=>o.classList.remove('on'))
 }
 function touch(id){
@@ -233,8 +267,13 @@ function touch(id){
   }else if(id==='dist')reverse=true
   else{fingers.set(e.pointerId,id);el.classList.add('on')}
  }
- el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);apply(e)}
- el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))apply(e)}
+ el.onpointerdown=e=>{
+  e.preventDefault()
+  if(screen!=='race')return
+  if(id==='boost')boostBuffer=.2
+  el.setPointerCapture(e.pointerId);apply(e)
+ }
+ el.onpointermove=e=>{if(screen==='race'&&el.hasPointerCapture(e.pointerId))apply(e)}
  el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{
   fingers.delete(e.pointerId);el.classList.remove('on')
   if(id==='dist')reverse=false
@@ -245,10 +284,11 @@ for(const k of ['drift','boost','steer','dist'])touch(k)
 addEventListener('keydown',e=>{
  if(e.target.tagName==='SELECT'||e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.code
- if(screen==='garage'&&k==='Enter'&&e.target===document.body)return start()
+ if(screen==='garage'&&k==='Enter'&&e.target===document.body&&!e.repeat)return start()
  if(screen==='garage'&&['ArrowLeft','ArrowRight'].includes(k)){choose(k==='ArrowLeft'?-1:1);return}
  if(k==='Escape'&&!e.repeat)return screen==='pause'?resume():screen==='help'?garage():pause()
  if(screen!=='race')return
+ if(k.startsWith('Shift')&&!e.repeat)boostBuffer=.2
  if(['ArrowLeft','ArrowRight','Space','KeyA','KeyD','ShiftLeft','ShiftRight'].includes(k)){e.preventDefault();keys.add(k)}
 })
 addEventListener('keyup',e=>keys.delete(e.code))
@@ -257,9 +297,10 @@ document.addEventListener('visibilitychange',()=>document.hidden?pause():refresh
 function input(){
  const f=[...fingers.values()],held=(...c)=>c.some(k=>keys.has(k))
  return {steer:f.find(Number.isFinite)??(Number(held('KeyD','ArrowRight'))-Number(held('ArrowLeft','KeyA'))),
- drift:held('Space')||f.includes('drift'),boost:held('ShiftLeft','ShiftRight')||f.includes('boost')}
+ drift:held('Space')||f.includes('drift'),boost:boostBuffer>0||held('ShiftLeft','ShiftRight')||f.includes('boost')}
 }
 function updateHUD(){
+ drawMap(run)
  const r=run.me,gap=Math.max(0,Math.floor(r.s-run.herd))
  $('gap').textContent='Bulls  /  '+gap+' m';$('gap').classList.toggle('danger',gap<15)
  $('clock').textContent=time(run.time);$('place').textContent=run.place;$('lap').textContent=r.lap
@@ -279,7 +320,7 @@ function tick(dt){
  }else{
   const controls=input()
   acc+=dt
-  while(acc>=step&&!run.result){run.tick(controls);acc-=step}
+  while(acc>=step&&!run.result){run.tick(controls);acc-=step;boostBuffer=Math.max(0,boostBuffer-step)}
   if(run.sound){
    const [a,b]={hit:[126,28],jump:[250,670],land:[160,78],boost:[380,980],lap:[670,990]}[run.sound]
    note(a,.28,b);run.sound=''
@@ -290,20 +331,34 @@ function tick(dt){
 }
 function garageView(t){
  const v=vehicles[selected],r={turn:0,v:0,lift:0,air:0,s:0,turbo:0}
- v.root.position.set(0,0,16);v.root.rotation.x=0
- v.root.rotation.y=Math.PI-.86+.14*Math.sin(t*.55)
+ const portrait=W<H,compact=H<540&&!portrait
+ const pilot=driver&&show
+ const span=Math.max(5.65,5.15/cam.aspect)
+ v.root.position.set(pilot?(portrait?.57:.86):0,0,16.27)
+ v.root.scale.setScalar(portrait?.65:compact?.74:.69)
+ v.root.rotation.x=0
+ v.root.rotation.y=Math.PI-.86+.12*Math.sin(t*.55)
  v.animate(r,t)
- const portrait=W<H
- const distance=4.55,span=Math.max(portrait?4.7:4.62,(portrait?4.75:5.7)/cam.aspect)
- cam.fov=360/Math.PI*Math.atan(span/(2*distance))
- cam.position.set(0,1.42,16+distance)
- cam.lookAt(0,.58-span*(portrait?(H<680?.079:.02):H<540?.056:.065),16)
+ feet.visible=!!pilot
+ if(pilot){
+  if(driver.parent!==scene)scene.add(driver)
+  const size=Math.min(2.91,span*(portrait?(H<720?.23:.285):compact?.385:cam.aspect<1.45?.249:.311))
+  driver.scale.setScalar(size)
+  driver.position.set(portrait?-2.05:Math.max(-4.25,-span*cam.aspect*.417),0,12.25)
+  feet.position.x=driver.position.x
+  driver.rotation.set(0,.32+Math.sin(t*1.4)*.036,0)
+ }
+ cam.fov=360/Math.PI*Math.atan(span/(2*4.55))
+ cam.position.set(0,portrait?1.08:1.43,20.55)
+ cam.lookAt(0,.69+span*(compact?.065:portrait?(H<720?-.015:.024):H<680?-.016:.006),16)
 }
 function chase(t){
+ feet.visible=false
+ if(driver&&driver.parent===scene)driver.removeFromParent()
  for(const r of run.grid){
   const v=vehicles[r.id],p=route.at(r.s,r.x)
   const behind=run.me.s-r.s
-  const blocksView=behind>2.7&&behind<11&&Math.abs(r.x-run.me.x)<1.65
+  const blocksView=behind>3.2&&behind<11&&Math.abs(r.x-run.me.x)<.84
   v.root.visible=r===run.me||!r.out&&!r.done&&!blocksView
   if(!v.root.visible)continue
   let rise=0
@@ -313,21 +368,21 @@ function chase(t){
    if(d>=0&&d<=4)rise=.65*(1-d/4)
   }
   v.root.position.set(p.x,r.air+rise,p.z)
-  v.root.rotation.x=rise*.22
+  v.root.rotation.order="YXZ";v.root.rotation.x=rise*.22
   v.root.rotation.y=-p.a-r.turn*(.16+r.style*.39)-r.side*.015
-  v.animate(r,t)
+  v.animate(rise?{...r,air:rise}:r,t)
  }
  const r=run.me
- herd(run.herd,t,stampede);trails(r,t)
+ herd(run.herd,t,stampede,route);trails(r,t)
  if(stampede&&(remaining>1.84||reverse)){
   const p=route.at(run.herd+8,0),q=route.at(run.herd-4)
   cam.position.set(p.x,1.34,p.z);cam.lookAt(q.x,1.52,q.z);cam.fov=W<H?85:54
   return
  }
- const d=W<H?8.45:6.08
- const back=route.at(r.s-d,r.x*.88),front=route.at(r.s+6.5,r.x*.73+r.turn*.39)
- cam.position.set(back.x,(W<H?3.12:2.67)+r.air*.62+run.bump*Math.sin(t*103),back.z)
- cam.lookAt(front.x,(W<H?1.42:1.05)+r.air*.52,front.z)
+ const d=W<H?7.18:4.94
+ const back=route.at(r.s-d,r.x*.945),front=route.at(r.s+6.5,r.x*.86+r.turn*.26)
+ cam.position.set(back.x,(W<H?2.36:1.63)+r.air*.73+run.bump*Math.sin(t*103),back.z)
+ cam.lookAt(front.x,(W<H?1.38:1.02)+r.air*.48,front.z)
  cam.fov=(W<H?69:57)+r.v*.18+(r.turbo?5:0)
 }
 let lastPaint=0,elapsed=0
@@ -346,10 +401,12 @@ function frame(now){
  lastPaint=now
  if(screen==='garage'||screen==='help')garageView(elapsed)
  else chase(elapsed)
+ if(driver)driver.visible=show
  cam.updateProjectionMatrix()
  renderer.setViewport(0,0,W,H);renderer.clear();renderer.render(scene,cam)
- if(show&&driver&&box.width){
-  driver.rotation.y=.15+(screen==='race'?run.me.turn*.24:Math.sin(elapsed*1.5)*.075)
+ if(show&&driver&&screen!=='garage'&&screen!=='help'&&box.width){
+  if(driver.parent!==inset){inset.add(driver);driver.scale.setScalar(1);driver.position.set(0,0,0)}
+  driver.rotation.y=.03+run.me.turn*.135
   driver.rotation.z=(screen==='race'?-run.me.turn*.055:0)
   renderer.setViewport(box.x,H-box.bottom,box.width,box.height)
   renderer.clearDepth();renderer.render(inset,opCam)

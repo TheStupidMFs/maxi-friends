@@ -1,6 +1,7 @@
+import {sunset} from './sunset.js?v=br2'
 import * as T from '../three.js'
-import {batch,texture,group,unlit} from './model.js?v=br1'
-import {route,half} from './motor.js?v=br1'
+import {batch,texture,group,unlit} from './model.js?v=br2'
+import {route as ny,half} from './motor.js?v=br2'
 const white=0xffffff
 const paints=[0xff1461,0xa440ff,0x23dcff,0xff9828,0x345aff,0xff3364]
 function rng(){
@@ -62,17 +63,19 @@ function facades(){
   }
  })
 }
-const pt=(s,x,y)=>{const p=route.at(s,x);return [p.x,y,p.z]}
-function road(scene){
+const survey=route=>(s,x,y)=>{const p=route.at(s,x);return [p.x,y,p.z]}
+function road(scene,route){
+ const pt=survey(route)
  const b=batch(),n=Math.ceil(route.length)
  for(let j=0;j<n;j++){
   const s=j*route.length/n,t=(j+1)*route.length/n
   b.quad(white,pt(s,-half,0),pt(s,half,0),pt(t,half,0),pt(t,-half,0),[-half,s,half,t])
  }
  const mat=new T.ShaderMaterial({
+  uniforms:{west:{value:route.west}},
   vertexShader:`varying vec2 coord;
   void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec2 coord;
+  fragmentShader:`uniform bool west;varying vec2 coord;
   float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
   void main(){
    float x=coord.x,s=coord.y,y=abs(x);
@@ -84,19 +87,21 @@ function road(scene){
    vec3 neon=mix(vec3(.005,.32,.78),vec3(.88,.014,.22),smoothstep(-.4,.42,sin(x*.74+s*.052)));
    float sheen=(.13+.85*pow(a,5.)+.32*pow(b,5.))*(.05+grit*.35+.25*ripple)*(.22+.92*b*b);
    vec3 col=vec3(.012,.016,.039)+grit*.014+neon*(sheen*(.42+y*.115)+.67*exp((y-7.6)*2.8));
+   if(west)col=col*.59+vec3(.09,.021,.033)*(.52+grit*.4+sheen*1.5);
    float line=1.-smoothstep(.054,.075,abs(y-2.54));
    if(mod(s,6.)<2.8)col+=vec3(.45,.48,.6)*line;
    if(abs(y-6.82)<.085)col+=vec3(.85,.65,.17);
    if(abs(mod(s+5.,108.)-10.)<1.9&&mod(x+10.,1.35)<.7)col+=vec3(.32,.33,.4);
    if(s<1.4)col=vec3(.018+.84*mod(floor((x+7.6)/.7)+floor(s/.7),2.));
    float d=gl_FragCoord.z/gl_FragCoord.w;
-   gl_FragColor=vec4(mix(col,vec3(.043,.045,.17),1.-exp(-.000135*d*d)),1.);
+   gl_FragColor=vec4(mix(col,west?vec3(.34,.089,.15):vec3(.043,.045,.17),1.-exp(-.000135*d*d)),1.);
    #include <colorspace_fragment>
   }`
  })
  b.mesh(scene,mat)
 }
-export function city(scene){
+export function city(scene,route=ny){
+ const pt=survey(route)
  scene.background=new T.Color(0x242059);scene.fog=new T.FogExp2(0x373978,.011)
  const rand=rng(),lit=batch(),sign=batch(),stuff=batch()
  const billboard=(tile,p,q,h,t,tint=white)=>{
@@ -104,9 +109,12 @@ export function city(scene){
   const at=(a,y)=>[a[0],y,a[2]]
   sign.quad(tint,at(p,h),at(q,h),at(q,t),at(p,t),[u+.002,v+.002,u+.248,v+.248])
  }
- road(scene)
+ road(scene,route)
  lit.box(0x111431,80,-.42,0,710,.76,710)
- for(let i=0;i<48;i++){
+ if(route.west){
+  scene.fog=new T.FogExp2(0xb34d78,.008)
+  sunset(scene,route,lit,rand)
+ }else for(let i=0;i<48;i++){
   const a=i*Math.PI/24,b=(i+1)*Math.PI/24
   const skyline=d=>[85+264*Math.cos(d),0,264*Math.sin(d)]
   for(let j=0;j<2+i%3;j++)billboard(i%4,skyline(a),skyline(b),j*39,(j+1)*39)
@@ -126,6 +134,7 @@ export function city(scene){
     for(const dir of [-1,1])lit.rod(0xffeb42,pt(s-.78,8*side,1.35+dir*.57),pt(s,8*side,1.35),.14,.14,4)
    }
   }
+  if(route.west)continue
   for(let j=0;j<49;j++){
    const s=(j+.26)*route.length/49
    const x=(17+rand()*4)*side
@@ -142,8 +151,11 @@ export function city(scene){
     if(j%3!==1)billboard(4+Math.floor(rand()*12),point(8*side-8,w+.4),point(8*side+8,w+.4),7,28)
     if(j%2)billboard(4+j%12,point(-side*1.4,-side*w*.7),point(-side*1.4,side*w*.7),29,44)
    }
-   const lamp=route.at(s,side*9.6)
-   const cube=(b,c,x,y,z,w,h,d)=>b.box(c,lamp.x+x*Math.cos(lamp.a)-z*Math.sin(lamp.a),y,lamp.z+x*Math.sin(lamp.a)+z*Math.cos(lamp.a),w,h,d,0,-lamp.a)
+   const lamp=route.at(s,side*10.8)
+   const cube=(b,c,x,y,z,w,h,d)=>{
+    const k=1.63
+    b.box(c,lamp.x+k*(x*Math.cos(lamp.a)-z*Math.sin(lamp.a)),k*y,lamp.z+k*(x*Math.sin(lamp.a)+z*Math.cos(lamp.a)),k*w,k*h,k*d,0,-lamp.a)
+   }
    cube(lit,0x232745,0,4,0,.2,8,.2);cube(lit,0x8c8baf,-side*1.6,8,0,3.4,.11,.14)
    cube(lit,0xfff3c1,-side*2.94,7.86,0,1.4,.21,.57)
    if(j%4===1){
@@ -159,7 +171,7 @@ export function city(scene){
   }
  }
  // Broadway's tall stacked screens terminate the view down the starting straight.
- for(let [s,x] of [[104,-18],[236,-19],[421,21],[642,-21],[787,-20]]){
+ if(!route.west)for(let [s,x] of [[104,-18],[236,-19],[421,21],[642,-21],[787,-20]]){
   const p=route.at(s,x)
   lit.box(0x0f102e,p.x,39,p.z,14,78,14,0,-p.a)
   for(let j=0;j<4;j++){
@@ -167,7 +179,11 @@ export function city(scene){
    billboard([4,8,10,6][j],at(-6.85),at(6.85),3+j*17,19+j*17)
   }
  }
- sign.mesh(scene,new T.MeshBasicMaterial({vertexColors:true,map:facades(),side:T.DoubleSide}))
+ if(!route.west)sign.mesh(scene,new T.MeshBasicMaterial({vertexColors:true,map:facades(),side:T.DoubleSide}))
+ archway(scene)
+ lit.mesh(scene,unlit);if(!route.west)stuff.mesh(scene)
+}
+function archway(scene){
  const frame=batch()
  for(const k of [-1,1]){
   frame.box(0x10132e,k*8.5,4,0,1.4,8,1.15)
@@ -183,9 +199,8 @@ export function city(scene){
  a.position.y=7.8;scene.add(a);a.name="start"
  for(const y of [6,9.65])frame.box(0xffe342,0,y,0,19,.12,.36)
  frame.mesh(a,unlit).position.y=-7.8
- lit.mesh(scene,unlit);stuff.mesh(scene)
 }
-export function furniture(scene,hazards){
+export function furniture(scene,hazards,route=ny){
  const b=batch(),root=group(scene)
  for(const {kind,s,x,w} of hazards){
   const p=route.at(s,x)

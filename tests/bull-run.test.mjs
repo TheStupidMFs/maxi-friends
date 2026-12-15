@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {race,route,cars,conditions,mod,obstacles,laps,half} from '../play/bull-run/motor.js'
+import {race,route,hollywood,rcScale,bodyWidth,bodyLength,cars,conditions,mod,obstacles,laps,half} from '../play/bull-run/motor.js'
 
 const now=Date.parse('2026-05-01T12:00:00Z')
 const quote=(change24h,age=0)=>({assets:[{symbol:'BTC',change24h}],updatedAt:new Date(now-age).toISOString()})
@@ -50,6 +50,7 @@ test('take a ramp to clear the striped gate or risk impact',()=>{
  }
 })
 function play(g,steer){
+ const route=g.track
  for(let i=0;i<11000&&!g.result;i++){
   const r=g.me,d=mod(r.s,route.length),k=route.at(r.s+6).k
   const h=g.hazards.find(h=>h.s>d&&h.s<d+32)
@@ -81,4 +82,50 @@ test('circuit finishes with the herd disabled, stampede stops on contact',()=>{
  const chase=race()
  chase.herd=chase.me.s
  chase.tick();assert.equal(chase.result,'Liquidated')
+})
+test('photo finish within one frame goes to the car that crossed first',()=>{
+ for(const first of [false,true]){
+  const g=race(),line=route.length*laps
+  for(const [r,wins] of [[g.me,first],[g.grid[1],!first]]){
+   r.lap=laps;r.s=line-(wins?.01:.34);r.v=27
+  }
+  g.tick()
+  assert.ok(g.me.done>0&&g.grid[1].done>0)
+  assert.equal(g.me.done<g.grid[1].done,first)
+  assert.equal(g.place,first?1:2)
+  assert.equal(g.result,first?'Victory':'Finished')
+ }
+})
+test('the contact footprint follows the miniature chassis',()=>{
+ assert.equal(bodyWidth,1.82*rcScale)
+ assert.equal(bodyLength,3.12*rcScale)
+ for(const [offset,behind] of [[1,0],[0,1.65]]){
+  const g=race()
+  const a=g.me,b=g.grid[1]
+  b.x=offset;b.s=a.s-behind
+  g.tick()
+  assert.ok(Math.abs(a.x)<.001&&Math.abs(b.x-offset)<.001)
+ }
+ const g=race()
+ g.grid[1].x=.3;g.grid[1].s=g.me.s
+ g.tick()
+ assert.ok(g.grid[1].x-g.me.x>bodyWidth*.95)
+})
+test('Hollywood has a separate loop with six jump lines and both modes',()=>{
+ assert.notEqual(hollywood.length,route.length)
+ assert.notEqual(hollywood.key,route.key)
+ assert.deepEqual(hollywood.at(0),hollywood.at(hollywood.length))
+ for(const track of [route,hollywood]){
+  const items=obstacles(market(-5),track)
+  assert.equal(items.filter(h=>h.kind==='bear').length,2)
+  assert.equal(items.filter(h=>h.kind==='ramp').length,track.west?6:4)
+  assert.ok(items.every((h,i)=>h.s>0&&h.s<track.length&&(!i||items[i-1].s<h.s)))
+ }
+ for(const id of cars.keys()){
+  const g=play(race(id,conditions(),true,hollywood),true)
+  assert.ok(g.me.done)
+  assert.equal(g.splits.length,laps)
+  assert.equal(play(race(id,conditions(),true,hollywood),false).result,'Liquidated')
+ }
+ assert.ok(play(race(0,market(6),false,hollywood),false).me.done)
 })

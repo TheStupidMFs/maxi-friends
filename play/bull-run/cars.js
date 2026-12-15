@@ -1,6 +1,6 @@
 import * as T from '../three.js'
-import {cars} from './motor.js?v=br1'
-import {batch,group,texture,plane,glow,TAU,haze,unlit} from './model.js?v=br1'
+import {cars} from './motor.js?v=br2'
+import {batch,group,texture,plane,glow,TAU,haze,unlit} from './model.js?v=br2'
 const black=0x090b14,rubber=0x111122,silver=0xd1e0ed
 const clearCoat=new T.MeshPhongMaterial({vertexColors:true,shininess:60,specular:0xb489a8,side:T.DoubleSide})
 clearCoat.onBeforeCompile=s=>{
@@ -127,13 +127,13 @@ export function car(id,hero){
  }
  const antenna=group(body,.58,.701,parts.l-.37),whip=batch()
  whip.box(black,0,.446,0,.019,.909,.019);whip.ball(cars[id].color,0,.911,0,.039,.062,.039);whip.mesh(antenna)
- const jets=[]
+ const jets=[],patches=[]
  if(hero)for(const s of [-1,1]){
   glow(body,0x99efff,s*.476,.46,-parts.l-.11,1.24,.47,.88)
   glow(body,0xff1330,s*.49,.501,parts.l+.09,1.05,.488,.76)
   jets.push(glow(body,0x3adfff,s*.49,.221,parts.l+.28,.71,.85,1))
   const patch=plane(root,haze,s*.52,.032,parts.l+.55,.79,2.18,0xff0a29,.69)
-  patch.rotation.x=-Math.PI/2;patch.material.blending=T.AdditiveBlending
+  patches.push(patch);patch.rotation.x=-Math.PI/2;patch.material.blending=T.AdditiveBlending
  }
  return {root,animate(r,t){
   const travel=Math.sin(r.s*2.43)*Math.min(1,r.v/24)
@@ -142,9 +142,10 @@ export function car(id,hero){
   body.rotation.x=r.lift*.026+(r.turbo?.038:0)+heave*.41
   antenna.rotation.x=.136+r.v*.006+Math.sin(22*t)*r.v*.002
   antenna.rotation.z=r.turn*.28+travel*.078
-  for(const o of wheels){o.rotation.order='YXZ';o.rotation.x=-r.s/.347;o.rotation.y=o.position.z<0?-r.turn*.355:0}
+  for(const o of wheels){o.rotation.order='YXZ';o.rotation.x=-r.s/(.347*root.scale.y);o.rotation.y=o.position.z<0?-r.turn*.355:0}
   for(const o of jets)o.visible=r.turbo>0
-  shadow.position.y=.018-r.air;shadow.material.opacity=1/(1+r.air)
-  led.position.y=.03-r.air
+  for(const patch of patches)patch.visible=!r.air
+  shadow.position.y=.028-r.air/root.scale.y;shadow.material.opacity=1/(1+r.air)
+  led.position.y=.045-r.air/root.scale.y
  }}
 }
