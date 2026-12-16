@@ -169,3 +169,36 @@ test('Floor reactions are replaceable, anonymous to others and distinct from vot
  assert.equal((await call(0,'outlook')).items.length,0)
  await assert.rejects(pick(1,1,'up'))
 })
+
+test('handshake inbox is private and repeat greetings require a connection and a 24h cooldown per direction',async()=>{
+ const {call,db}=setup()
+ const greet=(id,target,action='hello')=>call(id,'handshake',{target,action,context:'Network'})
+ const inbox=async id=>(await call(id,'handshakes')).links
+ await assert.rejects(inbox(0),/Sign in/)
+ await greet(1,2,'send')
+ assert.equal((await inbox(2))[0].context,'Network')
+ assert.deepEqual(await inbox(3),[])
+ await assert.rejects(greet(1,2),/Connect first/)
+ await greet(2,1,'accept')
+ await greet(1,2)
+ await assert.rejects(greet(1,2),/24 hours/)
+ assert.equal((await inbox(2))[0].received,(await inbox(1))[0].sent)
+ await greet(2,1)
+ db.exec('UPDATE mf_hellos SET created=0 WHERE sender=1')
+ await greet(1,2)
+ await greet(2,1,'remove')
+ assert.deepEqual(await inbox(1),[])
+ assert.equal(db.prepare('SELECT count(*) n FROM mf_hellos').get().n,0)
+ await assert.rejects(greet(1,2),/Connect first/)
+})
+
+test('blocking either direction hides handshakes and stops new contact',async()=>{
+ const {call,db}=setup()
+ await call(1,'handshake',{action:'send',target:2})
+ await call(2,'handshake',{action:'accept',target:1})
+ db.exec("INSERT INTO world_social VALUES(2,1,'block')")
+ for(const id of [1,2]){
+  assert.deepEqual((await call(id,'handshakes')).links,[])
+  await assert.rejects(call(id,'handshake',{action:'hello',target:3-id}),/unavailable/)
+ }
+})

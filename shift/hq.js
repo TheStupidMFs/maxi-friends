@@ -1,5 +1,7 @@
 import {vault} from './vault.js'
-import {briefing,sources,select,aiOrder,dailyRecords} from './research.js'
+import {briefing,sources,select,classify,aiOrder,dailyRecords} from './research.js?v=guide1'
+import {guide} from './guide.js'
+import {channelPlan,showTime} from '../live/guide.js?v=2'
 const {api,esc:e}=window.MF
 const $=id=>document.getElementById(id)
 const a=(href,text)=>'<a class="btn light" href="'+e(href)+'">'+e(text)+'</a>'
@@ -39,6 +41,53 @@ export function store(d,s){
   return '<article class="pane">'+art(i)+'<small>'+type[i.slot]+'</small><h3>'+e(i.name)+'</h3><p>'+e(i.info)+(i.until?' · Through '+i.until+' PT':'')+'</p><button class="btn" data-item="'+i.key+'" data-cost="'+i.cost+'" data-action="'+(on?'remove':owned?'equip':'buy')+'" '+(can?'':'disabled')+'>'+ (on?'Remove':owned?'Equip':!s.active?'Clock in first':i.cost?(can?'Buy · ':'')+i.cost+' MB':can?'Claim':'Locked')+'</button></article>'
  }).join('')+'</div>').join('')
 }
+export function botPanel(active){
+ const prompts=active?['Who’s live?','My watchlist','Top gainers','Find work','Next releases']:['Who’s live?','Meet people','How do I clock in?','Find work']
+ return '<section id="bot"><div class="bot-id"><svg viewBox="0 0 86 80" aria-hidden="true"><g stroke="#141d39" stroke-width="3.5" stroke-linejoin="round"><path d="M43 24V10"/><circle cx="43" cy="9" r="6" fill="#ff5f48"/><rect x="3" y="34" width="80" height="22" rx="7" fill="#ff853b"/><rect x="10" y="19" width="66" height="53" rx="15" fill="#ffdb39"/><rect x="17" y="27" width="52" height="31" rx="12" fill="#122254"/><path d="M31 37v8m24-8v8m-17 1q5 7 10 0" stroke="white" stroke-linecap="round" fill="none"/></g></svg><div><h2>MAXI Bot</h2><p>What do you want to do?</p></div></div>'+
+ '<div class="bot-tools"><form id="ask"><input id="question" aria-label="Ask MAXI Bot" maxlength="140" required autocomplete="off" placeholder="'+(active?'Try “BTC price” or “Find work”':'Ask about MAXI Friends…')+'"><button class="btn">Ask →</button></form><div id="examples">'+prompts.map(t=>'<button type="button">'+t+'</button>').join('')+'</div></div><div id="answer" role="status"></div></section>'
+}
+export function setupBot(active,getSources=()=>null){
+ const input=$('question'),answer=$('answer')
+ let turn=0
+ const show=(message,html='')=>{answer.innerHTML='<p>'+e(message)+'</p>'+html}
+ async function ask(){
+  const q=input.value.trim(),rev=++turn
+  if(!q)return input.focus()
+  const route=guide(q,active)
+  if(route?.live){
+   show('Checking the channel guide…')
+   const result=await api('/stream/channels').catch(()=>null)
+   if(rev!==turn||!answer.isConnected)return
+   if(!Array.isArray(result?.channels))return show('I couldn’t check the streams just now.',a('/live/','Try Live'))
+   const {live,upcoming}=channelPlan(result.channels)
+   const picks=live.length?live:upcoming
+   show(live.length?live.length+(live.length===1?' creator is live.':' creators are live.'):upcoming.length?'Nobody is live yet. Here’s what’s next.':'Nobody is on air. You can request a creator in the channel guide.',
+    picks.slice(0,3).map(c=>target('/live/?channel='+encodeURIComponent(c.uid),c.displayName,live.length?c.title||'Watch live':showTime(c.nextShow))).join('')+a('/live/','Channel guide'))
+   return
+  }
+  if(route){
+   const {message,label,url}=route
+   show(message,url==='hands'?'<button class="btn" data-gs="handshakes">Open handshakes</button>':url==='clock'?button('findClock',label):a(url,label))
+   if(url==='clock')$('findClock').onclick=()=>$('punch')?.focus()
+   return
+  }
+  if(!active)return show('Try “Meet people” or “Who’s live?”. Clock in for watchlist, price and calendar questions.',a('/markets/','Browse Markets'))
+  let list=getSources()
+  if(!list){
+   show('Checking your market sources…')
+   list=await getSources(true)
+   if(rev!==turn||!answer.isConnected)return
+  }
+  const kind=classify(q,list),items=select(q,list,kind)
+  if(!items.length)return show(kind==='watch'?'No priced watchlist entries yet. Star a coin in Markets to follow it.':'I couldn’t match that to a source. Try “BTC price”, “Latest news” or “Next releases”.',a('/markets/','Open Markets'))
+  const lead={watch:'Here’s your watchlist over the last 24 hours.',gainers:'These tracked coins gained the most in 24 hours.',losers:'These tracked coins fell the most in 24 hours.',calendar:'Upcoming releases on the economic calendar',news:'Recent headlines from the market feed',trends:'Trending in the community',sentiment:'Latest market sentiment',quotes:'Prices and changes over the last 24 hours'}
+  show(lead[kind],links(items,5))
+ }
+ input.oninput=()=>{turn++;answer.replaceChildren()}
+ $('ask').onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();ask()}
+ $('examples').onclick=ev=>{if(ev.target.matches('button')){input.value=ev.target.textContent;ask()}}
+ if(location.hash==='#bot')input.focus()
+}
 export async function fill(data,s,request){
  const current=counter
  const inside=()=>current===counter&&!!$('hq')
@@ -54,23 +103,16 @@ export async function fill(data,s,request){
   const story=list.news[index%list.news.length]
   el.innerHTML=story?'<a href="'+e(story.url)+'" target="_blank" rel="noopener noreferrer">'+e(story.title)+' ↗</a>':'Headlines unavailable'
  }
- const research=async()=>{
-  const q=$('question').value.trim()
-  if(!q)return
-  const el=$('answer')
-  el.innerHTML=links(select(q,list))
-  const curated=await aiOrder([...list.quotes,...list.calendar,...list.news,...list.trends,...list.sentiment],q).catch(()=>null)
-  if(inside()&&q===$('question').value.trim()&&curated?.length)el.innerHTML='<small>Ranked by on-device AI</small>'+links(curated)
- }
- $('ask').onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();research()}
- $('examples').onclick=ev=>{if(ev.target.matches('button')){$('question').value=ev.target.textContent;research()}}
+ let ready
+ const firstLoad=new Promise(resolve=>{ready=resolve})
+ setupBot(true,wait=>wait?firstLoad:bundle.ready?list:null)
  $('pauseWire').onclick=()=>{paused=!paused;$('pauseWire').textContent=paused?'Play':'Pause'}
  async function updateMarket(){
   if(!inside()||document.hidden)return
   await Promise.all(Object.entries(paths).map(async([k,p])=>{const fresh=await fetchData(p)||{};bundle[k]=fresh}))
   if(!inside())return
   Object.assign(currentQuotes,{assets:[],updatedAt:null},bundle.quotes)
-  list=sources(bundle)
+  list=sources(bundle);bundle.ready=true;ready(list)
   ticker()
   const focus=(list.watch.length?list.watch:list.quotes).map(x=>x.symbol)
   Promise.all([fetchData('/market/radar'),fetchData('/gather/outlook')]).then(([sample,mood])=>{
@@ -114,16 +156,16 @@ export async function fill(data,s,request){
 }
 export function dashboard(d,s,focus,jobs,people,events){
  const busy='<p>Checking…</p>',slot=id=>'<div id="'+id+'">'+busy+'</div>'
- return '<div id="hq"><section class="hero"><div><small>Clocked in · '+e(s.today)+' · PT</small><h2>Welcome, '+e(s.person.name)+'.</h2><p id="pulse">Building your briefing…</p><div class="inline">'+a('/markets/','Explore Markets →')+a('#store','MAXI Store')+a('#bank','MAXI ID')+'</div></div><aside><b>'+s.balance+' <small>MB</small></b><span>+'+s.award+' today · '+s.streak+' day streak</span>'+summary(d,s)+'</aside></section>'+
+ return '<div id="hq"><section class="hero"><div><small>Clocked in · '+e(s.today)+' · PT</small><h2>Welcome, '+e(s.person.name)+'.</h2><p id="pulse">Building your briefing…</p><div class="inline"><button class="btn" data-gs="handshakes">Handshakes</button>'+a('/live/','Live')+a('/district/','Network')+'</div></div><aside><b>'+s.balance+' <small>MB</small></b><span>+'+s.award+' today · '+s.streak+' day streak</span>'+summary(d,s)+'</aside></section>'+
  '<div class="newsline"><b>WIRE</b><div id="wire">Checking news…</div>'+button('pauseWire','Pause')+'</div>'+
- '<nav class="jump">'+[['deskMoney','Money'],['career','Career'],['networkHQ','Network'],['macro','Calendar'],['progressHQ','Progress']].map(([id,k])=>'<button data-jump="'+id+'">'+k+'</button>').join('')+'</nav>'+
+ botPanel(true)+'<nav class="jump">'+[['deskMoney','Money'],['career','Career'],['networkHQ','Network'],['macro','Calendar'],['progressHQ','Progress']].map(([id,k])=>'<button data-jump="'+id+'">'+k+'</button>').join('')+'</nav>'+
  '<div class="grid"><div class="stack">'+
- section('deskMoney','Morning Shift · MAXI Bot','Daily briefing',slot('digest')+slot('myRadar')+'<form id="ask"><label>Research a coin, market topic or event<input id="question" maxlength="140" required autocomplete="off" placeholder="What’s moving on my watchlist?"></label><button class="btn">Ask MAXI Bot</button></form><div id="examples" class="inline">'+['Top gainers','Biggest losers','Next releases'].map(t=>'<button class="btn light">'+t+'</button>').join('')+'</div><div id="answer" aria-live="polite"></div><p class="fine">Local source matching with on-device AI where available. Market data is informational. Verify timestamps before relying on it.</p>')+
+ section('deskMoney','Morning Shift','Daily briefing',slot('digest')+slot('myRadar')+'<p class="fine">Check source timestamps for delayed market data.</p>')+
  section('market','Your money · 24 hours','Market board',slot('prices')+slot('mood')+a('/markets/','All markets'))+
  section('money','Private · This device','Portfolio & goals',slot('vault'))+
  section('macro','Official schedules','Economic calendar',slot('calendar'))+
  section('press','Market wire','Latest headlines',slot('stories'))+'</div><div class="stack">'+
- section('progressHQ','Progress · Self-reported','Today’s missions',focus+'<p id="weekly">'+d.week+'/3 complete days this week · Resets Monday PT</p><p class="fine">Check all three for striped shoes. Finish three days for Comet. Claim in the store before the daily or weekly reset.</p>'+a('#store','View rewards')+a('#bank','Timecard'))+
+ section('progressHQ','Progress · Self-reported','Today’s missions','<div id="mission-track"><progress value="0" max="3"></progress><b></b></div>'+focus+'<p id="weekly">'+d.week+'/3 complete days this week · Resets Monday PT</p><p class="fine">Check all three for striped shoes. Finish three days for Comet. Claim in the store before the daily or weekly reset.</p>'+a('#store','View rewards')+a('#bank','Timecard'))+
  section('career','Career','Active projects',slot('projects')+a('/district/#projects','Project desk')+'<h3>Skill matches</h3>'+jobs+a('/work','Explore Work')+a('#resume','Edit résumé'))+
  section('networkHQ','Network','People to meet',people+'<h3>Recent conversations</h3>'+slot('mail')+a('/inbox','Open Inbox'))+
  section('upcoming','Community','Upcoming events',events+a('/calendar','Full calendar'))+'</div></div></div>'

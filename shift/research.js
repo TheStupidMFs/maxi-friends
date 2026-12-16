@@ -13,7 +13,15 @@ const examples={
 const words=s=>String(s).toLowerCase().match(/[a-z0-9]+/g)||[]
 const tokens=Object.entries(examples).map(([label,s])=>[label,s.flatMap(words)])
 const vocabulary=new Set(tokens.flatMap(x=>x[1]))
-export function classify(q){
+export function classify(q,list){
+ if(/\b(watchlist|watch list|saved assets|favorites)\b/i.test(q))return 'watch'
+ if(/\b(news|headlines?|stories)\b/i.test(q))return 'news'
+ if(/\b(fomc|fed|cpi|ppi|calendar|releases?|economic events?)\b/i.test(q))return 'calendar'
+ if(/\b(sentiment|fear|greed|mood)\b/i.test(q))return 'sentiment'
+ if(/\b(gainers?|winners?|risers?)\b/i.test(q))return 'gainers'
+ if(/\b(losers?|drops?)\b/i.test(q))return 'losers'
+ if(list?.quotes.some(x=>words(q).includes(x.symbol.toLowerCase())||x.alias&&words(q).includes(x.alias.toLowerCase())))return 'quotes'
+ if(!/\b(trending|trends?|popular|community|watching|price|quotes?|market|top|best|biggest|up|down|rose|fell|gains?|losses|rising|falling|inflation|events?)\b/i.test(q))return 'quotes'
  if(/\b(price|move[ds]?|quote|change)\b/i.test(q)&&!/watchlist|news|top|biggest/i.test(q))return 'quotes'
  const known=words(q).filter(w=>vocabulary.has(w))
  if(!known.length)return 'quotes'
@@ -38,9 +46,9 @@ export function sources({quotes={},news={},watch={},overview={},trends={},calend
   calendar:(calendar.events||[]).map(x=>({title:x.name,meta:x.date+' · '+x.time+' · '+x.source,url:x.source==='BLS'?'https://www.bls.gov/schedule/news_release/current_year.asp':'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'}))
  }
 }
-export function select(q,list,kind=classify(q)){
+export function select(q,list,kind=classify(q,list)){
  const terms=words(q)
- const asset=list.quotes.find(x=>terms.includes(x.symbol.toLowerCase())||x.alias&&q.toLowerCase().includes(x.alias.toLowerCase()))
+ const asset=list.quotes.find(x=>terms.includes(x.symbol.toLowerCase())||x.alias&&terms.includes(x.alias.toLowerCase()))
  const records=list[kind]||[]
  if(asset&&kind==='quotes')return [asset]
  if(kind==='quotes'&&!asset&&terms.some(t=>!vocabulary.has(t)&&!['a','is','of','whats','s','usd','please','right','now','me','today','how','does','did','this','that','in','last','the','coins','crypto','h','24h'].includes(t)))return []
@@ -48,8 +56,9 @@ export function select(q,list,kind=classify(q)){
   const query=terms.filter(w=>w.length>2&&!['what','are','the','news','latest','about','when','next','calendar'].includes(w))
   if(asset)query.push(asset.symbol.toLowerCase(),String(asset.alias).toLowerCase())
   const score=r=>query.filter(w=>words(r.title).includes(w)).length
+  if(asset&&kind==='news')return records.filter(r=>[asset.symbol,asset.alias].some(t=>t&&words(r.title).includes(t.toLowerCase()))).slice(0,4)
   const sorted=[...records].sort((a,b)=>score(b)-score(a))
-  return (asset&&kind==='news'?sorted.filter(score):sorted).slice(0,4)
+  return sorted.slice(0,4)
  }
  if(kind==='quotes'&&!asset&&!terms.some(w=>vocabulary.has(w)))return []
  return records.slice(0,5)

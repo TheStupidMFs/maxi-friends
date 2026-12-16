@@ -140,7 +140,7 @@ function createProfile(page,identity,data,own){
  const tools=document.createElement('div')
  tools.className='ps-tools'
  if(own)tools.innerHTML=btn('Manage','Manage profile')
- else if(!preview)tools.innerHTML=`<button type="button" data-gs="person" data-value="${owner}">Connect</button>`
+ else if(!preview)tools.innerHTML=`<button type="button" data-shake="${Number(owner)}">Handshake</button>`
  else tools.innerHTML='<span>Visitor view</span>'
  $('.profile-actions').append(tools)
  const banner=document.createElement('div')

@@ -32,7 +32,7 @@
     Markets:'M3 17L10 10L14 14L21 6M15 6H21V12',
     Watchlist:'M12 3L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z',
     Inbox:'M3 4H21V18H9L3 22ZM7 9H17M7 13H14',
-    More:'M4 12h1m6 0h1m6 0h1'
+    More:'M3 5h18M3 12h18M3 19h18'
   }
   function item(label,path,title=label){
     const active=path===location.pathname||path==='/markets/?watchlist=1'&&location.pathname==='/markets/'&&new URLSearchParams(location.search).get('watchlist')==='1'
@@ -54,6 +54,8 @@
     ['My Membership','/membership/',icons.Membership],
     ['Inbox','/inbox',icons.Inbox],
     ['MAXI HQ','/shift/',icons.HQ],
+    ['MAXI Bot','/shift/#bot','M12 3v4M4 7h16v12H4ZM8 12v2m8-2v2M1 11v4m22-4v4'],
+    ['Handshakes','/district/?panel=handshakes','M2 8l6-4 4 1 5-1 5 4v7l-9 6L2 15Zm10-3-5 5q2 3 6-1l7 7m-5 1 2 2'],
     ['Boardroom','/boardroom/',icons.Boardroom],
     ['Boiler Room','/boiler/',icons.Boiler],
     ['Markets','/markets/',icons.Markets],
@@ -68,7 +70,7 @@
     ['Calendar','/calendar','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 14h1m4 0h1m-6 3h1'],
     ['Wallet','/wallet','M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14q0 2 2 2h15v-5m0-9v4m1 0h-5a2.5 2.5 0 0 0 0 5h5z']
   ]
-  menu.innerHTML=`<form method="dialog"><h2 tabindex="-1" autofocus>Me &amp; more</h2><button aria-label="Close menu">${draw('M6 6l12 12M6 18L18 6')}</button></form>
+  menu.innerHTML=`<form method="dialog"><h2 tabindex="-1" autofocus>Menu</h2><button aria-label="Close menu">${draw('M6 6l12 12M6 18L18 6')}</button></form>
     <div class="gs-menu">
       <button data-gs="pulse" data-value="">${draw('M2 12h5l3-9 4 18 3-9h5')}Community Pulse</button>
       <button data-gs="mine" data-value="">${draw('M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l3 2')}My activity</button>
@@ -215,13 +217,21 @@
     const app=document.createElement('script');app.src='/shift/connect.js?v=member1'
     document.head.append(css,app)
   }
+  const topNav=$('nav[aria-label="Main navigation"]')
+  if(topNav){
+    topNav.parentElement.classList.add('social-header')
+    topNav.querySelector('.active')?.setAttribute('aria-current','page')
+  }
   function mount(){
     const dock=$('.mobile-dock,.market-mobile-nav,.live-mobile-nav')
     if(dock&&!$('.mf-bottom')){
       const bar=document.createElement('nav')
       bar.className='mf-bottom'
       bar.setAttribute('aria-label','Main menu')
-      bar.innerHTML=primary+item('Me','')
+      bar.innerHTML=primary+item('More','','Menu')
+      const tab=({'/boardroom/':'/district/','/creator-studio/':'/live/','/boiler/':'/'})[location.pathname]
+      if(tab)bar.querySelector('[href="'+tab+'"]')?.classList.add('selected')
+      bar.querySelector('.selected')?.setAttribute('aria-current','page')
       document.body.append(bar)
     }
     if(!dock)$('.mf-bottom')?.remove()
@@ -235,7 +245,7 @@
         item('Network','/district/','People &amp; teams')+
         item('Boiler','/boiler/','Ideas &amp; feedback')+
         item('Boardroom','/boardroom/','Project directory')+
-        item('Inbox','/inbox','Messages')+item('More','','More tools')
+        item('Inbox','/inbox','Messages')+item('More','','Menu')
       nav.querySelector('a[href="/profile"]').after(extra)
       extra.querySelector('[href="/boiler/"]').title='Boiler Room · Pitch an idea or give feedback'
       extra.querySelector('[href="/boardroom/"]').title='Boardroom · Browse projects and request introductions'
