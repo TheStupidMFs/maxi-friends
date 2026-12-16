@@ -1,3 +1,4 @@
+import {entitlement} from './plus.js'
 import {hq} from './hq.js'
 // Morning Shift uses the portal's Pacific attendance row as its only clock authority.
 const ready=new WeakSet()
@@ -24,9 +25,9 @@ export function dailyBucks(nfts){
 function rateForCount(count){
  return count>=10?100:count>=5?80:count>=3?65:count>=1?50:25
 }
-export async function recordPunch(db,id,today,xp,verified){
+export async function recordPunch(db,id,today,xp,verified,plus=false){
  await install(db)
- const amount=dailyBucks(verified)
+ const amount=Math.max(dailyBucks(verified),plus===true?50:0)
  // D1 batches commit together. Replays cannot overwrite a previously paid shift.
  const [attendance]=await db.batch([
   db.prepare('INSERT OR IGNORE INTO attendance (employee_id,clock_in_date,xp_earned) VALUES (?,?,?)').bind(id,today,xp),
@@ -129,7 +130,8 @@ export async function shift(req,url,env,cors,h){
   await h.securityRateLimit(req,env,'shift-membership-'+id,12,60)
   const owned=await licenses(session.wallet_address)
   const shops=await rows('SELECT * FROM shift_business WHERE owner=?',id)
-  return ok({dailyBucks:rateForCount(owned.length),licenses:owned.map(n=>{
+  const plus=await entitlement(env,id)
+  return ok({plus,dailyBucks:Math.max(rateForCount(owned.length),plus?.active?50:0),licenses:owned.map(n=>{
    const shop=shops.find(b=>b.license===n.key)
    return {...n,store:shop?{...JSON.parse(shop.content),published:!!shop.published}:null}
   })})
