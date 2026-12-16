@@ -58,7 +58,7 @@ function activityBox(){
  if(!mine)return `<section class="side-block member-box"><h2>Get matched</h2><p>Sign in to see people and jobs that match your skills and goals.</p>${act('login',0,'Sign in')}</section>`
  const {incoming,active,sent}=activity(mine)
  const summary=[incoming.length&&incoming.length+' received',active.length&&active.length+' active',sent.length&&sent.length+' sent'].filter(Boolean).join(' · ')
- return `<section class="side-block member-box ${incoming.length?'needs-review':''}"><h2>Your activity</h2><p>${e(summary||'New pitches and collaborations will appear here.')}</p>
+ return `<section class="side-block member-box ${incoming.length?'needs-review':''}">${heading('Your activity','/profile','My profile')}<p>${e(summary||'New pitches and collaborations will appear here.')}</p>
  ${startLink('#projects',incoming.length?'Review pitches':'View activity')}
  <div class="minor-links">${gather('mine','Handshakes')}${startLink('/boardroom/?kind=saved','Shortlist')}</div></section>`
 }

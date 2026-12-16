@@ -234,12 +234,12 @@
         item('Boiler','/boiler/','Ideas &amp; feedback')+
         item('Boardroom','/boardroom/','Project directory')+
         item('Inbox','/inbox','Messages')+item('More','','More tools')
-      nav.querySelector('a[href="/profile"]').before(extra)
+      nav.querySelector('a[href="/profile"]').after(extra)
       extra.querySelector('[href="/boiler/"]').title='Boiler Room · Pitch an idea or give feedback'
       extra.querySelector('[href="/boardroom/"]').title='Boardroom · Browse projects and request introductions'
       const sidebar=nav.closest('.sidebar')
       const labels={
-        '/':'Home feed','/alerts':'Notifications','/holder-chat':'Holder chat',
+        '/':'Home feed','/profile':'My profile','/alerts':'Notifications','/holder-chat':'Holder chat',
         '/career':'My progress','/calendar':'Calendar','/wallet':'Wallet & access'
       }
       for(const [href,label] of Object.entries(labels)){

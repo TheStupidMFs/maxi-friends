@@ -314,7 +314,6 @@ dialog.mf-menu :focus-visible:not(h2){outline:3px solid #164bd4;outline-offset:2
 }
 
 /* Primary destinations and account shortcuts */
-body .primary-nav>a[href="/profile"]{display:none!important}
 body .primary-nav .maxi-markets-nav-link{order:-2}
 body .primary-nav>a[href="/"]{order:-3}
 body .primary-nav .maxi-live-nav{order:-1}
