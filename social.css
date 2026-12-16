@@ -16,7 +16,7 @@ body .social-header.social-header>nav>:is(a,button){
 body .social-header.social-header>nav a:after{display:none}
 body .social-header.social-header>nav>:is(a,button):hover{background:#f1efe9}
 body .social-header.social-header>nav a.active{background:#fff2ac;color:#141a2a;box-shadow:inset 0 -3px #ffce18;text-decoration:none}
-body .social-header.social-header>:is(#identity,#account-action,.studio-link,.back,#account){
+body :is(.social-header,#top).social-header>:is(#identity,#account-action,.studio-link,.back,#account){
  display:inline-flex;justify-content:center;align-items:center;color:#fff;background:#1844c7;min-height:40px;height:auto;
  padding:0 14px;margin:0;max-width:180px;border:0;border-radius:11px;letter-spacing:0;
  font:700 14px/1.15 Arial,sans-serif;text-transform:none;text-decoration:none;overflow-wrap:anywhere
@@ -52,7 +52,7 @@ body .floor-post .post-actions button[data-shake]{min-width:35px;min-height:33px
  body .social-header.social-header>nav{display:none!important}
  body .social-header.social-header>a:first-child img{width:88px!important;height:auto!important}
  body .social-header>button.shake-inbox{margin-left:auto}
- body .social-header.social-header>:is(#identity,#account-action,.studio-link,.back,#account){font-size:13px!important;padding:0 10px!important;min-height:38px!important;max-width:40vw}
+ body :is(.social-header,#top).social-header>:is(#identity,#account-action,.studio-link,.back,#account){font-size:13px!important;padding:0 10px!important;min-height:38px!important;max-width:40vw}
  body .topbar button.shake-inbox{min-height:36px;min-width:36px}
 }
 
@@ -177,7 +177,7 @@ body .floor-post .post-actions button[data-shake]{min-width:35px;min-height:33px
 }
 .ps-ready .ps-live:not([hidden]){width:max-content;white-space:nowrap}
 @media(max-width:920px){
- body .social-header.social-header>:is(#identity,#account-action,.studio-link,.back,#account){
+ body :is(.social-header,#top).social-header>:is(#identity,#account-action,.studio-link,.back,#account){
   background:#1844c7!important;color:#fff!important;margin-left:0!important;font-family:Arial,sans-serif!important;border-radius:11px!important
  }
 }
@@ -191,4 +191,14 @@ body .floor-post .post-actions button[data-shake] svg{width:21px!important;heigh
 @media(max-width:850px){
  .studio-shell .studio-grid,.studio-shell .studio-column{grid-template-columns:minmax(0,1fr)}
  .studio-shell :is(.studio-card,.studio-preview,.studio-column){min-width:0;overflow-wrap:anywhere}
+}
+
+@media(max-width:520px){
+ #desk:has(#body) .sections{gap:0;justify-content:space-between}
+ #desk:has(#body) .sections a{font-size:12px;padding-inline:0}
+}
+@media(max-width:365px){
+ #desk:has(#body) .sections{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;border:0;text-align:center}
+ #desk:has(#body) .sections a{background:#fffdf9;border:1px solid #e4dfd6;border-radius:9px;padding:8px 0}
+ #desk:has(#body) .sections a.on{background:#ffdf52;color:#131d36}
 }

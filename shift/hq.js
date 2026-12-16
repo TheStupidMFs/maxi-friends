@@ -101,7 +101,7 @@ export async function fill(data,s,request){
   const el=$('wire')
   if(el.matches(':hover,:focus-within'))return
   const story=list.news[index%list.news.length]
-  el.innerHTML=story?'<a href="'+e(story.url)+'" target="_blank" rel="noopener noreferrer">'+e(story.title)+' ↗</a>':'Headlines unavailable'
+  el.innerHTML=story?'<a href="'+e(story.url)+'" target="_blank" rel="noopener noreferrer">'+e(story.title)+' →</a>':'Headlines unavailable'
  }
  let ready
  const firstLoad=new Promise(resolve=>{ready=resolve})

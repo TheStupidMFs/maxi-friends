@@ -60,7 +60,7 @@ function activityBox(){
  const summary=[incoming.length&&incoming.length+' received',active.length&&active.length+' active',sent.length&&sent.length+' sent'].filter(Boolean).join(' · ')
  return `<section class="side-block member-box ${incoming.length?'needs-review':''}">${heading('Your activity','/profile','My profile')}<p>${e(summary||'New pitches and collaborations will appear here.')}</p>
  ${startLink('#projects',incoming.length?'Review pitches':'View activity')}
- <div class="minor-links">${gather('mine','Handshakes')}${startLink('/boardroom/?kind=saved','Shortlist')}</div></section>`
+ <div class="minor-links">${gather('handshakes','Handshakes')}${startLink('/boardroom/?kind=saved','Shortlist')}</div></section>`
 }
 function projectSection(){
  return '<section id="project-feed" aria-busy="true">'+heading('Projects & ideas','/boardroom/?kind=project','Boardroom')+'<p>Checking recent projects…</p></section>'
@@ -193,7 +193,7 @@ async function load(){
   mine=self
   if(tab==='projects'){
    projects()
-   root.insertAdjacentHTML('afterbegin','<div class="extras">'+gather('mine','Handshakes & invites')+startLink('/boardroom/?kind=saved','My shortlist')+startLink('/inbox','Inbox')+'</div>')
+   root.insertAdjacentHTML('afterbegin','<div class="extras">'+gather('handshakes','Handshakes')+gather('mine','Invites')+startLink('/boardroom/?kind=saved','My shortlist')+startLink('/inbox','Inbox')+'</div>')
    return
   }
   if(tab==='space')return space()
