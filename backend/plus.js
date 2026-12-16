@@ -44,8 +44,14 @@ export function inspect(list,customer,time=now()){
  const invoice=s.latest_invoice
  const trialing=s.status==='trialing'&&s.trial_end>time
  const paid=s.status==='active'&&invoice?.status==='paid'&&invoice.amount_paid>0&&invoice.currency==='usd'
- return {active:item.current_period_end>time&&(trialing||paid),trial:false,manage:true,
-  plan:price.id===prices.month?'month':'year',status:s.status,ending:s.cancel_at_period_end===true,until:item.current_period_end}
+ // The portal can set an explicit cancellation time without setting cancel_at_period_end.
+ // A later cancellation date never extends the currently verified trial or paid period.
+ const periodEnd=s.status==='trialing'?Math.min(s.trial_end,item.current_period_end):item.current_period_end
+ const cancelAt=Number.isSafeInteger(s.cancel_at)?s.cancel_at:null
+ const ending=s.cancel_at_period_end===true||(cancelAt!==null&&cancelAt<=periodEnd)
+ const until=cancelAt===null?periodEnd:Math.min(cancelAt,periodEnd)
+ return {active:until>time&&(trialing||paid),trial:false,manage:true,
+  plan:price.id===prices.month?'month':'year',status:s.status,ending,until}
 }
 async function lookup(env,row){
  if(!row)return {active:false,trial:true,manage:false}

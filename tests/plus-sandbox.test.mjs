@@ -76,3 +76,21 @@ test('Stripe sandbox checkout, daily reward, portal and duplicate prevention',as
  data[0].status='past_due'
  assert.equal((await entitlement(env,2)).active,false)
 })
+test('An explicit trial cancellation keeps access until the cutoff with renewal disabled',()=>{
+ const sample=subscription({status:'trialing',trial_end:300,cancel_at:300,cancel_at_period_end:false,canceled_at:180,latest_invoice:null})
+ const at=time=>inspect({data:[sample]},owner,time)
+ assert.equal(at(200).ending,true)
+ assert.equal(at(299).active,true)
+ assert.equal(at(300).active,false)
+ assert.equal(at(301).active,false)
+ sample.cancel_at=null
+ assert.equal(at(200).ending,false)
+})
+test('Scheduled dates do not grant extra access or hide an earlier stop',()=>{
+ assert.equal(access({cancel_at_period_end:true}).ending,true)
+ assert.equal(access({cancel_at:215}).until,215)
+ assert.equal(access({cancel_at:199}).active,false)
+ assert.equal(access({cancel_at:400}).until,300)
+ assert.equal(access({cancel_at:400}).ending,false)
+ assert.equal(access({cancel_at:null,canceled_at:150}).ending,false)
+})

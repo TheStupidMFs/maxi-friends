@@ -21,8 +21,15 @@ export function billingPanel(plus,count){
   }
  }
  if(plus.manage){
-  msg.textContent=(count?'You have holder access. Check your test renewal below. ':'')+
-   (plus.active?(plus.status==='trialing'?'Trial':'Subscription')+(plus.ending?' ends ':' renews ')+new Date(plus.until*1000).toLocaleDateString('en-US')+'.':'Check your test payment status.')+' No real charges.'
+  const date=new Date(plus.until*1000).toLocaleString('en-US',{
+   timeZone:'America/Los_Angeles',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
+  })
+  const trial=plus.status==='trialing'
+  const message=plus.ending
+   ? 'Renewal off. '+(trial?'Trial access':'Subscription access')+' ends '+date+'.'
+   : (trial?'Trial converts to a test subscription on ':'Test subscription renews on ')+date+'.'
+  msg.textContent=(count?'You have holder access. ':'')+
+   (plus.active?message:plus.ending?'Test access ended.':'Check your test payment status.')+' No real charges.'
   action('Manage test billing','portal')
  }else if(count){
   msg.textContent='Your holder access is included. No subscription needed.'
