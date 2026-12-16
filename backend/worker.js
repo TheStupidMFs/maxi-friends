@@ -1,3 +1,4 @@
+import {billing,entitlement} from './plus.js'
 import {boardroom} from './boardroom.js'
 import {ideas} from './ideas.js'
 import {access} from './access.js'
@@ -104,6 +105,7 @@ async function routeRequest(request, env, cors) {
     // Pause the game service, including old clients and invite links. Keep all saves.
     if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
       return json({success:false,error:'Play is currently unavailable.'},410,cors)
+    if(url.pathname.startsWith('/plus/'))return billing(request,url,env,cors,{requireSession,securityRateLimit,readJson,ownedNfts,json})
     if(url.pathname.startsWith('/boardroom/'))return boardroom(request,url,env,cors,{requireModerator,requireSession,optionalSession,json,readJson,securityRateLimit,ensureDiscoveryTables,ensureJobsTables,ensureTeamsTables})
     if(url.pathname.startsWith('/ideas/'))return ideas(request,url,env,cors,{requireSession,optionalSession,requireModerator,json,readJson,securityRateLimit,pacificDate})
     if(url.pathname.startsWith('/access/'))return access(request,url,env,cors,{json,readJson,securityRateLimit,sha256,ensureMarketplaceAccounts,createEmployeeNumber,issueEmployeeSession,requireModerator,requireSession,portalRole})
@@ -1335,7 +1337,8 @@ async function clockIn(request, env, cors) {
   if (session?.account_type === 'builder') {
     const verified = await ownedNfts(walletAddress, env.HELIUS_API_KEY)
     const today = pacificDate()
-    const result = await recordPunch(env.DB, session.employee_id, today, 0, verified)
+    const plus = verified.length ? null : await entitlement(env,session.employee_id)
+    const result = await recordPunch(env.DB, session.employee_id, today, 0, verified, plus?.active)
     if (Number(result.meta?.changes || 0)) {
       await env.DB.prepare(
         `UPDATE employee_stats SET total_clock_ins=COALESCE(total_clock_ins,0)+1,last_clock_in_date=?,updated_at=CURRENT_TIMESTAMP WHERE employee_id=?`,

@@ -1,5 +1,5 @@
 (() => {
-  const endpoint='https://maxi-friends-beta.foolyonsol.workers.dev'
+  const endpoint=location.origin==='http://127.0.0.1:5500'?'http://127.0.0.1:8787':'https://maxi-friends-beta.foolyonsol.workers.dev'
   const $ = s=>document.querySelector(s)
   const token=()=>localStorage.getItem('maxi.employee.session.v1')
   const esc=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))

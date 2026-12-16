@@ -98,3 +98,6 @@ footer{margin-top:36px}
  #perk{order:1}
  .panel h2{margin:6px 0 12px;font-size:1.8rem}
 }
+#plus{margin-top:28px;padding:24px;border:1px solid #ceb265;background:#fff9df;border-radius:20px}
+#plus h2,#plus p{margin:12px 0}
+#plus output{display:block;color:#9c291a;margin-top:8px}
