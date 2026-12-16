@@ -21,6 +21,7 @@
   const coin=s=>'/markets/?'+(major.includes(s.toUpperCase())?'asset=':'search=')+encodeURIComponent(s)
   const linkCoins=text=>esc(text).replace(/(^|[^\w$])\$([a-z0-9]{1,20})\b/gi,(_,space,s)=>space+'<a class="mf-tag" href="'+coin(s)+'">$'+s.toUpperCase()+'</a>')
   const icons={
+    Radar:'M12 12L20 4M15 3a9.5 9.5 0 1 0 6 6M12 7a5 5 0 1 0 5 5',
     Network:'M9 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M1 20v-2a5 5 0 0 1 10 0v2M21 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M13 20v-2a5 5 0 0 1 10 0v2',
     Membership:'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM2 9h20M6 14h4m6 0h2',
     Me:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
@@ -56,13 +57,16 @@
     ['MAXI HQ','/shift/',icons.HQ],
     ['MAXI Bot','/shift/#bot','M12 3v4M4 7h16v12H4ZM8 12v2m8-2v2M1 11v4m22-4v4'],
     ['Handshakes','/district/?panel=handshakes','M2 8l6-4 4 1 5-1 5 4v7l-9 6L2 15Zm10-3-5 5q2 3 6-1l7 7m-5 1 2 2'],
+    ['MAXI Radar','/community/',icons.Radar],
+    ['Circles','/community/#circles',icons.Network],
+    ['Convictions','/community/#calls',icons.Markets],
     ['Boardroom','/boardroom/',icons.Boardroom],
     ['Boiler Room','/boiler/',icons.Boiler],
     ['Markets','/markets/',icons.Markets],
     ['Network','/district/','M4 21V5h10v16M14 9h6v12M2 21h20M8 9h2M8 13h2'],
     ['Projects','/district/#projects','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2'],
     ['Watchlist','/markets/?watchlist=1',icons.Watchlist],
-    ['Alerts','/alerts','M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
+    ['Alerts','/community/#alerts','M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
     ['Work','/work','M3 7h18v13H3zM9 7V4h6v3M3 11q9 5 18 0M12 13v2'],
     ['Quick Find','/quick-find','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7z'],
     ['Teams','/teams','M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20a7 6 0 0 1 14 0M17 4a4 4 0 0 1 0 8m1 3q4 1 4 5'],
@@ -106,7 +110,7 @@
       const same=links.filter(a=>a.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,''))
       const params=new URLSearchParams(location.search)
       const current=same.find(a=>a.search&&[...new URLSearchParams(a.search)].every(([k,v])=>params.get(k)===v))||
-        same.find(a=>a.hash&&a.hash===location.hash)||same.find(a=>!a.hash&&!a.search)
+        same.find(a=>a.hash&&a.hash===location.hash.split('?')[0])||same.find(a=>!a.hash&&!a.search)
       for(const a of links){
         if(a===current)a.setAttribute('aria-current','page')
         else a.removeAttribute('aria-current')
@@ -222,10 +226,15 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=studio1'
+  controls.src='/mobile.js?v=studio2'
   controls.defer=true
   document.head.append(controls)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
+  const communityStyle=document.createElement('link')
+  communityStyle.rel='stylesheet'
+  communityStyle.href='/community/connect.css'
+  document.head.append(communityStyle)
+  import('/community/connect.js').catch(()=>{})
   if(document.getElementById('root')){
     const css=document.createElement('link');css.rel='stylesheet';css.href='/shift/connect.css'
     const app=document.createElement('script');app.src='/shift/connect.js?v=member1'
@@ -257,6 +266,7 @@
         item('Watchlist','/markets/?watchlist=1')+
         '<div class="nav-section">Community</div>'+
         item('Network','/district/','People &amp; teams')+
+        item('Radar','/community/','MAXI Radar')+
         item('Boiler','/boiler/','Ideas &amp; feedback')+
         item('Boardroom','/boardroom/','Project directory')+
         item('Inbox','/inbox','Messages')+item('More','','Menu')

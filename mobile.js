@@ -206,7 +206,7 @@
   const r=await Promise.allSettled([api('/notifications'),api('/district/pending')])
   if(token()!==account)return
   const unread=r[0].value?.items?.filter(i=>!i.readAt).length||0,requests=r[1].value?.total||0
-  for(const [sel,n] of [['.mf-bottom button',unread+requests],['.mf-menu a[href="/alerts"]',unread],['.mf-menu a[href="/district/#projects"]',requests]]){
+  for(const [sel,n] of [['.mf-bottom button',unread+requests],['.mf-menu a[href="/community/#alerts"]',unread],['.mf-menu a[href="/district/#projects"]',requests]]){
    const el=$(sel)
    if(!el)continue
    if(n)el.dataset.count=n>99?'99+':String(n)
@@ -215,6 +215,7 @@
  }
  const adjust=()=>document.body.classList.toggle('v6typing',!!window.visualViewport&&visualViewport.height<innerHeight*.76&&document.activeElement?.matches('textarea,input,[contenteditable]'))
  window.visualViewport?.addEventListener('resize',adjust)
+ window.addEventListener('mf:alerts-read',refresh)
  if(account){getHub().catch(()=>{});refresh();setInterval(refresh,120000)}
  else if(incoming&&!sessionStorage.getItem('maxi.guest.signin'))signIn()
  let last=''
