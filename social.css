@@ -202,3 +202,29 @@ body .floor-post .post-actions button[data-shake] svg{width:21px!important;heigh
  #desk:has(#body) .sections a{background:#fffdf9;border:1px solid #e4dfd6;border-radius:9px;padding:8px 0}
  #desk:has(#body) .sections a.on{background:#ffdf52;color:#131d36}
 }
+
+/* Keep actions reachable above the phone dock and give the selected page a single marker. */
+dialog.mf-menu nav a:not([aria-current]){background:#fff;color:#19151b}
+dialog.mf-menu nav a[aria-current]{background:#fff3bc;color:#19151b;border-color:#e1b624;box-shadow:inset 0 -3px #ffcf20}
+#bot #answer .btn{background:#1744cf;color:#fff;border:0}
+#punch{scroll-margin-block:20px}
+@media(max-width:920px){
+ html:has(.mf-bottom){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ #guide .guide-filters input,#find input[name=query]{font-size:16px}
+}
+@media(max-width:380px){
+ #desk .district svg{bottom:0;top:auto;width:30%;right:-3%}
+ #desk .district .meet-actions button+button{background:#2146b4}
+ .standby.signal .mf-buttons{gap:6px}
+ .standby.signal .mf-buttons button{padding-inline:8px;font-size:12px}
+ .standby.signal .mf-buttons [data-shake] span{display:none}
+ body .parity-shell .topbar{gap:6px!important;padding-inline:8px!important}
+ body .topbar .guest-top-actions button{padding-inline:8px!important}
+}
+/* Give names and two actions their own lines on narrow handshake sheets. */
+.gs-dialog .gs-row>div:not(.gs-actions){overflow-wrap:anywhere}
+@media(max-width:430px){
+ .gs-dialog .gs-row>.gs-actions{flex:1 0 100%;gap:8px}
+ .gs-dialog .gs-row>.gs-actions>button{min-height:44px;flex:1 1 auto}
+ .gs-dialog .gs-row>.gs-actions>button[data-shake]{padding-inline:8px}
+}

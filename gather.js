@@ -59,7 +59,8 @@ function signin(){
  const u=new URL(location.href)
  u.searchParams.set('panel',current)
  if(value)u.searchParams.set('item',value)
- sessionStorage.setItem('maxi.auth.return',u.pathname+u.search)
+ sessionStorage.setItem('maxi.auth.return',u.pathname+u.search+u.hash)
+ if(dialog.open)dialog.close()
  if(window.maxiSignIn)return window.maxiSignIn()
  sessionStorage.setItem('maxi.guest.signin','1')
  location.assign('/')
@@ -86,7 +87,7 @@ function cards(d){
  return d.cards.map(t=>card(t,d.viewer)+(d.interested||[]).filter(p=>p.post===t.post).map(p=>row(person(p)+btn('person','Connect',p.id))).join('')).join('')||empty('Nothing here yet. Open a chart to start something.')
 }
 const handshake=(target,rel,me)=>!me?login():target===me?btn('mine','My activity'):!rel?
- `<form data-form="handshake"><label>Where did you meet?<select name="context">${['Floor','Markets','Live','Teams','Work'].map(x=>'<option>'+x+'</option>').join('')}</select></label><button class="gs-btn gs-main">Send handshake</button></form>`:
+ `<form data-form="handshake"><label>Where did you meet?<select name="context">${['Floor','Markets','Live','Teams','Work','Network','Profile','HQ'].map(x=>'<option>'+x+'</option>').join('')}</select></label><button class="gs-btn gs-main">Send handshake</button></form>`:
  empty(esc(rel.context)+' · '+fmt(rel.created))+actions(rel.state==='accepted'?btn('remove','Remove connection',target):rel.sender===me?btn('remove','Cancel request',target):btn('accept','Accept handshake',target,'gs-main')+btn('decline','Decline',target))
 function makeChart(d){
  if(!d.history.length)return empty('No public activity in the last 24 hours. Private visits never count.')
@@ -124,7 +125,7 @@ function paintHands(){
   b.hidden=!id||id===myId
   const [action,label]=gesture(peers.get(id))
   b.disabled=busy.has(id)
-  if(b.dataset.label===label)continue
+  if(b.dataset.label===label&&b.dataset.intent===action)continue
   b.dataset.label=label
   b.dataset.intent=action
   b.title=action==='manage'?'Manage handshake':label

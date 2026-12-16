@@ -199,6 +199,7 @@ test('blocking either direction hides handshakes and stops new contact',async()=
  db.exec("INSERT INTO world_social VALUES(2,1,'block')")
  for(const id of [1,2]){
   assert.deepEqual((await call(id,'handshakes')).links,[])
+  await assert.rejects(call(id,'person?target='+(3-id)),/unavailable/)
   await assert.rejects(call(id,'handshake',{action:'hello',target:3-id}),/unavailable/)
  }
 })

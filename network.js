@@ -101,14 +101,28 @@
         exit.onclick=()=>{menu.close();$('.signout')?.click()}
         menu.append(exit)
       }
-      for(const link of menu.querySelectorAll('nav a')){
-        if(link.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,''))link.setAttribute('aria-current','page')
-        else link.removeAttribute('aria-current')
+      // Several destinations share one page. Highlight the specific view first.
+      const links=[...menu.querySelectorAll('nav a')]
+      const same=links.filter(a=>a.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,''))
+      const params=new URLSearchParams(location.search)
+      const current=same.find(a=>a.search&&[...new URLSearchParams(a.search)].every(([k,v])=>params.get(k)===v))||
+        same.find(a=>a.hash&&a.hash===location.hash)||same.find(a=>!a.hash&&!a.search)
+      for(const a of links){
+        if(a===current)a.setAttribute('aria-current','page')
+        else a.removeAttribute('aria-current')
       }
       menu.showModal()
       menu.scrollTop=0
     }
-    if(e.target.closest('.mf-menu a'))menu.close()
+    const choice=e.target.closest('.mf-menu a')
+    if(choice){
+      menu.close()
+      if(choice.getAttribute('href')==='/district/?panel=handshakes'&&$('.shake-inbox')&&
+         !e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+        e.preventDefault()
+        $('.shake-inbox').click()
+      }
+    }
     if(e.target===menu){
       const r=menu.getBoundingClientRect()
       if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close()

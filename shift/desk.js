@@ -1,4 +1,4 @@
-import {idCard,store,dashboard,fill,clearHQ,botPanel,setupBot} from './hq.js?v=guide1'
+import {idCard,store,dashboard,fill,clearHQ,botPanel,setupBot} from './hq.js?v=guide2'
 const {token,api,login,esc:e}=window.MF
 const $=id=>document.getElementById(id)
 const root=$('body'),pt='America/Los_Angeles'
@@ -145,7 +145,16 @@ async function load(current){
  $('date').textContent=date(day(),{weekday:'short',month:'short',day:'numeric',year:'numeric'})+' · PT'
  window.scrollTo(0,0)
  try{
-  if(!account){$('identity').textContent='Sign in';$('identity').onclick=ev=>{ev.preventDefault();login()};locked();return}
+  if(!account){
+   $('identity').textContent='Sign in'
+   $('identity').onclick=ev=>{ev.preventDefault();login()}
+   const privateTabs={store:'Store',bank:'MAXI ID',resume:'Résumé',membership:'Businesses'}
+   if(Object.hasOwn(privateTabs,key)){
+    root.innerHTML=block(privateTabs[key],empty('Sign in to open this part of your HQ.')+'<button class="btn" id="desk-login">Sign in</button> '+btn('#today','Back to Today'))
+    $('desk-login').onclick=login
+   }else locked()
+   return
+  }
   root.textContent='Opening your desk…'
   const data=current||await request('state')
   if(v!==version)return
@@ -223,11 +232,19 @@ root.onchange=async ev=>{
  }
  if(!c.dataset.task)return
  c.disabled=true
- try{await request('focus',{day:state.today,task:c.dataset.task,done:c.checked})
+ try{
+  await request('focus',{day:state.today,task:c.dataset.task,done:c.checked})
+ }catch(err){
+  if(c.isConnected){c.checked=!c.checked;msg(err.message)}
+  return
+ }finally{c.disabled=false;progress()}
+ // A failed summary refresh must not undo a mission already saved on the server.
+ try{
   const updated=await request('hq')
+  if(!c.isConnected)return
   if($('weekly'))$('weekly').textContent=updated.week+'/3 complete days this week · Resets Monday PT'
-  if(c.checked&&updated.rewards.includes('stripe'))msg('Daily missions complete. Check the store for unlocks.')
- }catch(err){c.checked=!c.checked;msg(err.message)}finally{c.disabled=false;progress()}
+  if(c.checked&&updated.rewards.includes('stripe')&&root.querySelectorAll('[data-task]:checked').length===3)msg('Daily missions complete. Check the store for unlocks.')
+ }catch{if(c.isConnected)msg('Mission saved. Refresh to check weekly progress.')}
 }
 addEventListener('hashchange',()=>load())
 function refresh(){

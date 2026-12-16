@@ -100,3 +100,12 @@ test('MAXI Bot keeps coin queries on topic and never substitutes other headlines
  assert.deepEqual(select('who is on my watchlist',list),[])
  assert.deepEqual(select('random unrecognized input',list),[])
 })
+test('MAXI Bot sends hosts to Studio and does not let general help override the topic',()=>{
+ for(const q of ['How do I start streaming?', 'Help me set up a stream','How can I host a live stream?', 'Start broadcasting']){
+  assert.equal(guide(q,false).url,'/creator-studio/')
+ }
+ assert.equal(guide('Who is streaming?',true).live,true)
+ assert.equal(guide('Help me open my inbox',true).url,'/inbox')
+ assert.equal(guide('Help me with my profile',false).url,'/profile')
+ assert.equal(guide('Help me find my missions',true).url,'#progressHQ')
+})

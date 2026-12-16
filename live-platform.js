@@ -42,7 +42,7 @@ $('#theater').onclick = () => {
   window.scrollTo(0,0)
 }
 document.addEventListener('keydown',event=>{
-  if (event.key==='Escape' && theater) {
+  if (event.key==='Escape' && theater && !document.querySelector('dialog[open]')) {
     $('#theater').click()
     $('#theater').focus()
   }
@@ -168,6 +168,8 @@ function television(creator){
  ${creator?creatorPhoto(creator,105):'<img class="station-id" alt="" src="/assets/maxi-wordmark.svg">'}
  </div>`
 }
+// The service uses “Live” as a default category, even while a channel is offline.
+const categoryLabel=c=>!c.category||/^live$/i.test(c.category.trim())?'Community':c.category
 function renderStage(){
   const {live,selected:channel,target,upcoming,ordered}=plan
   if(!channel){
@@ -183,7 +185,7 @@ function renderStage(){
       ${television(creator)}
       <div class="signal-copy"><span>${tag}</span>
       <h2>${escapeHtml(title)}</h2>
-      ${creator?'<strong>'+escapeHtml(scheduled&&creator.title||creator.category||'Community')+'</strong>':''}
+      ${creator?'<strong>'+escapeHtml(scheduled&&creator.title||categoryLabel(creator))+'</strong>':''}
       <p>${escapeHtml(note)}</p>
       <div class="tune">
       ${!requested&&ordered.length>1?'<button type="button" id="surf">Next creator →</button>':''}
@@ -231,7 +233,7 @@ const search=$('#find-channel'), genre=$('#genre')
 function renderGuide(){
   $('#guide').hidden=false
   const current=genre.value
-  const categories=[...new Set(plan.ordered.map(c=>c.category||'Live'))].sort()
+  const categories=[...new Set(plan.ordered.map(categoryLabel))].sort()
   genre.replaceChildren(new Option('Category',''),...categories.map(c=>new Option(c,c)))
   genre.value=categories.includes(current)?current:''
   genre.hidden=categories.length<2
@@ -244,7 +246,7 @@ function renderGuide(){
     return `<article class="channel-row ${onAir?'on-air':''} ${watching?'watching':''}">
       ${creatorPhoto(item,44)}
       <a class="channel-link" href="${watching?'#stage':channelLink(item)}">
-        <div><b>${name}</b><small>${escapeHtml(item.category||'Live')}</small></div>
+        <div><b>${name}</b><small>${escapeHtml(categoryLabel(item))}</small></div>
         <div class="show-desc">${scheduled?'<b>'+escapeHtml(item.title)+'</b>':''}${escapeHtml(line)}</div>
         <span class="channel-status">${watching?'<i aria-hidden="true"></i>':''}${status}</span>
       </a>
@@ -261,7 +263,7 @@ function applyGuide(){
   let shown=0
   Array.from($('#channel-results').children).forEach((row,i)=>{
     const c=plan.ordered[i]
-    row.hidden=!allowed.has(c)||!matchesChannel(c,search.value,genre.value)
+    row.hidden=!allowed.has(c)||!matchesChannel({...c,category:categoryLabel(c)},search.value,genre.value)
     if(!row.hidden)shown++
   })
   const empty=$('#guide-empty')
