@@ -7,6 +7,7 @@ import {shift,recordPunch} from './shift.js'
 export {WorldRoom} from './world-room.js'
 import {shop} from './shop.js'
 import {reserve,recordAndSend,finish,credit} from './job-ledger.js'
+import {community,refreshCommunity} from './community.js'
 import {gather,runGather} from "./gather.js"
 import {observe} from './health.js'
 import {ownedArtwork} from './collectibles.js'
@@ -90,6 +91,7 @@ export default {
       return
     }
     const work = Promise.all([
+      refreshCommunity(env,communityHooks()).catch(()=>console.error('Community refresh failed')),
       runGather(env,{ensureNotificationTables}).catch(()=>console.error("Gather refresh failed")),
       reconcileEscrow(env, 'cron').catch((error) => console.error('x402 reconcile failed', error)),
       reconcileOre(env).catch((error) => console.error('ORE reconcile failed', error)),
@@ -100,7 +102,11 @@ export default {
 }
 
 // Routing table (v0.7.0+: split out of fetch() so thrown errors are caught and returned as JSON).
+function communityHooks(){
+  return {requireSession,optionalSession,readJson,json,securityRateLimit,ensureJobsTables,ensureNotificationTables,ensureDiscoveryTables,ensureV23Tables}
+}
 async function routeRequest(request, env, cors) {
+    if(new URL(request.url).pathname.startsWith('/community/'))return community(request,env,cors,communityHooks())
     const url = new URL(request.url)
     // Pause the game service, including old clients and invite links. Keep all saves.
     if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
