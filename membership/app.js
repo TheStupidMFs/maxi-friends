@@ -1,0 +1,108 @@
+import {prepare,paint,cardImage} from './card.js'
+import {renderTools} from './art.js'
+import {tiers,getMembership} from './tiers.js'
+
+const {api,login,token}=window.MF
+const session=token()
+const $=s=>document.querySelector(s)
+const dialog=$('#options')
+function modal(title,html){
+ $('#dtitle').textContent=title
+ $('#detail').innerHTML=html
+ dialog.showModal()
+ dialog.scrollTop=0
+}
+$('#close').onclick=()=>dialog.close()
+function signIn(event){
+ event.preventDefault()
+ sessionStorage.setItem('maxi.auth.return','/membership/')
+ login()
+}
+function render(member,balance){
+ const active=member?.level
+ const current=tiers[active]
+ let selected
+ const status=$('#status')
+ if(member){
+  status.innerHTML='Your tier · '+current.title+' · <button id="refresh">Refresh</button>'
+  $('#refresh').onclick=()=>location.reload()
+ }else{
+  status.textContent='Guest preview · Sign in to see your own card'
+  $('#account').textContent='Sign in'
+  $('#account').onclick=signIn
+ }
+ const buttons=tiers.map((tier,i)=>{
+  const btn=document.createElement('button')
+  btn.textContent=tier.label
+  btn.setAttribute('aria-label',tier.label+(active===i?' · Your tier':''))
+  btn.onclick=()=>show(i)
+  $('.tiers').append(btn)
+  return btn
+ })
+ function show(i){
+  selected=i
+  const tier=tiers[i],preview=i!==active,count=preview?tier.min:member.count
+  paint(tier,i,preview,count)
+  buttons.forEach((btn,n)=>btn.setAttribute('aria-pressed',n===i))
+  $('#mode').textContent=preview?'CARD PREVIEW':'YOUR MEMBERSHIP'
+  $('#title').textContent=tier.title
+  $('#intro').textContent=preview?
+   'Preview · '+tier.range+' · '+tier.finish+'. '+(member?'Your membership stays the same.':'Sign in to load your card and balance.'):
+   count?count+' verified Stupid MF'+(count===1?'':'s')+' on this account. Each one unlocks a business license.':
+   'Your free membership includes a profile, a watchlist and access to the community.'
+  $('#bucks').textContent=Number.isFinite(balance)?balance.toLocaleString('en-US'):'—'
+  $('#bucks + span').textContent=member?'Your MAXI Bucks balance':'MAXI Bucks balance'
+  $('#licenses').textContent=count
+  $('#licenseName').textContent=(preview?'Sample ':'')+(count===1?'business license':'business licenses')
+  $('#perk').textContent=preview?'Explore card designs with the tier buttons above.':
+   count?'Manage your businesses from MAXI HQ. Refresh after a change in your collection.':
+   'Hold a Stupid MF? Sign in with the wallet that holds it to see your holder card.'
+  $('#manage').textContent=!member?'Sign in':preview?'Show my card':'Manage membership'
+  $('#manage').onclick=!member?signIn:preview?()=>show(active):manage
+ }
+ function manage(){
+  modal('Manage membership',
+   '<p>'+current.title+' · '+member.count+' verified Stupid MF'+(member.count===1?'':'s')+'</p>'+
+   '<a class="plan" href="/profile">Edit name and profile image</a>'+
+   '<a class="plan" href="/wallet">Wallet &amp; access</a>'+
+   (member.count?'<a class="plan" href="/shift/#membership">Manage business licenses</a><a class="plan" href="/holder-chat">Holder chat</a>':'')+
+   '<a class="plan" href="/shift/#bank">MAXI Bucks history</a>'+
+   '<p class="note">Card designs follow your verified collection. No subscription is required.</p>')
+ }
+ $('#compare').onclick=()=>{
+  modal('Compare tiers','<p>Choose a card to preview its finish.</p>'+
+   tiers.map((t,i)=>'<div class="plan"><button data-tier="'+i+'">'+t.title+(i===active?' (yours)':'')+'</button><span>'+t.range+'<br><small>'+t.finish+'</small></span></div>').join('')+
+   '<p class="note">Each verified Stupid MF gives you one business license. Daily clock-in rewards currently cap at 50 MAXI Bucks across all tiers.</p>')
+  dialog.querySelectorAll('[data-tier]').forEach(btn=>btn.onclick=()=>{dialog.close();show(+btn.dataset.tier)})
+ }
+ $('#save').onclick=()=>{
+  const {src,side}=cardImage()
+  const preview=selected!==active
+  modal(preview?'Save preview':'Save your card','<img id="cardPNG" alt="Membership card '+side+'"><p>Download this side or press and hold the image to save it on your phone.</p><a class="primary" id="cardDownload">Download PNG</a>')
+  $('#cardDownload').download='maxi-'+(preview?'preview-':'card-')+side+'.png'
+  $('#cardPNG').src=$('#cardDownload').href=src
+ }
+ show(active??3)
+ renderTools()
+ $('.top').hidden=$('#benefits').hidden=false
+}
+async function start(){
+ let member,balance
+ let person={name:'Maxi Friend',handle:'@maxifriends',number:'DEMO',image:'/assets/maxi-touch.png'}
+ if(session){
+  const [auth,verified,state]=await Promise.all([api('/auth/me'),api('/shift/member'),api('/shift/state').catch(()=>null)])
+  if(!window.MFAccount.current())return
+  window.MFAccount.connect(auth.walletAddress)
+  member=getMembership(verified)
+  balance=state?.balance
+  const p=auth.profile
+  person={name:p.displayName?.trim()||'Maxi Friend',handle:p.username?'@'+p.username.replace(/^@/,''):'Maxi Friends',
+   number:p.employeeNumber||'—',image:p.avatarUrl||p.nftImage||''}
+ }
+ await prepare(person)
+ if(window.MFAccount.current()&&token()===session)render(member,balance)
+}
+start().catch(()=>{
+ $('#status').innerHTML='Couldn’t load your card. <button>Try again</button>'
+ $('#status button').onclick=()=>location.reload()
+})

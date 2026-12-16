@@ -60,7 +60,7 @@
    zone.showcase={...zone.showcase,...info}
    zone.dispatchEvent(new Event('maxi:resume',{bubbles:true}))
   }
-  if(own)zone.innerHTML='<div class="shift-links">'+link('/shift/#resume','Edit résumé')+link('/shift/#membership','Membership')+link('/shift/','My desk')+link('/district/#projects','Projects')+link('/boiler/?mine=1','My pitches')+link('/boiler/?saved=1','Saved ideas')+'</div>'
+  if(own)zone.innerHTML='<div class="shift-links">'+link('/shift/#resume','Edit résumé')+link('/membership/','My Membership')+link('/shift/','My desk')+link('/district/#projects','Projects')+link('/boiler/?mine=1','My pitches')+link('/boiler/?saved=1','Saved ideas')+'</div>'
   Promise.resolve(own?status():null).then(d=>{
    const id=own?d?.person?.id:Number(key)
    if(own&&d?.streak&&zone.isConnected)zone.insertAdjacentHTML('afterbegin','<small>'+Number(d.streak)+' day clock-in streak</small>')

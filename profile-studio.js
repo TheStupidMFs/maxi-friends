@@ -192,7 +192,7 @@ function createProfile(page,identity,data,own){
   if(tab==='Markets')return '<div class="ps-heading"><h2>Markets</h2>'+(own?link('/markets/?watchlist=1','Edit watchlist →'):'')+'</div>'+
     (!assets.length&&!$('.mf-profile .portfolio')?.textContent?'<p>No public market interests to show.</p>':'')
   if(tab==='Manage')return `<div class="ps-heading"><h2>Manage profile</h2>${btn('Overview','Done')}</div>
-   <div class="ps-grid">${btn('edit',$('.profile-editor')?'Cancel editing':'Edit profile')}${btn('custom','Customize showcase')}${link('/shift/#resume','Edit résumé')}${btn('settings','Privacy & account')}${link('/district/#space','Directory listing')}${link('/shift/','My desk')}${link('/shift/#membership','Membership')}${btn('out','Sign out')}</div>`
+   <div class="ps-grid">${btn('edit',$('.profile-editor')?'Cancel editing':'Edit profile')}${btn('custom','Customize showcase')}${link('/shift/#resume','Edit résumé')}${btn('settings','Privacy & account')}${link('/district/#space','Directory listing')}${link('/shift/','My desk')}${link('/membership/','My Membership')}${btn('out','Sign out')}</div>`
   if(tab==='More')return '<div class="ps-grid ps-more">'+(own?
    btn('Replies','Replies')+btn('Reposts','Reposts')+btn('Career Passport','Career Passport')+link('/boiler/?saved=1','Saved ideas')+btn('Manage','Manage profile'):
    ['Services','Teams','Reviews'].filter(byName).map(n=>btn(n,n)).join(''))+'</div>'

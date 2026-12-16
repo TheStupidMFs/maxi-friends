@@ -49,7 +49,7 @@
   function showWalletSheet() {
     closeSheet();
     const back=sessionStorage.getItem('maxi.auth.return')||''
-    const current = location.origin+'/?signin=wallet'+(/^\/(markets|live|shift|district|boiler|boardroom)\/?(\?|$)/.test(back)?'&back='+encodeURIComponent(back.split('#')[0]):'');
+    const current = location.origin+'/?signin=wallet'+(/^\/(markets|live|shift|membership|district|boiler|boardroom)\/?(\?|$)/.test(back)?'&back='+encodeURIComponent(back.split('#')[0]):'');
     const phantom = `https://phantom.app/ul/browse/${encodeURIComponent(current)}?ref=${encodeURIComponent(location.origin)}`;
     const solflare = `https://solflare.com/ul/v1/browse/${encodeURIComponent(current)}?ref=${encodeURIComponent(location.origin)}`;
     const sheet = document.createElement("div");
