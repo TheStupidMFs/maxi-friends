@@ -53,7 +53,7 @@ function draw(canvas,tier,level,reverse,preview,count){
  function brand(x,y){
   const mark=document.createElement('canvas');mark.width=560;mark.height=200
   const m=mark.getContext('2d');m.drawImage(logo,0,0,560,196);m.globalCompositeOperation='source-in';m.fillStyle=writing;m.fillRect(0,0,560,200)
-  c.drawImage(mark,x,y,216,77);if(level||preview)text('+',x+211,y+52,69,900,writing)
+  c.drawImage(mark,x,y,216,77);if(level||tier.label==='MAXI+')text('+',x+211,y+52,69,900,writing)
  }
  if(reverse){
   rect(0,65,1000,91,0,ink)

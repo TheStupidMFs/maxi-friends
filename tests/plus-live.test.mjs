@@ -1,0 +1,230 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createHmac} from 'node:crypto'
+import {fixture} from './shift-fixture.js'
+import {billing,entitlement,salesOpen} from '../backend/plus.js'
+import {recordPunch} from '../backend/shift.js'
+
+const now=()=>Math.floor(Date.now()/1000)
+const product='prod_VokDahnaWMv51m'
+const ids={month:'price_1UnAKwDqO8aTQfC5BXIVvViq',year:'price_1UnAKvDqO8aTQfC5MV11sLSg'}
+const customer='cus_Test01', origin='https://maxifriends.com'
+const plan=(interval='month')=>({
+  livemode:true,customer,metadata:{project:'maxi_plus'},status:'active',
+  items:{data:[{quantity:1,current_period_end:now()+7200,price:{id:ids[interval],product,livemode:true,
+    currency:'usd',unit_amount:interval==='month'?499:4999,recurring:{interval,interval_count:1}}}]},
+  latest_invoice:{id:'in_QA',status:'paid',customer,livemode:true,currency:'usd',amount_paid:interval==='month'?499:4999}
+})
+
+function setup(t){
+ const {DB,call}=fixture()
+ const env={DB,PLUS_LIVE_KEY:'rk_live_fixture',PLUS_WEBHOOK_SECRET:'whsec_fixture',PLUS_CHECKOUT:'open',PLUS_TAX:'off'}
+ const state={history:[],orders:[],calls:[],nfts:[],owner:2,charge:{},portal:null}
+ const helper={json:x=>x,securityRateLimit(){},requireSession:()=>({employee_id:state.owner,account_type:'builder',wallet_address:'wallet-two'}),
+  readJson:req=>req.json(),ownedNfts:()=>state.nfts}
+ t.mock.method(globalThis,'fetch',async (href,init)=>{
+  const url=new URL(href)
+  assert.equal(url.origin,'https://api.stripe.com')
+  assert.equal(init.headers.Authorization,'Bearer rk_live_fixture')
+  const path=url.pathname.slice(4)
+  state.calls.push(path)
+  const ok=obj=>Response.json({livemode:true,...obj})
+  if(state.outage)return new Response('example',{status:503})
+  if(path==='customers')return ok({id:customer})
+  if(path==='subscriptions'){
+   assert.equal(url.searchParams.get('customer'),customer)
+   assert.equal(url.searchParams.get('status'),'all')
+   return ok({data:state.history,has_more:false})
+  }
+  if(path==='invoice_payments'){
+   assert.equal(url.searchParams.get('invoice'),'in_QA')
+   return ok({data:[{invoice:'in_QA',livemode:true,status:'paid',payment:{payment_intent:{
+     customer,livemode:true,status:'succeeded',id:'pi_QA',latest_charge:'ch_QA'}}}]})
+  }
+  if(path==='charges/ch_QA')return ok({id:'ch_QA',customer,paid:true,captured:true,refunded:false,disputed:false,
+   amount_captured:4999,amount_refunded:0,currency:'usd',payment_intent:'pi_QA',...state.charge})
+  if(path==='checkout/sessions'){
+   state.orders.push({...Object.fromEntries(init.body),key:init.headers['Idempotency-Key']})
+   return ok({customer,mode:'subscription',status:'open',url:state.redirect||'https://checkout.stripe.com/example'})
+  }
+  if(path==='billing_portal/sessions'){
+   state.portal=Object.fromEntries(init.body)
+   return ok({url:'https://billing.stripe.com/example'})
+  }
+  throw Error('Unexpected Stripe action')
+ })
+ const send=(route,body={},headers={Origin:origin})=>{
+  const url=new URL('/plus/'+route,'https://maxi-friends-beta.foolyonsol.workers.dev')
+  const request=new Request(url,{method:'POST',headers,body:JSON.stringify(body)})
+  return billing(request,url,env,{},helper)
+ }
+ const hook=(fields={},time=now(),secret=env.PLUS_WEBHOOK_SECRET)=>{
+  const event={livemode:true,type:'customer.subscription.updated',data:{object:{customer}},...fields}
+  const sig=createHmac('sha256',secret).update(time+'.'+JSON.stringify(event)).digest('hex')
+  return send('webhook',event,{'Stripe-Signature':'t='+time+',v1='+sig})
+ }
+ return {env,DB,state,send,hook,call,helper}
+}
+
+test('Public checkout needs live restricted credentials, explicit tax choice, webhook and launch flag',async t=>{
+ const {env,state,send}=setup(t)
+ assert.equal(await entitlement({},2),null)
+ for(const key of ['PLUS_LIVE_KEY','PLUS_WEBHOOK_SECRET','PLUS_CHECKOUT','PLUS_TAX']){
+  const before=env[key]
+  delete env[key]
+  assert.equal(salesOpen(env),false)
+  await assert.rejects(send('checkout',{plan:'month'}))
+  env[key]=before
+ }
+ for(const key of ['sk_live_fixture','rk_test_fixture'])assert.equal(salesOpen({...env,PLUS_LIVE_KEY:key}),false)
+ await assert.rejects(send('checkout',{plan:'month'},{Origin:'https://example.com'}),{status:403})
+ await assert.rejects(send('checkout',{plan:'__proto__'}),{status:400})
+ state.nfts=[{mint:'holder'}]
+ await assert.rejects(send('checkout',{plan:'year'}),{status:409})
+ assert.equal(state.calls.length,0)
+})
+
+test('Concurrent checkout retries reuse one subscription session and prevent overlapping plans',async t=>{
+ const {env,state,send}=setup(t)
+ await Promise.all([send('checkout',{plan:'month',amount:1,customer:'cus_Else',trial:60}),send('checkout',{plan:'month'})])
+ assert.deepEqual(state.orders[0],state.orders[1])
+ const order=state.orders[0]
+ assert.equal(order.customer,customer)
+ assert.equal(order['subscription_data[trial_period_days]'],'7')
+ assert.equal(order['line_items[0][price]'],ids.month)
+ assert.equal(order.success_url,origin+'/membership/?checkout=complete')
+ assert.equal(order['automatic_tax[enabled]'],'false')
+ assert.equal((await entitlement(env,2)).active,false)
+ await assert.rejects(send('checkout',{plan:'year'}),{status:409})
+ state.history=[plan()]
+ await assert.rejects(send('checkout',{plan:'month'}),{status:409})
+ state.history.push(plan('year'))
+ await assert.rejects(send('checkout',{plan:'year'}),{status:409})
+ env.PLUS_CHECKOUT='closed'
+ await send('portal',{customer:'cus_other'})
+ assert.deepEqual(state.portal,{customer,return_url:origin+'/membership/'})
+ state.owner=3
+ await assert.rejects(send('portal',{customer}),{status:404})
+})
+
+test('Annual price and automatic tax configuration, no second trial after cancellation',async t=>{
+ const {env,state,send,DB}=setup(t)
+ env.PLUS_TAX='automatic'
+ await send('checkout',{plan:'year'})
+ assert.equal(state.orders[0]['line_items[0][price]'],ids.year)
+ assert.equal(state.orders[0]['automatic_tax[enabled]'],'true')
+ state.history=[{...plan('year'),status:'canceled'}]
+ assert.equal((await entitlement(env,2)).active,false)
+ DB.db.exec('UPDATE maxi_plus_accounts SET expires=0')
+ state.history=[]
+ await send('checkout',{plan:'year'})
+ assert.equal(state.orders[1]['subscription_data[trial_period_days]'],undefined)
+ state.redirect='https://checkout.stripe.com.example.org/'
+ await assert.rejects(send('checkout',{plan:'year'}),{status:503})
+})
+
+test('Trial, paid and scheduled end dates respect Stripe and the earlier cancellation cutoff',async t=>{
+ const {env,state,send,DB,call}=setup(t)
+ await send('checkout',{plan:'month'})
+ const sub={...plan(),status:'trialing',trial_end:now()+400,cancel_at:now()+300,cancel_at_period_end:false,latest_invoice:null}
+ state.history=[sub]
+ const view=await entitlement(env,2)
+ assert.equal(view.active,true)
+ assert.equal(view.ending,true)
+ assert.equal(view.until,sub.cancel_at)
+ await recordPunch(DB,2,'2026-12-14',0,[],view.active)
+ await recordPunch(DB,2,'2026-12-14',0,[],view.active)
+ assert.equal((await call(2,'state')).balance,50)
+ await recordPunch(DB,2,'2026-12-15',1,[{mint:'1'},{mint:'2'},{mint:'3'}],view.active)
+ assert.equal((await call(2,'state')).balance,115)
+ sub.cancel_at=now()-1
+ assert.equal((await entitlement(env,2)).active,false)
+ sub.cancel_at=null;sub.trial_end=now()-1
+ assert.equal((await entitlement(env,2)).active,false)
+ state.history=[plan('year')]
+ assert.equal((await entitlement(env,2)).active,true)
+})
+
+test('Failed renewals, refunds, disputed charges and mismatched plans cannot grant paid rewards',async t=>{
+ const {env,state,send}=setup(t)
+ await send('checkout',{plan:'month'})
+ for(const status of ['canceled','past_due','unpaid','paused','incomplete','incomplete_expired']){
+  state.history=[{...plan(),status}]
+  assert.equal((await entitlement(env,2)).active,false)
+ }
+ state.history=[plan()]
+ for(const charge of [{refunded:true},{disputed:true},{customer:'cus_Else'},{paid:false},{amount_captured:0}]){
+  state.charge=charge
+  assert.equal((await entitlement(env,2)).active,false)
+ }
+ state.charge={}
+ for(const change of [{product:'prod_Else'},{currency:'cad'},{unit_amount:1},{id:ids.year},{livemode:false}]){
+  state.history=[plan()]
+  Object.assign(state.history[0].items.data[0].price,change)
+  await assert.rejects(entitlement(env,2),{status:409})
+ }
+ state.outage=true
+ assert.equal((await entitlement(env,2,true)).unavailable,true)
+ await assert.rejects(entitlement(env,2),{status:409})
+ assert.equal((await entitlement(env,3)).active,false)
+})
+
+test('Only fresh signed live notifications refresh local status, and replay cannot award anything',async t=>{
+ const {env,state,send,hook,DB}=setup(t)
+ await send('checkout',{plan:'year'})
+ for(const request of [()=>hook({},now(),'wrong'),()=>hook({},now()-400),()=>hook({livemode:false}),()=>hook({account:'acct_other'})]){
+  await assert.rejects(request(),{status:400})
+ }
+ state.history=[plan('year')]
+ assert.equal((await hook()).status,204)
+ assert.equal((await hook()).status,204)
+ assert.equal((await entitlement(env,2,true)).active,true)
+ state.history[0].status='past_due'
+ assert.equal((await entitlement(env,2)).active,false)
+ await hook({type:'invoice.paid'})
+ const row=DB.db.prepare('SELECT * FROM maxi_plus_accounts').get()
+ assert.equal(JSON.parse(row.snapshot).active,false)
+ assert.equal(DB.db.prepare('SELECT count(*) n FROM attendance').get().n,0)
+})
+
+test('No configuration means no public checkout or billing data, including on the production Worker',async()=>{
+ const {default:worker}=await import('../backend/worker.js')
+ for(const route of ['portal','checkout']){
+  const response=await worker.fetch(new Request('https://example.org/plus/'+route,{method:'POST',headers:{Origin:origin}}),{})
+  assert.equal(response.status,404)
+  assert.equal((await response.json()).success,false)
+ }
+ const {call}=fixture()
+ assert.equal((await call(2,'member')).plus,null)
+ assert.equal((await call(2,'member')).dailyBucks,25)
+})
+
+test('The membership response exposes benefits only and keeps billing available to upgraded holders',async t=>{
+ const {shift}=await import('../backend/shift.js')
+ const {env,send,state,helper}=setup(t)
+ await send('checkout',{plan:'year'})
+ state.history=[plan('year')]
+ const read=()=>shift({method:'GET'},new URL('https://example.org/shift/member'),env,{},
+  {...helper,pacificDate:()=> '2026-12-15',sha256:async str=>str})
+ const member=await read()
+ assert.equal(member.plus.active,true)
+ assert.equal(member.dailyBucks,50)
+ assert.doesNotMatch(JSON.stringify(member),/cus_|ch_QA|rk_live|pi_QA|price_/)
+ helper.requireSession=()=>({employee_id:2,account_type:'nft_holder',wallet_address:'wallet-two'})
+ state.nfts=Array.from({length:5},(_,i)=>({mint:'owner-'+i}))
+ const holder=await read()
+ assert.equal(holder.dailyBucks,80)
+ assert.equal(holder.plus.open,false)
+ assert.equal(holder.plus.manage,true)
+})
+
+test('The staged Worker keeps sales closed even with credentials and a tax decision',async t=>{
+ const {readFile}=await import('node:fs/promises')
+ const {env,state,send}=setup(t)
+ const config=JSON.parse(await readFile(new URL('../backend/wrangler.jsonc',import.meta.url),'utf8'))
+ Object.assign(env,config.vars)
+ assert.equal(salesOpen(env),false)
+ assert.equal(await entitlement(env,2,true),null)
+ await assert.rejects(send('checkout',{plan:'month'}),{status:403})
+ assert.deepEqual(state.calls,[])
+})
