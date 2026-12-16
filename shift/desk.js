@@ -1,4 +1,4 @@
-import {idCard,store,dashboard,fill,clearHQ} from './hq.js?v=markets7'
+import {idCard,store,dashboard,fill,clearHQ,botPanel,setupBot} from './hq.js?v=guide1'
 const {token,api,login,esc:e}=window.MF
 const $=id=>document.getElementById(id)
 const root=$('body'),pt='America/Los_Angeles'
@@ -42,7 +42,9 @@ function recorder(){
  return '<section class="machine"><div class="rail">'+tag('MF / 01 • Time recorder')+'<span class="mono"><i class="led"></i>Online</span></div><div id="time">'+now()+' <small>PT</small></div><div class="feed"><div class="ticket"><div class="rail"><img src="/assets/maxi-wordmark.svg" alt="Maxi Friends"><div class="bars"></div></div><h2>'+e(name)+'</h2><div class="mono">Employee '+e(state?.person.number||'—')+'</div><div class="rule rail">'+tag(date(state?.today||day(),{weekday:'short',month:'short',day:'numeric'}))+'<b class="mono">AM / PM</b></div></div></div><div class="slot"></div><button class="btn" id="punch">'+(account?'Clock in →':'Sign in to clock in →')+'</button>'+fine('One punch per Pacific day · Briefing included')+'</section>'
 }
 function locked(){
- root.innerHTML=columns(recorder(),block('Your day starts here.',empty('Clock in to see market moves, openings matched to your skills, people to meet and upcoming events.')+(state?stats():'')+'<div class="inline">'+btn('/markets/','Explore Markets')+btn('/work','Browse Work')+'</div>','Morning report · Locked')+block('Daily rewards',empty('The free rate is 25 MAXI Bucks per Pacific day. Check My Membership for your current rate. Verified holders earn 50 with 1–2 NFTs, 65 with 3–4, 80 with 5–9 and 100 with 10 or more.')+fine('Virtual rewards only. No cash value, withdrawals or promised token conversion.')))
+ root.innerHTML=columns(recorder(),'<section class="hq-start"><small>YOUR DAILY SHIFT</small><h2>'+(state?'Pick up where you left off.':'Your day starts here.')+'</h2><p>Clock in for your market briefing, skill matches and three daily missions.</p>'+(state?stats():'')+'<div class="inline"><button class="btn" data-gs="handshakes">Handshakes</button>'+btn('/live/','Live')+btn('/district/','Network')+'</div></section>'+block('Daily rewards',empty('The free rate is 25 MAXI Bucks per Pacific day. Check My Membership for your current rate. Verified holders earn 50 with 1–2 NFTs, 65 with 3–4, 80 with 5–9 and 100 with 10 or more.')+fine('Virtual rewards only. No cash value, withdrawals or promised token conversion.')))
+ root.insertAdjacentHTML('afterbegin',botPanel(false))
+ setupBot(false)
  $('punch').onclick=punch
 }
 async function punch(){
@@ -116,23 +118,30 @@ async function membership(v){
  }).join('')
  root.innerHTML=columns(pass(d.licenses.length?'Stupid MFs · Founding collection':d.plus?.active?'MAXI+ · Subscriber':'Maxi Friends · Member')+block(d.licenses.length+' business license'+(d.licenses.length===1?'':'s'),empty('One license per currently verified Stupid MF. Your daily rate is '+(d.dailyBucks|| (d.licenses.length?50:25))+' MAXI Bucks.')+fine('Card and collection details stay private. Business pages can be displayed separately. No hosted payments.')+btn('#bank','Customize my card')+btn('/district/#space','My space')),block('Business profiles',stores||empty('No eligible collection items found. You can still publish your work and meet collaborators.')+btn('#resume','Build my résumé'),'Holder benefits'))
 }
+function progress(){
+ const track=$('mission-track')
+ if(!track)return
+ const n=root.querySelectorAll('[data-task]:checked').length
+ track.querySelector('progress').value=n
+ track.querySelector('b').textContent=n+' of 3 complete'
+}
 async function briefing(v){
  const [data,hq]=await Promise.all([request('brief'),request('hq')])
  if(v!==version)return
  const task=(k,t)=>'<label class="todo"><input data-task="'+k+'" type="checkbox" '+(data.tasks.includes(k)?'checked':'')+'>'+e(t)+'</label>'
  const focus=task('learn','Review the market board')+task('work',data.goal||'Review one opportunity')+task('connect','Follow up with a collaborator')+'<form data-save="note">'+field(state.desk,'note','Private desk note',320,true)+'<button class="btn light">Save note</button></form>'
  const jobs=data.jobs.map(j=>row('/work/'+j.id,j.title,[j.project,j.category,...j.match].filter(Boolean).join(' · '))).join('')
- const people=data.people.map(p=>row('/people/'+p.id,p.name,[p.specialty||p.headline,p.open,...p.match].filter(Boolean).join(' · '))).join('')
+ const people=data.people.map(p=>'<div class="hq-contact">'+row('/people/'+p.id,p.name,[p.specialty||p.headline,p.open,...p.match].filter(Boolean).join(' · '))+'<button data-shake="'+Number(p.id)+'"></button></div>').join('')
  const events=data.events.map(r=>row('/calendar',r.title,[date(r.day),r.time,r.zone].join(' '))).join('')
  root.innerHTML=dashboard(hq,state,focus,jobs||empty('No openings right now.'),people||empty('Check Quick Find for more people.'),events)
- fill(data,state,request)
+ progress();fill(data,state,request)
  const dest=location.hash.slice(1)
  if(['career','deskMoney','money','progressHQ','macro','networkHQ'].includes(dest))$(dest)?.scrollIntoView()
 }
 async function load(current){
  clearHQ()
  const v=++version,key=location.hash.slice(1)||'today'
- document.querySelectorAll('.sections a').forEach(a=>a.classList.toggle('on',a.hash==='#'+key))
+ document.querySelectorAll('.sections a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(key==='bot'?'today':key)))
  $('date').textContent=date(day(),{weekday:'short',month:'short',day:'numeric',year:'numeric'})+' · PT'
  window.scrollTo(0,0)
  try{
@@ -141,8 +150,8 @@ async function load(current){
   const data=current||await request('state')
   if(v!==version)return
   state=data
-  $('cash').hidden=false;$('cash').textContent=amount(state.balance)+' ↗'
-  if(state.active&&!state.award){const claimed=await request('claim',{});if(v!==version)return;state=claimed;$('cash').textContent=amount(state.balance)+' ↗'}
+  $('cash').hidden=false;$('cash').textContent=amount(state.balance)+' →'
+  if(state.active&&!state.award){const claimed=await request('claim',{});if(v!==version)return;state=claimed;$('cash').textContent=amount(state.balance)+' →'}
   if(key==='bank'||key==='store'){
    const d=await request('hq')
    if(v!==version)return
@@ -160,7 +169,7 @@ async function load(current){
 }
 root.onclick=async ev=>{
  const b=ev.target.closest('button')
- if(!b||b.id==='punch')return
+ if(!b||b.id==='punch'||b.closest('#bot')||b.matches('[data-gs],[data-shake]'))return
  if(b.dataset.jump){$(b.dataset.jump)?.scrollIntoView();return}
  if(b.dataset.item){
   const {item,cost,action}=b.dataset
@@ -218,7 +227,7 @@ root.onchange=async ev=>{
   const updated=await request('hq')
   if($('weekly'))$('weekly').textContent=updated.week+'/3 complete days this week · Resets Monday PT'
   if(c.checked&&updated.rewards.includes('stripe'))msg('Daily missions complete. Check the store for unlocks.')
- }catch(err){c.checked=!c.checked;msg(err.message)}finally{c.disabled=false}
+ }catch(err){c.checked=!c.checked;msg(err.message)}finally{c.disabled=false;progress()}
 }
 addEventListener('hashchange',()=>load())
 function refresh(){

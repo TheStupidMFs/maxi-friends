@@ -18,6 +18,8 @@ const schema=[
  'mf_available(owner INTEGER PRIMARY KEY,mode TEXT,until_at INTEGER)',
  'mf_activity(asset TEXT,hour INTEGER,owner INTEGER,kind TEXT,PRIMARY KEY(asset,hour,owner,kind))',
  'mf_labels(asset TEXT PRIMARY KEY,label TEXT)',
+ 'world_social(player INTEGER,peer INTEGER,state TEXT,PRIMARY KEY(player,peer))',
+ 'mf_hellos(sender INTEGER,recipient INTEGER,created INTEGER,PRIMARY KEY(sender,recipient))',
  'mf_links(lo INTEGER,hi INTEGER,sender INTEGER,state TEXT,context TEXT,created INTEGER,PRIMARY KEY(lo,hi))',
  'mf_credits(owner INTEGER,asset TEXT,via INTEGER,created INTEGER,PRIMARY KEY(owner,asset))',
  'mf_cards(post INTEGER PRIMARY KEY,asset TEXT,kind TEXT,created INTEGER,price REAL,quoted INTEGER,provider TEXT,goal REAL,direction TEXT,due INTEGER,sealed TEXT,opened INTEGER,closing REAL,checked INTEGER DEFAULT 0,closed INTEGER DEFAULT 0)',
@@ -225,26 +227,49 @@ export async function gather(request,url,env,cors,h){
    WHERE a.status IN ('completed','paid','verified_paid') AND ((a.employee_id=? AND j.employee_id=?) OR (a.employee_id=? AND j.employee_id=?))`,id,who,who,id).first():null
   return send({completed:work?.total||0,link:link?.state==='declined'?null:(link??null),credits,mutual:who===id?0:mutual.n,cards:await cards('p.employee_id=?',who)})
  }
+ const allowedLink="NOT EXISTS(SELECT 1 FROM world_social w WHERE w.state='block' AND ((w.player=l.lo AND w.peer=l.hi) OR (w.player=l.hi AND w.peer=l.lo)))"
+ if(!write&&path==='handshakes'){
+  if(!id)error(401,'Sign in to see your handshakes.')
+  const links=await rows(q(`SELECT ${person},l.sender,l.context,l.created,l.state,
+    incoming.created received,outgoing.created sent
+    FROM mf_links l JOIN employees e ON e.id=iif(l.lo=?,l.hi,l.lo) ${avatar}
+    LEFT JOIN mf_hellos incoming ON incoming.sender=e.id AND incoming.recipient=? AND incoming.created>=l.created
+    LEFT JOIN mf_hellos outgoing ON outgoing.sender=? AND outgoing.recipient=e.id AND outgoing.created>=l.created
+    WHERE (l.lo=? OR l.hi=?) AND ${people} AND ${allowedLink} AND l.state IN ('pending','accepted')
+    ORDER BY (l.state='pending' AND l.sender<>?) DESC,max(l.created,coalesce(incoming.created,0),coalesce(outgoing.created,0)) DESC LIMIT 500`,id,id,id,id,id,id))
+  return send({links,now})
+ }
  if(write&&path==='handshake'){
   if(!to||to===id)error(400,'Select another Maxi.')
   await getPerson(to)
   await getPerson(id)
   const lo=Math.min(to,id),hi=Math.max(to,id)
   const action=b.action
+  if(action!=='remove'&&await q("SELECT 1 FROM world_social WHERE state='block' AND ((player=? AND peer=?) OR (player=? AND peer=?))",id,to,to,id).first())error(403,'Handshake unavailable.')
   const previous=await q('SELECT * FROM mf_links WHERE lo=? AND hi=?',lo,hi).first()
   if(action==='send'){
    if(previous?.state==='declined'&&previous.created>now-604800000)error(409,'Please wait a week before reconnecting.')
    if(previous&&previous.state!=='declined')error(409,'A handshake already exists.')
-   const context=['Floor','Live','Teams','Work','Markets'].includes(b.context)?b.context:'Floor'
+   const context=['Floor','Live','Teams','Work','Markets','Network','Profile','HQ'].includes(b.context)?b.context:'Floor'
    await h.securityRateLimit(request,env,'handshake',12,3600)
    const r=await q("INSERT INTO mf_links VALUES(?,?,?,'pending',?,?) ON CONFLICT(lo,hi) DO UPDATE SET state='pending',sender=excluded.sender,context=excluded.context,created=excluded.created WHERE state='declined' AND created<=?",lo,hi,id,context,now,now-604800000).run()
-   if(r.meta.changes)await alert(q,to,'New handshake','Open Pulse → My activity to respond.','person',id).run()
+   if(!r.meta.changes)error(409,'Request unavailable.')
+   await alert(q,to,'New handshake','Open Handshakes to respond.','person',id).run()
   }else if(['accept','decline'].includes(action)){
    const r=await q("UPDATE mf_links SET state=?,created=? WHERE lo=? AND hi=? AND state='pending' AND sender=?",action==='accept'?'accepted':'declined',now,lo,hi,to).run()
    if(!r.meta.changes)error(409,'Request unavailable.')
-   if(action==='accept')await alert(q,to,'Handshake accepted','See your new connection in Pulse → My activity.','person',id).run()
+   if(action==='accept')await alert(q,to,'Handshake accepted','See your new connection in Handshakes.','person',id).run()
+  }else if(action==='hello'){
+   if(previous?.state!=='accepted')error(409,'Connect first to say hi.')
+   await h.securityRateLimit(request,env,'handshake-hello',12,3600)
+   const r=await q(`INSERT INTO mf_hellos(sender,recipient,created)
+    SELECT ?,?,? FROM mf_links WHERE lo=? AND hi=? AND state='accepted'
+    ON CONFLICT(sender,recipient) DO UPDATE SET created=excluded.created WHERE mf_hellos.created<=?`,id,to,now,lo,hi,now-86400000).run()
+   if(!r.meta.changes)error(409,'Say hi once per friend every 24 hours.')
+   await alert(q,to,'A friend says hi','Open Handshakes to shake back.','person',id).run()
   }else if(action==='remove'){
-   await q("DELETE FROM mf_links WHERE lo=? AND hi=? AND (state='accepted' OR (sender=? AND state='pending'))",lo,hi,id).run()
+   await db.batch([q("DELETE FROM mf_links WHERE lo=? AND hi=? AND (state='accepted' OR (sender=? AND state='pending'))",lo,hi,id),
+    q('DELETE FROM mf_hellos WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)',id,to,to,id)])
   }else error(400,'Unknown handshake action.')
   return send({})
  }
@@ -360,7 +385,7 @@ export async function gather(request,url,env,cors,h){
   const since=now-86400000
   const [links,list,interested,discoveries,follows,shows,discussion,activity,invites,opportunities]=await Promise.all([
    rows(q(`SELECT ${person},l.sender,l.context,l.created,l.state FROM mf_links l JOIN employees e ON e.id=iif(l.lo=?,l.hi,l.lo) ${avatar}
-    WHERE (l.lo=? OR l.hi=?) AND ${people} AND l.state<>'declined' ORDER BY l.state DESC,l.created DESC LIMIT 150`,id,id,id)),
+    WHERE (l.lo=? OR l.hi=?) AND ${people} AND ${allowedLink} AND l.state<>'declined' ORDER BY l.state DESC,l.created DESC LIMIT 150`,id,id,id)),
    cards('p.employee_id=? OR EXISTS(SELECT 1 FROM mf_joins WHERE owner=? AND post=t.post)',id,id),
    rows(q(`SELECT ${person},j.post FROM mf_joins j JOIN maxi_floor_posts p ON p.id=j.post JOIN employees e ON e.id=j.owner ${avatar} JOIN mf_cards t ON t.post=p.id
     WHERE p.employee_id=? AND t.kind='build' AND p.status='active' AND ${people} ORDER BY j.created DESC LIMIT 100`,id)),

@@ -881,7 +881,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     }
     const initialSearch = new URLSearchParams(location.search).get('search') || ''
     if (initialSearch) { state.query = initialSearch; $('#market-search').value = initialSearch; searchDex(initialSearch) }
-    if (token()) $('#account-action').textContent = 'MY PROFILE'
+    if (token()) $('#account-action').textContent = 'My profile'
     const dex=new URLSearchParams(location.search).get('dex')
     const watches=loadWatchlist()
     let opening

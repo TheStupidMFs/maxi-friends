@@ -32,6 +32,10 @@ const params=new URLSearchParams(location.search)
 let roomRead
 function api(path,body){
  if(body)roomRead=null
+ if(body&&path==='handshake')return request(path,body).then(async d=>{
+  await syncHands().catch(()=>{synced=0})
+  return d
+ })
  if(!path.startsWith('room?')||body)return request(path,body)
  const session=token()
  if(roomRead&&roomRead.session===session&&roomRead.path===path&&roomRead.until>Date.now())return roomRead.result
@@ -94,7 +98,119 @@ function makeChart(d){
  return `<div class="gs-bars" aria-hidden="true">${bars}</div><small>23h ago · Peak ${max} · This hour ${d.history.find(x=>x.hour===d.hour)?.total||0}</small>
  <details><summary>Hourly counts</summary>${d.history.map(x=>row(fmt(x.hour*3600000)+' · '+x.total)).join('')}</details>`
 }
+// One private relationship snapshot serves the inbox, posts, profile, Network and Live.
+const clasp='<svg aria-hidden="true" viewBox="0 0 28 24" width="23" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7l6-3 5 1 6-1 7 3v7l-4 2M2 7v7l9 7q2 1 3-1l1 1q2 1 3-2 3 1 3-2 3 0 1-3l-7-5-4 3q-3 1-3-2l5-5m1 15-4-3m8 2-5-4m8 2-5-4M5 6v10M23 6v8"/></svg>'
+const shakeButton=id=>'<button type="button" data-shake="'+Number(id)+'"></button>'
+const inboxButton='<button type="button" class="shake-inbox" data-gs="handshakes" title="Handshakes" aria-label="Handshakes">'+clasp+'<span>Handshakes</span><b hidden></b></button>'
+const dayMs=86400000
+let peers=new Map(),myId=0,snapshot=0,synced=0,lastCheck=0,offsetMs=0,toastTimer
+const busy=new Set()
+function gesture(x){
+ if(!x)return ['send','Handshake']
+ if(x.state==='pending')return x.sender===myId?['manage','Sent']:['accept','Accept']
+ if(x.sent>Date.now()+offsetMs-dayMs)return ['manage','Said hi']
+ return ['hello',x.received>Date.now()+offsetMs-dayMs?'Shake back':'Say hi']
+}
+function paintHands(){
+ const count=[...peers.values()].filter(x=>gesture(x)[0]==='accept'||gesture(x)[1]==='Shake back').length
+ for(const b of document.querySelectorAll('.shake-inbox')){
+  const badge=b.querySelector('b')
+  badge.hidden=!count
+  if(badge.textContent!==String(count))badge.textContent=count
+  b.setAttribute('aria-label',count?'Handshakes, '+count+' waiting':'Handshakes')
+ }
+ for(const b of document.querySelectorAll('button[data-shake]')){
+  const id=Number(b.dataset.shake)
+  b.hidden=!id||id===myId
+  const [action,label]=gesture(peers.get(id))
+  b.disabled=busy.has(id)
+  if(b.dataset.label===label)continue
+  b.dataset.label=label
+  b.dataset.intent=action
+  b.title=action==='manage'?'Manage handshake':label
+  b.setAttribute('aria-label',label)
+  b.innerHTML=clasp+'<span>'+label+'</span>'
+ }
+}
+async function syncHands(){
+ lastCheck=Date.now()
+ const seq=++snapshot
+ const d=token()?await api('handshakes'):{viewer:0,links:[]}
+ if(seq!==snapshot)return
+ if(token()&&!d.viewer)throw Error('Please sign in again.')
+ myId=+d.viewer||0
+ peers=new Map((d.links||[]).map(x=>[+x.id,x]))
+ synced=Date.now()
+ offsetMs=(d.now||synced)-synced
+ paintHands()
+}
+function resetHands(){
+ peers.clear();myId=0;synced=0;busy.clear();paintHands()
+ syncHands().catch(()=>{})
+}
+async function handInbox(){
+ const intro=empty('Send a handshake to connect. Once you’re friends, say hi again every 24 hours.')
+ if(!token())return intro+btn('login','Sign in to connect','','gs-main')
+ await syncHands()
+ const all=[...peers.values()]
+ const group=(label,filter,buttons)=> {
+  const data=all.filter(filter)
+  return data.length?section(label+' · '+data.length,data.map(x=>row(person({...x,mode:x.state==='pending'?x.context+' · '+fmt(x.created):x.received>Date.now()+offsetMs-dayMs?'Said hi · '+fmt(x.received):'Connected on '+x.context})+actions(buttons(x)))).join('')):''
+ }
+ return intro+'<a class="gs-btn gs-yellow" href="/district/#people">Meet people →</a>'+
+ group('Waiting for you',x=>gesture(x)[0]==='accept',x=>btn('accept','Accept',x.id,'gs-main')+btn('decline','Decline',x.id))+
+ group('Friends',x=>x.state==='accepted',x=>shakeButton(x.id)+btn('person','Manage',x.id))+
+ group('Sent',x=>x.state==='pending'&&x.sender===myId,x=>btn('remove','Cancel request',x.id))+
+ (!all.length?empty('Your requests and friends will show up here.'):'')
+}
+function feedback(message){
+ if(dialog.open){status.textContent=message;return}
+ let box=$('.shake-feedback')
+ if(!box){
+  box=document.createElement('div');box.className='shake-feedback';box.setAttribute('role','status');document.body.append(box)
+ }
+ box.textContent=message
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.remove(),3600)
+}
+document.addEventListener('click',async ev=>{
+ const el=ev.target.closest('button[data-shake]')
+ if(!el)return
+ ev.preventDefault();ev.stopPropagation()
+ const target=Number(el.dataset.shake),identity=token()
+ if(!identity)return open('handshakes')
+ if(!target||busy.has(target))return
+ busy.add(target);el.disabled=true
+ const action=el.dataset.intent
+ try{
+  if(!synced||Date.now()-synced>60000)await syncHands()
+  if(identity!==token())return
+  if(action==='manage'||action!==gesture(peers.get(target))[0])return open('person',String(target))
+  const context=({'district':'Network','people':'Profile',live:'Live',shift:'HQ',markets:'Markets',teams:'Teams',work:'Work'})[location.pathname.split('/')[1]]||'Floor'
+  await api('handshake',{target,action,context})
+  if(identity===token())feedback(action==='hello'?'Hello sent!':action==='accept'?'You’re connected!':'Handshake sent!')
+ }catch(err){
+  if(identity===token()){feedback(err.message);syncHands().catch(()=>{})}
+ }finally{busy.delete(target);paintHands()}
+},true)
+function mountHands(){
+ const top=$('.topbar,.social-header')
+ if(top&&!top.querySelector('.shake-inbox')){
+  const anchor=top.querySelector(':scope > nav,:scope > .global-search')
+  if(anchor)anchor.insertAdjacentHTML('afterend',inboxButton)
+ }
+ for(const a of document.querySelectorAll('.floor-post .post-avatar[href^="/people/"]')){
+  const id=Number(a.pathname.split('/')[2])
+  const bar=a.closest('.floor-post').querySelector('.post-actions')
+  if(!bar||!id)continue
+  const old=bar.querySelector('[data-shake]')
+  if(!old)bar.insertAdjacentHTML('beforeend',shakeButton(id))
+  else if(+old.dataset.shake!==id)old.dataset.shake=id
+ }
+ paintHands()
+}
+resetHands()
 async function render(tab,v){
+ if(tab==='handshakes')return handInbox()
  if(['pulse','daily','mine','available'].includes(tab)){
   const tabs=tabbar()
   if(tab==='pulse'){
@@ -102,7 +218,7 @@ async function render(tab,v){
    const on=live?.channels?.filter(x=>x.isLive===true)
    const people=[...new Set(d.available.map(x=>x.mode))].map(mode=>{
     const group=d.available.filter(x=>x.mode===mode)
-    return '<details><summary>'+esc(mode)+' · '+group.length+'</summary>'+group.map(x=>row(person(x)+btn('person','Connect',x.id))).join('')+'</details>'
+    return '<details><summary>'+esc(mode)+' · '+group.length+'</summary>'+group.map(x=>row(person(x)+shakeButton(x.id))).join('')+'</details>'
    }).join('')
    return tabs+section('Right now',actions(btn('available','Set my status','','gs-yellow')+btn('start','New chart post')+'<a href="/live/">Live directory ↗</a>')+(people||empty('Nobody has shared a status yet.'))+
    (on?.length?on.map(x=>row(`<a href="/live/?channel=${enc(x.uid)}">Live · ${esc(x.displayName)}</a>`)).join(''):empty(live?'No one is broadcasting right now.':'Live status unavailable.')))+
@@ -156,7 +272,7 @@ async function render(tab,v){
   if(tab==='attention')return section('Human chart · 24 hours',makeChart(d)+empty('Unique public profiles per hour across opt-in visits, public favorites, chart posts and tagged Floor posts for major coins. The current hour is partial. This measures interest, not price.'))+btn('room','Back to the room',v)
   return actions(btn('attention','Human chart',v)+btn('credit','Who put you on?',v))+
     section('Here now · '+(d.here[0]?.total||0),empty('Only people who opt in appear. You leave automatically when you close this chart.')+btn('here',present?'Go invisible':'Show me here',v,'gs-yellow')+
-    d.here.map(x=>row(person(x)+(x.id!==d.viewer?btn('person','Connect',x.id):'You'))).join(''))+
+    d.here.map(x=>row(person(x)+(x.id!==d.viewer?shakeButton(x.id):'You'))).join(''))+
     section('Start something',actions(Object.entries(labels).map(([key,l])=>btn('create',l,key)).join(''))+
     '<a href="/?discuss='+enc(activeSymbol)+'">Discuss on the Floor →</a>')+section('Chart posts',cards(d))
  }
@@ -188,7 +304,7 @@ async function render(tab,v){
  }
  return ''
 }
-const titles={start:'Start on a chart',pulse:'Community Pulse',daily:'Daily Maxi',mine:'My activity',available:'What are you up to?',person:'Connections',thread:'On the Floor',room:'Chart room',attention:'Attention',credit:'Who put you on?',summon:'Summon a creator',studio:'Stream requests'}
+const titles={handshakes:'Handshakes',start:'Start on a chart',pulse:'Community Pulse',daily:'Daily Maxi',mine:'My activity',available:'What are you up to?',person:'Connections',thread:'On the Floor',room:'Chart room',attention:'Attention',credit:'Who put you on?',summon:'Summon a creator',studio:'Stream requests'}
 function showError(e){
  status.textContent=e.name==='TimeoutError'||e instanceof TypeError?'Couldn’t reach Maxi Friends. Try again.':e.message
 }
@@ -331,7 +447,7 @@ async function refreshRoom(){
    if(list&&list.contains(document.activeElement)===false){
     list.querySelector('h3').textContent='Here now · '+(d.here[0]?.total||0)
     list.querySelectorAll('.gs-row').forEach(r=>r.remove())
-    list.insertAdjacentHTML('beforeend',d.here.map(x=>row(person(x)+(x.id!==d.viewer?btn('person','Connect',x.id):'You'))).join(''))
+    list.insertAdjacentHTML('beforeend',d.here.map(x=>row(person(x)+(x.id!==d.viewer?shakeButton(x.id):'You'))).join(''))
    }
   }
  }catch{roomTime=Date.now();strip.querySelector('.gs-faces').textContent='';strip.querySelector('[data-gs=room]').textContent='Retry chart room'}
@@ -339,10 +455,11 @@ async function refreshRoom(){
 }
 async function tick(){
  if(viewer!==token()){
-  viewer=token();present=false;dialog.close();roomTime=0;roomRead=null
+  viewer=token();resetHands();present=false;dialog.close();roomTime=0;roomRead=null
   document.querySelectorAll('.gs-room,.gs-account').forEach(x=>x.remove())
   schedule()
  }
+ if(!document.hidden&&viewer&&Date.now()-lastCheck>90000)syncHands().catch(()=>{synced=0})
  if(document.hidden||!activeKey||!$('.gs-room'))return
  if(present&&Date.now()-seen>30000){
   seen=Date.now()
@@ -390,13 +507,13 @@ function mount(){
  insert($('.mf-menu'),'gs-menu',actions(btn('pulse','Community Pulse')+btn('mine','My activity')))
  insert($('.composer'),'gs-new',btn('start','+ Chart post','', 'gs-subtle'),'afterend')
  insert($('.clock-card'),'gs-clock',btn('available','Set public activity','', 'gs-yellow'))
- insert($('.live-heading'),'gs-live',btn('summon','Summon a creator','','gs-yellow'),'afterend')
+
  insert($('.studio-column'),'gs-studio',btn('studio','Manage stream requests'))
  const profile=$('.profile-identity')
  const who=location.pathname.match(/^\/people\/(\d+)\/?$/)?.[1]
  if($('.gs-profile')&&$('.gs-profile').dataset.who!==(who||''))$('.gs-profile').remove()
  if(profile&&!$('.gs-profile')){
-  const html=who?btn('person','Handshake & credits',who):btn('mine','My connections')
+  const html=who?shakeButton(who)+btn('person','Connections & credits',who):btn('handshakes','My handshakes')
   profile.insertAdjacentHTML('afterend','<div class="gs gs-profile" data-who="'+(who||'')+'">'+html+'</div>')
  }
  const detail=$('#asset-detail')
@@ -406,6 +523,7 @@ function mount(){
   roomTime=0
   refreshRoom()
  }
+ mountHands()
  if($('.floor-post')&&!cardsTimer)cardsTimer=setTimeout(()=>{cardsTimer=null;decoratePosts()},160)
  const tab=params.get('panel')
  if(tab&&!launched&&(!['room','attention','create','credit'].includes(tab)||activeKey)){

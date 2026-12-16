@@ -80,3 +80,23 @@ test('MAXI Bot uses the watchlist, limits responses to available sources and han
  assert.match(briefing(list),/SOL/)
  assert.match(briefing(sources()),/unavailable/)
 })
+
+import {guide} from '../shift/guide.js'
+test('MAXI Bot distinguishes watching from broadcasting, gated tools from public pages, and questions from actions',()=>{
+ assert.equal(guide('Who’s live?',false).live,true)
+ assert.equal(guide('How do I go live?',true).url,'/creator-studio/')
+ assert.equal(guide('Find work',false).url,'/district/#jobs')
+ assert.equal(guide('What are handshakes?',false).url,'hands')
+ assert.equal(guide('Show my portfolio',false).url,'clock')
+ assert.equal(guide('Show my portfolio',true).url,'#money')
+ assert.equal(guide('Live BTC price',true),null)
+ assert.equal(guide('What are the economic releases?',true),null)
+})
+test('MAXI Bot keeps coin queries on topic and never substitutes other headlines for a missing match',()=>{
+ const list=sources({quotes:{assets:[{symbol:'BTC',name:'Bitcoin',priceUsd:20,change24h:4},{symbol:'SOL',name:'Solana',priceUsd:10,change24h:-2}]},news:{items:[{title:'New jobs today',url:'https://example.org'}]}})
+ for(const q of ['How is BTC doing','Bitcoin today','Whats up with bitcoin'])assert.equal(select(q,list)[0].symbol,'BTC')
+ assert.equal(select('show me SOL',list)[0].symbol,'SOL')
+ assert.deepEqual(select('BTC news today',list),[])
+ assert.deepEqual(select('who is on my watchlist',list),[])
+ assert.deepEqual(select('random unrecognized input',list),[])
+})

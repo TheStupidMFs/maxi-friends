@@ -29,7 +29,7 @@ function face(p){
  return `<span class="portrait">${e((p.name||'?').slice(0,1).toUpperCase())}${src?'<img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+e(src)+'">':''}</span>`
 }
 root.addEventListener('error',ev=>{if(ev.target.matches?.('.portrait img'))ev.target.remove()},true)
-function person(p,talent=false){
+function person(p,talent=false,preview=false){
  const reason=matchReason(p)
  const bio=[p.specialty||p.headline,p.skills].filter(Boolean).join(' · ')
  const needs=p.needs||p.open
@@ -37,7 +37,7 @@ function person(p,talent=false){
   <a class="profile-card" href="/people/${Number(p.id)}">${face(p)}<div><b>${e(p.name)}</b>
    <span>${e(bio)}</span>${needs?'<span>Looking for · '+e(needs)+'</span>':''}
    ${reason?'<em>'+e(reason)+'</em>':''}</div></a>
-  <div class="actions">${talent?pitch(p.id,p.name):gather('person','Connect',p.id)}</div>
+  <div class="actions">${talent?pitch(p.id,p.name):'<button data-shake="'+Number(p.id)+'"></button>'}${preview?'<a href="/people/'+Number(p.id)+'">Profile →</a>':''}</div>
  </article>`
 }
 function job(j){
@@ -60,7 +60,7 @@ function activityBox(){
  const summary=[incoming.length&&incoming.length+' received',active.length&&active.length+' active',sent.length&&sent.length+' sent'].filter(Boolean).join(' · ')
  return `<section class="side-block member-box ${incoming.length?'needs-review':''}">${heading('Your activity','/profile','My profile')}<p>${e(summary||'New pitches and collaborations will appear here.')}</p>
  ${startLink('#projects',incoming.length?'Review pitches':'View activity')}
- <div class="minor-links">${gather('mine','Handshakes')}${startLink('/boardroom/?kind=saved','Shortlist')}</div></section>`
+ <div class="minor-links">${gather('handshakes','Handshakes')}${startLink('/boardroom/?kind=saved','Shortlist')}</div></section>`
 }
 function projectSection(){
  return '<section id="project-feed" aria-busy="true">'+heading('Projects & ideas','/boardroom/?kind=project','Boardroom')+'<p>Checking recent projects…</p></section>'
@@ -80,11 +80,28 @@ async function fillProjects(v){
  $('project-feed').setAttribute('aria-busy','false')
 }
 function home(){
- const matched=account&&d.people.some(p=>p.match.length)
+ const people=d.people.filter(p=>p.id!==mine?.id)
+ const matched=account&&people.some(p=>p.match.length)
+ const rail=$('introductions')
+ rail.innerHTML=people.length?`<div class="group-heading"><h2>${matched?'People you should meet':'People to meet'}</h2>
+ <div class="intro-nav">${people.length>3?'<button id="shuffle">Shuffle ↻</button>':''}${startLink('#people','See all')}</div></div>
+ <div class="intro-rail" tabindex="0" aria-label="People to meet"></div>`:''
+ const paint=()=>{
+  const line=rail.querySelector('.intro-rail')
+  if(!line)return
+  line.innerHTML=people.slice(0,9).map(p=>person(p,false,true)).join('')
+  line.scrollLeft=0
+ }
+ paint()
+ if($('shuffle'))$('shuffle').onclick=()=>{
+  for(let i=people.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*i)
+   ;[people[i],people[j]]=[people[j],people[i]]
+  }
+  paint()
+ }
  const openings=account&&d.jobs.some(j=>j.match.length)
  root.innerHTML=`<div class="feed"><div class="primary">
- <section>${heading(matched?'People you should meet':'People to meet','#people','See all')}
- ${list(d.people.slice(0,3).map(p=>person(p)),'No new profiles to show yet. '+startLink('/quick-find','Try Quick Find'))}</section>
  <section>${heading(openings?'Opportunities for you':'Open roles','#jobs','See all')}
  ${list(d.jobs.slice(0,3).map(job),'No openings right now. '+startLink('/work','Visit Work'))}</section>
  ${projectSection()}</div>
@@ -157,6 +174,7 @@ async function load(){
  const params=new URLSearchParams(search)
  q=(params.get('q')||'').trim().slice(0,60)
  filter=params.get('type')||''
+ $('introductions').replaceChildren()
  $('welcome').hidden=$('start').hidden=tab!=='home'
  $('route').hidden=tab==='home'
  $('route').querySelector('h1').textContent=routes[tab]?.[0]||''
@@ -175,7 +193,7 @@ async function load(){
   mine=self
   if(tab==='projects'){
    projects()
-   root.insertAdjacentHTML('afterbegin','<div class="extras">'+gather('mine','Handshakes & invites')+startLink('/boardroom/?kind=saved','My shortlist')+startLink('/inbox','Inbox')+'</div>')
+   root.insertAdjacentHTML('afterbegin','<div class="extras">'+gather('handshakes','Handshakes')+gather('mine','Invites')+startLink('/boardroom/?kind=saved','My shortlist')+startLink('/inbox','Inbox')+'</div>')
    return
   }
   if(tab==='space')return space()
@@ -252,7 +270,7 @@ setInterval(()=>{
  }
 },15000)
 let editingStatus=false
-root.addEventListener('click',ev=>{if(ev.target.closest('[data-gs="available"]'))editingStatus=true})
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-gs="available"]'))editingStatus=true})
 document.querySelector('.gs-dialog')?.addEventListener('close',async()=>{
  if(!editingStatus)return
  editingStatus=false
