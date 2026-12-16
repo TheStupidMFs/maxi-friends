@@ -2,7 +2,7 @@ import {boardroom} from './boardroom.js'
 import {ideas} from './ideas.js'
 import {access} from './access.js'
 import {district} from "./district.js"
-import {shift} from './shift.js'
+import {shift,recordPunch} from './shift.js'
 export {WorldRoom} from './world-room.js'
 import {shop} from './shop.js'
 import {reserve,recordAndSend,finish,credit} from './job-ledger.js'
@@ -1325,6 +1325,7 @@ async function clockIn(request, env, cors) {
       throw httpError(403, 'The connected wallet does not match this employee session.')
     }
   } catch (sessionError) {
+    if (session) throw sessionError
     // Backward-compatible signed-challenge path for older clients without a session.
     walletAddress = cleanWallet(body.walletAddress)
     if (!body.message || !body.signature) throw sessionError
@@ -1332,12 +1333,9 @@ async function clockIn(request, env, cors) {
   }
 
   if (session?.account_type === 'builder') {
+    const verified = await ownedNfts(walletAddress, env.HELIUS_API_KEY)
     const today = pacificDate()
-    const result = await env.DB.prepare(
-      `INSERT OR IGNORE INTO attendance (employee_id,clock_in_date,xp_earned) VALUES (?, ?, 0)`,
-    )
-      .bind(session.employee_id, today)
-      .run()
+    const result = await recordPunch(env.DB, session.employee_id, today, 0, verified)
     if (Number(result.meta?.changes || 0)) {
       await env.DB.prepare(
         `UPDATE employee_stats SET total_clock_ins=COALESCE(total_clock_ins,0)+1,last_clock_in_date=?,updated_at=CURRENT_TIMESTAMP WHERE employee_id=?`,
@@ -1375,11 +1373,7 @@ async function clockIn(request, env, cors) {
   await ensureCareerTables(env.DB)
   await ensureNftCareer(env.DB, selected, employee.id, true)
   const today = pacificDate()
-  const result = await env.DB.prepare(
-    `INSERT OR IGNORE INTO attendance (employee_id, clock_in_date, xp_earned) VALUES (?, ?, 1)`,
-  )
-    .bind(employee.id, today)
-    .run()
+  const result = await recordPunch(env.DB, employee.id, today, 1, holderNfts)
   const alreadyClockedIn = Number(result.meta?.changes || 0) === 0
   if (!alreadyClockedIn) {
     await updateNftCareerClockIn(env.DB, selected.mint, employee.id, today)

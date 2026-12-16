@@ -16,6 +16,26 @@ export async function install(db){
  await db.batch(schema.map(s=>db.prepare('CREATE TABLE IF NOT EXISTS '+s)))
  ready.add(db)
 }
+// Use only collection items verified on the server. One rate per Pacific day.
+export function dailyBucks(nfts){
+ const count=new Set(nfts.map(n=>n.mint).filter(Boolean)).size
+ return rateForCount(count)
+}
+function rateForCount(count){
+ return count>=10?100:count>=5?80:count>=3?65:count>=1?50:25
+}
+export async function recordPunch(db,id,today,xp,verified){
+ await install(db)
+ const amount=dailyBucks(verified)
+ // D1 batches commit together. Replays cannot overwrite a previously paid shift.
+ const [attendance]=await db.batch([
+  db.prepare('INSERT OR IGNORE INTO attendance (employee_id,clock_in_date,xp_earned) VALUES (?,?,?)').bind(id,today,xp),
+  db.prepare(`INSERT OR IGNORE INTO shift_ledger(owner,entry,amount,day,created)
+    SELECT employee_id,?,?,clock_in_date,? FROM attendance
+    WHERE employee_id=? AND clock_in_date=?`).bind('punch/'+today,amount,Date.now(),id,today)
+ ])
+ return attendance
+}
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
 const str=(s,n)=>typeof s==='string'?s.trim().slice(0,n):''
 const link=s=>{
@@ -82,11 +102,12 @@ export async function shift(req,url,env,cors,h){
   const desk=await first('SELECT theme,note FROM shift_desk WHERE owner=?',id)
   const ledger=await rows('SELECT entry,amount,day,created FROM shift_ledger WHERE owner=? ORDER BY created DESC LIMIT 30',id)
   const unlocked=await rows("SELECT entry FROM shift_ledger WHERE owner=? AND entry LIKE 'style/%'",id)
-  return {...attendance(days.map(r=>r.day),day),person:{...person,id},desk:desk||{theme:'ink',note:''},balance:await balance(),ledger,styles:['ink',...unlocked.map(r=>r.entry.slice(6))],award:ledger.find(r=>r.entry==='punch/'+day)?.amount||0}
+  const punch=await first('SELECT amount FROM shift_ledger WHERE owner=? AND entry=?',id,'punch/'+day)
+  return {...attendance(days.map(r=>r.day),day),person:{...person,id},desk:desk||{theme:'ink',note:''},balance:await balance(),ledger,styles:['ink',...unlocked.map(r=>r.entry.slice(6))],award:punch?.amount||0}
  }
  if(path==='state'&&get)return ok(await state())
  if(path==='claim'&&!get){
-  // A unique ledger key makes simultaneous claims from multiple tabs idempotent.
+  // New punches already paid atomically. Recover pre-rollout attendance at its original rate.
   const result=await query(`INSERT OR IGNORE INTO shift_ledger(owner,entry,amount,day,created)
    SELECT employee_id,?,CASE WHEN xp_earned>0 THEN 50 ELSE 25 END,clock_in_date,?
    FROM attendance WHERE employee_id=? AND clock_in_date=?`,'punch/'+day,Date.now(),id,day).run()
@@ -108,7 +129,7 @@ export async function shift(req,url,env,cors,h){
   await h.securityRateLimit(req,env,'shift-membership-'+id,12,60)
   const owned=await licenses(session.wallet_address)
   const shops=await rows('SELECT * FROM shift_business WHERE owner=?',id)
-  return ok({licenses:owned.map(n=>{
+  return ok({dailyBucks:rateForCount(owned.length),licenses:owned.map(n=>{
    const shop=shops.find(b=>b.license===n.key)
    return {...n,store:shop?{...JSON.parse(shop.content),published:!!shop.published}:null}
   })})

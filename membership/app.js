@@ -18,7 +18,8 @@ function signIn(event){
  sessionStorage.setItem('maxi.auth.return','/membership/')
  login()
 }
-function render(member,balance){
+function render(member,balance,award){
+ const rates=[25,50,65,80,100]
  const active=member?.level
  const current=tiers[active]
  let selected
@@ -54,9 +55,11 @@ function render(member,balance){
   $('#bucks + span').textContent=member?'Your MAXI Bucks balance':'MAXI Bucks balance'
   $('#licenses').textContent=count
   $('#licenseName').textContent=(preview?'Sample ':'')+(count===1?'business license':'business licenses')
-  $('#perk').textContent=preview?'Explore card designs with the tier buttons above.':
+  const rate=preview?rates[i]:member.dailyBucks
+  const daily=rate?(preview?'Sample rate · ':award?'Earned today · +':'Clock in for ')+(preview?rate:award||rate)+' MAXI Bucks'+(preview?' per day. ':award?' · Resets at midnight PT. ':' today. '):''
+  $('#perk').textContent=daily+(preview?'':
    count?'Manage your businesses from MAXI HQ. Refresh after a change in your collection.':
-   'Hold a Stupid MF? Sign in with the wallet that holds it to see your holder card.'
+   'Hold a Stupid MF? Sign in with the wallet that holds it to see your holder card.')
   $('#manage').textContent=!member?'Sign in':preview?'Show my card':'Manage membership'
   $('#manage').onclick=!member?signIn:preview?()=>show(active):manage
  }
@@ -71,8 +74,8 @@ function render(member,balance){
  }
  $('#compare').onclick=()=>{
   modal('Compare tiers','<p>Choose a card to preview its finish.</p>'+
-   tiers.map((t,i)=>'<div class="plan"><button data-tier="'+i+'">'+t.title+(i===active?' (yours)':'')+'</button><span>'+t.range+'<br><small>'+t.finish+'</small></span></div>').join('')+
-   '<p class="note">Each verified Stupid MF gives you one business license. Daily clock-in rewards currently cap at 50 MAXI Bucks across all tiers.</p>')
+   tiers.map((t,i)=>'<div class="plan"><button data-tier="'+i+'">'+t.title+(i===active?' (yours)':'')+'</button><span>'+t.range+'<br><small>'+t.finish+' · '+rates[i]+' MB/day</small></span></div>').join('')+
+   '<p class="note">Each verified Stupid MF gives you one business license. Earn one reward per Pacific day, based on your verified collection at clock-in. Rates do not stack.</p>')
   dialog.querySelectorAll('[data-tier]').forEach(btn=>btn.onclick=()=>{dialog.close();show(+btn.dataset.tier)})
  }
  $('#save').onclick=()=>{
@@ -87,20 +90,22 @@ function render(member,balance){
  $('.top').hidden=$('#benefits').hidden=false
 }
 async function start(){
- let member,balance
+ let member,balance,award
  let person={name:'Maxi Friend',handle:'@maxifriends',number:'DEMO',image:'/assets/maxi-touch.png'}
  if(session){
   const [auth,verified,state]=await Promise.all([api('/auth/me'),api('/shift/member'),api('/shift/state').catch(()=>null)])
   if(!window.MFAccount.current())return
   window.MFAccount.connect(auth.walletAddress)
   member=getMembership(verified)
+  member.dailyBucks=verified.dailyBucks
   balance=state?.balance
+  award=state?.award
   const p=auth.profile
   person={name:p.displayName?.trim()||'Maxi Friend',handle:p.username?'@'+p.username.replace(/^@/,''):'Maxi Friends',
    number:p.employeeNumber||'—',image:p.avatarUrl||p.nftImage||''}
  }
  await prepare(person)
- if(window.MFAccount.current()&&token()===session)render(member,balance)
+ if(window.MFAccount.current()&&token()===session)render(member,balance,award)
 }
 start().catch(()=>{
  $('#status').innerHTML='Couldn’t load your card. <button>Try again</button>'
