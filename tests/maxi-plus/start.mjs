@@ -2,6 +2,7 @@ import {createInterface} from 'node:readline/promises'
 import {Writable} from 'node:stream'
 import {spawn} from 'node:child_process'
 import {launch} from './server.mjs'
+import {askWindowsKey} from './windows-key.mjs'
 
 async function hiddenKey(){
  if(!process.stdin.isTTY)throw Error('Open the launcher in a terminal.')
@@ -9,8 +10,16 @@ async function hiddenKey(){
  const prompt=createInterface({input:process.stdin,output:muted,terminal:true,historySize:0})
  prompt.on('SIGINT',()=>process.exit(0))
  console.log('MAXI+  /  STRIPE SANDBOX\nOnly a restricted test key is accepted. Nothing is saved to disk.')
- process.stdout.write('Paste rk_test_... here and press Enter (input hidden): ')
- try{return (await prompt.question('')).trim()}
+ try{
+  if(process.platform==='win32'&&!process.argv.includes('--manual')){
+   return await askWindowsKey(async()=>{
+    console.log('Press Enter to read the Windows clipboard once and verify the test key with Stripe. Ctrl+C cancels.')
+    await prompt.question('')
+   })
+  }
+  process.stdout.write('Paste rk_test_... here and press Enter (input hidden): ')
+  return (await prompt.question('')).trim()
+ }
  finally{prompt.close();console.log()}
 }
 try{
