@@ -1,6 +1,6 @@
 import {vault} from './vault.js'
 import {briefing,sources,select,classify,aiOrder,dailyRecords} from './research.js?v=guide1'
-import {guide} from './guide.js'
+import {guide} from './guide.js?v=2'
 import {channelPlan,showTime} from '../live/guide.js?v=2'
 const {api,esc:e}=window.MF
 const $=id=>document.getElementById(id)
@@ -44,7 +44,7 @@ export function store(d,s){
 export function botPanel(active){
  const prompts=active?['Who’s live?','My watchlist','Top gainers','Find work','Next releases']:['Who’s live?','Meet people','How do I clock in?','Find work']
  return '<section id="bot"><div class="bot-id"><svg viewBox="0 0 86 80" aria-hidden="true"><g stroke="#141d39" stroke-width="3.5" stroke-linejoin="round"><path d="M43 24V10"/><circle cx="43" cy="9" r="6" fill="#ff5f48"/><rect x="3" y="34" width="80" height="22" rx="7" fill="#ff853b"/><rect x="10" y="19" width="66" height="53" rx="15" fill="#ffdb39"/><rect x="17" y="27" width="52" height="31" rx="12" fill="#122254"/><path d="M31 37v8m24-8v8m-17 1q5 7 10 0" stroke="white" stroke-linecap="round" fill="none"/></g></svg><div><h2>MAXI Bot</h2><p>What do you want to do?</p></div></div>'+
- '<div class="bot-tools"><form id="ask"><input id="question" aria-label="Ask MAXI Bot" maxlength="140" required autocomplete="off" placeholder="'+(active?'Try “BTC price” or “Find work”':'Ask about MAXI Friends…')+'"><button class="btn">Ask →</button></form><div id="examples">'+prompts.map(t=>'<button type="button">'+t+'</button>').join('')+'</div></div><div id="answer" role="status"></div></section>'
+ '<div class="bot-tools"><form id="ask"><input id="question" aria-label="Ask MAXI Bot" maxlength="140" required autocomplete="off" placeholder="'+(active?'Try “BTC price” or “Find work”':'Ask MAXI Bot…')+'"><button class="btn">Ask →</button></form><div id="examples">'+prompts.map(t=>'<button type="button">'+t+'</button>').join('')+'</div></div><div id="answer" role="status"></div></section>'
 }
 export function setupBot(active,getSources=()=>null){
  const input=$('question'),answer=$('answer')
@@ -68,7 +68,11 @@ export function setupBot(active,getSources=()=>null){
   if(route){
    const {message,label,url}=route
    show(message,url==='hands'?'<button class="btn" data-gs="handshakes">Open handshakes</button>':url==='clock'?button('findClock',label):a(url,label))
-   if(url==='clock')$('findClock').onclick=()=>$('punch')?.focus()
+   if(url==='clock')$('findClock').onclick=()=>{
+    const punch=$('punch')
+    punch?.focus({preventScroll:true})
+    punch?.scrollIntoView({block:'center'})
+   }
    return
   }
   if(!active)return show('Try “Meet people” or “Who’s live?”. Clock in for watchlist, price and calendar questions.',a('/markets/','Browse Markets'))

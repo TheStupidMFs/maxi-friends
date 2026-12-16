@@ -3,7 +3,7 @@ const shortcut=(message,label,url)=>({message,label,url})
 export function guide(question,active){
  const q=question.toLowerCase().replace(/[’']/g,'')
  if(/what can you do|how do i use|^hello$|^hi$/.test(q))return shortcut('I can check who’s live, help you find people and explain rewards. Clock in for market questions like “BTC price”.','Meet people','/district/#people')
- if(/\b(go live|start (a )?(stream|broadcast)|how (do|can) i (stream|broadcast)|obs|stream key|creator studio)\b/.test(q))
+ if(/\b(go live|(?:start|host|set up|launch) (?:a |my )?(?:live )?(?:stream(?:ing)?|broadcast(?:ing)?|livestream)|how (?:do|can) i (?:stream|broadcast|livestream)|obs|stream key|creator studio)\b/.test(q))
   return shortcut('Open Creator Studio to set up your channel, connect OBS or schedule your next show.','Creator Studio','/creator-studio/')
  if(/\b(live|streaming|shows|next show|streams?|on air|watch now)\b/.test(q)&&!/\b(price|quotes?|news|markets?|chart)\b/.test(q))return {live:true}
  if(/\b(hand ?shakes?|poke|say hi|connections?|shake back)\b/.test(q))
@@ -20,7 +20,7 @@ export function guide(question,active){
  if(/\b(jobs?|gigs?|work|hiring|openings?|roles?)\b/.test(q)&&!/\b(report|data|economic|figures)\b/.test(q))
   return shortcut('Browse open roles by skill and select a listing to see how to apply.','Find work','/district/#jobs')
  if(/\b(hire|talent|recruit|designer|developer|editor)\b/.test(q))return shortcut('Search by skill and send a project pitch directly from someone’s card.','Find talent','/district/#talent')
- if(/\b(meet|friends?|connect|network|people|collaborate|members|start|help)\b/.test(q))
+ if(/\b(meet|friends?|connect|network|people|collaborate|members)\b/.test(q)||/^(?:start|help)[?!.]*$/.test(q))
   return shortcut('Start with a shared interest. Find a person in Network, then tap Handshake to introduce yourself.','Meet people','/district/#people')
  if(/\b(inbox|messages?|dms?)\b/.test(q))return shortcut('Continue your conversations in Inbox.','Open Inbox','/inbox')
  if(/\b(profile|bio|avatar|username)\b/.test(q))return shortcut('Open your profile to update the details people see.','My profile','/profile')

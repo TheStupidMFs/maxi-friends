@@ -216,9 +216,11 @@ export async function gather(request,url,env,cors,h){
   }
   return send({})
  }
+ const blocked=peer=>q("SELECT 1 FROM world_social WHERE state='block' AND ((player=? AND peer=?) OR (player=? AND peer=?))",id,peer,peer,id).first()
  if(!write&&path==='person'){
   const who=to||id
   if(!who)error(400,'Select a profile.')
+  if(id&&who!==id&&await blocked(who))error(403,'Handshake unavailable.')
   if(who!==id)await getPerson(who)
   const link=await q('SELECT sender,state,context,created FROM mf_links WHERE lo=? AND hi=?',Math.min(who,id),Math.max(who,id)).first()
   const credits=await rows(q('SELECT c.asset,l.label,COUNT(*) total FROM mf_credits c JOIN mf_labels l ON l.asset=c.asset JOIN employees e ON e.id=c.owner WHERE c.via=? AND e.status=\'ACTIVE\' GROUP BY c.asset ORDER BY total DESC LIMIT 8',who))
@@ -245,7 +247,7 @@ export async function gather(request,url,env,cors,h){
   await getPerson(id)
   const lo=Math.min(to,id),hi=Math.max(to,id)
   const action=b.action
-  if(action!=='remove'&&await q("SELECT 1 FROM world_social WHERE state='block' AND ((player=? AND peer=?) OR (player=? AND peer=?))",id,to,to,id).first())error(403,'Handshake unavailable.')
+  if(action!=='remove'&&await blocked(to))error(403,'Handshake unavailable.')
   const previous=await q('SELECT * FROM mf_links WHERE lo=? AND hi=?',lo,hi).first()
   if(action==='send'){
    if(previous?.state==='declined'&&previous.created>now-604800000)error(409,'Please wait a week before reconnecting.')

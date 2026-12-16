@@ -23,18 +23,18 @@ const gather=(key,label,id='')=>`<button class="connect" data-gs="${key}" data-v
 const heading=(title,url,label)=>`<div class="group-heading"><h2>${e(title)}</h2>${url?startLink(url,label):''}</div>`
 const list=(rows,empty)=>rows.length?'<div class="net-list">'+rows.join('')+'</div>':'<div class="blank">'+empty+'</div>'
 const resume=()=>startLink('/shift/#resume','Update résumé')
-function face(p){
+function face(p,priority=false){
  const url=String(p.avatar||'')
  const src=url==='/profile/avatar/public?employeeId='+p.id?'https://maxi-friends-beta.foolyonsol.workers.dev'+url:/^https:\/\//i.test(url)?url:''
- return `<span class="portrait">${e((p.name||'?').slice(0,1).toUpperCase())}${src?'<img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+e(src)+'">':''}</span>`
+ return `<span class="portrait">${e((p.name||'?').slice(0,1).toUpperCase())}${src?'<img loading="'+(priority?'eager':'lazy')+'" referrerpolicy="no-referrer" alt="" src="'+e(src)+'">':''}</span>`
 }
-root.addEventListener('error',ev=>{if(ev.target.matches?.('.portrait img'))ev.target.remove()},true)
-function person(p,talent=false,preview=false){
+$('desk').addEventListener('error',ev=>{if(ev.target.matches?.('.portrait img'))ev.target.remove()},true)
+function person(p,talent=false,preview=false,priority=false){
  const reason=matchReason(p)
  const bio=[p.specialty||p.headline,p.skills].filter(Boolean).join(' · ')
  const needs=p.needs||p.open
  return `<article class="person">
-  <a class="profile-card" href="/people/${Number(p.id)}">${face(p)}<div><b>${e(p.name)}</b>
+  <a class="profile-card" href="/people/${Number(p.id)}">${face(p,priority)}<div><b>${e(p.name)}</b>
    <span>${e(bio)}</span>${needs?'<span>Looking for · '+e(needs)+'</span>':''}
    ${reason?'<em>'+e(reason)+'</em>':''}</div></a>
   <div class="actions">${talent?pitch(p.id,p.name):'<button data-shake="'+Number(p.id)+'"></button>'}${preview?'<a href="/people/'+Number(p.id)+'">Profile →</a>':''}</div>
@@ -89,7 +89,7 @@ function home(){
  const paint=()=>{
   const line=rail.querySelector('.intro-rail')
   if(!line)return
-  line.innerHTML=people.slice(0,9).map(p=>person(p,false,true)).join('')
+  line.innerHTML=people.slice(0,9).map((p,i)=>person(p,false,true,i<3)).join('')
   line.scrollLeft=0
  }
  paint()
@@ -167,6 +167,18 @@ function space(){
  const select=(k,options)=>'<select name="'+k+'">'+options.map(x=>'<option '+(x===h[k]?'selected':'')+'>'+x+'</option>').join('')+'</select>'
  root.innerHTML='<div class="grid"><form id="home" class="pane"><small>Personal space</small><h2>Directory listing</h2><label>Name<input name="title" maxlength="48" required value="'+e(h.title)+'"></label><label>Welcome note<textarea maxlength="220" name="about">'+e(h.about)+'</textarea></label><label>Layout'+select('layout',['Apartment','Office'])+'</label><label>Palette'+select('theme',['ink','cobalt','rose','jade'])+'</label><label><input type="checkbox" name="published" '+(h.published?'checked':'')+'>Show in the public directory</label><p>Requires a public profile. Your listing and welcome note are visible while published.</p><button class="btn">Save listing</button></form><div class="stack">'+tile(h.title||'Your space',h.published&&mine.visible?'Listed':'Unlisted',h.about||'Introduce your work with a short welcome note.',btn('/profile','Profile'))+tile('Business storefronts','Membership','Apply a business logo and palette in Membership. Published businesses appear in the directory while you hold the corresponding license.',btn('/shift/#membership','Manage businesses'))+'</div></div>'
 }
+async function browse(query,v){
+ const path='browse?q='+encodeURIComponent(query)
+ try{return await get(path)}
+ catch(err){
+  // Only retry interrupted reads. A pitch or project change must never be submitted twice.
+  if(!(err instanceof TypeError||err.name==='TimeoutError'))throw err
+  if(v!==revision||account!==token())return
+  root.textContent='Reconnecting to Network…'
+  await new Promise(resolve=>setTimeout(resolve,600))
+  if(v===revision&&account===token())return get(path)
+ }
+}
 async function load(){
  const v=++revision
  const [key,search]=location.hash.slice(1).split('?')
@@ -188,7 +200,7 @@ async function load(){
   const privateView=['space','projects'].includes(tab)
   if(!account&&privateView){root.innerHTML=act('login',0,'Sign in to continue');return}
   if(tab==='build')return build()
-  const [self,data]=await Promise.all([account?get('me'):null,privateView?null:get('browse?q='+encodeURIComponent(q))])
+  const [self,data]=await Promise.all([account?get('me'):null,privateView?null:browse(q,v)])
   if(v!==revision||account!==token())return
   mine=self
   if(tab==='projects'){
@@ -205,7 +217,7 @@ async function load(){
    if(account)history.replaceState(null,'',location.pathname+location.hash)
    openPitch(target,d.people.find(p=>p.id===target)?.name||'member #'+target)
   }
- }catch(err){if(v===revision)root.innerHTML='<p>'+e(err.message)+'</p>'+act('retry',0,'Retry')}
+ }catch(err){if(v===revision)root.innerHTML='<p>'+e(err instanceof TypeError||err.name==='TimeoutError'?'Unable to load Network. Check your connection and try again.':err.message)+'</p>'+act('retry',0,'Retry')}
  finally{if(v===revision)root.setAttribute('aria-busy','false')}
 }
 function find(query,category){
