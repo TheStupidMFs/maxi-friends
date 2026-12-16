@@ -139,6 +139,13 @@
    $('#v6no').onclick=()=>{sessionStorage.removeItem('mf.invite');welcome()}
   }else if(!localStorage.getItem(goalKey())&&location.pathname==='/'&&!panel.open&&!menu.open&&!$('dialog[open]')&&!location.search)welcome()
  }
+ document.addEventListener('maxi:account',async()=>{
+  if(!account||account!==token())return signIn()
+  try{
+   await getHub()
+   if(account===token()&&hub&&!panel.open)profile()
+  }catch(err){draw('Account unavailable','<p>'+e(err.message)+'</p>')}
+ })
  function profile(){
   draw('My account','<form><label>Display name<input name="name" maxlength="24" required value="'+e(hub.me.name)+'"></label><label><input type="checkbox" name="visible" '+(hub.me.visible?'checked':'')+'> Public profile</label><button>Save profile</button></form><p>Profile visibility also controls your published résumé and spaces.</p>'+link('/shift/#membership','Membership',hub.wallet?'Check licenses and manage businesses':'Builder account · Separate from wallet memberships')+link('/shift/#bank','MAXI ID','Attendance, rewards and finishes')+link('/alerts','Alerts & preferences')+btn('v6goal','Personalize my Floor','soft')+btn('v6copy','Invite a friend · '+hub.count+' accepted','soft')+(hub.moderator?btn('v6cases','Past reports','soft')+link('/boiler/?reports=1','Boiler Room reports')+link('/manager','Manager panel'):'')+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger'))
   const f=panel.querySelector('form')

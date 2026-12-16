@@ -1,3 +1,4 @@
+import {showcase} from './showcase.js'
 import {worn} from './hq.js'
 import {install,rank,words,themes} from './shift.js'
 const ready=new WeakSet()
@@ -8,6 +9,7 @@ async function setup(db){
  if(ready.has(db))return
  await install(db)
  await db.batch([
+ 'CREATE TABLE IF NOT EXISTS profile_showcase(owner INTEGER PRIMARY KEY,prefs TEXT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS door_settings(owner INTEGER PRIMARY KEY,enabled INTEGER)',
  'CREATE TABLE IF NOT EXISTS door_notes(id INTEGER PRIMARY KEY AUTOINCREMENT,recipient INTEGER,sender INTEGER,message TEXT,created INTEGER,seen INTEGER DEFAULT 0)',
  'CREATE INDEX IF NOT EXISTS door_mail ON door_notes(recipient,created)',
@@ -96,6 +98,7 @@ export async function district(req,url,env,cors,h){
  }
  const session=get&&!req.headers?.get('Authorization')?null:await h.requireSession(req,env),id=Number(session?.employee_id||0)
  const blocked=(a,b)=>first("SELECT 1 FROM world_social WHERE state='block' AND ((player=? AND peer=?) OR (player=? AND peer=?))",a,b,b,a)
+ if(path==='showcase')return showcase({req,env,h,id,get,param,first,query,rows,blocked,ok})
  if(path==='browse'&&get){
   await h.securityRateLimit(req,env,'district-browse',40,60)
   await h.ensureDiscoveryTables(db);await h.ensureJobsTables(db)

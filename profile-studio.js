@@ -1,0 +1,274 @@
+import {presets,sections,accents,layout,safeLink} from './profile-layout.js'
+const {api,esc:e,token}=window.MF
+const btn=(key,label,attrs='')=>`<button type="button" data-ps="${key}" ${attrs}>${label}</button>`
+const link=(href,label)=>`<a href="${e(href)}">${e(label)}</a>`
+const icons={
+ share:'M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2',
+ star:'m12 2 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z',
+ post:'M4 4h16v13H9l-5 4ZM8 9h8m-8 4h5',
+ arrow:'M5 19 19 5M6 5h13v13',
+ ideas:'M9 17h6c0-3 4-4 4-8a7 7 0 0 0-14 0c0 4 4 5 4 8ZM10 21h4',
+ seeking:'M5 12h14m-7-7v14M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0',
+ credits:'m4 12 5 5L20 6',
+ markets:'M3 19 10 10l4 4 7-9M14 5h7v7',
+ project:'M2 7V4h8l3 3h9v13H2ZM2 10h20',
+ feature:'M3 4h18v16H3Zm7 4v8l6-4Z',
+ business:'M4 11v10h16V11M2 10l3-7h14l3 7q-3 4-7 0-3 4-6 0-4 4-7 0Z'
+}
+const icon=key=>`<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[key]}"/></svg>`
+const pathId=()=>location.pathname.match(/^\/people\/(\d+)\/?$/)?.[1]
+function dialog(page,title,html){
+ const el=document.createElement('dialog')
+ el.className='ps-dialog'
+ el.setAttribute('aria-label',title)
+ el.innerHTML=`<header><h2>${e(title)}</h2><button type="button" aria-label="Close">×</button></header>`+html
+ el.querySelector('header button').onclick=()=>el.close()
+ el.onclose=()=>el.remove()
+ page.append(el)
+ el.showModal()
+ return el
+}
+async function share(page,owner){
+ const url=location.origin+'/people/'+owner
+ const el=dialog(page,'Share profile',`<div class="ps-share"><div class="ps-code"></div><a href="${e(url)}">${e(url)}</a><button>Copy link</button><output role="status"></output></div>`)
+ el.querySelector('.ps-share button').onclick=async()=>{
+  try{await navigator.clipboard.writeText(url);el.querySelector('output').textContent='Link copied.'}
+  catch{el.querySelector('output').textContent='Select the address above to copy it.'}
+ }
+ try{
+  const {default:QR}=await import('/assets/profile-qr.js')
+  const qr=new QR(4,0)
+  qr.addData(url);qr.make()
+  const n=qr.getModuleCount()
+  let d=''
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))d+='M'+x+' '+y+'h1v1h-1z'
+  el.querySelector('.ps-code').innerHTML=`<svg role="img" aria-label="Profile QR code" viewBox="-4 -4 ${n+8} ${n+8}" shape-rendering="crispEdges"><path d="${d}"/></svg>`
+ }catch{el.querySelector('.ps-code').remove()}
+}
+function customize(page,data,style){
+ const choices=(items,current)=>Object.keys(items).map(k=>`<option ${k===current?'selected':''}>${e(k)}</option>`).join('')
+ const el=dialog(page,'Customize showcase',`<form class="ps-form">
+ <div class="ps-duo"><label>Starting layout<select name="preset">${choices(presets,style.preset)}</select></label>
+ <label>Accent<select name="accent">${choices(accents,style.accent)}</select></label></div>
+ <h3>On your overview</h3><p>Show your best work first. Empty sections stay out of sight. Removing a section here leaves the original content and its privacy settings unchanged.</p>
+ <div class="ps-order"></div>
+ <fieldset><legend>Featured link</legend>
+ <label>Type<select name="kind">${choices({Project:1,Video:1,Portfolio:1,Collection:1,Business:1},style.feature?.kind)}</select></label>
+ <label>Title<input name="title" maxlength="80" placeholder="My latest project" value="${e(style.feature?.title)}"></label>
+ <label>Website<input type="url" name="href" maxlength="420" placeholder="https://" value="${e(style.feature?.href)}"></label></fieldset>
+ <label class="ps-pin">Pin a Floor post<select name="pin"><option value="0">No pinned post</option></select></label>
+ <label class="ps-check"><input name="showStreak" type="checkbox" ${style.showStreak?'checked':''}> Show my clock-in streak publicly</label>
+ <p>${data.visible?'Your showcase is public when saved.':'Your profile is private. These settings apply when you make it public.'}</p>
+ <output role="alert"></output><button type="submit">Save showcase</button></form>`)
+ const f=el.querySelector('form'),fields=f.elements,box=f.querySelector('.ps-order')
+ const session=token(),enabled=new Set(style.order)
+ let order=[...enabled,...Object.keys(sections).filter(k=>!enabled.has(k))]
+ function draw(){
+  box.innerHTML=order.map((k,i)=>`<div><label><input type="checkbox" value="${k}" ${enabled.has(k)?'checked':''}>${sections[k]}</label>
+  <button type="button" data-move="-1" aria-label="Move ${sections[k]} up" ${i?'':'disabled'}>↑</button>
+  <button type="button" data-move="1" aria-label="Move ${sections[k]} down" ${i<order.length-1?'':'disabled'}>↓</button></div>`).join('')
+  f.querySelector('fieldset').disabled=f.querySelector('fieldset').hidden=!enabled.has('feature')
+  f.querySelector('.ps-pin').hidden=!enabled.has('post')
+ }
+ box.onchange=({target:t})=>{if(t.checked)enabled.add(t.value);else enabled.delete(t.value);draw();box.querySelector('[value="'+t.value+'"]').focus()}
+ box.onclick=({target:t})=>{
+  if(!t.dataset.move)return
+  const i=order.indexOf(t.parentNode.querySelector('input').value),j=i+Number(t.dataset.move)
+  order.splice(j,0,...order.splice(i,1));draw()
+  box.children[j].querySelector('input').focus()
+ }
+ fields.preset.onchange=()=>{
+  const first=presets[fields.preset.value]
+  order=[...first,...order.filter(k=>!first.includes(k))]
+  enabled.clear();first.forEach(k=>enabled.add(k));draw()
+ }
+ const shade=()=>el.style.setProperty('--ps-color',accents[fields.accent.value])
+ fields.accent.onchange=shade;shade();draw()
+ const addPin=p=>fields.pin.add(new Option(p.body.slice(0,72)||'Post #'+p.id,String(p.id),false,p.id===style.pin))
+ if(data.pin)addPin(data.pin)
+ api('/floor/posts?mine=1&limit=30').then(r=>{
+  for(const p of r.items||r.posts||[])if(p.id!==data.pin?.id&&Number(p.authorEmployeeId||p.employeeId)===data.owner)addPin(p)
+ }).catch(()=>{f.querySelector('output').textContent='Could not load recent posts. Reopen to retry.'})
+ f.onsubmit=async ev=>{
+  ev.preventDefault()
+  const b=f.querySelector('[type=submit]'),out=f.querySelector('output')
+  const {accent,preset,kind,href,title,pin}=Object.fromEntries(new FormData(f))
+  const prefs=layout({accent,preset,order:order.filter(k=>enabled.has(k)),showStreak:fields.showStreak.checked,pin:Number(pin),feature:href||title?{kind,href,title}:null})
+  if(!prefs){out.textContent='Enter a title and HTTPS link, or leave both blank.';return}
+  if(!session||session!==token()||!page.isConnected||!el.open)return
+  b.disabled=true;out.textContent='Saving…'
+  try{await api('/district/showcase?id='+data.owner,prefs);if(session===token()&&page.isConnected&&location.pathname.replace(/\/$/,'')==='/profile')location.reload()}
+  catch(err){b.disabled=false;out.textContent=err.message}
+ }
+}
+
+
+function card(key,label,title,detail='',href='',action=''){
+ if(!title)return ''
+ const outside=safeLink(href)
+ const attr=outside?'href="'+e(outside)+'" target="_blank" rel="noopener noreferrer"':/^\/[^/]/.test(href)?'href="'+e(href)+'"':action?'type="button" data-ps="'+action+'"':''
+ const tag=action?'button':attr?'a':'article'
+ return `<${tag} class="ps-card" ${attr}><span class="ps-stamp">${icon(key)}</span><span class="ps-copy"><small>${e(label)}</small><strong>${e(title)}</strong>${detail?'<span>'+e(detail)+'</span>':''}</span>${attr?icon('arrow'):''}</${tag}>`
+}
+function createProfile(page,identity,data,own){
+ const $=s=>page.querySelector(s)
+ const style=data.style||{preset:'Professional',accent:'Cobalt',order:presets.Professional,pin:0}
+ const owner=data.owner,preview=!own&&data.mine,publicPath='/people/'+owner
+ const live=document.createElement('a')
+ live.className='ps-live'
+ live.textContent='LIVE'
+ live.setAttribute('aria-label','Watch live')
+ $('.profile-avatar').append(live)
+ const native=()=>[...page.querySelectorAll('.profile-tabs>button')]
+ const byName=label=>native().find(b=>b.textContent.trim().toLowerCase()===label.toLowerCase())
+ const here=()=>own?location.pathname.replace(/\/$/,'')==='/profile':Number(pathId())===owner
+ const guard=token()
+ const valid=()=>page.isConnected&&here()&&guard===token()
+ page.style.setProperty('--ps-color',accents[style.accent])
+ page.classList.toggle('ps-preview',preview)
+ const sub=document.createElement('div')
+ sub.className='ps-hub'
+ const tabs=['Overview','Posts','Projects','Work','Markets','More']
+ sub.innerHTML=`<div class="ps-details"></div><nav class="ps-tabs" aria-label="Profile sections">${tabs.map(k=>btn(k,k)).join('')}</nav><div class="ps-panel"></div>`
+ identity.after(sub)
+ const top=document.createElement('div')
+ top.className='ps-top'
+ if(preview)top.innerHTML=link('/profile','Back to my profile')
+ else if(own)top.innerHTML=data.visible?link(publicPath,'View as visitor'):'<span>Private profile</span>'
+ if(data.visible)top.innerHTML+=btn('share',icon('share'),'aria-label="Share profile"')
+ $('.profile-nav').append(top)
+ const tools=document.createElement('div')
+ tools.className='ps-tools'
+ if(own)tools.innerHTML=btn('Manage','Manage profile')
+ else if(!preview)tools.innerHTML=`<button type="button" data-gs="person" data-value="${owner}">Connect</button>`
+ else tools.innerHTML='<span>Visitor view</span>'
+ $('.profile-actions').append(tools)
+ const banner=document.createElement('div')
+ banner.className='ps-banner'
+ banner.innerHTML='<img alt="" src="/assets/maxi-wordmark.svg">'
+ $('.default-profile-banner')?.append(banner)
+ const panel=sub.querySelector('.ps-panel')
+ const match=data.match||{}
+ const reason=match.needs?.length?'They’re looking for your skills in '+match.needs.join(', '):
+  match.offers?.length?'They offer what you’re looking for in '+match.offers.join(', '):
+  match.shared?.length?'You both list '+match.shared.join(', '):''
+ const joined=/^\d{4}-(0[1-9]|1[012])$/.test(data.joined)?new Date(data.joined+'-01T12:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric'}):''
+ const streak=data.streak>0&&(own||style.showStreak)?'<span class="ps-streak">'+icon('star')+Number(data.streak)+'-day streak'+(own&&!style.showStreak?' · only you':'')+'</span>':''
+ sub.querySelector('.ps-details').innerHTML=(joined?'<span>Joined '+joined+'</span>':'')+streak+
+ (!own&&!preview?link('/district/?pitch='+owner,'Pitch a project →'):'')
+ let tab='Overview'
+ function content(){
+  const cv=$('.shift-cv')?.showcase||{},p=cv.profile||{},f=style.feature
+  const need=$('.looking-for span,.public-looking')?.textContent.replace(/looking for/i,'').trim()||p.open
+  const work=[...(cv.jobs||[]),...(cv.history||[])]
+  const ideas=cv.ideas||[],credits=cv.credits||[],business=cv.businesses||[]
+  const assets=[...page.querySelectorAll('.profile-watch-grid a b')].map(b=>b.textContent)
+  const proof=work.map(x=>card('credits',x.kind||'Completed on MAXI Work',x.title,'Confirmed with '+x.name,'/people/'+x.peer))
+  const endorsements=credits.map(x=>card('credits',x.skill+' · '+x.name,x.project,x.body,'/people/'+x.author))
+  const entries={
+   feature:f&&safeLink(f.href)?card('feature',f.kind,f.title,new URL(f.href).hostname,f.href):'',
+   project:card('project','Selected work',p.project|| (p.url?'Portfolio':''),p.specialty,p.url),
+   seeking:card('seeking','Looking for',need,'',own?'':preview?'':'/district/?pitch='+owner),
+   post:data.pin?card('post','Pinned post',data.pin.body||'View post','','','Posts'):'',
+   credits:proof[0]||endorsements[0]||'',
+   ideas:ideas[0]?card('ideas','Boiler Room',ideas[0].title,'','/boiler/?id='+ideas[0].id):'',
+   business:business[0]?card('business',business[0].category||'Business',business[0].name,business[0].description,business[0].url):'',
+   markets:assets.length?card('markets','Watching',assets.slice(0,5).join('  ·  '),'','','Markets'):''
+  }
+  const list=style.order.map(k=>entries[k]).filter(Boolean)
+  if(tab==='Overview')return (reason?'<div class="ps-common">'+icon('star')+e(reason)+'</div>':'')+
+   `<div class="ps-heading"><h2>Showcase</h2>${own?btn('custom','Customize') : ''}</div>`+
+   (list.length?'<div class="ps-deck">'+list.join('')+'</div>':own?card('star','Start here','Feature your work','Add a video, link or post.','','custom'):
+     card('post','On the Floor','See posts','','','Posts'))+
+   (proof.length||endorsements.length?`<div class="ps-heading"><h2>Reputation</h2>${btn('Projects','See all →')}</div><div class="ps-stats"><b>${proof.length}</b> Confirmed projects <b>${endorsements.length}</b> Credits</div>`:'')
+  if(tab==='Projects'){
+   const all=[entries.project,...business.map(x=>card('business',x.category,x.name,x.description,x.url)),...ideas.map(x=>card('ideas','Boiler Room',x.title,'','/boiler/?id='+x.id)),...proof,...endorsements].filter(Boolean)
+   return '<div class="ps-heading"><h2>Projects & credits</h2>'+(own?link('/district/#projects','Your activity →'):'')+'</div>'+
+    (all.join('')||'<p>No public projects yet.</p>')+(own?link('/boiler/?mine=1','My pitches →'):'')
+  }
+  if(tab==='Work')return '<div class="ps-heading"><h2>Experience</h2>'+(own?link('/shift/#resume','Edit résumé →'):'')+'</div>'+
+   [p.specialty,p.experience,p.goal,p.open].map((v,i)=>v?'<p><b>'+['MAXI of','Experience','Next goal','Open to'][i]+'</b> · '+e(v)+'</p>':'').join('')+
+   entries.project+(!own&&!byName('work')?'<h3>Services</h3>':'')
+  if(tab==='Markets')return '<div class="ps-heading"><h2>Markets</h2>'+(own?link('/markets/?watchlist=1','Edit watchlist →'):'')+'</div>'+
+    (!assets.length&&!$('.mf-profile .portfolio')?.textContent?'<p>No public market interests to show.</p>':'')
+  if(tab==='Manage')return `<div class="ps-heading"><h2>Manage profile</h2>${btn('Overview','Done')}</div>
+   <div class="ps-grid">${btn('edit',$('.profile-editor')?'Cancel editing':'Edit profile')}${btn('custom','Customize showcase')}${link('/shift/#resume','Edit résumé')}${btn('settings','Privacy & account')}${link('/district/#space','Directory listing')}${link('/shift/','My desk')}${link('/shift/#membership','Membership')}${btn('out','Sign out')}</div>`
+  if(tab==='More')return '<div class="ps-grid ps-more">'+(own?
+   btn('Replies','Replies')+btn('Reposts','Reposts')+btn('Career Passport','Career Passport')+link('/boiler/?saved=1','Saved ideas')+btn('Manage','Manage profile'):
+   ['Services','Teams','Reviews'].filter(byName).map(n=>btn(n,n)).join(''))+'</div>'
+  if(!tabs.includes(tab))return '<div class="ps-heading"><h2>'+e(tab)+'</h2></div>'
+  return ''
+ }
+ function refresh(){
+  if(!valid())return
+  const channel=$('.profile-channel.is-live a.main')
+  live.hidden=!channel
+  if(channel&&live.href!==channel.href)live.href=channel.href
+  const next=content()
+  if(next!==panel.rendered){panel.innerHTML=next;panel.rendered=next}
+ }
+ function select(name){
+  tab=name
+  const nativeBtn=byName(name)|| (name==='Work'?byName('services'):null)
+  const activity=['Replies','Reposts'].includes(name)
+  page.dataset.ps=name
+  page.classList.toggle('ps-stream',!!nativeBtn||activity)
+  sub.querySelectorAll('.ps-tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ps===(tabs.includes(name)?name:'More'))))
+  if(nativeBtn){
+   if($('.profile-stream.activity-filtering'))byName('posts')?.click()
+   nativeBtn.click()
+  }
+  if(activity)page.querySelectorAll('.profile-activity-popover button')[name==='Replies'?0:1]?.click()
+  refresh()
+ }
+ function click(ev){
+  const action=ev.target.closest('[data-ps]')?.dataset.ps
+  if(!action||!valid())return
+  if(action==='share')return share(page,owner)
+  if(action==='custom')return customize(page,data,style)
+  if(action==='settings')return document.dispatchEvent(new Event('maxi:account'))
+  if(action==='out')return $('.maxi-signout-button')?.click()
+  if(action==='edit'){
+   $('.edit-profile')?.click()
+   requestAnimationFrame(()=>{refresh();$('.profile-editor input')?.focus()})
+   return
+  }
+  select(action)
+  if(action==='Manage')sub.querySelector('.ps-tabs').scrollIntoView({block:'start'})
+  else if(!ev.target.closest('.ps-tabs'))sub.querySelector('.ps-tabs').scrollIntoView({block:'nearest'})
+ }
+ page.addEventListener('click',click)
+ page.addEventListener('maxi:resume',refresh)
+ const watcher=new MutationObserver(changes=>{
+  if(changes.some(c=>!panel.contains(c.target)&&!c.target.closest?.('.ps-dialog')))refresh()
+ })
+ watcher.observe(page,{childList:true,subtree:true,characterData:true})
+ page.classList.add('ps-ready')
+ select('Overview')
+ return ()=>{
+  watcher.disconnect()
+  page.removeEventListener('click',click);page.removeEventListener('maxi:resume',refresh)
+  page.classList.remove('ps-ready','ps-preview','ps-stream')
+  for(const el of [sub,top,tools,banner,live,...page.querySelectorAll('.ps-dialog')])el.remove()
+ }
+}
+let current=null
+function mount(){
+ const identity=document.querySelector('.profile-page .profile-identity')
+ const page=identity?.closest('.profile-page')
+ const own=page?.classList.contains('own-profile')
+ const key=own?'self':pathId()
+ if(current&&current.identity===identity&&current.key===key)return
+ current?.remove?.()
+ current=null
+ if(!page||!key||!page.querySelector('.profile-tabs'))return
+ const state=current={identity,key},start=token()
+ api('/district/showcase'+(own?'':'?id='+key)).then(data=>{
+  if(current===state&&start===token()&&identity.isConnected&&data.owner&&(own?data.mine:+key===data.owner)){
+   state.remove=createProfile(page,identity,data,own)
+  }
+ }).catch(()=>{}) // The standard profile stays usable if the showcase cannot load.
+}
+let scheduled=false
+new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;mount()})}}).observe(document.body,{childList:true,subtree:true})
+mount()

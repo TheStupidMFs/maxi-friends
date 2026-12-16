@@ -107,7 +107,7 @@ async function routeRequest(request, env, cors) {
     if(url.pathname.startsWith('/boardroom/'))return boardroom(request,url,env,cors,{requireModerator,requireSession,optionalSession,json,readJson,securityRateLimit,ensureDiscoveryTables,ensureJobsTables,ensureTeamsTables})
     if(url.pathname.startsWith('/ideas/'))return ideas(request,url,env,cors,{requireSession,optionalSession,requireModerator,json,readJson,securityRateLimit,pacificDate})
     if(url.pathname.startsWith('/access/'))return access(request,url,env,cors,{json,readJson,securityRateLimit,sha256,ensureMarketplaceAccounts,createEmployeeNumber,issueEmployeeSession,requireModerator,requireSession,portalRole})
-    if(url.pathname.startsWith('/district/'))return district(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ownedNfts,sha256,ensureJobsTables,ensureConversation,ensureDiscoveryTables})
+    if(url.pathname.startsWith('/district/'))return district(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ownedNfts,sha256,ensureJobsTables,ensureConversation,ensureDiscoveryTables,pacificDate,ensureV23Tables})
     if(url.pathname.startsWith('/shift/'))return shift(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,pacificDate,ownedNfts,sha256,ensureDiscoveryTables,ensureJobsTables,ensureMaxiCalendarTables})
     // No new deposits. Keep status, confirmation of prior transfers, refunds and release available.
     if(['/jobs/funding-quote','/jobs/fund','/jobs/x402/blockhash','/jobs/verify-paid'].includes(url.pathname))
@@ -3869,6 +3869,7 @@ async function ensureDiscoveryTables(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS maxi_discovery_profiles(employee_id INTEGER PRIMARY KEY,headline TEXT NOT NULL DEFAULT '',skills TEXT NOT NULL DEFAULT '[]',availability TEXT NOT NULL DEFAULT 'open',rate_label TEXT NOT NULL DEFAULT '',portfolio_url TEXT NOT NULL DEFAULT '',looking_for TEXT NOT NULL DEFAULT '',updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run()
   await db.prepare(`CREATE TABLE IF NOT EXISTS maxi_discovery_actions(id INTEGER PRIMARY KEY AUTOINCREMENT,sender_employee_id INTEGER NOT NULL,target_employee_id INTEGER NOT NULL,action TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(sender_employee_id,target_employee_id))`).run()
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_discovery_actions_target ON maxi_discovery_actions(target_employee_id,action,updated_at)`).run()
+  await db.prepare('CREATE TABLE IF NOT EXISTS world_social(player INTEGER,peer INTEGER,state TEXT,PRIMARY KEY(player,peer))').run()
   discoverySchemaReady = true
 }
 function appUsername(value, required = false) {
@@ -3921,9 +3922,10 @@ async function listDiscovery(request, url, env, cors) {
   const r = await env.DB.prepare(`${DISCOVERY_SELECT},
     (SELECT action FROM maxi_discovery_actions x WHERE x.sender_employee_id=? AND x.target_employee_id=e.id) match_status
     FROM employees e LEFT JOIN maxi_discovery_profiles d ON d.employee_id=e.id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_profile_banners bn ON bn.employee_id=e.id
-    WHERE e.id<>? AND e.status='ACTIVE' AND (?='' OR lower(e.app_username) LIKE ? OR lower(e.display_name) LIKE ? OR lower(e.bio) LIKE ? OR lower(COALESCE(d.headline,'')) LIKE ? OR lower(COALESCE(d.skills,'')) LIKE ?)
+    WHERE e.id<>? AND e.status='ACTIVE' AND e.is_public=1
+      AND NOT EXISTS(SELECT 1 FROM world_social WHERE state='block' AND ((player=? AND peer=e.id) OR (peer=? AND player=e.id))) AND (?='' OR lower(e.app_username) LIKE ? OR lower(e.display_name) LIKE ? OR lower(e.bio) LIKE ? OR lower(COALESCE(d.headline,'')) LIKE ? OR lower(COALESCE(d.skills,'')) LIKE ?)
     ORDER BY CASE COALESCE(d.availability,'open') WHEN 'open' THEN 0 ELSE 1 END,service_count DESC,e.updated_at DESC LIMIT 60`)
-    .bind(viewerId,viewerId,query,like,like,like,like,like).all()
+    .bind(viewerId,viewerId,viewerId,viewerId,query,like,like,like,like,like).all()
   return json({success:true,items:(r.results||[]).map(discoveryRow)},200,cors)
 }
 async function quickDiscovery(request, env, cors) {
@@ -3932,8 +3934,9 @@ async function quickDiscovery(request, env, cors) {
   await ensureDiscoveryTables(env.DB); await ensureJobsTables(env.DB); await ensureProfileAvatarTable(env.DB)
   const r = await env.DB.prepare(`${DISCOVERY_SELECT},'' match_status
     FROM employees e LEFT JOIN maxi_discovery_profiles d ON d.employee_id=e.id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_profile_banners bn ON bn.employee_id=e.id
-    WHERE e.id<>? AND e.status='ACTIVE' AND NOT EXISTS(SELECT 1 FROM maxi_discovery_actions x WHERE x.sender_employee_id=? AND x.target_employee_id=e.id)
-    ORDER BY CASE WHEN COALESCE(d.availability,'open')='open' THEN 0 ELSE 1 END,RANDOM() LIMIT 20`).bind(viewerId,viewerId).all()
+    WHERE e.id<>? AND e.status='ACTIVE' AND e.is_public=1
+      AND NOT EXISTS(SELECT 1 FROM world_social WHERE state='block' AND ((player=? AND peer=e.id) OR (peer=? AND player=e.id))) AND NOT EXISTS(SELECT 1 FROM maxi_discovery_actions x WHERE x.sender_employee_id=? AND x.target_employee_id=e.id)
+    ORDER BY CASE WHEN COALESCE(d.availability,'open')='open' THEN 0 ELSE 1 END,RANDOM() LIMIT 20`).bind(viewerId,viewerId,viewerId,viewerId).all()
   return json({success:true,items:(r.results||[]).map(discoveryRow)},200,cors)
 }
 async function getDiscoveryProfile(request, url, env, cors) {
@@ -3943,16 +3946,19 @@ async function getDiscoveryProfile(request, url, env, cors) {
   const id = Number(url.searchParams.get('employeeId')||0), username = appUsername(url.searchParams.get('username'))
   if (!id && !username) throw httpError(400,'Choose a worker profile.')
   const r = await env.DB.prepare(`${DISCOVERY_SELECT},
+    (SELECT COUNT(*) FROM maxi_people_follows WHERE target_employee_id=e.id) followerCount,
+    (SELECT COUNT(*) FROM maxi_people_follows WHERE follower_employee_id=e.id) followingCount,
     (SELECT action FROM maxi_discovery_actions x WHERE x.sender_employee_id=? AND x.target_employee_id=e.id) match_status
     FROM employees e LEFT JOIN maxi_discovery_profiles d ON d.employee_id=e.id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_profile_banners bn ON bn.employee_id=e.id
-    WHERE e.status='ACTIVE' AND (${id ? 'e.id=?' : 'lower(e.app_username)=?'}) LIMIT 1`).bind(viewerId,id||username).first()
+    WHERE e.status='ACTIVE' AND e.is_public=1
+      AND NOT EXISTS(SELECT 1 FROM world_social WHERE state='block' AND ((player=? AND peer=e.id) OR (peer=? AND player=e.id))) AND (${id ? 'e.id=?' : 'lower(e.app_username)=?'}) LIMIT 1`).bind(viewerId,viewerId,viewerId,id||username).first()
   if (!r) throw httpError(404,'Worker profile not found.')
   const services = await env.DB.prepare(`SELECT id,title,description,category,price_label,turnaround,portfolio_url FROM maxi_services WHERE employee_id=? AND status='active' ORDER BY updated_at DESC LIMIT 20`).bind(r.id).all()
   const posts = await env.DB.prepare(`SELECT id,body,created_at FROM maxi_floor_posts WHERE employee_id=? AND status='active' ORDER BY created_at DESC LIMIT 30`).bind(r.id).all()
   const teams = await env.DB.prepare(`SELECT t.id,t.name,m.role,l.mime_type logo_mime,l.data_base64 logo_data FROM maxi_team_members m JOIN maxi_teams t ON t.id=m.team_id LEFT JOIN maxi_team_logos l ON l.team_id=t.id WHERE m.employee_id=? AND t.status='active' ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END,t.updated_at DESC LIMIT 30`).bind(r.id).all()
   const reviews = await env.DB.prepare(`SELECT rv.id,rv.rating,rv.body,rv.created_at,e.display_name author_name FROM maxi_job_reviews rv JOIN employees e ON e.id=rv.author_employee_id WHERE rv.target_employee_id=? ORDER BY rv.created_at DESC LIMIT 30`).bind(r.id).all()
   const follow = Number(r.id) === Number(viewerId) ? null : await env.DB.prepare(`SELECT notifications FROM maxi_people_follows WHERE follower_employee_id=? AND target_employee_id=?`).bind(viewerId,r.id).first()
-  return json({success:true,following:Boolean(follow),notifications:Boolean(follow?.notifications),profile:discoveryRow(r),services:(services.results||[]).map(x=>({id:Number(x.id),title:x.title,description:x.description,category:x.category,priceLabel:x.price_label||'',turnaround:x.turnaround||'',portfolioUrl:x.portfolio_url||''})),posts:(posts.results||[]).map(x=>({id:Number(x.id),body:x.body,createdAt:x.created_at})),teams:(teams.results||[]).map(x=>({id:Number(x.id),name:x.name,role:x.role||'member',logoUrl:x.logo_data?`data:${x.logo_mime};base64,${x.logo_data}`:''})),reviews:(reviews.results||[]).map(x=>({id:Number(x.id),rating:Number(x.rating),body:x.body,authorName:x.author_name,createdAt:x.created_at}))},200,cors)
+  return json({success:true,followerCount:r.followerCount,followingCount:r.followingCount,following:Boolean(follow),notifications:Boolean(follow?.notifications),profile:discoveryRow(r),services:(services.results||[]).map(x=>({id:Number(x.id),title:x.title,description:x.description,category:x.category,priceLabel:x.price_label||'',turnaround:x.turnaround||'',portfolioUrl:x.portfolio_url||''})),posts:(posts.results||[]).map(x=>({id:Number(x.id),body:x.body,createdAt:x.created_at})),teams:(teams.results||[]).map(x=>({id:Number(x.id),name:x.name,role:x.role||'member',logoUrl:x.logo_data?`data:${x.logo_mime};base64,${x.logo_data}`:''})),reviews:(reviews.results||[]).map(x=>({id:Number(x.id),rating:Number(x.rating),body:x.body,authorName:x.author_name,createdAt:x.created_at}))},200,cors)
 }
 async function updateDiscoveryProfile(request, env, cors) {
   const s = await requireSession(request, env), b = await readJson(request)
@@ -4129,11 +4135,14 @@ async function verifyTeamVerificationPayment(request,env,cors){
 async function listFloorPosts(request,env,cors){
   const s=await optionalSession(request,env),viewerId=Number(s?.employee_id||0),params=new URL(request.url).searchParams,followingOnly=params.get('following')==='1';await ensureV23Tables(env.DB);await ensurePeopleFollowTable(env.DB);await ensureProfileAvatarTable(env.DB)
   const mediaBase=new URL('/floor/image',request.url).href
-  const followingFilter=followingOnly?` AND (p.employee_id=? OR EXISTS(SELECT 1 FROM maxi_people_follows f2 WHERE f2.follower_employee_id=? AND f2.target_employee_id=p.employee_id))`:``
+  const mine=params.get('mine')==='1'
+  if(mine&&!viewerId)throw httpError(401,'Sign in to see your posts.')
+  const followingFilter=mine?' AND p.employee_id=?':followingOnly?` AND (p.employee_id=? OR EXISTS(SELECT 1 FROM maxi_people_follows f2 WHERE f2.follower_employee_id=? AND f2.target_employee_id=p.employee_id))`:``
   const statement=env.DB.prepare(`SELECT p.id,p.body,p.created_at,p.employee_id,p.team_id,p.post_type,
     CASE WHEN substr(p.media_url,1,11)='data:image/' THEN 'data:image/' ELSE p.media_url END media_url,
     e.display_name,e.app_username,e.is_public,e.status author_status,e.primary_nft_image,e.account_type,a.employee_id avatar_data,t.name team_name,t.ticker,(SELECT COUNT(*) FROM mf_floor_replies WHERE post_id=p.id) reply_count,(SELECT COUNT(*) FROM maxi_floor_likes l WHERE l.post_id=p.id) like_count,(SELECT 1 FROM maxi_floor_likes l WHERE l.employee_id=? AND l.post_id=p.id) liked,(SELECT COUNT(*) FROM maxi_floor_reposts r WHERE r.post_id=p.id) repost_count,(SELECT 1 FROM maxi_floor_reposts r WHERE r.employee_id=? AND r.post_id=p.id) reposted,(SELECT 1 FROM maxi_floor_bookmarks b WHERE b.employee_id=? AND b.post_id=p.id) bookmarked,(SELECT 1 FROM maxi_people_follows f WHERE f.follower_employee_id=? AND f.target_employee_id=p.employee_id) following FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_teams t ON t.id=p.team_id WHERE p.status='active'${followingFilter} ORDER BY p.created_at DESC,p.id DESC LIMIT 80`)
-  const r=followingOnly?await statement.bind(viewerId,viewerId,viewerId,viewerId,viewerId,viewerId).all():await statement.bind(viewerId,viewerId,viewerId,viewerId).all()
+  const filterArgs=mine?[viewerId]:followingOnly?[viewerId,viewerId]:[]
+  const r=await statement.bind(viewerId,viewerId,viewerId,viewerId,...filterArgs).all()
   return json({success:true,items:(r.results||[]).map(x=>({id:Number(x.id),body:x.body,mediaUrl:x.media_url?.startsWith('data:image/')?mediaBase+'?post='+x.id:x.media_url||'',type:x.post_type,author:x.display_name,username:x.app_username||'',authorEmployeeId:Number(x.employee_id),employeeId:Number(x.employee_id),avatarUrl:!x.is_public||x.author_status!=='ACTIVE'?'':x.avatar_data?mediaBase+"?avatar="+x.employee_id:(x.primary_nft_image||''),isHolder:x.account_type!=='builder',mine:Number(x.employee_id)===Number(viewerId),following:Boolean(x.following),teamId:x.team_id?Number(x.team_id):null,teamName:x.team_name||'',ticker:x.ticker||'',commentCount:Number(x.reply_count||0),liked:Boolean(x.liked),likeCount:Number(x.like_count||0),reposted:Boolean(x.reposted),repostCount:Number(x.repost_count||0),bookmarked:Boolean(x.bookmarked),createdAt:x.created_at}))},200,cors)
 }
 async function createFloorPost(request,env,cors){

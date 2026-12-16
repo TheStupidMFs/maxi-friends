@@ -53,7 +53,30 @@ test('authenticated Floor lifecycle and rejection of expired sessions',async t=>
   const activity=await call('comments?mine=1&employeeId=10')
   assert.equal(activity.items[0].postBody,'Testing $SOL')
   assert.equal(activity.items[0].avatarUrl,'https://worker.test/profile/avatar/public?employeeId=7')
+  db.exec(`ALTER TABLE employees ADD COLUMN bio TEXT;
+    ALTER TABLE employees ADD COLUMN department TEXT;
+    ALTER TABLE employees ADD COLUMN position TEXT;
+    ALTER TABLE employees ADD COLUMN updated_at TEXT;
+    ALTER TABLE employees ADD COLUMN created_at TEXT DEFAULT '2025-06-01';
+    CREATE TABLE attendance(employee_id INTEGER,clock_in_date TEXT);
+    INSERT INTO employees(id,display_name,status,is_public) VALUES(8,'Other member','ACTIVE',1);
+    INSERT INTO maxi_floor_posts(employee_id,body) VALUES(8,'Another update');
+    INSERT INTO maxi_people_follows(follower_employee_id,target_employee_id) VALUES(8,7)`)
+  assert.deepEqual((await call('posts?mine=1')).items.map(p=>p.id),[postId])
+  await call('posts?mine=1',null,false,401)
+  assert.equal((await call('posts?following=1')).items.length,1)
+  const prefs={preset:'Creator',accent:'Plum',order:['post'],pin:postId}
+  await call('../district/showcase',prefs)
+  assert.equal((await call('../district/showcase?id=7',null,false)).pin.body,'Testing $SOL')
+  assert.equal((await call('../discovery/profile?employeeId=7',null,false)).followerCount,1)
+  assert.equal((await call('../discovery/profile?employeeId=8')).followingCount,1)
+  assert.equal((await call('../discovery')).items.length,1)
+  db.exec("INSERT INTO world_social VALUES(8,7,'block')")
+  await call('../discovery/profile?employeeId=8',null,true,404)
+  assert.equal((await call('../discovery/quick')).items.length,0)
   db.exec('UPDATE employees SET is_public=0')
+  await call('../discovery/profile?employeeId=7',null,false,404)
+  assert.equal((await call('../discovery',null,false)).items.length,0)
   assert.equal((await call('comments?postId='+postId,null,false)).items[0].avatarUrl,'')
   await call('repost',{postId,reposted:false},false,401)
   db.exec("UPDATE employee_sessions SET expires_at='invalid'")

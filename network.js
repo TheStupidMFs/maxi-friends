@@ -205,13 +205,13 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=board1'
+  controls.src='/mobile.js?v=studio1'
   controls.defer=true
   document.head.append(controls)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
   if(document.getElementById('root')){
     const css=document.createElement('link');css.rel='stylesheet';css.href='/shift/connect.css'
-    const app=document.createElement('script');app.src='/shift/connect.js?v=bell10'
+    const app=document.createElement('script');app.src='/shift/connect.js?v=studio1'
     document.head.append(css,app)
   }
   function mount(){

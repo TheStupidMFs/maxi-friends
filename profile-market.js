@@ -179,8 +179,9 @@
       const channel=channels.find(x=>Number(x.employeeId)===Number(id))
       if(!channel)return
       const div=zone.querySelector('.stream')
-      div.className='mf-buttons'
+      div.className='mf-buttons profile-channel'
       if(channel.isLive||Date.parse(channel.nextShow)>Date.now()){
+        if(channel.isLive)div.classList.add('is-live')
         div.innerHTML=`<a class="mf-action main" href="/live/?channel=${encodeURIComponent(channel.uid)}">${channel.isLive?'Watch live':'Next show · '+new Date(channel.nextShow).toLocaleString()}</a>`
       }
       if(!own){
