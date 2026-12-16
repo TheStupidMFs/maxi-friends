@@ -12,6 +12,7 @@
     "database_id": "7e225e03-8c3c-4a4f-80e8-e2421694411b"
   }],
   "vars": {
+    "PLUS_CHECKOUT": "closed",
     "CLOUDFLARE_ACCOUNT_ID": "b5ec79870768d72a41b9c987191ea09e"
   }
 }
