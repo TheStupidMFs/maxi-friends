@@ -22,6 +22,7 @@
   const linkCoins=text=>esc(text).replace(/(^|[^\w$])\$([a-z0-9]{1,20})\b/gi,(_,space,s)=>space+'<a class="mf-tag" href="'+coin(s)+'">$'+s.toUpperCase()+'</a>')
   const icons={
     Network:'M9 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M1 20v-2a5 5 0 0 1 10 0v2M21 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M13 20v-2a5 5 0 0 1 10 0v2',
+    Membership:'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM2 9h20M6 14h4m6 0h2',
     Me:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
     Boardroom:'M3 6h7l2 2h9v12H3zM8 12h8M8 16h5',
     Boiler:'M12 3C10 9 18 9 13 15Q9 13 9 9Q3 14 6 19C11 25 24 20 18 10Z',
@@ -50,6 +51,7 @@
   const draw=path=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
   const destinations=[
     ['My profile','/profile',icons.Me],
+    ['My Membership','/membership/',icons.Membership],
     ['Inbox','/inbox',icons.Inbox],
     ['MAXI HQ','/shift/',icons.HQ],
     ['Boardroom','/boardroom/',icons.Boardroom],
@@ -64,7 +66,6 @@
     ['Teams','/teams','M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20a7 6 0 0 1 14 0M17 4a4 4 0 0 1 0 8m1 3q4 1 4 5'],
     ['Creator Studio','/creator-studio/','M3 5h13v14H3zM16 10l6-4v12l-6-4M7 9l4 3-4 3z'],
     ['Calendar','/calendar','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 14h1m4 0h1m-6 3h1'],
-    ['Membership','/shift/#membership','M3 5h18v14H3zM7 10h4m-4 4h10m-2-4h2'],
     ['Wallet','/wallet','M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14q0 2 2 2h15v-5m0-9v4m1 0h-5a2.5 2.5 0 0 0 0 5h5z']
   ]
   menu.innerHTML=`<form method="dialog"><h2 tabindex="-1" autofocus>Me &amp; more</h2><button aria-label="Close menu">${draw('M6 6l12 12M6 18L18 6')}</button></form>
@@ -211,7 +212,7 @@
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
   if(document.getElementById('root')){
     const css=document.createElement('link');css.rel='stylesheet';css.href='/shift/connect.css'
-    const app=document.createElement('script');app.src='/shift/connect.js?v=studio1'
+    const app=document.createElement('script');app.src='/shift/connect.js?v=member1'
     document.head.append(css,app)
   }
   function mount(){
@@ -228,7 +229,8 @@
     if(nav?.querySelector('a[href="/profile"]')&&!nav.querySelector('.mf-extra')){
       const extra=document.createElement('div')
       extra.className='mf-extra'
-      extra.innerHTML=item('Watchlist','/markets/?watchlist=1')+
+      extra.innerHTML=item('Membership','/membership/','My Membership')+
+        item('Watchlist','/markets/?watchlist=1')+
         '<div class="nav-section">Community</div>'+
         item('Network','/district/','People &amp; teams')+
         item('Boiler','/boiler/','Ideas &amp; feedback')+

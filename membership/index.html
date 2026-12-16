@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Membership · Maxi Friends</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/maxi.svg">
+<link rel="stylesheet" href="/network.css?v=profile1">
+<link rel="stylesheet" href="/mobile.css?v=6">
+<link rel="stylesheet" href="/gather.css?v=g1">
+<link rel="stylesheet" href="app.css">
+<script src="/account-guard.js?v=6"></script>
+<script defer src="/network.js?v=member1"></script>
+<script defer src="/gather.js?v=g2"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+ <div class="wrap bar">
+  <a href="/" class="logo" aria-label="Maxi Friends home"><img src="/assets/maxi-wordmark.svg" alt=""><b>+</b></a>
+  <nav aria-label="Main navigation"><a href="/">Floor</a><a href="/markets/">Markets</a><a href="/live/">Live</a><a href="/district/">Network</a></nav>
+  <a class="gift" id="account" href="/profile">My profile</a>
+  <button data-more aria-label="More destinations">Me ▾</button>
+ </div>
+</header>
+<div class="live-mobile-nav"></div>
+<main class="wrap" id="membership">
+ <div class="hello"><h1>My Membership<span>.</span></h1><small id="status" role="status">Checking your membership…</small></div>
+ <section class="top" hidden>
+  <div class="stage">
+   <div id="holder"><button id="card" aria-label="Flip membership card" aria-pressed="false"><canvas id="front" width="1600" height="1000"></canvas><canvas id="back" width="1600" height="1000"></canvas><span id="glint"></span></button></div>
+   <div class="commands"><button id="flip"><i data-i="flip"></i> Flip card</button><button id="save"><i data-i="save"></i> Save image</button></div>
+
+  </div>
+  <div class="panel">
+   <div class="eyebrow"><i data-i="star"></i> <span id="mode"></span></div>
+   <h2 id="title"></h2>
+   <div class="tiers" aria-label="Preview a membership tier" role="group"></div>
+   <div class="summary" aria-live="polite"><p id="intro"></p>
+    <div class="metrics"><div><i data-i="coin"></i><div><b id="bucks"></b><span>MAXI Bucks balance</span></div></div><div><i data-i="store"></i><div><b id="licenses"></b><span id="licenseName">Business licenses</span></div></div></div>
+    <div id="perk"></div>
+   </div>
+   <div class="cta"><button id="compare" class="primary">Compare tiers</button><button id="manage" class="manage">Manage membership</button></div>
+  </div>
+ </section>
+ <section id="benefits" hidden><div class="heading"><h2>Member tools</h2><a href="/calendar">Calendar</a></div><div class="tiles"></div></section>
+ <footer><a href="/">Back to Floor</a> · <a href="/shift/">MAXI HQ</a></footer>
+</main>
+<dialog id="options" aria-labelledby="dtitle"><div class="cap"><h2 id="dtitle"></h2><button aria-label="Close" id="close">×</button></div><div id="detail"></div></dialog>
+</body></html>
