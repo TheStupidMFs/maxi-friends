@@ -66,7 +66,7 @@
       const cut=document.createElement('button')
       cut.className='mx-clip'
       cut.textContent='Clip'
-      cut.onclick=()=>import('/live/clip.js?v=clear1').then(m=>m.clip(channel))
+      cut.onclick=()=>import('/live/clip.js?v=clip2').then(m=>m.clip(channel))
       next.querySelector('.maxi-live-browse').before(cut)
     }
     if (channels.length > 1) next.querySelector('.maxi-live-browse').textContent = `All ${channels.length} live →`;
