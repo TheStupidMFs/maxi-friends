@@ -1,0 +1,89 @@
+import {day,ranges} from './stuck.js?v=1'
+
+const green='#00845f',red='#ca3949',blue='#1849dc'
+const stamp=(time,intraday)=>new Date(time).toLocaleString('en-US',intraday?
+  {hour:'numeric',minute:'2-digit'}:{month:'short',day:'numeric'})
+const line=(x,y,x2,y2,color,extra='')=>`<line x1="${x}" x2="${x2}" y1="${y}" y2="${y2}" stroke="${color}" ${extra}/>`
+
+// Time is continuous. Sparse pools must not look like uniformly spaced trades.
+export function plot(node,series,markers,candles,money,onPick,picked){
+  const {points,range,stepMs,asOf}=series
+  const svg=node.querySelector('svg'),readout=node.querySelector('output')
+  const w=svg.clientWidth,h=svg.clientHeight
+  if(!w||!h)return
+  const left=12,right=w-80,top=18,bottom=h-64
+  const duration=ranges[range]*day,start=asOf-duration
+  const x=t=>left+(right-left)*(t-start)/duration
+  const bars=points.filter(p=>p.timestamp>=start)
+  const low=Math.min(...bars.map(p=>p.low),...markers.map(t=>t.price))
+  const high=Math.max(...bars.map(p=>p.high),...markers.map(t=>t.price))
+  const pad=Math.max((high-low)*.08,high*.0001)
+  const y=p=>top+(bottom-top)*(high+pad-p)/(high-low+pad*2)
+  const barW=Math.max(1,(right-left)*stepMs/duration*.74)
+  const maxVol=Math.max(1,...bars.map(p=>p.volume))
+  const parts=['<defs><linearGradient id="price-fill" x2="0" y2="1"><stop stop-color="#3f74ff" stop-opacity=".24"/><stop offset="1" stop-color="#3f74ff" stop-opacity="0"/></linearGradient></defs>']
+  for(let i=0;i<=4;i++){
+    const price=high+pad-i*(high-low+2*pad)/4
+    parts.push(line(0,y(price),right,y(price),'#e6eaf1'),`<text x="${w-1}" y="${y(price)+4}" text-anchor="end">${money(price)}</text>`)
+  }
+  const ticks=w<450?3:5
+  for(let i=0;i<ticks;i++){
+    const t=start+duration*i/(ticks-1)
+    parts.push(`<text x="${i===0?0:x(t)}" text-anchor="${!i?'start':i===ticks-1?'end':'middle'}" y="${h-5}">${stamp(t,range==='1d')}</text>`)
+  }
+  parts.push(`<text x="${w-2}" y="${h-29}" text-anchor="end">Vol USD</text>`)
+  if(picked!=null){
+    parts.push(line(x(picked),top,x(picked),h-21,blue,'opacity=".14" stroke-width="'+Math.max(8,barW+4)+'"'))
+  }
+  for(const p of bars){
+    const px=x(p.timestamp),c=p.close>=p.open?green:red
+    const height=(p.volume||0)/maxVol*31
+    parts.push(line(px,h-22,px,h-22-height,c,`stroke-width="${barW}" opacity=".42"`))
+    if(candles)parts.push(line(px,y(p.high),px,y(p.low),c),
+      line(px,y(p.open),px,y(p.close)+(p.close===p.open?1:0),c,`stroke-width="${barW}"`))
+  }
+  if(!candles){
+    const path=bars.map(p=>x(p.timestamp)+' '+y(p.close)).join(' L')
+    const last=bars.at(-1)
+    parts.push(`<path d="M${path} V${bottom} H${x(bars[0].timestamp)} Z" fill="url(#price-fill)"/>
+      <path d="M${path}" stroke="${blue}" fill="none" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="${x(last.timestamp)}" cy="${y(last.close)}" r="4" fill="${blue}"/>`)
+  }
+  for(const m of markers){
+    parts.push(`<g transform="translate(${x(m.time)} ${y(m.price)})"><title>${m.side} · ${money(m.price)} · ${stamp(m.time,true)}</title>
+      <circle r="10" fill="${m.side==='Buy'?green:red}" stroke="white" stroke-width="1.6"/>
+      <text text-anchor="middle" y="4" style="fill:white;font-weight:800">${m.side[0]}</text></g>`)
+  }
+  svg.innerHTML=parts.join('')+'<g class="probe"></g>'
+  const probe=svg.querySelector('.probe')
+  const items=[...bars.map(p=>({...p,time:p.timestamp})),...markers].sort((a,b)=>a.time-b.time)
+  let current=items.length-1
+  function inspect(i,active=true){
+    current=i
+    const p=items[i],px=x(p.time),py=y(p.price)
+    probe.innerHTML=active?line(px,4,px,h-20,blue,'stroke-dasharray="3 3"')+line(0,py,right,py,blue,'stroke-dasharray="3 3"')+
+      `<circle cx="${px}" cy="${py}" r="${p.side?12:5}" stroke="${blue}" stroke-width="2" fill="${p.side?'none':'white'}"/>`:''
+    const stats=p.side?`${p.side} · ${money(p.volume)} at ${money(p.price)}`:candles?
+      `O ${money(p.open)}   H ${money(p.high)}   L ${money(p.low)}   C ${money(p.close)}`:
+      `${money(p.price)}   Vol ${money(p.volume)}`
+    readout.textContent=stamp(p.time,false)+' · '+stamp(p.time,true)+'   '+stats
+  }
+  svg.onpointerdown=svg.onpointermove=e=>{
+    const {left,top}=svg.getBoundingClientRect()
+    const dist=p=>Math.hypot(x(p.time)-e.clientX+left,y(p.price)-e.clientY+top)
+    const near=p=>p.side&&dist(p)<15?dist(p)-20:Math.abs(x(p.time)-e.clientX+left)
+    inspect(items.reduce((j,p,i)=>near(p)<near(items[j])?i:j,0))
+  }
+  const bucket=item=>item.side?Math.floor(item.time/stepMs)*stepMs:item.time
+  svg.onclick=onPick?()=>onPick(bucket(items[current])):null
+  svg.onkeydown=e=>{
+    if(e.key==='Enter'&&onPick){e.preventDefault();onPick(bucket(items[current]));return}
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
+    e.preventDefault()
+    inspect(e.key==='Home'?0:e.key==='End'?items.length-1:Math.min(items.length-1,Math.max(0,current+(e.key==='ArrowLeft'?-1:1))))
+  }
+  svg.onpointerleave=e=>{if(e.pointerType==='mouse')inspect(items.length-1,false)}
+  svg.onblur=()=>inspect(items.length-1,false)
+  const selected=items.findIndex(p=>p.time===picked)
+  inspect(selected>=0?selected:current,false)
+}
