@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 330">
+<defs>
+ <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2.3" fill="#fff" opacity=".3"/></pattern>
+ <pattern id="windows" width="19" height="23" patternUnits="userSpaceOnUse"><path fill="#ffdf49" d="M3 5h10v10H3z"/></pattern>
+ <path id="spark" d="M0-21Q2-2 18 0Q2 2 0 21Q-2 2-18 0Q-2-2 0-21"/>
+ <linearGradient id="gold"><stop stop-color="#ffbe17"/><stop offset=".2" stop-color="#fff187"/><stop offset=".5" stop-color="#ffda29"/><stop offset="1" stop-color="#f89513"/></linearGradient>
+</defs>
+<circle cx="252" cy="187" r="177" fill="url(#dots)"/><circle cx="252" cy="187" r="150" fill="#123db7" stroke="#7095fc" stroke-width="2"/>
+<path fill="#11318c" d="M0 330V242l33-15v-24l33-16 27 15v28l55 25h192l27-99 48-26 38 18v55l27-9v136Z"/>
+<path fill="url(#windows)" d="M370 164l40-20v185h-40ZM40 213l22-12v128H40Zm399 14 41-16v118h-41Z"/>
+<g transform="translate(243 169) rotate(-9)" stroke="#101932" stroke-width="5" stroke-linejoin="round">
+ <path fill="#ff5240" d="M-116 11q-32 32-87 23l29 29-13 33q53 8 113-48M109-14q36 14 79-27l-4 36 25 15q-34 36-102 27"/>
+ <path fill="#ffb310" d="M-76-74h-55q8 87 83 91l-3-24q-44-4-52-46h25ZM76-74h55Q123 13 48 17l3-24q44-4 52-46H78Z"/>
+ <path fill="url(#gold)" d="M-83-90H83L72-17Q67 27 16 43v24l37 13v16H-53V80l37-13V43Q-67 27-72-17Z"/>
+ <path d="M-58-70l6 43q3 21 25 33" fill="none" stroke="#fffacb" stroke-width="10" stroke-linecap="round"/>
+ <rect x="-93" y="-106" width="186" height="23" rx="8" fill="#ffe55d"/>
+ <path fill="#1c4cc5" d="M-59 86H65l11 39H-74Z"/><path fill="#121936" d="M-81 124H82v14H-81Z"/>
+ <path fill="#fff1b0" d="M-39 95h78v21h-78Z"/>
+ <path fill="#ff5140" d="M0-70l13 26 30 4-22 20 6 30L0-4-27 10l6-30-22-20 30-4Z"/>
+</g>
+<g fill="#fffcef"><use href="#spark" x="89" y="76"/><use href="#spark" x="379" y="49"/><use href="#spark" x="344" y="226"/></g>
+<path fill="none" stroke-width="9" stroke="#ffdc31" d="M74 139l-14 17m240-118 19-18m83 72 7 19M138 265l-19 13"/>
+</svg>

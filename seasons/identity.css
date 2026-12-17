@@ -1,0 +1,25 @@
+.sx-art{box-sizing:border-box;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:19px;border-radius:15px;color:#fff;background-color:#1248d7;background-image:radial-gradient(#ffffff2e 1.2px,transparent 1.5px);background-size:12px 12px;font:600 15px/1.3 Arial;overflow-wrap:anywhere;min-height:98px}
+.sx-art[data-art=cup]{background:#1345cd url('/seasons/cup.svg') right bottom / auto 92% no-repeat;padding-right:130px}
+@media(max-width:540px){.sx-art[data-art=cup]{background-size:95px auto;padding-right:92px}}
+.sx-art[data-art=wire]{background-color:#0a285e;background-image:linear-gradient(30deg,#5892df 1px,transparent 1px),linear-gradient(150deg,#5892df 1px,transparent 1px),linear-gradient(90deg,#5ca2ff69 1px,transparent 1px);background-size:24px 16px}
+.sx-art[data-art=dusk]{background:radial-gradient(ellipse at 91% 23%,#ffe660 0 6%,transparent 6.5%),linear-gradient(170deg,#6628a2,#e24446 55%,#ef9335 56%,#501a84 61%,#141b54 62%)}
+.sx-art>div{min-width:0;max-width:100%}
+.sx-art strong{display:inline-block;font:900 22px/1.2 Arial;color:white;letter-spacing:-.04em;max-width:100%}
+.sx-art[data-plate]:not([data-plate=""]):not([data-plate="undefined"]) strong{border-radius:8px;padding:6px 10px}
+.sx-art[data-plate=gold] strong{background:linear-gradient(125deg,#ffb716,#fff19b,#ffc21a);color:#222039}
+.sx-art[data-plate=prism] strong{background:linear-gradient(125deg,#ffaae4,#efe7ff,#81fff5);color:#222039}
+.sx-art[data-plate=blueprint] strong{background:#0735a7;outline:2px dashed #b1d4ff}
+#cm .sx-art small,.sx-art small{color:#fff;display:block;margin-top:7px;font:600 13px/1.3 Arial;text-shadow:0 1px 3px #143288}
+.sx-art [data-badge]{display:inline-flex;align-items:center;gap:7px;color:#172039;background:#fff7d6;padding:8px 11px;border-radius:30px;font:bold 13px Arial}
+.sx-art [data-badge]::before{content:'';width:15px;height:15px;border-radius:50%;display:block;background:#fd533e;outline:2px solid #ffb8aa}
+.sx-art [data-badge=ticket]::before{background:#ffcd12;border:2px solid #1c2541;border-radius:3px;outline:none;transform:rotate(-15deg)}
+.sx-art [data-badge=nova]::before{background:#184af1;clip-path:polygon(50% 0,60% 36%,100% 50%,60% 64%,50% 100%,40% 64%,0 50%,40% 36%);border-radius:0}
+@media(prefers-reduced-motion:no-preference){
+.sx-art [data-badge=nova]::before{animation:sx-rotate 5s linear infinite}
+.sx-art [data-badge=signal]::before{animation:sx-pulse 1.8s ease-in-out infinite}
+@keyframes sx-rotate{to{transform:rotate(360deg)}}
+@keyframes sx-pulse{50%{transform:scale(.72);outline-width:5px}}
+}
+.sx-profile{margin:10px 14px}
+.sx-career{display:block;padding:9px 1px;min-height:38px;font:700 13px/1.5 Arial;color:#1543b5;text-decoration:none;overflow-wrap:anywhere}
+.sx-career:hover{text-decoration:underline}

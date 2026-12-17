@@ -21,6 +21,7 @@
   const coin=s=>'/markets/?'+(major.includes(s.toUpperCase())?'asset=':'search=')+encodeURIComponent(s)
   const linkCoins=text=>esc(text).replace(/(^|[^\w$])\$([a-z0-9]{1,20})\b/gi,(_,space,s)=>space+'<a class="mf-tag" href="'+coin(s)+'">$'+s.toUpperCase()+'</a>')
   const icons={
+    Seasons:'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6M12 15v6m-5 0h10',
     Radar:'M12 12L20 4M15 3a9.5 9.5 0 1 0 6 6M12 7a5 5 0 1 0 5 5',
     Network:'M9 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M1 20v-2a5 5 0 0 1 10 0v2M21 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M13 20v-2a5 5 0 0 1 10 0v2',
     Membership:'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM2 9h20M6 14h4m6 0h2',
@@ -57,6 +58,9 @@
     ['MAXI HQ','/shift/',icons.HQ],
     ['MAXI Bot','/shift/#bot','M12 3v4M4 7h16v12H4ZM8 12v2m8-2v2M1 11v4m22-4v4'],
     ['Handshakes','/district/?panel=handshakes','M2 8l6-4 4 1 5-1 5 4v7l-9 6L2 15Zm10-3-5 5q2 3 6-1l7 7m-5 1 2 2'],
+    ['MAXI Seasons','/seasons/',icons.Seasons],
+    ['Live audio','/seasons/#audio','M3 9v6m4-9v12m5-15v18m5-15v12m4-9v6'],
+    ['Bounties','/seasons/#tasks',icons.Boardroom],
     ['MAXI Radar','/community/',icons.Radar],
     ['Circles','/community/#circles',icons.Network],
     ['Convictions','/community/#calls',icons.Markets],
@@ -235,6 +239,11 @@
   communityStyle.href='/community/connect.css'
   document.head.append(communityStyle)
   import('/community/connect.js').catch(()=>{})
+  const identityStyle=document.createElement('link')
+  identityStyle.rel='stylesheet'
+  identityStyle.href='/seasons/identity.css'
+  document.head.append(identityStyle)
+  import('/seasons/connect.js').catch(()=>{})
   if(document.getElementById('root')){
     const css=document.createElement('link');css.rel='stylesheet';css.href='/shift/connect.css'
     const app=document.createElement('script');app.src='/shift/connect.js?v=member1'
@@ -266,6 +275,7 @@
         item('Watchlist','/markets/?watchlist=1')+
         '<div class="nav-section">Community</div>'+
         item('Network','/district/','People &amp; teams')+
+        item('Seasons','/seasons/','MAXI Seasons')+
         item('Radar','/community/','MAXI Radar')+
         item('Boiler','/boiler/','Ideas &amp; feedback')+
         item('Boardroom','/boardroom/','Project directory')+

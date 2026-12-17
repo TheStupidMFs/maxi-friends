@@ -5,7 +5,7 @@ export const circleSchema=[
  'cm_notes(id INTEGER PRIMARY KEY AUTOINCREMENT,room INTEGER,author INTEGER,kind TEXT,body TEXT,created INTEGER,done INTEGER DEFAULT 0)',
  'cm_stars(room INTEGER,coin TEXT,author INTEGER,PRIMARY KEY(room,coin))'
 ]
-export async function circleRoute({db,q,id,write,b,params,now,fail,safeId,read,accessible,visible}){
+export async function circleRoute({limit=12,db,q,id,write,b,params,now,fail,safeId,read,accessible,visible}){
  const member=(room,person)=>q("SELECT state FROM cm_members WHERE room=? AND person=?",room,person).first()
  const txt=(value,max)=>{
   if(typeof value!=='string'||!value.trim()||value.trim().length>max)fail(400,'Check the length of your entry.')
@@ -22,7 +22,7 @@ export async function circleRoute({db,q,id,write,b,params,now,fail,safeId,read,a
  }
  if(write&&b.action==='create'){
   const name=txt(b.name,45)
-  if((await q("SELECT count(*) n FROM cm_groups WHERE owner=?",id).first()).n>=12)fail(409,'You can host up to 12 circles.')
+  if((await q("SELECT count(*) n FROM cm_groups WHERE owner=?",id).first()).n>=limit)fail(409,'You can host up to '+limit+' circles.')
   const [created]=await db.batch([q('INSERT INTO cm_groups(owner,name,created) VALUES(?,?,?)',id,name,now),
    q("INSERT INTO cm_members SELECT max(id),?,'joined' FROM cm_groups",id)])
   return {room:created.meta.last_row_id}
