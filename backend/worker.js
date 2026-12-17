@@ -1,3 +1,4 @@
+import {scheduleFloor,publishDue} from './floor-schedule.js'
 import {coffee} from './coffee.js'
 import {billing,entitlement} from './plus.js'
 import {boardroom} from './boardroom.js'
@@ -84,13 +85,14 @@ export default {
   // settled on their own, so a payment problem never holds them up (and the reverse).
   async scheduled(event, env, ctx) {
     if (event.cron === '* * * * *') {
-      try {
-        await maintainStreams(env, Math.floor(event.scheduledTime / 60000))
-        observe('stream-maintenance',null)
-      } catch(error) {
-        observe('stream-maintenance','maintenance-failed')
-        throw error
-      }
+      const jobs = await Promise.allSettled([
+        maintainStreams(env, Math.floor(event.scheduledTime / 60000)),
+        publishDue(env,announceFloorPost)
+      ])
+      observe('stream-maintenance',jobs[0].status==='fulfilled'?null:'maintenance-failed')
+      if (jobs[1].status==='rejected') console.error('Scheduled Floor publication failed')
+      const failed = jobs.find(job=>job.status==='rejected')
+      if (failed) throw failed.reason
       return
     }
     const work = Promise.all([
@@ -376,6 +378,8 @@ async function routeRequest(request, env, cors) {
       const bytes=Uint8Array.from(atob(found[2]), c=>c.charCodeAt(0))
       return new Response(bytes,{headers:{...cors,'Content-Type':found[1],'Cache-Control':avatar?'private, no-cache':'public,max-age=120','X-Content-Type-Options':'nosniff'}})
     }
+    if (url.pathname === '/floor/scheduled' && ['GET','POST'].includes(request.method))
+      return scheduleFloor(request,url,env,cors,{requireSession,readJson,httpError,positiveId,securityRateLimit,ensureV23Tables,json})
     if (url.pathname === '/floor/comments' && ['GET','POST'].includes(request.method)) return floorReplies(request, env, cors)
     if (url.pathname === '/floor/posts' && request.method === 'GET') return listFloorPosts(request, env, cors)
     if (url.pathname === '/floor/posts' && request.method === 'POST') return createFloorPost(request, env, cors)
@@ -4174,12 +4178,16 @@ async function createFloorPost(request,env,cors){
   const mediaUrl=floorImage(b.mediaDataUrl,httpError)||cleanOptionalHttps(b.mediaUrl,'Media link')
   const body=cleanText(b.body,800,!mediaUrl),postType=['update','available','job','clock','ore','alpha'].includes(String(b.postType))?String(b.postType):'update'
   const result=await env.DB.prepare(`INSERT INTO maxi_floor_posts(employee_id,team_id,body,media_url,post_type,status,created_at,updated_at) VALUES(?,?,?,?,?,'active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`).bind(s.employee_id,teamId,body,mediaUrl,postType).run()
-  const id=Number(result.meta?.last_row_id||0);await ensurePeopleFollowTable(env.DB)
-  const followers=await env.DB.prepare(`SELECT follower_employee_id FROM maxi_people_follows WHERE target_employee_id=? AND notifications=1`).bind(s.employee_id).all()
-  const author=await env.DB.prepare(`SELECT display_name FROM employees WHERE id=?`).bind(s.employee_id).first()
-  await notifyEmployees(env,(followers.results||[]).map(x=>Number(x.follower_employee_id)),'person_update',`${author?.display_name||'A builder'} posted an update`,body.slice(0,180),'post',id)
-  await notifyMentions(env,s.employee_id,body,'post',id)
+  const id=Number(result.meta?.last_row_id||0)
+  await announceFloorPost(env,s.employee_id,body,id)
   return json({success:true,id},201,cors)
+}
+async function announceFloorPost(env,owner,body,id){
+  await ensurePeopleFollowTable(env.DB)
+  const followers=await env.DB.prepare(`SELECT follower_employee_id FROM maxi_people_follows WHERE target_employee_id=? AND notifications=1`).bind(owner).all()
+  const author=await env.DB.prepare(`SELECT display_name FROM employees WHERE id=?`).bind(owner).first()
+  await notifyEmployees(env,(followers.results||[]).map(x=>Number(x.follower_employee_id)),'person_update',`${author?.display_name||'A builder'} posted an update`,body.slice(0,180),'post',id)
+  await notifyMentions(env,owner,body,'post',id)
 }
 async function deleteFloorPost(request,env,cors){
   const s=await requireSession(request,env),b=await readJson(request);await ensureV23Tables(env.DB)
