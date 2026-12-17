@@ -1,4 +1,4 @@
-import {day,ranges} from './stuck.js?v=1'
+import {day,ranges} from './stuck.js?v=2'
 
 const green='#00845f',red='#ca3949',blue='#1849dc'
 const stamp=(time,intraday)=>new Date(time).toLocaleString('en-US',intraday?

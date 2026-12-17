@@ -10,7 +10,16 @@ export const isPilot=(slug,dex)=>dex==null?slug==='stuck':dex===stuck.assetKey
 export const ranges={'1d':1,'7d':7,'30d':30,'1y':365}
 export const day=86400000
 export async function publicData(url){
-  const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)})
+  const request=()=>fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)})
+  let res
+  try{res=await request()}catch(error){
+    // Some provider errors have no CORS headers, so fetch fails before a
+    // response is readable. Back off once. Never loop or retry HTTP errors.
+    if(!(error instanceof TypeError)||!url.startsWith('https://api.geckoterminal.com/'))throw error
+    await new Promise(done=>setTimeout(done,6000+Math.random()*2000))
+    if(document.hidden||!navigator.onLine)throw error
+    res=await request()
+  }
   if(!res.ok)throw Error('Market provider unavailable')
   return res.json()
 }

@@ -1,6 +1,6 @@
 import {poolURL,poolHistory} from './pools.js?v=r1'
-import {publicData,getQuote,getSwaps,byWallet,ranges} from './stuck.js?v=1'
-import {plot} from './price-plot.js?v=1'
+import {publicData,getQuote,getSwaps,byWallet,ranges,day} from './stuck.js?v=2'
+import {plot} from './price-plot.js?v=2'
 
 const short=address=>address.slice(0,5)+'…'+address.slice(-5)
 const out='target="_blank" rel="noopener noreferrer"'
@@ -13,7 +13,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
   const key=asset.assetKey
   const params=new URLSearchParams(location.search)
   let advanced=params.get('view')==='advanced',range='1d',candles=advanced
-  let picked=null,wallet='',query='',side='',limit=12,swaps=null,swapError=false
+  let picked=null,wallet='',query='',side='',limit=12,swaps=null,swapError=false,swapTime=0
   let chartRequest=0,community,tab='Floor',series,historyError=false
   const cache=new Map()
   node.dataset.assetKey=key
@@ -53,6 +53,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       </div>
       <aside class="cp-card cp-wallets" hidden>
         <div class="cp-row"><h2>Active wallets</h2><span class="cp-number"></span></div>
+        <p class="cp-swap-status" role="status" hidden></p>
         <p>Select a wallet to see its buys and sells on the chart.</p>
         <input type="search" aria-label="Search wallet address" placeholder="Search wallet address" autocomplete="off" spellcheck="false">
         <div class="cp-results"></div>
@@ -198,12 +199,15 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     if(request===chartRequest)draw()
   }
   function walletList(){
+    const status=$('.cp-swap-status')
+    status.hidden=!swapError||!swaps
+    if(!status.hidden)status.textContent='Update failed. Showing trades fetched at '+time(swapTime)+'.'
     const wallets=byWallet(swaps||[])
     $('.cp-number').textContent=swaps?wallets.length:''
     const matches=wallets.filter(t=>t.wallet.includes(query))
     $('.cp-results').innerHTML=matches.length?matches.map(t=>`<button data-wallet="${t.wallet}" title="${t.wallet}" aria-pressed="${wallet===t.wallet}">
       <b>${short(t.wallet)}</b><span><i class="Buy">${t.Buy}B</i> / <i class="Sell">${t.Sell}S</i></span><strong>${money(t.volume)}</strong></button>`).join(''):
-      `<p>${swapError?'Trades unavailable. Use Refresh to retry.':!swaps?'Loading wallets…':query?'No matching address in recent trades.':'No swaps in the past day.'}</p>`
+      `<p>${swapError&&!swaps?'Trades unavailable. Use Refresh to retry.':!swaps?'Loading wallets…':query?'No matching address in recent trades.':'No swaps in the past day.'}</p>`
   }
   function renderTrades(){
     if(!advanced)return
@@ -212,7 +216,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     const list=activeSwaps()
     const volume=kind=>list.reduce((total,t)=>total+(t.side===kind?t.volume:0),0)
     const buy=volume('Buy'),sell=volume('Sell')
-    $('.cp-flow').innerHTML=`<p>${swapError?'Trades unavailable':swaps?`${list.length} reported swaps · ~{picked!=null?"Selected interval, past 24h":"Past 24h"}${wallet?' · Selected wallet':''}`:'Loading trades…'}</p>`+
+    $('.cp-flow').innerHTML=`<p>${swapError&&swaps?'Last fetched '+time(swapTime)+' · '+list.length+' swaps':swapError?'Trades unavailable':swaps?`${list.length} reported swaps · ~{picked!=null?"Selected interval, past 24h":"Past 24h"}${wallet?' · Selected wallet':''}`:'Loading trades…'}</p>`+
       (picked!=null||wallet?'<button data-clear>Show all trades ×</button>':'')+
       (list.length?`<div class="cp-row"><b class="Buy">Buys ${money(buy)}</b><b class="Sell">Sells ${money(sell)}</b></div>
         <div class="cp-meter"><div style="width:${100*buy/(buy+sell)}%"></div></div>`:'')
@@ -232,10 +236,17 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     if(loading)return loading
     loading=getSwaps().then(rows=>{
       swaps=rows
+      swapTime=Date.now()
       swapError=false
       if(!rows.length)picked=null
       if(wallet&&!rows.some(t=>t.wallet===wallet))wallet=''
-    }).catch(()=>{swapError=true;swaps=null;picked=null;wallet=''}).finally(()=>{
+    }).catch(()=>{
+      swapError=true
+      if(swaps&&Date.now()-swapTime<15*60000)swaps=swaps.filter(t=>t.time>=Date.now()-day)
+      else swaps=null
+      if(!swaps?.length)picked=null
+      if(!swaps?.some(t=>t.wallet===wallet))wallet=''
+    }).finally(()=>{
       loading=null
       renderTrades()
       draw()
