@@ -111,7 +111,7 @@
     return `<section class="maxi-market-tape" aria-label="Live cryptocurrency market">
       <button class="market-tape-label" type="button" data-market-open><i></i><span>MARKET</span></button>
       <div class="market-tape-quotes">${market ? marketItemsMarkup() : '<span class="market-tape-loading">Checking BTC, ETH and SOL…</span>'}</div>
-      <button class="market-tape-more" type="button" data-market-open aria-label="Open Market Pulse">PULSE <span>↗</span></button>
+      <button class="market-tape-more" type="button" data-market-open aria-label="Open Market Pulse">MARKETS <span>↗</span></button>
     </section>`
   }
 

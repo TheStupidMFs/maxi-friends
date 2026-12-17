@@ -1,4 +1,5 @@
-import {api,token,careerStrip} from './ui.js'
+import {identity,card,highlights,founder,reputation} from '../moments/cards.js'
+import {api,token,careerStrip,e} from './ui.js'
 let session=token(),online=false,visits=false,last=0
 const ping=async()=>{
  if(!session||token()!==session||!online||document.hidden||Date.now()-last<45000)return
@@ -33,7 +34,10 @@ async function attach(){
   if(!d.p||path!==location.pathname||guard!==token()||!hub.isConnected)return
   const panel=document.createElement('section')
   panel.className='sx-profile'
-  panel.innerHTML=careerStrip(d)
+  panel.innerHTML=careerStrip(d)+'<div class="mx-cred">'+(reputation(d)?'<span>'+e(reputation(d))+'</span>':'')+(founder(d)?'<span class="mx-founder">★ Founding Class</span>':'')+
+   highlights(d).map(([label,n])=>'<span>'+e(label)+' · '+e(n)+'</span>').join('')+
+   (d.own?'<button type="button">My MAXI ID</button><a href="/seasons/#career">Edit highlights →</a>':'')+'</div>'
+  if(d.own)panel.querySelector('button').onclick=()=>{if(guard===token()&&path===location.pathname)card(identity(d))}
   if(!Object.keys(d.worn).length&&!d.joined&&!d.history.length)panel.querySelector('.sx-art').remove()
   hub.querySelector('.ps-tabs')?.before(panel)
   await ready

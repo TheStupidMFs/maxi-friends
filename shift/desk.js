@@ -60,6 +60,7 @@ async function punch(){
   await Promise.all([api('/clock-in',{}),sleep(matchMedia('(prefers-reduced-motion: reduce)').matches?0:1000)])
   state=await request('claim',{})
   if(!state.active)throw Error('Refresh to check today’s shift.')
+  document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Opening bell',text:state.streak+'-day streak · +'+state.award+' MAXI Bucks',quiet:true}}))
   if(location.hash&&location.hash!=='#today')location.hash='today'
   else await load(state)
  }catch(err){
@@ -88,7 +89,7 @@ function bank(desk){
  }
  const history=state.ledger.map(r=>'<div class="row"><div><strong>'+e(receipt(r.entry))+'</strong>'+tag(date(r.day,{month:'short',day:'numeric',year:'numeric'}))+'</div><em class="'+(r.amount>0?'pos':'')+'">'+(r.amount>0?'+':'')+amount(r.amount)+'</em></div>').join('')
  const styles=Object.entries({ink:0,cobalt:25,rose:75,jade:125}).map(([k,v])=>'<div class="row"><strong>'+k[0].toUpperCase()+k.slice(1)+'</strong>'+(state.desk.theme===k?'Selected':'<button class="btn light" data-style="'+k+'">'+(state.styles.includes(k)?'Use':'Unlock · '+amount(v))+'</button>')+'</div>').join('')
- root.innerHTML=columns(block(date(first,{month:'long',year:'numeric'}),calendar+stats()+fine(next?(next[0]-state.total)+' more shifts to '+next[1]+'. Your total survives a missed day.':'All milestones reached.')+'<div class="inline">'+ranks.filter(([n])=>state.total>=n).map(([,t])=>'<b class="pill">'+t+'</b>').join('')+'</div>','Timecard · Pacific time')+block('Activity',history||empty('Your clock-in credits will appear here.'),'Most recent 30 entries'),idCard(desk,state)+block('My collection',btn('#store','My rewards')+fine('Your ID and balance stay private.'))+block('Card finishes',styles+fine('One-time unlocks. MB are virtual MAXI Bucks with no cash value or promised conversion.')+'<label><input id="sound" type="checkbox" '+(localStorage.getItem('mf.clockSound')==='yes'?'checked':'')+'>Play a sound on punch</label>','Personalize'))
+ root.innerHTML=columns(block(date(first,{month:'long',year:'numeric'}),calendar+stats()+fine(next?(next[0]-state.total)+' more shifts to '+next[1]+'. Your total survives a missed day.':'All milestones reached.')+'<div class="inline">'+ranks.filter(([n])=>state.total>=n).map(([,t])=>'<b class="pill">'+t+'</b>').join('')+'</div>','Timecard · Pacific time')+block('Activity',history||empty('Your clock-in credits will appear here.'),'Most recent 30 entries'),idCard(desk,state)+block('My collection',btn('#store','My rewards')+btn('/seasons/#career','Shareable MAXI ID')+fine('Your private number and balance stay here. Share career highlights from your profile.'))+block('Card finishes',styles+fine('One-time unlocks. MB are virtual MAXI Bucks with no cash value or promised conversion.')+'<label><input id="sound" type="checkbox" '+(localStorage.getItem('mf.clockSound')==='yes'?'checked':'')+'>Play sounds for clock-ins and milestones</label>','Personalize'))
  $('sound').onchange=ev=>localStorage.setItem('mf.clockSound',ev.target.checked?'yes':'no')
 }
 const field=(data,k,label,max=100,area=false,required=false)=>'<label>'+e(label)+(area?'<textarea':'<input')+' name="'+k+'" maxlength="'+max+'" '+(required?'required ':'')+(area?'>'+e(data[k])+'</textarea>':' value="'+e(data[k])+'"'+(k==='url'?' type="url" placeholder="https://"':'')+'>')+'</label>'

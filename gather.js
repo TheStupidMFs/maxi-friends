@@ -32,10 +32,14 @@ const params=new URLSearchParams(location.search)
 let roomRead
 function api(path,body){
  if(body)roomRead=null
- if(body&&path==='handshake')return request(path,body).then(async d=>{
-  await syncHands().catch(()=>{synced=0})
-  return d
- })
+ if(body&&path==='handshake'){
+  const guard=token(),peer=peers.get(+body.target)?.name||'New friend'
+  return request(path,body).then(async d=>{
+   await syncHands().catch(()=>{synced=0})
+   if(guard===token()&&body.action==='accept')document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Handshake accepted',text:peer+' and you are connected',peer}}))
+   return d
+  })
+ }
  if(!path.startsWith('room?')||body)return request(path,body)
  const session=token()
  if(roomRead&&roomRead.session===session&&roomRead.path===path&&roomRead.until>Date.now())return roomRead.result

@@ -1,3 +1,4 @@
+import {labels,founder,highlights,reputation} from '../moments/cards.js'
 import {e,btn,link,sign,list,box,split,row,grid,intro,form,field,fold,check,option,date,dayText,person,refresh,art} from './ui.js'
 import {title,cosmetics,topics,medals} from './rules.js'
 import {coins} from '../community/rules.js'
@@ -112,10 +113,12 @@ export function social(d){
 }
 export function career(d){
  const {p,own,stats:x,worn,calls:c,s}=d
+ const showcase='<div class="mx-cred">'+(reputation(d)?'<span>'+e(reputation(d))+'</span>':'')+(founder(d)?'<span class="mx-founder">★ Founding Class</span>':'')+highlights(d).map(([label,n])=>'<span>'+e(label)+' · '+e(n)+'</span>').join('')+'</div>'
+ const edit=own?'<div class="actions">'+btn('idcard','My MAXI ID')+link('/community/#wrapped','MAXI Wrapped')+'</div>'+fold('Edit achievement showcase',form('showcase','<p>Pin up to three highlights on your profile and ID. These choices don’t hide your other public stats.</p>'+Object.entries(labels).map(([k,label])=>check(k,label,(d.display||['projects','launches','endorsements']).includes(k))).join(''),'Save highlights')):''
  return intro('MAXI Identity','A career record that carries across seasons.',link('/people/'+p.id,'View profile →'))+
- split(box('Career record',art(worn,p.name,d.joined?title(s.n)+' / '+s.name:p.handle?'@'+p.handle:'MAXI Friends')+grid({'Shifts':x.shifts,'Collaborations':x.projects,'Launched':x.launches,'Endorsements':x.endorsements,'Bounties won':x.bounties,'Contests won':x.wins})+
+ split(box('Career record',art(worn,p.name,d.joined?title(s.n)+' / '+s.name:p.handle?'@'+p.handle:'MAXI Friends')+showcase+edit+grid({'Shifts':x.shifts,'Collaborations':x.projects,'Launched':x.launches,'Endorsements':x.endorsements,'Bounties won':x.bounties,'Contests won':x.wins})+
  (x.earned!=null?row('Lifetime Bucks earned',x.earned+' MB'):'')+(own?'<small>'+(p.earnings?'Earnings are shared on your public career.':'Only you see lifetime earnings.')+'</small><div class="actions">'+link('#social','Privacy')+link('#store','Customize')+link('/community/#rewind','Share Rewind')+'</div>':'')+
- fold('Where these come from','<p>We count clock-ins, projects both partners confirmed, launched Boiler Room projects, accepted references and wins. Bucks earned exclude refunds.</p>')),
+ fold('Where these come from','<p>Peer-confirmed achievements total confirmed collaborations, accepted endorsements, bounty wins and contest wins. Career stats include clock-ins, projects both partners confirmed, launched Boiler Room projects, accepted references and wins. Bucks earned exclude refunds.</p>')),
  box('Season honors',(d.joined?row(s.name,'In progress','#season'):own?link('#season','Join the season'):'')+list(d.history,x=>row((x.season===1?'The Founding Class':title(x.season))+' · '+x.badge,'#'+x.place+' · '+x.points+' pts'),'Finished seasons and permanent badges appear here.'))+
  box('Conviction record',grid({'Accuracy':c.decided?Math.round(100*c.hits/c.decided)+'%':'—','Scored':c.decided,'Open':c.open})+link('/community/#calls?owner='+p.id,'See hits and misses')))
 }

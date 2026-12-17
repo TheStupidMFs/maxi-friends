@@ -1,3 +1,5 @@
+import {renderWeek,bindWeek} from '../moments/wrapped.js'
+import {card,receipt} from '../moments/cards.js'
 import {coins,themes,periods} from './rules.js'
 import {who,tags,identity,rate,strip} from './people.js'
 import {makeCard,saveCard} from './card.js'
@@ -24,11 +26,12 @@ const pages={
  calls:['Convictions','M3 18l7-8 4 4 7-9m-7 0h7v7'],
  circles:['Circles','M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M8 14a7 7 0 1 0 14 0 7 7 0 1 0-14 0'],
  close:['Daily Close','M2 17h20M5 21h14M6 17a6 6 0 1 1 12 0M12 3v4M3 7l3 3m15-3-3 3'],
- rewind:['Rewind','M12 5L2 12l10 7V5Zm10 0-10 7 10 7V5Z'],
+ rewind:['Wrapped','M12 5L2 12l10 7V5Zm10 0-10 7 10 7V5Z'],
  alerts:['Alerts','M4 17h16l-2-4V9a6 6 0 1 0-12 0v4ZM10 20q2 3 4 0'],
  profile:['Style','M4 20l1-5L17 3l4 4L9 19zM14 6l4 4']
 }
-sections.innerHTML=Object.entries(pages).map(([id,[label,path]])=>`<a href="#${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}</a>`).join('')
+sections.innerHTML=Object.entries(pages).map(([id,[label,path]])=>`<a href="#${id==='rewind'?'wrapped':id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}</a>`).join('')
+pages.wrapped=['Wrapped']
 let tab,params,data,generation=0,timer,toastTimer,filter='All',kind='All',selected='SOL',amount=6
 function notify(text){
  clearTimeout(toastTimer)
@@ -92,7 +95,7 @@ function calls(d){
  <p>Opened at ${cash(a.opening)} · ${e(a.source)} · ${date(a.quoted)}</p>
  ${a.checked?'<p>Closed at '+cash(a.closing)+' · '+e(a.provider)+' · '+date(a.checked)+'</p>':''}
  ${a.body?.includes('\n')?'<blockquote>'+e(a.body.split('\n').slice(1).join('\n'))+'</blockquote>':''}
- <div class="actions">${btn('copy','Copy link',a.id)}${link(who(a.owner),'Profile →')}</div></article>`,'No calls here yet.')
+ <div class="actions">${btn('receipt','Receipt',a.id)+btn('copy','Copy link',a.id)}${link(who(a.owner),'Profile →')}</div></article>`,'No calls here yet.')
  const next=new URLSearchParams(params)
  next.set('before',d.next)
  return heading+split((p?box(p.name,identity(p)+stats(p.stats)):'')+items+(d.next?link('#calls?'+next,'Older calls'):''),
@@ -141,7 +144,7 @@ function close(d){
  box('On the Floor',list(d.scene,a=>line(a.coin,a.posts+' mentions · '+a.calls+' calls','#map?coin='+a.coin),'No recent mentions or calls.')))
 }
 function rewind(d){
- return intro('MAXI Rewind',d.start+' – '+d.end+' · Your week at MAXI Friends')+
+ return intro('MAXI Rewind',d.start+' – '+d.end+' · Your week at MAXI Friends',link('#wrapped','Open MAXI Wrapped'))+
  split(box('Your share card',`<label>Highlight<select id="award">${option('','Weekly summary')}${d.profile.earned.map(x=>option(x,x+' badge'))}</select></label><canvas width="1200" height="675" aria-label="Share card preview"></canvas>
  <div class="actions">${btn('download','Save PNG')}${navigator.canShare?btn('share','Share card'):''}<a id="tweet" class="act" target="_blank" rel="noopener noreferrer">Draft on X →</a></div><p>Save the image to attach it to your draft. Only share what you’re comfortable making public.</p>`),
  box('This week',grid({...d.totals,calls:d.calls.open+d.calls.decided+d.calls.unscored})+'<p>Shifts and missions use Pacific dates. Other activity covers the past seven days.</p>')+
@@ -167,8 +170,9 @@ function alerts(d){
  split(box('Recent activity',`<div class="actions">${filters(['All','Unread','Work'],filter)}${unread.length?btn('read','Mark all read'):''}</div>`+list(items,x=>`<article class="event"><small>${!x.readAt?'New · ':''}${e(x.createdAt)} UTC</small><h3>${e(x.title)}</h3><p>${e(x.body)}</p><div class="actions">${typeof dest(x)==='string'?link(dest(x),'Open'):''}${x.readAt?'':btn('read','Mark read',x.id)}</div></article>`,'You’re up to date.')),
  box('Opportunity alerts',`<form id="jobs"><strong>${!d.enabled?'Off':n.preferences.jobs?'On':'Paused in notification settings'}</strong><label>Keywords<input name="terms" required placeholder="video, design, Solana" value="${e(d.terms.join(', '))}"></label><small>Separate up to 8 keywords with commas. Get in-app alerts for new openings that match any keyword.</small><button class="primary">${d.enabled?'Update keywords':'Enable alerts'}</button>${d.enabled?btn('disable','Turn off'):''}</form>`)+box('Matching opportunities',jobs(d.matches)))
 }
-const render={radar,map:market,calls,circles,close,rewind,profile:style,alerts}
+const render={wrapped:renderWeek,radar,map:market,calls,circles,close,rewind,profile:style,alerts}
 async function load(){
+ if(tab==='wrapped')return api('/seasons/wrapped')
  const query=params.size?'?'+params:''
  if(tab==='map'||tab==='calls'||tab==='circles'&&params.has('room')){
   const [result,prices]=await Promise.all([get(tab==='map'?'activity':tab+query),tape()])
@@ -186,10 +190,11 @@ function paint(){
  view.innerHTML=render[tab](data)
  if($('#publish'))quote()
  if($('#award'))makeCard(data)
+ if(tab==='wrapped')bindWeek(data,view)
 }
 async function route(keep=false,posted=false){
  const draft=keep&&!posted&&$('#post textarea')?{body:$('#post textarea').value,kind:$('#post select').value}:null
- const seq=++generation
+ const seq=++generation,session=token()
  clearInterval(timer)
  const [key,search]=location.hash.slice(1).split('?')
  tab=Object.hasOwn(pages,key)?key:'radar'
@@ -211,7 +216,7 @@ async function route(keep=false,posted=false){
  if(!keep)view.innerHTML='<div class="skeleton" role="status">Loading '+pages[tab][0]+'…</div>'
  try{
   const result=await load()
-  if(seq!==generation)return
+  if(seq!==generation||session!==token())return
   data=result
   paint()
   if(draft&&$('#post textarea')){
@@ -301,6 +306,7 @@ view.addEventListener('click',event=>{
  if(!el)return
  const {do:action,arg}=el.dataset
  if(action==='peek')return
+ if(action==='receipt')return card(receipt(data.calls.find(x=>x.id===+arg)))
  perform(el,async current=>{
   if(action==='login')return login()
   if(action==='refresh')return route(true)

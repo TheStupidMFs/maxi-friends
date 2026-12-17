@@ -82,7 +82,7 @@ function meta(x){
 }
 function ballot(x){
  const total=x.build+x.work+x.scrap
- return '<div class="bar"><small>'+total+' VOTE'+(total===1?'':'S')+'</small><div class="ballot">'+Object.entries(votes).map(([k,name])=>{
+ return '<div class="br-divider"><small>'+total+' VOTE'+(total===1?'':'S')+'</small><div class="ballot">'+Object.entries(votes).map(([k,name])=>{
   const pct=total?Math.round(100*x[k]/total):0
   return '<button style="--pct:'+pct+'%" '+(me===x.owner?'disabled':'')+' data-pick="'+k+'" aria-pressed="'+(x.mine===k)+'">'+name+'<b>'+(total?pct+'%':'—')+'</b></button>'
  }).join('')+'</div><div class="sub">'+(x.owner===me?'Authors can’t vote on their own ideas.':x.mine?'Your vote is private. Tap again to remove it.':'Only the totals are public. One vote per account.')+'</div></div>'
@@ -93,7 +93,7 @@ function card(x,full=false){
  return '<article class="br-card">'+meta(x)+'<h2><a href="'+href+'">'+e(x.title)+'</a></h2><p>'+e(full||x.body.length<=220?x.body:x.body.slice(0,220)+'…')+'</p>'+media+
  (x.video?'<a class="br-link" href="https://www.youtube.com/watch?v='+e(x.video)+'" target="_blank" rel="noopener noreferrer">Watch on YouTube →</a>':'')+
  '<p class="ask"><small>LOOKING FOR</small>'+e(x.ask)+'</p>'+
- (full?'<div id="votes">'+ballot(x)+'</div><div class="br-flex bar"><button data-copy>Copy link</button><button data-save aria-pressed="'+!!x.saved+'">'+(x.saved?'Saved ✓':'Save')+'</button><a class="br-link" href="/people/'+x.owner+'">View profile →</a>'+actions(x.owner)+'</div>':
+ (full?'<div id="votes">'+ballot(x)+'</div><div class="br-flex br-divider"><button data-copy>Copy link</button><button data-save aria-pressed="'+!!x.saved+'">'+(x.saved?'Saved ✓':'Save')+'</button><a class="br-link" href="/people/'+x.owner+'">View profile →</a>'+actions(x.owner)+'</div>':
  '<div class="br-flex"><span class="sub">'+(x.build+x.work+x.scrap)+' votes · '+x.replies+' replies</span><a class="outline" href="'+href+'">Open idea →</a></div>')+'</article>'
 }
 async function list(before){
@@ -150,7 +150,9 @@ async function detail(){
  replies(d.notes)
  if(me)bind(room.querySelector('form'),async data=>{
   if(author)data.stage=Number(data.stage)
+  const launching=author&&data.stage===3&&current.stage===2
   await api('/ideas/note',{id,...data})
+  if(launching)document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Project launched',text:current.title}}))
   await detail()
   room.querySelector('#notes').scrollIntoView({block:'center'})
  })

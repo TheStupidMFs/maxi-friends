@@ -45,7 +45,7 @@ a{text-decoration:none}button{cursor:pointer;background:none;border:0;padding:0;
 .br-card .ask small{display:block;color:#975200;margin-bottom:4px}
 .br-card .art{display:block;width:100%;max-height:540px;object-fit:contain;border-radius:12px;background:#faf9f6;margin:14px auto}
 .br-card h2 a:hover,.room a:hover,.room .text:hover{text-decoration:underline}
-.br-card .bar{padding-top:14px;margin-top:12px;border-top:1px solid var(--line)}
+.br-card .br-divider{padding-top:14px;margin-top:12px;border-top:1px solid var(--line)}
 .room .ballot{gap:6px;margin:12px 0}
 .room .ballot button{flex:1;background:linear-gradient(90deg,#eef2ff var(--pct),white var(--pct));font-size:14px;padding:10px 3px;border-radius:11px;border:1px solid #d4d9e4}
 .ballot b{display:block;font-size:18px}

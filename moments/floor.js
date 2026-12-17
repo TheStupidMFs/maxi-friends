@@ -1,0 +1,111 @@
+import {modal} from './dialog.js'
+const {api,esc:e,token}=window.MF
+let checkedLive=false,lastVisit=0,host,live=[],feed,previous,paused=false,i=0,timer,last=0,loading=false,session
+const items=()=>{
+ const rows=live.map(c=>[c.displayName+' is live','/live/?channel='+encodeURIComponent(c.uid),'live'+c.uid])
+ if(!feed)return rows
+ for(const x of feed.events){
+  const [copy,url]={
+   launch:['launched '+x.label,'/boiler/?id='+x.item],
+   pitch:['pitched '+x.label,'/boiler/?id='+x.item],
+   call:['made a '+x.label+' call','/community/#calls?call='+x.item],
+   award:['won the bounty for '+x.label,'/seasons/#tasks'],
+   friend:['connected with you','/people/'+x.id]
+  }[x.kind]||[]
+  if(url)rows.push([x.name+' '+copy,url,x.kind+x.item+'-'+x.stamp,x.stamp])
+ }
+ rows.push([feed.shifts+' clocked in today','/shift/','shifts'],[feed.connections+' new handshakes in 24h','/district/','shakes'])
+ return rows
+}
+const avatar=x=>`<a href="/people/${x.id}" title="${e(x.name)}" aria-label="${e(x.name)} online">${x.avatar?`<img alt="" src="https://maxi-friends-beta.foolyonsol.workers.dev/profile/avatar/public?employeeId=${x.id}">`:e(Array.from(x.name||'M')[0])}</a>`
+function rotate(){
+ if(!host?.isConnected||document.hidden||host.querySelector('.mx-headline').hasAttribute('href')&&host.matches(':focus-within,:hover')||token()!==session)return
+ const rows=items()
+ if(!rows.length)return
+ const [label,url]=rows[i++%rows.length]
+ const link=host.querySelector('.mx-headline')
+ link.textContent=label;link.href=url;link.title=label
+ link.classList.toggle('mx-slide',!link.classList.contains('mx-slide'))
+}
+function draw(firstLive=false){
+ if(!host?.isConnected||!feed||session!==token())return
+ host.hidden=false
+ const faces=host.querySelector('.mx-faces')
+ if(!faces.matches(':focus-within'))faces.innerHTML=feed.friends.slice(0,3).map(avatar).join('')
+ const ids=items().map(x=>x[2])
+ const breaking=!firstLive&&previous&&items().find(x=>!previous.has(x[2])&&/^(launch|live|award)/.test(x[2]))
+ previous=new Set(ids)
+ if(breaking){
+  i=ids.indexOf(breaking[2])
+  document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Breaking',text:breaking[0]}}))
+ }
+ if(!host.querySelector('.mx-headline').hasAttribute('href')||(!paused&&breaking))rotate()
+}
+function open(){
+ if(!feed||session!==token())return
+ const d=modal('MAXI Pulse')
+ const friends=feed.friends.map(x=>`<div class="mx-faces">${avatar(x)}<b>${e(x.name)}</b></div>`).join('')
+ const missed=items().filter(x=>x[3]>lastVisit&&x[3]<=feed.now)
+ const catchup=feed.viewer&&lastVisit&&missed.length?'<b>'+missed.length+' new '+(missed.length===1?'headline':'headlines')+' since your last visit</b>':''
+ const lines=items().map(([label,url,key,time])=>`<a class="mx-line" href="${e(url)}">${e(label)}<small>${time?new Date(time).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'→'}</small></a>`).join('')
+ d.querySelector('section').innerHTML=`<div class="mx-live"><b>YOUR DAY</b><span>${feed.s.today} · Pacific</span></div>
+ <div class="mx-actions">${feed.viewer?'<a href="/community/#wrapped">MAXI Wrapped</a><a href="/shift/">Daily brief</a>':'<a href="/seasons/">View Seasons</a><a href="/live/">Browse Live</a>'}</div>
+ <b>Who’s here</b>${feed.viewer?friends||'<small>No friends are sharing their presence right now.</small>':'<small>Sign in to see friends who choose to appear online.</small>'}
+ ${feed.viewer?'<a class="mx-line" href="/seasons/#social">Manage my presence →</a>':''}
+ ${catchup||'<b>In the last 24 hours</b>'}<div>${lines}</div><small>Updated ${new Date(feed.now).toLocaleTimeString()}. Public activity and your accepted connections.</small>
+ <div class="mx-actions"><button data-sound></button><button data-pause></button></div>`
+ const sound=d.querySelector('[data-sound]'),stop=d.querySelector('[data-pause]')
+ function sync(){
+  sound.textContent='Effects sound '+(localStorage.getItem('mf.clockSound')==='yes'?'on':'off')
+  stop.textContent=paused?'Resume ticker':'Pause ticker'
+ }
+ sound.onclick=()=>{localStorage.setItem('mf.clockSound',localStorage.getItem('mf.clockSound')==='yes'?'no':'yes');sync()}
+ stop.onclick=()=>{toggle();sync()}
+ sync()
+}
+function toggle(){
+ paused=!paused
+ sessionStorage.setItem('mx.pause',paused?'1':'0')
+
+ host.querySelector('[data-tick]').setAttribute('aria-label',paused?'Resume ticker':'Pause ticker')
+}
+async function refresh(){
+ if(loading||document.hidden||!host?.isConnected||Date.now()-last<45000)return
+ const guard=token()
+ if(session!==guard){session=guard;feed=previous=null;host.hidden=true}
+ loading=true;last=Date.now()
+ try{
+  const data=await api('/seasons/pulse')
+  if(guard!==token())return
+  if(data.viewer){
+   const key='mx.visit.'+data.viewer
+   if(!feed)lastVisit=Number(localStorage.getItem(key)||0)
+   localStorage.setItem(key,String(data.now))
+  }
+  feed=data;draw()
+ }catch{if(!feed||Date.now()-feed.now>120000)host.hidden=true}
+ finally{loading=false}
+}
+export function mountPulse(el){
+ if(session!==token()){feed=previous=null;last=0}
+ host=document.createElement('div')
+ host.className='mx-pulse';host.hidden=true
+ host.innerHTML='<button data-daily aria-label="Open MAXI Pulse and daily headlines">PULSE <b aria-hidden="true"></b></button><a class="mx-headline"></a><div class="mx-faces"></div><button data-tick aria-label="Pause ticker"></button>'
+ el.append(host)
+ paused=false
+ if(sessionStorage.getItem('mx.pause')==='1'||(!sessionStorage.getItem('mx.pause')&&matchMedia('(prefers-reduced-motion: reduce)').matches))toggle()
+ host.querySelector('[data-tick]').onclick=toggle
+ host.querySelector('[data-daily]').onclick=open
+ draw();refresh()
+ if(!timer){
+  window.addEventListener('storage',ev=>{if(!ev.key||ev.key==='maxi.employee.session.v1'){feed=previous=null;host.hidden=true;last=0;refresh()}})
+  timer=setInterval(()=>{if(!document.hidden&&host?.isConnected){refresh();if(!paused)rotate()}},7000)
+  document.addEventListener('visibilitychange',refresh)
+ }
+}
+document.addEventListener('maxi:live',ev=>{
+ const changed=live.map(x=>x.uid).join()!==ev.detail.map(x=>x.uid).join()
+ live=ev.detail
+ if(changed)draw(!checkedLive)
+ checkedLive=true
+})
