@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 test('mint links leave the current session intact and ownership requires the server upgrade',()=>{
   const src=readFileSync('assets/index-D9xLRch6.js','utf8')
-  assert.equal(src.split('https://launchmynft.io/mint/stupidmaxifriends`,target:`_blank`,rel:`noopener noreferrer`').length,4)
+  assert.equal(src.split('https://launchmynft.io/mint/stupidmaxifriends`,target:`_blank`,rel:`noopener noreferrer`').length,3)
+  const wallet=readFileSync('account-pages.js','utf8')
+  assert.match(wallet,/https:\/\/launchmynft\.io\/mint\/stupidmaxifriends['"]\s*,\s*target:\s*['"]_blank['"],\s*rel:\s*['"]noopener noreferrer['"]/)
+  assert.ok(!wallet.includes('maxiVerifiedHolderWallet')&&wallet.includes('MFAccount.verify('))
   assert.ok(!src.includes('maxiVerifiedHolderWallet')&&!src.includes('href:`/mint/`'))
   assert.match(readFileSync('account-guard.js','utf8'),/profile\/upgrade-to-holder/)
 })
