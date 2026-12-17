@@ -137,7 +137,7 @@
    draw('You have an invite','<p>Accept to count this introduction. The inviter sees a total only. There are no financial rewards.</p>'+btn('v6yes','Accept invite')+btn('v6no','Skip','soft'))
    $('#v6yes').onclick=ev=>action(ev.target,async()=>{hub=await api('/access/hub',{code:invite});sessionStorage.removeItem('mf.invite');welcome()})
    $('#v6no').onclick=()=>{sessionStorage.removeItem('mf.invite');welcome()}
-  }else if(!localStorage.getItem(goalKey())&&location.pathname==='/'&&!panel.open&&!menu.open&&!$('dialog[open]')&&!location.search)welcome()
+  } // The Floor opens with clock-in. Preferences remain available from the sliders.
  }
  document.addEventListener('maxi:account',async()=>{
   if(!account||account!==token())return signIn()
