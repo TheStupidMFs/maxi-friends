@@ -4,7 +4,7 @@ const limit = 800
 const person = item => item.authorEmployeeId || item.employeeId
 const name = item => item.author || item.displayName || 'MAXI member'
 const handle = item => String(item.username || item.xUsername || '').replace(/^@/,'')
-const postLink = id => 'https://maxifriends.com/?post='+id+'&thread=1'
+const postLink = id => 'https://maxi-friends-beta.foolyonsol.workers.dev/p/'+id
 
 export function prefixFor(item, quote) {
   const tag = handle(item)

@@ -21,7 +21,7 @@ test('share a direct, public conversation link without account or draft data',as
   Object.defineProperty(globalThis,'navigator',{configurable:true,value:nav})
   const post={id:20,author:'IcyEuro'}
   await shareFloorPost(post,msg=>toast=msg)
-  assert.equal(shared.url,'https://maxifriends.com/?post=20&thread=1')
+  assert.equal(shared.url,'https://maxi-friends-beta.foolyonsol.workers.dev/p/20')
   delete nav.share
   await shareFloorPost(post,msg=>toast=msg)
   assert.equal(copied,shared.url)

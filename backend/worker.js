@@ -1,3 +1,4 @@
+import {postPreview} from './post-preview.js'
 import {scheduleFloor,publishDue} from './floor-schedule.js'
 import {coffee} from './coffee.js'
 import {billing,entitlement} from './plus.js'
@@ -116,6 +117,7 @@ async function routeRequest(request, env, cors) {
     if(new URL(request.url).pathname.startsWith('/seasons/'))return seasons(request,env,cors,communityHooks())
     if(new URL(request.url).pathname.startsWith('/community/'))return community(request,env,cors,communityHooks())
     const url = new URL(request.url)
+    if(url.pathname.startsWith('/p/'))return postPreview(request,url,env)
     // Pause the game service, including old clients and invite links. Keep all saves.
     if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
       return json({success:false,error:'Play is currently unavailable.'},410,cors)
