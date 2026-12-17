@@ -899,7 +899,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
       const node=$('#asset-detail')
       node.hidden=false
       node.textContent='Opening $STUCK…'
-      opening=import('./coin.js?v=2').then(({mountCoin})=>{
+      opening=import('./coin.js?v=communities1').then(({mountCoin})=>{
         mountCoin({node,asset:state.activeAsset,state,watches,api,escapeHtml,money,percent,toast,contract,introduce})
       }).catch(()=>{
         node.innerHTML='<p>Could not open this market. <a href="/markets/">Back to Markets</a></p>'

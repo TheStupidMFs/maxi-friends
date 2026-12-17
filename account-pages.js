@@ -1,5 +1,5 @@
 // My Account runs in the same session and React tree as the Floor.
-import { agenda, dayString, eventFile, notificationPath, stamp, rights } from './account-data.js?v=1'
+import { agenda, dayString, eventFile, notificationPath, stamp, rights } from './account-data.js?v=2'
 
 const glyphs = {
   bell: 'M5 10a7 7 0 1 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0',
@@ -325,7 +325,8 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
               if (!dest) throw e
             }
           }
-          if (dest) navigate(dest)
+          if (dest === '/c/stuck/') location.assign(dest)
+          else if (dest) navigate(dest)
         })
       const label = x.type === 'mention' && /replied/i.test(x.title) ? 'Reply' : human(x.type || 'Update')
       return h(
@@ -1372,8 +1373,11 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
               ? pending.filter((x) => x.severity === 'high').length + ' high priority'
               : 'Floor moderation',
           ),
+          access.owner && div('buttons',
+            link('Community claims →', '/c/stuck/?review=1', 'mx-yellow'),
+            link('Coffee waitlist →', '/coffee/interest/', 'mx-yellow'),
+          ),
         ),
-        access.owner && link('Coffee waitlist →', '/coffee/interest/', 'mx-yellow'),
       ),
       tabs('Manager section', Object.keys(requests), tab, reset),
       div(

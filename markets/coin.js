@@ -33,6 +33,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     <div class="cp-stats"></div>
     <nav class="cp-nav" aria-label="Market view">
       <button data-view="overview">Overview</button><button data-view="advanced"><svg width="15" height="18" viewBox="0 0 15 18" aria-hidden="true"><path d="M9 0 0 11h6l-1 7L15 7H9z" fill="currentColor"/></svg>Advanced <small>Preview</small></button>
+      <a class="cp-community" href="/c/stuck/">Community</a>
     </nav>
     <div class="cp-grid">
       <div class="cp-main">
