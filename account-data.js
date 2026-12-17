@@ -7,6 +7,7 @@ export function rights(role) {
 export function notificationPath({ type, targetType, targetId }) {
   const n = Number(targetId),
     id = Number.isSafeInteger(n) && n > 0 ? n : null
+  if (targetType === 'stuck_community') return '/c/stuck/'
   if (['event', 'calendar'].includes(targetType)) return '/calendar'
   if (id) {
     if (['profile', 'person'].includes(targetType)) return '/people/' + id

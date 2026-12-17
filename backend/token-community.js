@@ -1,0 +1,179 @@
+import {stuck} from '../markets/stuck.js'
+import {exactTag} from './stream-backend.js'
+
+// Only the registered Solana mint is eligible. The caller never chooses a
+// contract, review channel, payment status or editor identity.
+const key=stuck.assetKey
+const week=7*86400000
+const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
+const changed=result=>{if(!result.meta.changes)fail(409,'This request has changed. Refresh the page to continue.')}
+async function schema(db){
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS token_claims(
+      id INTEGER PRIMARY KEY,asset TEXT NOT NULL,applicant INTEGER NOT NULL,code TEXT UNIQUE NOT NULL,
+      state TEXT NOT NULL,created INTEGER NOT NULL,role TEXT,proof TEXT,submitted INTEGER,
+      reviewer INTEGER,reviewed INTEGER,reason TEXT,profile TEXT,revision INTEGER DEFAULT 0)`),
+    db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS token_owner ON token_claims(asset) WHERE state='approved'"),
+    db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS token_application ON token_claims(asset,applicant) WHERE state IN ('draft','pending')"),
+    db.prepare(`CREATE TABLE IF NOT EXISTS token_members(
+      claim INTEGER NOT NULL,employee INTEGER NOT NULL,role TEXT NOT NULL,accepted INTEGER DEFAULT 0,
+      PRIMARY KEY(claim,employee))`)
+  ])
+}
+
+function text(value,max,min=0){
+  if(value==null)value=''
+  if(typeof value!=='string'||value.trim().length<min||value.trim().length>max||/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/.test(value.replaceAll('\r\n','\n')))
+    fail(400,'Check the required fields and text lengths.')
+  return value.trim()
+}
+function link(value,kind){
+  if(!value&&kind!=='proof')return ''
+  let u
+  try{u=new URL(text(value,300,1))}catch{fail(400,'Enter a full HTTPS link.')}
+  if(u.protocol!=='https:'||u.password||u.username||u.port||!/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(u.hostname))
+    fail(400,'Use a public HTTPS address.')
+  const path=u.hostname.replace(/^www\./,'')+u.pathname
+  if(kind==='proof'&&!/^(?:(?:x\.com|twitter\.com)\/_thekonrad\/status\/[0-9]+|t\.me\/StuckTo5m\/[0-9]+|tks\.zone\/stuck)\/?$/i.test(path))
+    fail(400,'Use a post from the listed X or Telegram channel, or the project page at tks.zone/stuck.')
+  if(kind==='x'&&!/^(?:x\.com|twitter\.com)\/[a-z0-9_]{1,15}\/?$/i.test(path))fail(400,'Enter an X profile link.')
+  if(kind==='telegram'&&!/^t\.me\/[a-z0-9_]{4,32}\/?$/i.test(path))fail(400,'Enter a public Telegram channel link.')
+  u.hash=''
+  u.search=''
+  return u.href
+}
+function photo(value,max){
+  if(!value)return ''
+  if(typeof value!=='string'||value.length>max||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(value))
+    fail(400,'Choose a smaller image and try again.')
+  return value
+}
+function profile(p){
+  if(!p||!Array.isArray(p.jobs)||p.jobs.length>3)fail(400,'Add up to three opportunities.')
+  return {bio:text(p.bio,280,1),announcement:text(p.announcement,480),website:link(p.website,'website'),
+    x:link(p.x,'x'),telegram:link(p.telegram,'telegram'),banner:photo(p.banner,260000),logo:photo(p.logo,60000),
+    jobs:p.jobs.map(j=>({title:text(j?.title,60,2),details:text(j?.details,220,3)})),
+    theme:['blue','plum','teal','ink'].includes(p.theme)?p.theme:'blue'}
+}
+const validId=id=>{if(!Number.isSafeInteger(id)||id<1)fail(400,'Choose a valid record.');return id}
+const person='e.id,e.display_name AS name,e.app_username AS handle'
+export async function tokenCommunity(request,url,env,cors,h){
+  const path=url.pathname.slice('/token/stuck/'.length)
+  const db=env.DB,now=Date.now(),post=request.method==='POST'
+  const ok=(fields={})=>h.json({success:true,...fields},200,cors)
+  const q=(sql,...params)=>db.prepare(sql).bind(...params)
+  const admin=path==='review'||path==='queue'
+  const session=await (admin?h.requireManager:post?h.requireSession:h.optionalSession)(request,env)
+  const id=session?.employee_id
+  await schema(db)
+  const owner=await q("SELECT id,applicant,revision FROM token_claims WHERE asset=? AND state='approved'",key).first()
+  const mine=!!owner&&owner.applicant===id
+  if(!post&&request.method==='GET'&&path==='profile'){
+    const active=owner&&await q(`SELECT c.id AS claim,c.profile,c.revision,${person} FROM token_claims c
+      JOIN employees e ON e.id=c.applicant WHERE c.id=? AND c.state='approved' AND e.status='ACTIVE' AND e.is_public=1`,owner.id).first()
+    const members=active?(await q(`SELECT ${person},m.role,m.accepted FROM token_members m JOIN employees e ON e.id=m.employee
+      WHERE m.claim=? AND (m.accepted=1 OR ?=1 OR m.employee=?) AND e.status='ACTIVE' AND e.is_public=1
+      ORDER BY m.accepted DESC,e.display_name`,active.claim,mine?1:0,id||0).all()).results:[]
+    const application=id&&!mine?await q(`SELECT id,state,code,created,role,proof,reason FROM token_claims
+      WHERE applicant=? AND asset=? ORDER BY id DESC LIMIT 1`,id,key).first():null
+    if(application?.state==='draft'&&application.created<=now-week)application.state='expired'
+    const stats=mine&&active?await q(`SELECT COUNT(*) AS mentions,COUNT(DISTINCT employee_id) AS authors
+      FROM maxi_floor_posts WHERE status='active' AND created_at>=datetime('now','-7 days') AND UPPER(' '||body||' ') GLOB ?`,exactTag('STUCK')).first():null
+    return ok({claimed:!!owner,manager:active?{id:active.id,name:active.name,handle:active.handle}:null,
+      profile:active?.profile?JSON.parse(active.profile):null,members,viewer:id||null,application:application||null,
+      editor:mine&&active?{revision:active.revision,claim:active.claim,stats}:null})
+  }
+  if(!post&&request.method==='GET'&&path==='queue'){
+    const rows=await q(`SELECT c.id,c.state,c.role,c.proof,c.code,c.submitted,c.applicant,e.display_name AS name,e.app_username AS handle
+      FROM token_claims c JOIN employees e ON e.id=c.applicant
+      WHERE c.asset=? AND c.state IN ('pending','approved') ORDER BY c.state,c.submitted LIMIT 100`,key).all()
+    return ok({items:rows.results})
+  }
+  if(!post)fail(404,'Unknown action.')
+  await h.securityRateLimit(request,env,'token-'+(admin?'review':'actions'),admin?90:35,600)
+  const b=await h.readJson(request,path==='publish'?380000:3000)
+  if(!b||typeof b!=='object')fail(400,'Check your request.')
+  const noOwner="NOT EXISTS (SELECT 1 FROM token_claims WHERE asset=? AND state='approved')"
+  if(path==='start'){
+    if(owner)fail(409,'A manager already has access.')
+    if(!await q('SELECT id FROM employees WHERE id=? AND is_public=1',id).first())fail(403,'Make your Maxi profile public before claiming a community.')
+    const code='MAXI-STUCK-'+crypto.randomUUID().slice(0,13).replace('-','').toUpperCase()
+    await db.batch([
+      q("UPDATE token_claims SET state='expired' WHERE asset=? AND applicant=? AND state='draft' AND created<=?",key,id,now-week),
+      q(`INSERT OR IGNORE INTO token_claims(asset,applicant,code,state,created) SELECT ?,?,?,'draft',? WHERE ${noOwner}`,key,id,code,now,key)
+    ])
+    const draft=await q("SELECT code,created FROM token_claims WHERE asset=? AND applicant=? AND state='draft'",key,id).first()
+    if(!draft)fail(409,'Check your existing request.')
+    return ok(draft)
+  }
+  if(path==='submit'){
+    const proof=link(b.proof,'proof'),role=text(b.role,80,2)
+    changed(await q(`UPDATE token_claims SET state='pending',role=?,proof=?,submitted=?
+      WHERE asset=? AND applicant=? AND code=? AND state='draft' AND created>? AND ${noOwner}`,
+      role,proof,now,key,id,text(b.code,40),now-week,key).run())
+    return ok()
+  }
+  if(path==='withdraw'){
+    changed(await q("UPDATE token_claims SET state='withdrawn' WHERE id=? AND asset=? AND applicant=? AND state IN ('draft','pending')",validId(b.id),key,id).run())
+    return ok()
+  }
+  if(path==='review'){
+    const action=b.decision
+    if(!['approved','declined','revoked'].includes(action))fail(400,'Choose a review decision.')
+    const claim=validId(b.id),prior=action==='revoked'?'approved':'pending'
+    const entry=await q('SELECT applicant,code FROM token_claims WHERE asset=? AND id=? AND state=?',key,claim,prior).first()
+    if(!entry)fail(409,'Request already reviewed.')
+    const approve=action==='approved'
+    if(approve){
+      if(b.checked!==true||b.code!==entry.code)fail(400,'Verify the exact code and project account first.')
+      if(!await q("SELECT id FROM employees WHERE id=? AND status='ACTIVE' AND is_public=1",entry.applicant).first())
+        fail(409,'Applicant must have an active public profile.')
+    }
+    const reason=approve?'':text(b.reason,200,3)
+    await h.ensureNotificationTables(db)
+    const ops=[q(`UPDATE token_claims SET state=?,reviewer=?,reviewed=?,reason=?,profile=NULL
+      WHERE asset=? AND id=? AND state=? ${approve?'AND '+noOwner:''}`,action,id,now,reason,key,claim,prior,...(approve?[key]:[])),
+      q(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type)
+        SELECT ?,'team_update',?,?,'stuck_community' WHERE changes()=1`,entry.applicant,
+      '$STUCK community access '+action,reason||'Your profile is ready to customize.')]
+    if(approve)ops.push(q(`UPDATE token_claims SET state='closed',reason='Another request was approved.'
+      WHERE asset=? AND state IN ('draft','pending') AND EXISTS (SELECT 1 FROM token_claims WHERE id=? AND state='approved')`,key,claim))
+    changed((await db.batch(ops))[0])
+    return ok()
+  }
+  if(!owner)fail(403,'No community is active.')
+  if(path==='respond'){
+    const sql=b.accept===true?'UPDATE token_members SET accepted=1 WHERE claim=? AND employee=? AND accepted=0':
+      'DELETE FROM token_members WHERE claim=? AND employee=?'
+    changed(await q(sql,owner.id,id).run())
+    return ok()
+  }
+  if(!mine)fail(403,'Community manager access required.')
+  if(validId(b.claim)!==owner.id)fail(409,'This claim has changed.')
+  const permitted="EXISTS (SELECT 1 FROM token_claims WHERE id=? AND state='approved' AND applicant=?)"
+  if(path==='publish'){
+    if(!Number.isSafeInteger(b.revision))fail(400,'Reopen the editor.')
+    changed(await q(`UPDATE token_claims SET profile=?,revision=revision+1 WHERE id=? AND applicant=? AND state='approved'
+      AND revision=? AND EXISTS (SELECT 1 FROM employees WHERE id=? AND is_public=1)`,
+      JSON.stringify(profile(b.profile)),owner.id,id,b.revision,id).run())
+    return ok()
+  }
+  if(path==='invite'){
+    const handle=text(b.handle,32,2).replace(/^@/,'')
+    const role=text(b.role,50,2)
+    const target=await q("SELECT id FROM employees WHERE lower(app_username)=lower(?) AND is_public=1 AND status='ACTIVE' AND id<>?",handle,id).first()
+    if(!target)fail(404,'Choose another public Maxi username.')
+    await h.ensureNotificationTables(db)
+    const sent=await db.batch([q(`INSERT OR IGNORE INTO token_members(claim,employee,role)
+      SELECT ?,?,? WHERE ${permitted} AND (SELECT COUNT(*) FROM token_members WHERE claim=?)<12`,owner.id,target.id,role,owner.id,id,owner.id),
+      q(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type)
+        SELECT ?,'team_update','$STUCK team invitation',?,'stuck_community' WHERE changes()=1`,target.id,'Join the public team as '+role+'?')])
+    if(!sent[0].meta.changes)fail(409,'Already invited or the team has reached 12 members.')
+    return ok()
+  }
+  if(path==='remove'){
+    changed(await q('DELETE FROM token_members WHERE claim=? AND employee=? AND '+permitted,owner.id,validId(b.employee),owner.id,id).run())
+    return ok()
+  }
+  fail(404,'Unknown action.')
+}

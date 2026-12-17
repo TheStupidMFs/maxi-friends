@@ -1,5 +1,6 @@
 import {postPreview} from './post-preview.js'
 import {scheduleFloor,publishDue} from './floor-schedule.js'
+import {tokenCommunity} from './token-community.js'
 import {coffee} from './coffee.js'
 import {billing,entitlement} from './plus.js'
 import {boardroom} from './boardroom.js'
@@ -121,6 +122,7 @@ async function routeRequest(request, env, cors) {
     // Pause the game service, including old clients and invite links. Keep all saves.
     if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
       return json({success:false,error:'Play is currently unavailable.'},410,cors)
+    if(url.pathname.startsWith('/token/stuck/'))return tokenCommunity(request,url,env,cors,{...communityHooks(),requireManager})
     if(url.pathname.startsWith('/coffee/'))return coffee(request,url,env,cors,{requireManager,json,readJson,securityRateLimit})
     if(url.pathname.startsWith('/plus/'))return billing(request,url,env,cors,{requireSession,securityRateLimit,readJson,ownedNfts,json})
     if(url.pathname.startsWith('/boardroom/'))return boardroom(request,url,env,cors,{requireModerator,requireSession,optionalSession,json,readJson,securityRateLimit,ensureDiscoveryTables,ensureJobsTables,ensureTeamsTables})
