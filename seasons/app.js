@@ -1,5 +1,6 @@
 import {$,api,token,login,btn,e,link,sign,intro} from './ui.js'
-import * as views from './views.js'
+import * as views from './views.js?v=class1'
+import {invite} from './invite.js'
 import {cosmetics} from './rules.js'
 import {coins} from '../community/rules.js'
 import {listen,disconnect} from './room.js'
@@ -41,6 +42,7 @@ function draw(n){
  details(n)
 }
 async function route(keep=false){
+ document.querySelector('#pass')?.close()
  const n=++seq,session=token(),before=scrollY
  if(!keep){disconnect();window.scrollTo(0,0);$('#notice').hidden=true}
  const [k,q]=location.hash.slice(1).split('?')
@@ -79,6 +81,8 @@ const warnings={
 async function action(el,kind,arg,fields={}){
  if(busy)return
  if(kind==='login')return login()
+ if(kind==='account')return document.dispatchEvent(new Event('maxi:account'))
+ if(kind==='invite')return invite(data)
  if(kind==='refresh')return route(true)
  const n=seq,session=token()
  const path=['follow','forget'].includes(kind)?'wallets':key
@@ -120,7 +124,14 @@ async function action(el,kind,arg,fields={}){
   message(({join:'You’re in!',award:'Bounty awarded',buy:'Purchased and equipped',submit:'Work sent',speak:'Argument posted',propose:'Submitted for review',follow:'Address followed',enter:'Entry submitted'})[kind]||'Saved')
   if(path==='wallets')await details(n)
   else await route(true)
- }catch(err){if(valid())message(err.message)}
+ }catch(err){
+  if(!valid())return
+  if(kind==='join'&&err.message==='A public profile is required.'){
+   if(!$('#join-help'))$('.arena').insertAdjacentHTML('afterend',
+    '<div class="season-line" id="join-help" role="alert"><span>Joining requires a public profile. You can change visibility in My account.</span>'+btn('account','My account')+'</div>')
+   $('#join-help button').focus()
+  }else message(err.message)
+ }
  finally{busy=false;el.disabled=false}
 }
 view.addEventListener('submit',ev=>{

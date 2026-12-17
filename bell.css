@@ -99,3 +99,19 @@
 }
 .bell .bell-group small{display:flex;align-items:center;gap:7px}
 .bell .bell-group svg{flex:0 0 auto;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+
+.bell .class-launch{display:flex;align-items:center;background:#ffdf54;color:#111d3d}
+.bell .class-launch a{flex:1;gap:12px;min-height:64px;padding:0 8px 0 12px;font-size:18px;letter-spacing:-.5px}
+.bell .class-launch img{align-self:end;object-fit:contain}
+.bell .class-launch small{color:#25365b;font-size:10px;letter-spacing:1.1px}
+.bell .class-launch b{margin-left:auto;font-size:13px;letter-spacing:0;text-align:right}
+.bell .class-launch button{width:44px;min-height:44px;justify-content:center;font-size:22px;font-weight:400}
+.bell .class-launch a:hover b{text-decoration:underline}
+.bell .class-launch button:hover{background:#0001}
+@media(max-width:520px){
+ .bell .class-launch a{padding:0 0 0 2px;gap:4px;font-size:15px;min-height:58px}
+ .bell .class-launch img{width:58px;height:42px}
+ .bell .class-launch small{font-size:9px;letter-spacing:.7px}
+ .bell .class-launch b{font-size:12px}
+}
+@media(max-width:360px){.bell .class-launch img{display:none}.bell .class-launch a{padding-left:12px}}

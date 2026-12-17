@@ -81,3 +81,30 @@ progress::-moz-progress-bar{background:#144ae2;border-radius:10px}
 }
 @media(max-width:555px){.shelf{grid-template-columns:minmax(0,1fr)}.arena img{width:51%;right:-6%;bottom:24%}#cm .arena h1{font-size:clamp(32px,8.8vw,43px)}#cm .arena p{max-width:62%}}
 @media(max-width:360px){#cm .arena .actions>*{font-size:12px;padding:8px}.arena>div{padding:19px 14px}#cm .arena h1{font-size:30px}}
+
+#cm .badge-path{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:6%;padding:18px 24px;border:1px solid var(--line);border-radius:18px;background:#fff}
+#cm .badge-path strong{font:bold 13px/1.4 monospace;letter-spacing:.02em;color:#123ec6}
+#cm .badge-path h2{margin:4px 0 6px}
+#cm .badge-path progress{margin:3px 0 5px}
+#cm .badge-path a{display:flex;align-items:center;gap:10px;font-weight:bold;min-height:44px}
+#cm .badge-path a+a{border-top:1px solid var(--line)}
+#cm .badge-path b{font-size:13px;padding:3px 8px;border-radius:7px;background:#fff0aa;color:#422d04}
+#cm .badge-path span{margin-left:auto;color:var(--blue)}
+#cm .badge-path a:hover{color:var(--blue)}
+#cm #pass{color:#111a31;background:#fffefa;width:min(96%,580px);max-width:96vw;max-height:90dvh;border:0;border-radius:20px;padding:20px;overscroll-behavior:contain}
+#pass::backdrop{background:#061430b0}
+#cm #pass [aria-label="Close invite"]{width:44px;font-size:22px}
+#pass canvas{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);margin:14px 0}
+#pass .pass-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:8px;margin-top:16px}
+#cm #pass .pass-actions>*{padding:10px 6px}
+#cm #pass [role=status]:not(:empty){margin-top:10px;color:#103abc}
+#pass input{width:100%;font-size:16px}
+html:has(#pass[open]){overflow:hidden}
+@media(max-width:660px){
+ #cm .badge-path{grid-template-columns:1fr;gap:10px;padding:16px}
+ #cm #pass{padding:14px}
+ #cm #pass h2{font-size:21px}
+ #pass .pass-actions{grid-template-columns:1fr 1fr}
+ #pass .pass-actions>:last-child:nth-child(odd){grid-column:1/-1}
+}
+#notice{pointer-events:none}
