@@ -35,14 +35,14 @@ function art(item){
 }
 export function store(d,s){
  const items=d.catalogue.filter(i=>!i.until||i.until>=s.today||d.owned.includes(i.key))
- return '<div class="shopHead"><div><small>Virtual rewards · No transfers or cash value</small><h2>MAXI Store</h2><p>Your collection is saved. You can still claim earned rewards.</p></div><div class="inline">'+a('#bank','MAXI ID')+'</div></div>'+
+ return '<div class="shopHead"><div><small>Virtual rewards · No transfers or cash value</small><h2>MAXI Store</h2><p>Your collection is saved. You can still claim earned rewards.</p></div><div class="inline">'+a('/seasons/#store','Profile store')+a('#bank','MAXI ID')+'</div></div>'+
  ['Wardrobe','Office & storefront','Mission rewards'].map((t,j)=>'<h3>'+t+'</h3><div class="rack">'+items.filter(i=>!i.cost?j===2:['head','feet','neck'].includes(i.slot)?j===0:j===1).map(i=>{
   const on=d.equipped[i.slot]===i.key,owned=d.owned.includes(i.key),can=owned||s.active&&(i.cost?i.cost<=d.balance:d.rewards.includes(i.key))
   return '<article class="pane">'+art(i)+'<small>'+type[i.slot]+'</small><h3>'+e(i.name)+'</h3><p>'+e(i.info)+(i.until?' · Through '+i.until+' PT':'')+'</p><button class="btn" data-item="'+i.key+'" data-cost="'+i.cost+'" data-action="'+(on?'remove':owned?'equip':'buy')+'" '+(can?'':'disabled')+'>'+ (on?'Remove':owned?'Equip':!s.active?'Clock in first':i.cost?(can?'Buy · ':'')+i.cost+' MB':can?'Claim':'Locked')+'</button></article>'
  }).join('')+'</div>').join('')
 }
 export function botPanel(active){
- const prompts=active?['Who’s live?','My watchlist','Top gainers','Find work','Next releases']:['Who’s live?','Meet people','How do I clock in?','Find work']
+ const prompts=active?['Who’s live?','Overnight moves','My watchlist','Top gainers','Find work','Next releases']:['Who’s live?','Meet people','How do I clock in?','Find work']
  return '<section id="bot"><div class="bot-id"><svg viewBox="0 0 86 80" aria-hidden="true"><g stroke="#141d39" stroke-width="3.5" stroke-linejoin="round"><path d="M43 24V10"/><circle cx="43" cy="9" r="6" fill="#ff5f48"/><rect x="3" y="34" width="80" height="22" rx="7" fill="#ff853b"/><rect x="10" y="19" width="66" height="53" rx="15" fill="#ffdb39"/><rect x="17" y="27" width="52" height="31" rx="12" fill="#122254"/><path d="M31 37v8m24-8v8m-17 1q5 7 10 0" stroke="white" stroke-linecap="round" fill="none"/></g></svg><div><h2>MAXI Bot</h2><p>What do you want to do?</p></div></div>'+
  '<div class="bot-tools"><form id="ask"><input id="question" aria-label="Ask MAXI Bot" maxlength="140" required autocomplete="off" placeholder="'+(active?'Try “BTC price” or “Find work”':'Ask MAXI Bot…')+'"><button class="btn">Ask →</button></form><div id="examples">'+prompts.map(t=>'<button type="button">'+t+'</button>').join('')+'</div></div><div id="answer" role="status"></div></section>'
 }
@@ -53,6 +53,14 @@ export function setupBot(active,getSources=()=>null){
  async function ask(){
   const q=input.value.trim(),rev=++turn
   if(!q)return input.focus()
+  if(/overnight|since (yesterday|close)|morning brief/i.test(q)){
+   if(!active)return show('Clock in for your personal market briefing.',a('/shift/','Go to time clock'))
+   show('Comparing prices with the last close…')
+   const [view,result]=await Promise.all([import('/seasons/views.js'),api('/seasons/brief')]).catch(()=>[])
+   if(rev!==turn||!answer.isConnected)return
+   if(!result||result.locked)return show('Briefing unavailable. Check your shift and try again.',a('/shift/','Open HQ'))
+   return show('Your market briefing',view.report(result)+a('/seasons/#markets','Market intelligence'))
+  }
   const route=guide(q,active)
   if(route?.live){
    show('Checking the channel guide…')

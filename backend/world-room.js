@@ -1,3 +1,4 @@
+import {VoiceRelay} from './season-voice.js'
 import {stage,startShow,showState,showMessage,stepShow} from './says.js'
 import {seconds} from './paused-play/grand-prix.js'
 import {Plaza} from './plaza.js'
@@ -32,6 +33,12 @@ export class WorldRoom {
  constructor(ctx,env){this.env=env;this.ctx=ctx;this.rooms=new Map();this.tickets=new Map();this.plaza=new Plaza(this)}
  async fetch(request){
   const path=new URL(request.url).pathname,now=Date.now()
+  if(path.startsWith('/sx/')||path==='/seasons/socket'){
+   this.audio??=new VoiceRelay((room,live)=>{
+    this.ctx.waitUntil(this.env.DB.prepare('UPDATE sx_voice SET live=? WHERE id=?').bind(+live,room).run())
+   })
+   return this.audio.handle(request)
+  }
   if(path==='/world/socket'){
    const [proto,key]=String(request.headers.get('Sec-WebSocket-Protocol')).split(/,\s*/)
    const t=this.tickets.get(key);this.tickets.delete(key)

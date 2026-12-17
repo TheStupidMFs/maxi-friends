@@ -52,7 +52,7 @@ function radar(d){
  <div class="cards">${cards||'<p>No other public profiles yet.</p>'}</div>${amount<matches.length?btn('more','Show more'):''}`,
  box('Trending builders',`<small>LAST 7 DAYS</small>${list(trending,(p,i)=>`<div class="rank"><b>${i+1}</b><div>${identity(p)}<small>${e(rank(p))}</small></div></div>`,'Public contributions will appear here.')}
  <details><summary>How ranking works</summary>Among the latest 300 public profiles, confirmed projects started this week earn 5 points each, pitches 3, reviews of other ideas 2 and active Floor days 1. We count up to 3 projects, 3 pitches and 6 distinct reviews.</details>`)+
- box('On your radar',line('Work matches','Get alerts for your skills','#alerts')+line('Private circles','Invite friends to collaborate','#circles')))
+ box('On your radar',line('MAXI Seasons','Standings, bounties and rewards','/seasons/')+line('Social club','Friends, visitors and debates','/seasons/#social')+line('Work matches','Get alerts for your skills','#alerts')+line('Private circles','Invite friends to collaborate','#circles')))
 }
 const count=x=>x.watch+x.posts+x.calls
 function market(d){

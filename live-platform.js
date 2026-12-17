@@ -254,7 +254,13 @@ function renderGuide(){
     </article>`
   }).join('')
   const back=$('.watching .channel-link')
-  if(back)back.onclick=e=>{e.preventDefault();window.scrollTo(0,0);$('#theater').focus({preventScroll:true})}
+  if(back)back.onclick=e=>{
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+    e.preventDefault()
+    history.replaceState(history.state,'','#stage')
+    window.scrollTo(0,0)
+    $('#stage').focus({preventScroll:true})
+  }
   applyGuide()
 }
 function applyGuide(){

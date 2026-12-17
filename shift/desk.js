@@ -1,4 +1,5 @@
-import {idCard,store,dashboard,fill,clearHQ,botPanel,setupBot} from './hq.js?v=guide2'
+import {cosmetics} from '../seasons/rules.js'
+import {idCard,store,dashboard,fill,clearHQ,botPanel,setupBot} from './hq.js?v=season1'
 const {token,api,login,esc:e}=window.MF
 const $=id=>document.getElementById(id)
 const root=$('body'),pt='America/Los_Angeles'
@@ -79,7 +80,13 @@ function bank(desk){
  calendar+='</div>'
  const ranks=[[7,'Regular'],[30,'Mainstay'],[90,'Veteran'],[180,'All-star'],[365,'One-year club']]
  const next=ranks.find(([n])=>n>state.total)
- const history=state.ledger.map(r=>'<div class="row"><div><strong>'+e(r.amount>0?'Morning Shift':r.entry.startsWith('item/')?desk.catalogue.find(i=>i.key===r.entry.slice(5))?.name||'Store item':r.entry.split('/')[1]+' card')+'</strong>'+tag(date(r.day,{month:'short',day:'numeric',year:'numeric'}))+'</div><em class="'+(r.amount>0?'pos':'')+'">'+(r.amount>0?'+':'')+amount(r.amount)+'</em></div>').join('')
+ const receipt=entry=>{
+  const [kind,item]=entry.split('/')
+  if(kind==='closet')return cosmetics.find(c=>c.key===item)?.title||'Profile design'
+  if(kind==='item')return desk.catalogue.find(c=>c.key===item)?.name||'Store item'
+  return ({punch:'Morning Shift',style:item+' card',award:'Bounty won',reserve:'Bounty reserved',refund:'Bounty refunded'})[kind]||'MAXI Bucks'
+ }
+ const history=state.ledger.map(r=>'<div class="row"><div><strong>'+e(receipt(r.entry))+'</strong>'+tag(date(r.day,{month:'short',day:'numeric',year:'numeric'}))+'</div><em class="'+(r.amount>0?'pos':'')+'">'+(r.amount>0?'+':'')+amount(r.amount)+'</em></div>').join('')
  const styles=Object.entries({ink:0,cobalt:25,rose:75,jade:125}).map(([k,v])=>'<div class="row"><strong>'+k[0].toUpperCase()+k.slice(1)+'</strong>'+(state.desk.theme===k?'Selected':'<button class="btn light" data-style="'+k+'">'+(state.styles.includes(k)?'Use':'Unlock · '+amount(v))+'</button>')+'</div>').join('')
  root.innerHTML=columns(block(date(first,{month:'long',year:'numeric'}),calendar+stats()+fine(next?(next[0]-state.total)+' more shifts to '+next[1]+'. Your total survives a missed day.':'All milestones reached.')+'<div class="inline">'+ranks.filter(([n])=>state.total>=n).map(([,t])=>'<b class="pill">'+t+'</b>').join('')+'</div>','Timecard · Pacific time')+block('Activity',history||empty('Your clock-in credits will appear here.'),'Most recent 30 entries'),idCard(desk,state)+block('My collection',btn('#store','My rewards')+fine('Your ID and balance stay private.'))+block('Card finishes',styles+fine('One-time unlocks. MB are virtual MAXI Bucks with no cash value or promised conversion.')+'<label><input id="sound" type="checkbox" '+(localStorage.getItem('mf.clockSound')==='yes'?'checked':'')+'>Play a sound on punch</label>','Personalize'))
  $('sound').onchange=ev=>localStorage.setItem('mf.clockSound',ev.target.checked?'yes':'no')
