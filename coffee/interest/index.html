@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Coffee waitlist · Manager Tools</title>
+  <link rel="stylesheet" href="../coffee.css">
+  <script defer src="interest.js"></script>
+  <style>
+    main.wrap{max-width:780px;padding:40px 0}
+    h1{font-size:clamp(36px,8vw,72px)}
+    .stats{display:flex;gap:32px;margin:24px 0;flex-wrap:wrap}
+    .stats b{display:block;font-size:32px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+    .action{min-height:44px;padding:10px 15px}
+    table{width:100%;table-layout:fixed;text-align:left;border-collapse:collapse;font-size:15px}
+    th,td{border-bottom:1px solid #ccc9ba;padding:12px 5px;overflow-wrap:anywhere}
+    th:last-child{width:35%}
+    #more{margin:18px 0}
+    #message{margin:12px 0;font-weight:700}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <a href="/manager">← Manager Tools</a>
+    <h1>Coffee waitlist</h1>
+    <a href="/coffee/">View coffee page →</a>
+    <p role="status" id="message">Checking manager access…</p>
+    <div id="data" hidden>
+      <div class="stats"><div><b id="total"></b>Unique emails</div><div><b id="week"></b>In the past 7 days</div></div>
+      <p>These people requested one launch alert. Addresses are unverified. No emails have been sent from this page.</p>
+      <div class="actions"><button class="action" id="refresh">Refresh</button><button class="action" id="export">Download CSV</button></div>
+      <table><thead><tr><th>Email</th><th>Joined (PT)</th></tr></thead><tbody></tbody></table>
+      <button class="action" id="more" hidden>Show more</button>
+    </div>
+    <button id="retry" class="action" hidden>Retry</button>
+  </main>
+</body>
+</html>

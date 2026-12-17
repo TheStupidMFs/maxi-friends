@@ -21,6 +21,7 @@
   const coin=s=>'/markets/?'+(major.includes(s.toUpperCase())?'asset=':'search=')+encodeURIComponent(s)
   const linkCoins=text=>esc(text).replace(/(^|[^\w$])\$([a-z0-9]{1,20})\b/gi,(_,space,s)=>space+'<a class="mf-tag" href="'+coin(s)+'">$'+s.toUpperCase()+'</a>')
   const icons={
+    Coffee:'M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 10h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2',
     Seasons:'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6M12 15v6m-5 0h10',
     Radar:'M12 12L20 4M15 3a9.5 9.5 0 1 0 6 6M12 7a5 5 0 1 0 5 5',
     Network:'M9 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M1 20v-2a5 5 0 0 1 10 0v2M21 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M13 20v-2a5 5 0 0 1 10 0v2',
@@ -55,6 +56,7 @@
     ['My profile','/profile',icons.Me],
     ['My Membership','/membership/',icons.Membership],
     ['Inbox','/inbox',icons.Inbox],
+    ['MAXI Coffee','/coffee/',icons.Coffee],
     ['MAXI HQ','/shift/',icons.HQ],
     ['MAXI Bot','/shift/#bot','M12 3v4M4 7h16v12H4ZM8 12v2m8-2v2M1 11v4m22-4v4'],
     ['Handshakes','/district/?panel=handshakes','M2 8l6-4 4 1 5-1 5 4v7l-9 6L2 15Zm10-3-5 5q2 3 6-1l7 7m-5 1 2 2'],
@@ -77,6 +79,7 @@
     ['Teams','/teams','M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20a7 6 0 0 1 14 0M17 4a4 4 0 0 1 0 8m1 3q4 1 4 5'],
     ['Creator Studio','/creator-studio/','M3 5h13v14H3zM16 10l6-4v12l-6-4M7 9l4 3-4 3z'],
     ['Calendar','/calendar','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 14h1m4 0h1m-6 3h1'],
+    ['Follow us on X','https://x.com/maxifriendscom','M3 3h5l13 18h-5zM20 3l-7.1 8M4 21l7.2-8'],
     ['Wallet','/wallet','M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14q0 2 2 2h15v-5m0-9v4m1 0h-5a2.5 2.5 0 0 0 0 5h5z']
   ]
   menu.innerHTML=`<form method="dialog"><h2 tabindex="-1" autofocus>Menu</h2><button aria-label="Close menu">${draw('M6 6l12 12M6 18L18 6')}</button></form>
@@ -85,6 +88,9 @@
       <button data-gs="mine" data-value="">${draw('M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l3 2')}My activity</button>
     </div>
     <nav aria-label="More destinations">${destinations.map(([name,path,icon])=>`<a href="${path}">${draw(icon)}${name}</a>`).join('')}</nav>`
+  const xLink=menu.querySelector('a[href="https://x.com/maxifriendscom"]')
+  xLink.target='_blank'
+  xLink.rel='noopener noreferrer'
   const grip=menu.querySelector('form')
   let drag
   grip.addEventListener('pointerdown',e=>{
@@ -278,6 +284,7 @@
       extra.className='mf-extra'
       extra.innerHTML=item('Membership','/membership/','My Membership')+
         item('Watchlist','/markets/?watchlist=1')+
+        item('Coffee','/coffee/','MAXI Coffee')+
         '<div class="nav-section">Community</div>'+
         item('Network','/district/','People &amp; teams')+
         item('Seasons','/seasons/','MAXI Seasons')+
@@ -316,7 +323,24 @@
     }
     const sign=$('.guest-create')
     if(sign&&sign.textContent!=='Sign in')sign.textContent='Sign in'
+    const manager=$('.manager-overview')
+    if(manager && $('.manager-link') && !manager.parentElement.querySelector('.coffee-signups')){
+      const link=document.createElement('a')
+      link.className='coffee-signups'
+      link.href='/coffee/interest/'
+      link.textContent='Coffee waitlist →'
+      link.style.cssText='display:inline-block;padding:12px 16px;color:#164ac6;font-weight:bold'
+      manager.after(link)
+    }
     const rail=$('.discovery-rail')
+    const footer=rail?.querySelector('footer')
+    if(footer&&!footer.querySelector('.mf-official-x')){
+      const follow=xLink.cloneNode(true)
+      follow.className='mf-official-x'
+      follow.textContent='Follow @maxifriendscom on X →'
+      follow.style.cssText='display:block;margin:8px 0;color:#164ac6;font-weight:bold;font-size:13px'
+      footer.append(follow)
+    }
     if(rail&&!rail.querySelector('.mf-discovery')){
       const zone=document.createElement('section')
       zone.className='mf-discovery'

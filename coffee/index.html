@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clock In Coffee · Colombia | MAXI Friends</title>
+  <meta name="theme-color" content="#fff8e9">
+  <meta name="description" content="Our first coffee. Colombian single-origin whole beans with notes of cherry, plum, chocolate and cane sugar. Get a launch alert.">
+  <link rel="canonical" href="https://maxifriends.com/coffee/">
+  <meta property="og:title" content="Clock In Coffee · MAXI Friends">
+  <meta property="og:description" content="Brew a cup. Clock in. Get a heads-up when our Colombian whole bean coffee drops.">
+  <meta property="og:url" content="https://maxifriends.com/coffee/">
+  <meta property="og:image" content="https://maxifriends.com/coffee/clock-in.webp">
+  <meta name="twitter:site" content="@maxifriendscom">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="/assets/maxi.svg">
+  <link rel="preload" as="font" href="/coffee/anton.woff" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/coffee/coffee.css">
+  <script src="/coffee/coffee.js" defer></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <a class="wordmark" href="/"><img src="/assets/maxi-wordmark.svg" alt="MAXI Friends home"></a>
+      <a href="/">The Floor</a><a class="wide" href="/markets/">Markets</a><a class="wide" href="/live/">Live streams</a>
+      <a class="wide" href="/coffee/" aria-current="page">Coffee</a>
+      <a class="follow" href="https://x.com/maxifriendscom" target="_blank" rel="noopener noreferrer" aria-label="Follow MAXI Friends on X">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.1L5.3 22H2.1l8-9.1L2 2h6.7l4.6 6.3zM6.1 4l11.6 16h1.9L8 4z"/></svg>Follow us
+      </a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-label="Clock In coffee">
+      <div class="stage">
+        <div class="sun"></div>
+        <svg class="racing" viewBox="0 0 600 640" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="#456bf3" d="M0 364 600 80v136L0 508Z"/>
+          <path fill="#fff6e2" d="M0 383 600 99v89L0 478Z"/>
+          <path fill="#ffc315" d="M0 384 600 100v16L0 402Z"/>
+          <path fill="#ec2015" d="M0 420 600 134v34L0 457Z"/>
+        </svg>
+        <div aria-hidden="true" class="spark"></div>
+        <img class="carton" src="/coffee/clock-in.webp" width="830" height="1480" alt="Clock In Colombia. A cream and cobalt MAXI Friends coffee box with a steaming cup and sunrise clock.">
+        <button class="viewer-toggle" type="button" aria-haspopup="dialog" id="open-viewer">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>
+          View in 3D
+        </button>
+      </div>
+      <div class="pitch">
+        <p class="eyebrow"><i></i> Coming soon</p>
+        <h1>Clock In<span>.</span></h1>
+        <p class="origin">Colombia <span> / </span> Single origin</p>
+        <p class="intro">Your first cup on the Floor. A light-medium roast from Huila and Cauca with notes of cherry, plum, chocolate and cane sugar.</p>
+        <p class="size">Whole bean coffee <span>•</span> 12 oz (340 g)</p>
+        <div class="notify">
+          <form id="notify" method="post" action="https://maxi-friends-beta.foolyonsol.workers.dev/coffee/notify">
+            <label for="email">Get a heads-up when it drops.</label>
+            <input type="text" name="website" class="trap" autocomplete="off" tabindex="-1" aria-hidden="true">
+            <div class="fields">
+              <input type="email" name="email" id="email" placeholder="Your email address" autocomplete="email" maxlength="254" autocapitalize="off" required>
+              <button type="submit" disabled>Notify me <span aria-hidden="true">→</span></button>
+            </div>
+          </form>
+          <noscript>Please enable JavaScript to sign up for the launch alert.</noscript>
+          <p id="status" role="status" aria-live="polite"></p>
+          <p class="note">One launch email. No purchase required. <a href="/privacy/">Privacy</a></p>
+        </div>
+      </div>
+    </section>
+    <footer><strong>Brew a cup. Clock in.</strong><a href="https://x.com/maxifriendscom" target="_blank" rel="noopener noreferrer">@maxifriendscom &rarr;</a></footer>
+  </main>
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <div class="bar"><strong id="viewer-title">Clock In · Colombia</strong><form method="dialog"><button autofocus aria-label="Close 3D viewer">×</button></form></div>
+    <div class="frame"></div>
+    <div class="hint"><span>Drag to rotate once loaded</span> <a id="direct" href="https://viewer.roastify.app?productType=CoffeeBox12oz&amp;artworkUrl=https://storage.roastify.app/design-upload/0e360552-a251-4506-994d-76a76cb1152b.png" target="_blank" rel="noopener noreferrer">Open viewer &rarr;</a></div>
+  </dialog>
+</body>
+</html>
