@@ -1,4 +1,4 @@
-import {source,clip} from './live/clip.js?v=clear1'
+import {source,clip} from './live/clip.js?v=clip2'
 import {channelPlan, matchesChannel, showTime} from './live/guide.js?v=2'
 
 const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'

@@ -1,59 +1,310 @@
-import {modal} from '../moments/dialog.js'
-const uid=x=>/^[a-f0-9]{32}$/i.test(x)
-export function source(channel){
- if(!channel.isLive||channel.enabled===false||!uid(channel.uid)||!/^[a-z0-9]+$/i.test(channel.customerCode||'')||channel.audience&&channel.audience!=='Everyone')return null
- return 'https://customer-'+channel.customerCode+'.cloudflarestream.com'
+import { modal } from '../moments/dialog.js'
+const uid = (x) => /^[a-f0-9]{32}$/i.test(x)
+export function source(channel) {
+  if (
+    !channel.isLive ||
+    channel.enabled === false ||
+    !uid(channel.uid) ||
+    !/^[a-z0-9]+$/i.test(channel.customerCode || '') ||
+    (channel.audience && channel.audience !== 'Everyone')
+  )
+    return null
+  return 'https://customer-' + channel.customerCode + '.cloudflarestream.com'
 }
-export function windowFor(channel,headers){
- const video=headers.get('stream-media-id'),offset=headers.get('preview-start-seconds')
- if(!source(channel)||!uid(video)||channel.uid===video||!offset||!Number.isFinite(+offset)||+offset<0)throw Error()
- // A 1s preview locates the end of the most recent playable segment.
- return {video,edge:Math.floor(+offset)+1,origin:source(channel)}
+export function windowFor(channel, headers) {
+  const video = headers.get('stream-media-id'),
+    offset = headers.get('preview-start-seconds')
+  if (
+    !source(channel) ||
+    !uid(video) ||
+    channel.uid === video ||
+    !offset ||
+    !Number.isFinite(+offset) ||
+    +offset < 0
+  )
+    throw Error()
+  // A 1s preview locates the end of the most recent playable segment.
+  return { video, edge: Math.floor(+offset) + 1, origin: source(channel) }
 }
-export function rangeFor({edge,video,origin},length,back){
- if(![edge,length,back].every(Number.isSafeInteger)||length<5||length>60||back<0||length+back>Math.min(edge,300))throw Error()
- const start=edge-length-back
- const name='MAXI-'+video.slice(0,8)+'-'+start+'-'+length+'.mp4'
- return {name,url:origin+'/'+video+'/clip.mp4?time='+start+'s&duration='+length+'s&filename='+name}
-}
-export function clip(channel){
- if(!source(channel))return
- const d=modal('Clip this moment'),panel=d.querySelector('section')
- d.classList.add('mx-clipper')
- let active,local
- function clear(){
-  active?.abort()
-  if(local)URL.revokeObjectURL(local)
-  local=null
- }
- d.addEventListener('close',clear)
- async function begin(){
-  clear()
-  active=new AbortController()
-  const {signal}=active
-  panel.innerHTML='<p role="status">Checking available footage…</p>'
-  try{
-   const r=await fetch(source(channel)+'/'+channel.uid+'/manifest/video.m3u8?duration=1s',{cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])})
-   if(signal.aborted)return
-   if(!r.ok)throw Error()
-   const shot=windowFor(channel,r.headers)
-   if(shot.edge<5)throw Error()
-   editor(shot)
-  }catch{
-   if(signal.aborted)return
-   panel.innerHTML='<p role="status">No clip available yet. Check that the channel is still live and try again in a few seconds.</p><button>Retry</button>'
-   panel.querySelector('button').onclick=begin
+export function rangeFor({ edge, video, origin }, length, back) {
+  if (
+    ![edge, length, back].every(Number.isSafeInteger) ||
+    length < 5 ||
+    length > 60 ||
+    back < 0 ||
+    length + back > Math.min(edge, 300)
+  )
+    throw Error()
+  const start = edge - length - back
+  const name = 'MAXI-' + video.slice(0, 8) + '-' + start + '-' + length + '.mp4'
+  const root = origin + '/' + video + '/',
+    query = '?time=' + start + 's&duration=' + length + 's'
+  return {
+    name,
+    length,
+    back,
+    url: root + 'clip.mp4' + query + '&filename=' + name,
+    manifest: root + 'manifest/clip.m3u8' + query,
   }
- }
- function editor(shot){
-  const limit=Math.min(60,shot.edge)
-  panel.innerHTML=`<div class="mx-live"><b>MAXI LIVE</b><span></span></div>
+}
+
+// A fixed interval in a single recording is shared by both playback and export.
+// Never recalculate it during retries or switch to a different broadcast.
+function request(url, signal, timeout, read) {
+  const task = new AbortController()
+  const stop = () => task.abort()
+  if (signal.aborted) stop()
+  signal.addEventListener('abort', stop, { once: true })
+  const timer = setTimeout(stop, timeout)
+  return fetch(url, { cache: 'no-store', signal: task.signal, credentials: 'omit' })
+    .then((r) => {
+      if (!r.ok) {
+        r.body?.cancel().catch(() => {})
+        throw Object.assign(Error('Stream unavailable'), { status: r.status })
+      }
+      return read(r)
+    })
+    .finally(() => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', stop)
+    })
+}
+
+export async function fetchMovie(url, signal, retry) {
+  for (let i = 0; i < 2; i++) {
+    try {
+      return await request(url, signal, 90000, async (r) => {
+        const file = await r.blob()
+        // Accept binary attachment responses but reject error pages and truncated files.
+        const expected = Number(r.headers.get('content-length'))
+        if (!file.size || (expected > 0 && expected !== file.size) || (await file.slice(4, 8).text()) !== 'ftyp')
+          throw Error('Invalid MP4')
+        return file.type === 'video/mp4' ? file : file.slice(0, file.size, 'video/mp4')
+      })
+    } catch (e) {
+      if (signal.aborted || i || [400, 401, 403, 429].includes(e.status)) throw e
+      retry()
+      if (signal.aborted) throw e
+      await new Promise((resolve) => {
+        const done = () => {
+          clearTimeout(timer)
+          signal.removeEventListener('abort', done)
+          resolve()
+        }
+        const timer = setTimeout(done, 1500)
+        signal.addEventListener('abort', done, { once: true })
+      })
+      if (signal.aborted) throw e
+    }
+  }
+}
+
+// Stream a small preview independently from the full-resolution download.
+// Both the preview player and any optional file share belong to this edit only.
+function preview(panel, cut, signal, retry) {
+  const get = (s) => panel.querySelector(s)
+  panel.innerHTML = `<video controls playsinline muted preload="auto" aria-label="Clip preview"></video>
+  <small data-state role="status">Loading preview…</small>
+  <div class="mx-actions"><a target="_blank" rel="noopener" referrerpolicy="origin">Download MP4</a></div>
+  <small data-export role="status" style="display:none"></small>
+  <button data-edit>Edit timing</button>`
+  const video = get('video'),
+    save = get('a'),
+    state = get('[data-state]'),
+    note = get('[data-export]')
+  // Keep the browser's native attachment download available even on a slow connection.
+  save.href = cut.url
+  save.download = cut.name
+  let hls,
+    local,
+    loading,
+    usingFile = false
+  const timeout = setTimeout(fallback, 25000)
+  function release() {
+    clearTimeout(timeout)
+    video.onerror = video.onloadeddata = video.onplaying = null
+    hls?.destroy()
+    hls = null
+    video.pause()
+    video.removeAttribute('src')
+    video.load()
+  }
+  signal.addEventListener(
+    'abort',
+    () => {
+      release()
+      if (local) URL.revokeObjectURL(local)
+    },
+    { once: true },
+  )
+  function setNote(text) {
+    note.style.display = text ? 'block' : 'none'
+    note.textContent = text
+  }
+  function attach(blob) {
+    if (signal.aborted) return
+    local = URL.createObjectURL(blob)
+    save.href = local
+    save.removeAttribute('target')
+    setNote('')
+    if (!navigator.share || !navigator.canShare || !window.File) return
+    try {
+      const files = [new File([blob], cut.name, { type: 'video/mp4' })]
+      if (!navigator.canShare({ files })) {
+        share.remove()
+        return
+      }
+      share.textContent = 'Share clip'
+      share.disabled = false
+      share.onclick = () =>
+        navigator.share({ files }).catch((e) => {
+          if (e.name !== 'AbortError') setNote('Download the MP4 to share it from your device.')
+        })
+      save.after(share)
+    } catch {
+      share.remove()
+    }
+  }
+  const share = document.createElement('button')
+  function prepare() {
+    if (loading) return loading
+    share.disabled = true
+    setNote('Preparing the MP4…')
+    loading = fetchMovie(cut.url, signal, () => setNote('The MP4 isn’t ready yet. Retrying the same moment…'))
+      .then(attach)
+      .catch((e) => {
+        if (signal.aborted) return
+        loading = null
+        share.disabled = false
+        setNote(
+          e.status === 429
+            ? 'Too many clip requests. Give it a minute before trying again.'
+            : [401, 403].includes(e.status)
+              ? 'This recording is unavailable for export.'
+              : 'Couldn’t prepare the file here. Try Download MP4 directly or retry this moment.',
+        )
+      })
+    return loading
+  }
+  function canShareVideo() {
+    try {
+      return navigator.share && navigator.canShare?.({ files: [new File([' '], cut.name, { type: 'video/mp4' })] })
+    } catch {
+      return false
+    }
+  }
+  if (canShareVideo()) {
+    share.textContent = 'Prepare to share'
+    share.onclick = prepare
+    save.after(share)
+  }
+  function loaded() {
+    if (signal.aborted || !video.videoWidth) return
+    clearTimeout(timeout)
+
+    state.textContent =
+      cut.length +
+      's clip · ' +
+      (cut.back ? 'Ends ' + cut.back + 's before you tapped Clip' : 'Ends where you tapped Clip')
+  }
+  async function fallback() {
+    if (usingFile || signal.aborted) return
+    usingFile = true
+    release()
+    state.textContent = 'Switching to MP4 preview…'
+    await prepare()
+    if (signal.aborted) return
+    function unavailable() {
+      if (signal.aborted || video.hidden) return
+      video.hidden = true
+      video.style.display = 'none'
+      state.textContent = 'Preview unavailable. Retry keeps this same moment.'
+      const again = document.createElement('button')
+      again.textContent = 'Retry preview'
+      again.onclick = retry
+      state.after(again)
+    }
+    if (!local) return unavailable()
+    video.onloadeddata = video.onplaying = loaded
+    video.onerror = unavailable
+    video.src = local
+    video.play().catch(() => {})
+  }
+  video.onloadeddata = video.onplaying = loaded
+  video.onerror = fallback
+  async function play() {
+    if (
+      video.canPlayType('application/vnd.apple.mpegurl') &&
+      (!window.MediaSource || /Apple/.test(navigator.vendor))
+    ) {
+      video.src = cut.manifest
+      video.play().catch(() => {})
+      return
+    }
+    // Full hls.js includes the separate audio track used by Cloudflare.
+    const { default: Hls } = await import('./vendor/hls-1.7.5.min.js')
+    if (signal.aborted || usingFile) return
+    if (!Hls.isSupported()) {
+      if (!video.canPlayType('application/vnd.apple.mpegurl')) return fallback()
+      video.src = cut.manifest
+      video.play().catch(() => {})
+      return
+    }
+    hls = new Hls({ capLevelToPlayerSize: true, startLevel: -1, maxBufferLength: 12, maxMaxBufferLength: 20 })
+    hls.on(Hls.Events.ERROR, (_, info) => {
+      if (info.fatal) fallback()
+    })
+    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      if (!signal.aborted && !usingFile) video.play().catch(() => {})
+    })
+    hls.loadSource(cut.manifest)
+    hls.attachMedia(video)
+  }
+  play().catch(fallback)
+}
+
+export function clip(channel) {
+  if (!source(channel)) return
+  const d = modal('Clip this moment'),
+    panel = d.querySelector('section')
+  d.classList.add('mx-clipper')
+  let active
+  function clear() {
+    active?.abort()
+    active = null
+  }
+  d.addEventListener('close', clear)
+  async function begin() {
+    clear()
+    active = new AbortController()
+    const { signal } = active
+    panel.innerHTML = '<p role="status">Checking available footage…</p>'
+    try {
+      const shot = await request(
+        source(channel) + '/' + channel.uid + '/manifest/video.m3u8?duration=1s',
+        signal,
+        25000,
+        (r) => windowFor(channel, r.headers),
+      )
+      if (signal.aborted) return
+      if (shot.edge < 5) throw Error()
+      editor(shot)
+    } catch {
+      if (signal.aborted) return
+      panel.innerHTML =
+        '<p role="status">No clip available yet. Check that the channel is still live and try again in a few seconds.</p><button>Retry</button>'
+      panel.querySelector('button').onclick = begin
+    }
+  }
+  function editor(shot) {
+    const limit = Math.min(60, shot.edge)
+    panel.innerHTML = `<div class="mx-live"><b>MAXI LIVE</b><span></span></div>
    <div class="mx-trim">
     <b>Clip length</b>
-    <div class="mx-cut">${[15,30,60].map(n=>`<button data-sec="${n}" ${n>limit?'disabled':''}>${n}s</button>`).join('')}</div>
+    <div class="mx-cut">${[15, 30, 60].map((n) => `<button data-sec="${n}" ${n > limit ? 'disabled' : ''}>${n}s</button>`).join('')}</div>
     <div class="mx-range" aria-live="polite"></div>
     <details><summary>Fine-tune timing</summary>
-     <label>Length <output></output><input id="mx-length" type="range" min="5" max="${limit}" value="${Math.min(limit,30)}"></label>
+     <label>Length <output></output><input id="mx-length" type="range" min="5" max="${limit}" value="${Math.min(limit, 30)}"></label>
      <label>Move clip earlier <output></output><input id="mx-back" type="range" min="0" value="0"></label>
      <small>Timing starts when you open this tool. Move back up to five minutes to account for playback delay.</small>
      <button data-now>Reset to live</button>
@@ -61,72 +312,57 @@ export function clip(channel){
     <div class="mx-actions"><button data-make>Preview clip</button></div>
    </div>
    <div class="mx-result" role="status"></div>`
-  const get=s=>panel.querySelector(s),len=get('#mx-length'),back=get('#mx-back'),result=get('.mx-result')
-  const trim=get('.mx-trim'),make=get('[data-make]'),range=get('.mx-range')
-  get('.mx-live span').textContent=channel.displayName
-  const time=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
-  const update=()=>{
-   clear()
-   result.replaceChildren()
-   make.disabled=false
-   make.textContent='Preview clip'
-   back.max=Math.min(300,shot.edge)-Number(len.value)
-   back.disabled=+back.max===0
-   for(const el of [len,back]){
-    el.previousElementSibling.value=el.value+'s'
-    el.setAttribute('aria-valuetext',el.value+' seconds')
-   }
-   range.textContent=+back.value?len.value+'s clip ending '+time(+back.value)+' before you tapped Clip':'Last '+len.value+' seconds before you tapped Clip'
-   for(const b of panel.querySelectorAll('[data-sec]'))b.setAttribute('aria-pressed',b.dataset.sec===len.value)
-  }
-  len.oninput=back.oninput=update
-  for(const b of panel.querySelectorAll('[data-sec]'))b.onclick=()=>{len.value=b.dataset.sec;update()}
-  get('[data-now]').onclick=begin
-  update()
-  make.onclick=async ev=>{
-   clear()
-   active=new AbortController()
-   const {signal}=active,button=ev.currentTarget
-   const {name,url}=rangeFor(shot,+len.value,+back.value)
-   button.disabled=true
-   result.replaceChildren()
-   button.textContent='Preparing preview…'
-   try{
-    const res=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(60000)])})
-    if(!res.ok||!res.headers.get('content-type')?.includes('video/mp4'))throw Error()
-    const blob=await res.blob()
-    if(signal.aborted)return
-    if(!blob.size)throw Error()
-    local=URL.createObjectURL(blob)
-    trim.hidden=true
-    d.querySelector('header b').textContent='Clip preview'
-    result.innerHTML='<video controls playsinline muted preload="metadata" aria-label="Clip preview"></video><div class="mx-actions"><a>Download MP4</a></div><button data-edit>Edit timing</button><small>To post on X, attach the downloaded video.</small>'
-    const video=get('video')
-    video.onerror=()=>{video.replaceWith('Preview unavailable here. Save the MP4 to play it on your device.')}
-    video.src=local
-    get('[data-edit]').onclick=()=>{
-     video.removeAttribute('src')
-     video.load()
-     d.querySelector('header b').textContent='Clip this moment'
-     trim.hidden=false
-     update()
-     make.focus()
+    const get = (s) => panel.querySelector(s),
+      len = get('#mx-length'),
+      back = get('#mx-back'),
+      result = get('.mx-result')
+    const trim = get('.mx-trim'),
+      make = get('[data-make]'),
+      range = get('.mx-range')
+    get('.mx-live span').textContent = channel.displayName
+    const time = (n) => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0')
+    const update = () => {
+      clear()
+      result.replaceChildren()
+      make.disabled = false
+      make.textContent = 'Preview clip'
+      back.max = Math.min(300, shot.edge) - Number(len.value)
+      back.disabled = +back.max === 0
+      for (const el of [len, back]) {
+        el.previousElementSibling.value = el.value + 's'
+        el.setAttribute('aria-valuetext', el.value + ' seconds')
+      }
+      range.textContent = +back.value
+        ? len.value + 's clip ending ' + time(+back.value) + ' before you tapped Clip'
+        : 'Last ' + len.value + ' seconds before you tapped Clip'
+      for (const b of panel.querySelectorAll('[data-sec]'))
+        b.setAttribute('aria-pressed', b.dataset.sec === len.value)
     }
-    const save=get('.mx-actions a')
-    save.href=local;save.download=name
-    const files=navigator.share&&navigator.canShare&&typeof File==='function'?[new File([blob],name,{type:'video/mp4'})]:null
-    if(files&&navigator.canShare({files})){
-     const share=document.createElement('button')
-     share.textContent='Share clip'
-     share.onclick=()=>navigator.share({files}).catch(e=>{if(e.name!=='AbortError')get('.mx-result small').textContent='Save the MP4 to share it manually.'})
-     save.after(share)
+    len.oninput = back.oninput = update
+    for (const b of panel.querySelectorAll('[data-sec]'))
+      b.onclick = () => {
+        len.value = b.dataset.sec
+        update()
+      }
+    get('[data-now]').onclick = begin
+    update()
+    function show() {
+      clear()
+      active = new AbortController()
+      const cut = rangeFor(shot, +len.value, +back.value)
+      trim.hidden = true
+      d.querySelector('header b').textContent = 'Clip preview'
+      preview(result, cut, active.signal, show)
+      get('[data-edit]').onclick = () => {
+        d.querySelector('header b').textContent = 'Clip this moment'
+        trim.hidden = false
+        update()
+        make.focus()
+      }
+      d.scrollTop = 0
+      get('video').focus({ preventScroll: true })
     }
-    d.scrollTop=0
-    save.focus({preventScroll:true})
-   }catch{
-    if(!signal.aborted){button.disabled=false;button.textContent='Try again';result.textContent='Couldn’t load the clip. Try a shorter length or choose Reset to live under Fine-tune timing.'}
-   }
+    make.onclick = show
   }
- }
- begin()
+  begin()
 }
