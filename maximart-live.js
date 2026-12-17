@@ -62,6 +62,13 @@
     if (current?.dataset.key === key) return;
     const next = document.createRange().createContextualFragment(channel ? liveMarkup() : emptyMarkup()).firstElementChild;
     next.dataset.key = key;
+    if(channel&&channel.audience==='Everyone'){
+      const cut=document.createElement('button')
+      cut.className='mx-clip'
+      cut.textContent='Clip'
+      cut.onclick=()=>import('/live/clip.js').then(m=>m.clip(channel))
+      next.querySelector('.maxi-live-browse').before(cut)
+    }
     if (channels.length > 1) next.querySelector('.maxi-live-browse').textContent = `All ${channels.length} live →`;
     // Keep the same player, volume and playback when only the caption changes.
     const player = current?.querySelector('iframe');
@@ -89,6 +96,7 @@
       const live = data.channels.filter(channel => channel.isLive === true);
       if (!live.length && data.channels.some(channel => channel.inputState === 'checking')) throw new Error('Checking signal');
       channels = live;
+      document.dispatchEvent(new CustomEvent('maxi:live',{detail:live}))
       lastConfirmed = Date.now();
       unavailable = false;
     } catch {

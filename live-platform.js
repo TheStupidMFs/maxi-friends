@@ -1,3 +1,4 @@
+import {source,clip} from './live/clip.js'
 import {channelPlan, matchesChannel, showTime} from './live/guide.js?v=2'
 
 const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
@@ -144,6 +145,13 @@ function viewerButtons(item,playing){
     pop.textContent='Pop out ↗'
     pop.onclick=()=>window.open(url+'&pop=1','_blank','noopener,width=800,height=450')
     buttons.append(pop)
+    if(source(item)){
+      const cut=document.createElement('button')
+      cut.className='mf-action mx-clip'
+      cut.textContent='Clip'
+      cut.onclick=()=>clip(item)
+      buttons.prepend(cut)
+    }
   }
   if(item.employeeId)buttons.insertAdjacentHTML('beforeend','<button data-shake="'+Number(item.employeeId)+'"></button>')
   return buttons

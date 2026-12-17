@@ -1,3 +1,4 @@
+import {headlines,wrapped} from './moments.js'
 import {installCommunity} from './community.js'
 import {entitlement} from './plus.js'
 import {calendar,medals} from '../seasons/rules.js'
@@ -32,6 +33,7 @@ export async function setup(db,h){
    db.prepare('CREATE INDEX IF NOT EXISTS sx_end ON sx_task(state,due)'),
    db.prepare('CREATE INDEX IF NOT EXISTS sx_seen ON sx_visit(person,stamp)')]))
  }
+ await db.prepare('CREATE TABLE IF NOT EXISTS sx_display(person INTEGER PRIMARY KEY,items TEXT)').run()
  installed.add(db)
 }
 // A season only counts public activity within its own Pacific dates. Purchased currency never affects rank.
@@ -110,7 +112,8 @@ async function career(ctx){
  const calls=summary(await read(q('SELECT result,coin,days FROM cm_calls WHERE owner=?',who)))
  const premium=own?plus:await hasPlus(env,who)
  const outfits=await worn(q,read,who,premium)
- return ok({p,stats,joined,history:history.map(row=>({...row,badge:medals(row.points)})),calls,worn:outfits,own})
+ const display=await q('SELECT items FROM sx_display WHERE person=?',who).first()
+ return ok({p,stats,display:display?.items.split(',')||['projects','launches','endorsements'],joined,history:history.map(row=>({...row,badge:medals(row.points)})),calls,worn:outfits,own})
 }
 async function social(ctx){
  const {q,db,id,s,write,b,now,ok,publicOnly,mod}=ctx
@@ -169,7 +172,7 @@ export async function seasons(request,env,cors,h){
  if(!write&&request.method!=='GET')fail(405,'Unsupported method.')
  const session=await (write?h.requireSession:h.optionalSession)(request,env)
  const id=Number(session?.employee_id||0),db=env.DB,q=queries(db),now=Date.now(),s=calendar(now)
- if(!id&&['store','wallets','brief','audio'].includes(path))fail(401,'Sign in to continue.')
+ if(!id&&['store','wallets','brief','audio','wrapped'].includes(path))fail(401,'Sign in to continue.')
  await setup(db,h)
  const b=write?await h.readJson(request,4096):{}
  if(write)await h.securityRateLimit(request,env,path==='social'&&b.action==='ping'?'sx-presence':'sx-write',b.action==='ping'?100:90,600)
@@ -182,7 +185,16 @@ export async function seasons(request,env,cors,h){
  const ctx={db,q,id,s,write,b,me,now,ok,read,access,visible,str,num,fail,plus,mod,publicOnly,env,params,session}
  if(path==='settings'&&!write&&id)return ok(await q('SELECT visits,online FROM sx_prefs WHERE person=?',id).first()||{})
  if(path==='brief'&&!write)return ok(await briefing(ctx))
+ if(path==='pulse'&&!write)return headlines(ctx)
+ if(path==='wrapped'&&!write)return wrapped(ctx,()=>q(standing+'SELECT points,place FROM ranked WHERE person=?',...range(s),id).first())
  if(path==='career'&&!write)return career(ctx)
+ if(path==='career'&&write&&b.action==='showcase'){
+  const keys=['shifts','projects','launches','endorsements','bounties','wins','accuracy']
+  const items=keys.filter(k=>b[k]==='on')
+  if(!items.length||items.length>3)fail(400,'Choose one to three highlights.')
+  await q('INSERT OR REPLACE INTO sx_display VALUES(?,?)',id,items.join(',')).run()
+  return ok({})
+ }
  const route={season,store,tasks,sponsors,social,markets,wallets,audio}
  if(!Object.hasOwn(route,path))fail(404,'View unavailable.')
  return route[path](ctx)

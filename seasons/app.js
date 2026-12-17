@@ -1,7 +1,9 @@
+import '../moments/events.js'
 import {$,api,token,login,btn,e,link,sign,intro} from './ui.js'
-import * as views from './views.js?v=class1'
+import * as views from './views.js?v=moments1'
 import {invite} from './invite.js'
-import {cosmetics} from './rules.js'
+import {card,identity} from '../moments/cards.js'
+import {cosmetics,medals} from './rules.js'
 import {coins} from '../community/rules.js'
 import {listen,disconnect} from './room.js'
 const pages={
@@ -40,6 +42,14 @@ async function details(n){
 function draw(n){
  view.innerHTML=views[key](data,coin)
  details(n)
+ if(key==='season'&&data.mine){
+  const stored='mx.badge.'+data.viewer+'.'+data.s.n
+  const before=Number(localStorage.getItem(stored)||0),points=data.mine.points
+  if(points>before){
+   if(medals(points)!==medals(before))document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Season badge',text:medals(points)+' · '+points+' points'}}))
+   localStorage.setItem(stored,String(points))
+  }
+ }
 }
 async function route(keep=false){
  document.querySelector('#pass')?.close()
@@ -82,6 +92,7 @@ async function action(el,kind,arg,fields={}){
  if(busy)return
  if(kind==='login')return login()
  if(kind==='account')return document.dispatchEvent(new Event('maxi:account'))
+ if(kind==='idcard'&&data.own)return card(identity(data))
  if(kind==='invite')return invite(data)
  if(kind==='refresh')return route(true)
  const n=seq,session=token()

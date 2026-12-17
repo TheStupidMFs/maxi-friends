@@ -58,6 +58,7 @@
     ['MAXI HQ','/shift/',icons.HQ],
     ['MAXI Bot','/shift/#bot','M12 3v4M4 7h16v12H4ZM8 12v2m8-2v2M1 11v4m22-4v4'],
     ['Handshakes','/district/?panel=handshakes','M2 8l6-4 4 1 5-1 5 4v7l-9 6L2 15Zm10-3-5 5q2 3 6-1l7 7m-5 1 2 2'],
+    ['MAXI Wrapped','/community/#wrapped','M3 17V7m6 13V4m6 14V6m6 10V8'],
     ['MAXI Seasons','/seasons/',icons.Seasons],
     ['Live audio','/seasons/#audio','M3 9v6m4-9v12m5-15v18m5-15v12m4-9v6'],
     ['Bounties','/seasons/#tasks',icons.Boardroom],
@@ -234,6 +235,10 @@
   controls.defer=true
   document.head.append(controls)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
+  const motion=document.createElement('link')
+  motion.rel='stylesheet';motion.href='/moments/moments.css'
+  document.head.append(motion)
+  import('/moments/events.js').catch(()=>{})
   const communityStyle=document.createElement('link')
   communityStyle.rel='stylesheet'
   communityStyle.href='/community/connect.css'
@@ -243,7 +248,7 @@
   identityStyle.rel='stylesheet'
   identityStyle.href='/seasons/identity.css'
   document.head.append(identityStyle)
-  import('/seasons/connect.js').catch(()=>{})
+  import('/seasons/connect.js?v=moments1').catch(()=>{})
   if(document.getElementById('root')){
     const css=document.createElement('link');css.rel='stylesheet';css.href='/shift/connect.css'
     const app=document.createElement('script');app.src='/shift/connect.js?v=member1'

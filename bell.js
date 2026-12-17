@@ -1,3 +1,4 @@
+import {mountPulse} from './moments/floor.js'
 import {calendar} from './seasons/rules.js'
 const launchKey='maxi.hide.founding-class'
 let dismissed=false
@@ -50,7 +51,7 @@ function showBrief(host,d){
  const jobs=group('Open work',d.jobs.slice(0,2).map(x=>anchor('/work',x.title+(x.project?' · '+x.project:''))).join(''))
  const people=group('People to meet',d.people.slice(0,2).map(x=>anchor('/people/'+x.id,x.name+' · '+(x.specialty||x.headline||'View profile'))).join(''))
  const events=group('Coming up',d.events.slice(0,2).map(x=>anchor('/calendar',x.title+' · '+x.day+' '+(x.time||'')+' '+(x.zone||''))).join(''))
- const updates=group('Boiler Room',ideas.slice(0,2).map(x=>anchor('/boiler/?id='+x.id,x.title+' · '+x.author)).join('')||anchor('/boiler/','Pitch an idea'))+group('Boardroom',anchor('/boardroom/','Explore projects & people')+anchor('/district/#projects','Review introductions'))
+ const updates=group('Boiler Room',ideas.slice(0,2).map(x=>anchor('/boiler/?id='+x.id,x.title+' · '+x.author)).join('')||anchor('/boiler/','Pitch an idea'))+group('Boardroom',anchor('/boardroom/','Explore projects & people')+anchor('/district/#projects','Review introductions')+anchor('/community/#wrapped','Your week in MAXI Wrapped'))
  const live=group('Live',anchor($('.maxi-live-watch')?.getAttribute('href')||'/live/',$('.maxi-live-watch strong')?.textContent||'Browse broadcasts'))
  const order={Builder:[updates,people,jobs,market(),events,live],Professional:[jobs,people,events,market(),updates,live],Creator:[live,updates,jobs,market(),people,events]}
  host.innerHTML='<div class="bell-grid">'+(order[focus?.role]||[market(),updates,jobs,people,events,live]).join('')+'</div><div class="bell-end">'+anchor('/shift/','Full briefing in MAXI HQ')+'<button data-bell="close">Shift notes →</button></div>'
@@ -170,6 +171,7 @@ function render(el){
  <div class="bell-trail"><a href="/boiler/">Pitch an idea →</a></div>
  ${role?'<a class="bell-short" href="'+role[1]+'">'+role[0]+' →</a>':''}
  ${identity?'<button title="Personalize the Floor" aria-label="Personalize the Floor" data-bell="prefs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>':''}</div>`
+ mountPulse(el)
  trail(el)
 }
 function trail(el){
@@ -218,6 +220,7 @@ async function init(el){
    render(el)
 
    el.classList.add('bell-rung')
+   document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Opening bell',text:claim.streak+'-day streak · +'+claim.award+' MAXI Bucks'}}))
    const chip=$('.sidebar .profile-chip small')
    if(chip)chip.textContent='ON SHIFT'
    await loadPanel(el,'brief')

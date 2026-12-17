@@ -363,6 +363,7 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     }
     $('.asset-section h2').textContent=state.watchOnly?'My watchlist':searching?'Search results':'Market board'
     $('.asset-section .section-head small').textContent=state.watchOnly?'SAVED COINS':searching?'COINS & DEX POOLS':'ESTABLISHED ASSETS'
+    const beforePrices=new Map(Array.from($('#asset-list').rows).filter(r=>r.quote).map(r=>[assetKey(r.quote),r.quote.priceUsd]))
     $('#asset-list').innerHTML = assets.map((asset) => {
       const trend = asset.chainId ? null : trendBySymbol.get(asset.symbol)
       const attention = asset.chainId ? 'View room' : trend ? `${Number(trend.watcherCount || 0)} watching` : 'Quiet'
@@ -388,6 +389,8 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     table.classList.toggle('no-hour',!assets.some(x=>finite(x.change1h)))
     Array.from($('#asset-list').rows).forEach((row,i)=>{
       row.quote=assets[i]
+      const old=beforePrices.get(assetKey(row.quote)),price=row.quote.priceUsd
+      if(finite(old)&&finite(price)&&+old!==+price)row.cells[2]?.classList.add(+price>+old?'mx-rise':'mx-fall')
       if(row.quote.chainId||!row.quote.sparkline?.length)visible.observe(row)
     })
   }
