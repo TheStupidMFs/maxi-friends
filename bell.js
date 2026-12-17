@@ -1,3 +1,4 @@
+import {offerShift, markClockedIn} from './opening-shift.js?v=1'
 import {mountPulse} from './moments/floor.js?v=clear1'
 import {calendar} from './seasons/rules.js'
 const launchKey='maxi.hide.founding-class'
@@ -104,8 +105,7 @@ function timeDisplay(){
  return '<b>'+e(digits)+'</b><span>'+e(period)+'<br>PT</span>'
 }
 function updateTime(){
- const clock=$('.bell .punch-display')
- if(clock&&!document.hidden)clock.innerHTML=timeDisplay()
+ if(!document.hidden)for(const clock of document.querySelectorAll('.bell .punch-display,.opening-shift .punch-display'))clock.innerHTML=timeDisplay()
 }
 function scheduleTime(){
  setTimeout(()=>{updateTime();scheduleTime()},60000-Date.now()%60000)
@@ -193,6 +193,37 @@ async function refresh(el){
   else trail(el)
  }catch{}
 }
+let pending
+function punch(el){
+ if(pending)return pending
+ pending=recordPunch(el).finally(()=>{pending=null})
+ return pending
+}
+async function recordPunch(el){
+ const btn=el.querySelector('[data-bell=punch]')
+ if(!identity||token()!==identity||!btn)throw Error('Refresh the Floor to check your shift.')
+ btn.disabled=true;btn.textContent='Clocking in…'
+ try{
+  await api('/clock-in',{})
+  if(token()!==identity)throw Error('Sign in again to check your shift.')
+  const claim=await api('/shift/claim',{})
+  if(!claim.active||claim.today!==day()||identity!==token())throw Error('Check your shift.')
+  markClockedIn(claim)
+  state=claim;loadedDay=day()
+  if(!el.isConnected)return claim
+  render(el)
+  el.classList.add('bell-rung')
+  document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Opening bell',text:claim.streak+'-day streak · +'+claim.award+' MAXI Bucks'}}))
+  const chip=$('.sidebar .profile-chip small')
+  if(chip)chip.textContent='ON SHIFT'
+  return claim
+ }catch(err){
+  btn.textContent='Retry clock-in';btn.disabled=false
+  const host=el.querySelector('.bell-panel')
+  if(host){host.hidden=false;host.innerHTML='<p>'+e(err.message)+' <a href="/shift/">Open HQ →</a></p>'}
+  throw err
+ }
+}
 async function init(el){
  const v=++version
  ideas=[]
@@ -211,24 +242,7 @@ async function init(el){
   if(!identity)return login()
   if(action==='prefs')return document.dispatchEvent(new Event('maxi:preferences'))
   if(action!=='punch')return loadPanel(el,action)
-  btn.disabled=true;btn.textContent='Clocking in…'
-  try{
-   await api('/clock-in',{})
-   const claim=await api('/shift/claim',{})
-   if(!claim.active||identity!==token())throw Error('Check your shift.')
-   state=claim;loadedDay=day()
-   render(el)
-
-   el.classList.add('bell-rung')
-   document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Opening bell',text:claim.streak+'-day streak · +'+claim.award+' MAXI Bucks'}}))
-   const chip=$('.sidebar .profile-chip small')
-   if(chip)chip.textContent='ON SHIFT'
-   await loadPanel(el,'brief')
-  }catch(err){
-   btn.textContent='Retry clock-in';btn.disabled=false
-   const host=el.querySelector('.bell-panel')
-   host.hidden=false;host.innerHTML='<p>'+e(err.message)+' <a href="/shift/">Open HQ →</a></p>'
-  }
+  try{await punch(el);if(el.isConnected)await loadPanel(el,'brief')}catch{}
  }
  if(identity){
   const [shift,pref,list]=await Promise.all([api('/shift/state').catch(()=>null),api('/ideas/focus').catch(()=>null),watch()])
@@ -238,11 +252,19 @@ async function init(el){
  }
  loadedDay=day()
  render(el)
+ if(identity&&state&&!pending){
+  const today=loadedDay
+  offerShift({el,shift:state,today,date:pt({weekday:'short',month:'short',day:'numeric'}),recorder,
+   valid:()=>token()===identity&&day()===today&&el.isConnected&&location.pathname==='/',
+   punch:()=>punch(el),brief:()=>{if(el.isConnected&&identity===token())loadPanel(el,'brief')}
+  })
+ }
  await refresh(el)
 }
 function mount(){
  const floor=$('.floor-main')
  if(floor&&snapshot)move()
+ if(!floor||location.pathname!=='/')$('.opening-shift[open]')?.close()
  if(!floor||floor.querySelector('.bell'))return
  const el=document.createElement('section')
  el.className='bell'
@@ -253,13 +275,22 @@ function mount(){
 let queued=false
 new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;mount()})}}).observe(document.body,{childList:true,subtree:true})
 document.addEventListener('maxi:focus',()=>{if($('.bell'))init($('.bell'))})
-function tick(){
+function tick(event){
  const el=$('.bell')
  if(!el||document.hidden)return
  if(token()!==identity){el.remove();location.reload();return}
- if(day()!==loadedDay){state=null;el.replaceChildren();init(el)}
+ if(day()!==loadedDay){$('.opening-shift[open]')?.close();state=null;el.replaceChildren();init(el)}
+ else if(event?.type==='visibilitychange'&&identity&&!state?.active&&!pending&&!$('dialog[open]')&&!el.dataset.view)init(el)
  else refresh(el)
 }
+window.addEventListener('storage',event=>{
+ if(event.key==='maxi.employee.session.v1'&&token()!==identity){$('.opening-shift[open]')?.close();tick()}
+ if(event.key==='maxi.opening.'+state?.person?.id&&event.newValue&&!state?.active&&!pending){
+  $('.opening-shift[open]')?.close()
+  const el=$('.bell')
+  if(el&&!document.hidden)init(el)
+ }
+})
 setInterval(tick,120000)
 document.addEventListener('visibilitychange',tick)
 mount()

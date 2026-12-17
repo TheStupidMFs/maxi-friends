@@ -237,7 +237,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=studio2'
+  controls.src='/mobile.js?v=opening1'
   controls.defer=true
   document.head.append(controls)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
@@ -365,7 +365,7 @@
     if($('.floor-main')&&!$('link[href^="/floor.css"]')){
       const css=document.createElement('link')
       css.rel='stylesheet';css.href='/floor.css?v=f1';document.head.append(css)
-      if(!$('link[href^="/bell.css"]')){const theme=document.createElement('link');theme.rel='stylesheet';theme.href='/bell.css?v=1';document.head.append(theme);import('/bell.js?v=1')}
+      if(!$('link[href^="/bell.css"]')){const theme=document.createElement('link');theme.rel='stylesheet';theme.href='/bell.css?v=opening1';document.head.append(theme);import('/bell.js?v=opening1')}
       import('/floor.js?v=bell10').catch(()=>css.remove())
     }
     const feed=$('.feed')
