@@ -1,4 +1,4 @@
-import {mountPulse} from './moments/floor.js'
+import {mountPulse} from './moments/floor.js?v=clear1'
 import {calendar} from './seasons/rules.js'
 const launchKey='maxi.hide.founding-class'
 let dismissed=false

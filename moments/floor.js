@@ -14,7 +14,7 @@ const items=()=>{
   }[x.kind]||[]
   if(url)rows.push([x.name+' '+copy,url,x.kind+x.item+'-'+x.stamp,x.stamp])
  }
- rows.push([feed.shifts+' clocked in today','/shift/','shifts'],[feed.connections+' new handshakes in 24h','/district/','shakes'])
+ rows.push([feed.shifts+(feed.shifts===1?' person':' people')+' clocked in today','/shift/','shifts'],[feed.connections+' new handshake'+(feed.connections===1?'':'s')+' in 24h','/district/','shakes'])
  return rows
 }
 const avatar=x=>`<a href="/people/${x.id}" title="${e(x.name)}" aria-label="${e(x.name)} online">${x.avatar?`<img alt="" src="https://maxi-friends-beta.foolyonsol.workers.dev/profile/avatar/public?employeeId=${x.id}">`:e(Array.from(x.name||'M')[0])}</a>`
@@ -39,24 +39,41 @@ function draw(firstLive=false){
   i=ids.indexOf(breaking[2])
   document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Breaking',text:breaking[0]}}))
  }
- if(!host.querySelector('.mx-headline').hasAttribute('href')||(!paused&&breaking))rotate()
+ const current=host.querySelector('.mx-headline')
+ const match=items().find(row=>row[1]===current.getAttribute('href'))
+ if(!match)current.removeAttribute('href')
+ else current.textContent=current.title=match[0]
+ if(!match||(!paused&&breaking))rotate()
 }
 function open(){
  if(!feed||session!==token())return
  const d=modal('MAXI Pulse')
- const friends=feed.friends.map(x=>`<div class="mx-faces">${avatar(x)}<b>${e(x.name)}</b></div>`).join('')
- const missed=items().filter(x=>x[3]>lastVisit&&x[3]<=feed.now)
+ const group=(entries,render,label)=>{
+  const rest=entries.slice(4)
+  return entries.slice(0,4).map(render).join('')+(rest.length?'<details><summary>'+rest.length+' more '+(rest.length===1?label:label+'s')+'</summary>'+rest.map(render).join('')+'</details>':'')
+ }
+ const friends=group(feed.friends,x=>`<div class="mx-faces">${avatar(x)}<b>${e(x.name)}</b></div>`,'friend')
+ const rows=items()
+ const missed=rows.filter(x=>x[3]>lastVisit&&x[3]<=feed.now)
  const catchup=feed.viewer&&lastVisit&&missed.length?'<b>'+missed.length+' new '+(missed.length===1?'headline':'headlines')+' since your last visit</b>':''
- const lines=items().map(([label,url,key,time])=>`<a class="mx-line" href="${e(url)}">${e(label)}<small>${time?new Date(time).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'→'}</small></a>`).join('')
- d.querySelector('section').innerHTML=`<div class="mx-live"><b>YOUR DAY</b><span>${feed.s.today} · Pacific</span></div>
+ const date=new Date(feed.s.today+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})
+ const line=([label,url,key,time])=>`<a class="mx-line" href="${e(url)}"><span>${e(label)}</span><small>${time?new Date(time).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'→'}</small></a>`
+ const headlines=rows.filter(row=>row[3]!=null)
+ d.classList.add('mx-daily')
+ d.querySelector('section').innerHTML=`<div class="mx-today">
+  <b>${date} · Pacific</b>
+  <div><a href="/shift/"><strong>${feed.shifts}</strong>Clock-ins today</a><a href="/district/"><strong>${feed.connections}</strong>Handshakes · 24h</a></div>
+ </div>
+ ${live.length?'<div><b class="mx-onair">Live now</b>'+rows.slice(0,live.length).map(line).join('')+'</div>':''}
+ ${headlines.length?'<div>'+(catchup||'<b>In the last 24 hours</b>')+group(headlines,line,'update')+'</div>':''}
+ ${feed.viewer?`<div class="mx-online"><div><b>Friends online</b><a href="/seasons/#social">Privacy</a></div>${friends||'<small>No friends are sharing their status right now.</small>'}</div>`:''}
  <div class="mx-actions">${feed.viewer?'<a href="/community/#wrapped">MAXI Wrapped</a><a href="/shift/">Daily brief</a>':'<a href="/seasons/">View Seasons</a><a href="/live/">Browse Live</a>'}</div>
- <b>Who’s here</b>${feed.viewer?friends||'<small>No friends are sharing their presence right now.</small>':'<small>Sign in to see friends who choose to appear online.</small>'}
- ${feed.viewer?'<a class="mx-line" href="/seasons/#social">Manage my presence →</a>':''}
- ${catchup||'<b>In the last 24 hours</b>'}<div>${lines}</div><small>Updated ${new Date(feed.now).toLocaleTimeString()}. Public activity and your accepted connections.</small>
- <div class="mx-actions"><button data-sound></button><button data-pause></button></div>`
+ <div class="mx-options"><button data-sound></button><button data-pause></button></div>`
  const sound=d.querySelector('[data-sound]'),stop=d.querySelector('[data-pause]')
  function sync(){
-  sound.textContent='Effects sound '+(localStorage.getItem('mf.clockSound')==='yes'?'on':'off')
+  const on=localStorage.getItem('mf.clockSound')==='yes'
+  sound.textContent=on?'Sound on':'Sound off'
+  sound.setAttribute('aria-pressed',on)
   stop.textContent=paused?'Resume ticker':'Pause ticker'
  }
  sound.onclick=()=>{localStorage.setItem('mf.clockSound',localStorage.getItem('mf.clockSound')==='yes'?'no':'yes');sync()}
@@ -90,7 +107,7 @@ export function mountPulse(el){
  if(session!==token()){feed=previous=null;last=0}
  host=document.createElement('div')
  host.className='mx-pulse';host.hidden=true
- host.innerHTML='<button data-daily aria-label="Open MAXI Pulse and daily headlines">PULSE <b aria-hidden="true"></b></button><a class="mx-headline"></a><div class="mx-faces"></div><button data-tick aria-label="Pause ticker"></button>'
+ host.innerHTML='<button data-daily aria-label="Open MAXI Pulse and daily headlines"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 10h4l3-8 4 16 3-8h4"/></svg>Pulse <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button><a class="mx-headline"></a><div class="mx-faces"></div><button data-tick aria-label="Pause ticker"></button>'
  el.append(host)
  paused=false
  if(sessionStorage.getItem('mx.pause')==='1'||(!sessionStorage.getItem('mx.pause')&&matchMedia('(prefers-reduced-motion: reduce)').matches))toggle()
