@@ -35,22 +35,39 @@ export async function shareFloorPost(post, notify) {
 }
 
 // Direct links must still work once a post leaves the current batch of feed items.
-export function useSharedPost(React, open, notify) {
-  React.useEffect(()=>{
+export function useSharedPost(React, open, notify, feed, current) {
+  const [id] = React.useState(()=>{
     const params = new URLSearchParams(location.search)
-    const id = Number(params.get('post'))
-    if (params.get('thread')!=='1' || !Number.isSafeInteger(id) || id<1) return
+    const value = Number(params.get('post'))
+    return params.get('thread')==='1' && Number.isSafeInteger(value) && value>0 ? value : null
+  })
+  const resolved = React.useRef(false)
+  React.useEffect(()=>{
+    if (current) resolved.current=true
+    if (!id || resolved.current) return
+    const match=feed.find(row=>row.id===id)
+    if (match) {
+      resolved.current=true
+      open(match)
+    }
+  },[feed,current,id])
+  React.useEffect(()=>{
+    if (!id || resolved.current) return
     let disposed = false
     const read = ()=>window.MF.api('/floor/posts?postId='+id).then(({items})=>{
-      if (disposed) return
+      if (disposed || resolved.current) return
       const post = items.find(p=>p.id===id)
-      if (post) open(current=>current||post)
-      else notify('This post is no longer available.')
-    }).catch(()=>{if (!disposed) notify('Couldn’t open the shared post. Reload to try again.')})
+      if (post) {
+        resolved.current=true
+        open(current=>current||post)
+      } else notify('This post is no longer available.')
+    }).catch(()=>{
+      if (!disposed && !resolved.current) notify('Couldn’t open the shared post. Reload to try again.')
+    })
     if (window.MF) read()
     else document.addEventListener('DOMContentLoaded',read,{once:true})
     return ()=>{disposed=true;document.removeEventListener('DOMContentLoaded',read)}
-  },[])
+  },[id])
 }
 
 export function viewPhoto(src) {
