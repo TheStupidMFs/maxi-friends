@@ -86,3 +86,21 @@ test('Receipts show unresolved calls without claiming a result',()=>{
  assert.equal(hit.stats[2][1],'$104')
  assert.equal(hit.url,'https://maxifriends.com/community/#calls?call=13')
 })
+
+test('Wrapped distinguishes unscored weeks, handles singular counts and keeps the year when dates cross January',async t=>{
+ const before=globalThis.window
+ globalThis.window={MF:{esc:String}}
+ t.after(()=>{if(before===undefined)delete globalThis.window;else globalThis.window=before})
+ const {week}=await import('../moments/wrapped.js')
+ const d={name:'Milo',stats:{shifts:1,posts:1,friends:1,reviews:1,projects:1},calls:{decided:0,hits:0},start:'2026-12-30',end:'2027-01-05',s:{n:1}}
+ const {dates,pages,design}=week(d)
+ assert.equal(dates,'Dec 30, 2026 – Jan 5, 2027')
+ assert.equal(pages[0][3],'1 Floor post')
+ assert.equal(pages[1][2],'new connection')
+ assert.equal(pages[1][3],'1 pitch reviewed · 1 collaboration')
+ assert.equal(pages[2][2],'calls scored')
+ assert.equal(design.stats[3][1],'—')
+ const scored=week({...d,start:'2027-01-01',end:'2027-01-07',calls:{decided:1,hits:0}})
+ assert.equal(scored.pages[2][1],'0%')
+ assert.equal(scored.dates,'Jan 1 – Jan 7, 2027')
+})

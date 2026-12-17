@@ -1,8 +1,8 @@
 import '../moments/events.js'
 import {$,api,token,login,btn,e,link,sign,intro} from './ui.js'
-import * as views from './views.js?v=moments1'
+import * as views from './views.js?v=clear1'
 import {invite} from './invite.js'
-import {card,identity} from '../moments/cards.js'
+import {card,identity} from '../moments/cards.js?v=clear1'
 import {cosmetics,medals} from './rules.js'
 import {coins} from '../community/rules.js'
 import {listen,disconnect} from './room.js'
@@ -42,6 +42,17 @@ async function details(n){
 function draw(n){
  view.innerHTML=views[key](data,coin)
  details(n)
+ const form=view.querySelector('form[data-action="showcase"]')
+ if(form){
+  const sync=()=>{
+   const count=form.querySelectorAll(':checked').length
+   for(const input of form.querySelectorAll('input'))input.disabled=!input.checked&&count>=3
+   form.querySelector('button').disabled=!count
+   form.querySelector('output').textContent=count+' of 3 selected'+(count===3?' · Uncheck one to swap':count?'':' · Pick at least one')
+  }
+  form.onchange=sync
+  sync()
+ }
  if(key==='season'&&data.mine){
   const stored='mx.badge.'+data.viewer+'.'+data.s.n
   const before=Number(localStorage.getItem(stored)||0),points=data.mine.points

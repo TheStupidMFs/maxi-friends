@@ -236,7 +236,7 @@
   document.head.append(controls)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
   const motion=document.createElement('link')
-  motion.rel='stylesheet';motion.href='/moments/moments.css'
+  motion.rel='stylesheet';motion.href='/moments/moments.css?v=clear1'
   document.head.append(motion)
   import('/moments/events.js').catch(()=>{})
   const communityStyle=document.createElement('link')
@@ -248,7 +248,7 @@
   identityStyle.rel='stylesheet'
   identityStyle.href='/seasons/identity.css'
   document.head.append(identityStyle)
-  import('/seasons/connect.js?v=moments1').catch(()=>{})
+  import('/seasons/connect.js?v=clear1').catch(()=>{})
   if(document.getElementById('root')){
     const css=document.createElement('link');css.rel='stylesheet';css.href='/shift/connect.css'
     const app=document.createElement('script');app.src='/shift/connect.js?v=member1'

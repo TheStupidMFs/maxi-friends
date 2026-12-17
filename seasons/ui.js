@@ -24,8 +24,9 @@ export const art=(worn,name,sub)=>`<div class="sx-art" data-art="${e(worn.Art||(
  <div><strong>${e(name)}</strong><small>${e(sub)}</small></div>
  ${worn.Badge?'<span data-badge="'+e(worn.Badge)+'">'+e(stamp(worn.Badge))+'</span>':''}</div>`
 export function careerStrip(d){
- const {stats,p,worn,calls,s}=d
+ const {stats,p,worn,s}=d
  const honor=d.history[0]
+ const count=stats.shifts&&!d.display?.includes('shifts')?stats.shifts+(stats.shifts===1?' clock-in · ':' clock-ins · '):''
  return art(worn,p.name,d.joined?title(s.n)+' / '+s.name:honor?title(honor.season)+' / '+honor.badge:'MAXI Friends')+
- `<a class="sx-career" href="/seasons/#career?id=${p.id}">Career → &nbsp; ${stats.shifts} shifts · ${stats.projects} collaborations · ${calls.decided?Math.round(calls.hits*100/calls.decided)+'% hit rate':'No scored calls'}</a>`
+ `<a class="sx-career" href="/seasons/#career?id=${p.id}">${count}View career →</a>`
 }

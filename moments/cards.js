@@ -77,6 +77,7 @@ export function controls(root,d){
 }
 export function card(d){
  const dlg=modal(d.type==='MEMBER ID'?'My MAXI ID':'Market receipt'),root=dlg.querySelector('section')
- root.innerHTML='<canvas width="1200" height="675" role="img"></canvas><div class="mx-actions"></div><small>Download the image to attach it to your draft. Check what’s visible before sharing.</small>'
+ root.innerHTML='<canvas width="1200" height="675" role="img"></canvas><div class="mx-actions"></div><small>To post on X, download the PNG and attach it to your draft.</small>'
+ if(d.tag==='OPEN')root.querySelector('small').prepend('This call is still open. The final quote appears after scoring. ')
  controls(root,d)
 }

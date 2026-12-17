@@ -1,5 +1,5 @@
-import {renderWeek,bindWeek} from '../moments/wrapped.js'
-import {card,receipt} from '../moments/cards.js'
+import {renderWeek,bindWeek} from '../moments/wrapped.js?v=clear1'
+import {card,receipt} from '../moments/cards.js?v=clear1'
 import {coins,themes,periods} from './rules.js'
 import {who,tags,identity,rate,strip} from './people.js'
 import {makeCard,saveCard} from './card.js'
