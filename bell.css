@@ -39,7 +39,8 @@
 .bell-move small{display:block;font-size:10px;font-weight:700;letter-spacing:1px;margin-bottom:5px;color:#2850a6}
 .bell-move a{font-weight:700;font-size:13px;color:#1242bd;text-decoration:none;text-align:right;max-width:40%}
 .floor-main .feed[data-show=media] .bell-move{display:none}
-@media(min-width:921px){body:has(.floor-main .bell) .sidebar .clock-button{display:none!important}}
+/* Clock-in lives on the Floor and in HQ. Keep the shared sidebar stable across routes. */
+.sidebar .clock-button{display:none!important}
 .bell .bell-panel a span{display:inline-block;font-size:15px}
 
 /* Time clock on the Floor. Use the feed width so the illustration clears both rails. */
