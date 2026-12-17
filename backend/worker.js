@@ -1,3 +1,4 @@
+import {coffee} from './coffee.js'
 import {billing,entitlement} from './plus.js'
 import {boardroom} from './boardroom.js'
 import {ideas} from './ideas.js'
@@ -116,6 +117,7 @@ async function routeRequest(request, env, cors) {
     // Pause the game service, including old clients and invite links. Keep all saves.
     if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
       return json({success:false,error:'Play is currently unavailable.'},410,cors)
+    if(url.pathname.startsWith('/coffee/'))return coffee(request,url,env,cors,{requireManager,json,readJson,securityRateLimit})
     if(url.pathname.startsWith('/plus/'))return billing(request,url,env,cors,{requireSession,securityRateLimit,readJson,ownedNfts,json})
     if(url.pathname.startsWith('/boardroom/'))return boardroom(request,url,env,cors,{requireModerator,requireSession,optionalSession,json,readJson,securityRateLimit,ensureDiscoveryTables,ensureJobsTables,ensureTeamsTables})
     if(url.pathname.startsWith('/ideas/'))return ideas(request,url,env,cors,{requireSession,optionalSession,requireModerator,json,readJson,securityRateLimit,pacificDate})
