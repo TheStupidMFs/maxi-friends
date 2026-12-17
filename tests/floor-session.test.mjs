@@ -65,6 +65,14 @@ test('authenticated Floor lifecycle and rejection of expired sessions',async t=>
   assert.deepEqual((await call('posts?mine=1')).items.map(p=>p.id),[postId])
   await call('posts?mine=1',null,false,401)
   assert.equal((await call('posts?following=1')).items.length,1)
+  const link='posts?postId='+postId
+  assert.deepEqual((await call(link,null,false)).items.map(p=>p.id),[postId])
+  assert.equal((await call(link)).items[0].liked,true)
+  assert.deepEqual((await call('posts?postId=9999')).items,[])
+  assert.deepEqual((await call('posts?postId='+(postId+1)+'&mine=1')).items,[])
+  await call('posts?postId=bad',null,false,400)
+  db.prepare("UPDATE maxi_floor_posts SET status='deleted' WHERE id=?").run(postId+1)
+  assert.deepEqual((await call('posts?postId='+(postId+1),null,false)).items,[])
   const prefs={preset:'Creator',accent:'Plum',order:['post'],pin:postId}
   await call('../district/showcase',prefs)
   assert.equal((await call('../district/showcase?id=7',null,false)).pin.body,'Testing $SOL')

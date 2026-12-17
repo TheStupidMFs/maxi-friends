@@ -20,10 +20,19 @@ function draw(card,rows){
  const r=records.get(card)
  r.rows=rows
  const active=k=>rows.find(x=>x.choice===k)
- r.bar.innerHTML=Object.keys(icons).map(k=>{
+ const expanded=r.bar.dataset.open==='true'
+ r.bar.innerHTML='<button class="feels-toggle" aria-expanded="'+expanded+'">'+(expanded?'Done':'+ React')+'</button>'+Object.keys(icons).map(k=>{
   const a=active(k),label=icons[k][0]
-  return '<button title="'+label+'" aria-label="'+label+' · '+(a?.total||0)+'" aria-pressed="'+!!a?.mine+'" data-choice="'+k+'">'+icon(k)+(a?.total||'')+'</button>'
+  return '<button class="'+(a?.total?'has-count':'')+'" title="'+label+'" aria-label="'+label+' · '+(a?.total||0)+'" aria-pressed="'+!!a?.mine+'" data-choice="'+k+'">'+icon(k)+(a?.total||'')+'</button>'
  }).join('')
+ r.bar.dataset.open=String(expanded)
+ const toggle=r.bar.firstElementChild
+ toggle.onclick=()=>{
+  const open=r.bar.dataset.open!=='true'
+  r.bar.dataset.open=String(open)
+  toggle.setAttribute('aria-expanded',String(open))
+  toggle.textContent=open?'Done':'+ React'
+ }
  if(r.poll){
   const n=rows.reduce((v,x)=>v+(x.kind==='vote'?x.total:0),0)
   r.poll.innerHTML='<div><b>Next 24h · $'+r.symbol+'</b><small>'+n+' vote'+(n===1?'':'s')+'</small></div><div>'+Object.keys(polls).map(k=>{
@@ -44,14 +53,18 @@ async function pick(b){
  }
  r.busy=true
  draw(card,local)
- const btn=card.querySelector('[data-choice="'+k+'"]')
+ const picked=card.querySelector('[data-choice="'+k+'"]')
+ const btn=picked.getClientRects().length?picked:r.bar.firstElementChild
  btn.focus({preventScroll:true})
  if(choice&&!matchMedia('(prefers-reduced-motion: reduce)').matches)btn.animate([{transform:'scale(.92)'},{transform:'translateY(-5px) rotate(-7deg) scale(1.17)'},{transform:'none'}],{duration:350})
  try{
   const result=await api('/gather/reactions',{post:+card.dataset.post,kind,choice})
   const refocus=document.activeElement===btn
   draw(card,result.items)
-  if(refocus)card.querySelector('[data-choice="'+k+'"]').focus({preventScroll:true})
+  if(refocus){
+   const next=card.querySelector('[data-choice="'+k+'"]')
+   ;(next.getClientRects().length?next:r.bar.firstElementChild).focus({preventScroll:true})
+  }
  }catch(err){draw(card,before);toast(err.message)}finally{r.busy=false}
 }
 function composer(box){
@@ -205,6 +218,13 @@ function mount(){
   const body=p.textContent,symbol=/^Market check · \$([A-Z]+)\r?\n/.exec(body)?.[1]
   const bar=add(c,'floor-feels','')
   actions.before(bar)
+  bar.addEventListener('keydown',ev=>{
+   if(ev.key==='Escape'&&bar.dataset.open==='true'){
+    bar.firstElementChild.click()
+    bar.firstElementChild.focus({preventScroll:true})
+   }
+  })
+  for(const btn of actions.querySelectorAll('[aria-label]'))btn.title=btn.getAttribute('aria-label')
   let poll
   if(major.includes(symbol)){poll=add(c,'floor-poll','');p.after(poll);c.classList.add('has-poll')}
   if(/^(Looking for collaborators|Small win)\n/.test(body))c.dataset.kind=body.startsWith('Small')?'win':'collab'

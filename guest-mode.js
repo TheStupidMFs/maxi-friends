@@ -133,7 +133,7 @@
     if (!isGuest()) return;
     const target = event.target.closest('a,button');
     if (!target || target.closest('.mf-entrance,.mf-pane6') || target.closest('.guest-auth-modal') || target.matches('[data-guest-signin],.guest-browse-button')) return;
-    if(target.matches('button[data-shake],.reply-action, .mint-upgrade-link, .sidebar-upgrade, a[target="_blank"]') || target.closest('.mf-holder-choice'))return;
+    if(target.matches('button[data-shake],.reply-action, .share-action, .floor-thread [data-kind], .mint-upgrade-link, .sidebar-upgrade, a[target="_blank"]') || target.closest('.mf-holder-choice'))return;
     if(target.closest('.profile-page .ps-tabs,.profile-page .ps-more,.profile-page .profile-tabs,.profile-page .ps-card'))return;
     if(/^\/people\/\d+/.test(target.getAttribute('href') || ''))return;
     const href = target.getAttribute('href') || '';
