@@ -5,7 +5,9 @@
   const esc=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
   const api=async(path,body)=>{
     const session=token()
-    const res=await fetch(endpoint+path,{method:body?'POST':'GET',headers:{...(token()?{Authorization:'Bearer '+token()}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(10000)})
+    // Leave room for slower connections when loading a shared conversation.
+    const timeout=!body && (path.startsWith('/floor/posts?postId=') || path.startsWith('/floor/comments?postId=')) ? 45000 : 10000
+    const res=await fetch(endpoint+path,{method:body?'POST':'GET',headers:{...(token()?{Authorization:'Bearer '+token()}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(timeout)})
     window.MFAccount?.checkResponse(session,res)
     const data=await res.json()
     if(!res.ok||!data.success)throw Error(data.error||'Please try again.')
