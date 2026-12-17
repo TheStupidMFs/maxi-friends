@@ -1,3 +1,4 @@
+import {stuck,isPilot,getQuote} from './stuck.js?v=1'
 import {terminal} from './terminal.js?v=overview1'
 import {overview, directorySnapshot} from './overview.js?v=1'
 import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
@@ -482,6 +483,10 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
 
   async function findCoins(term) {
     const query=term.trim().replace(/^\$/,'')
+    if(query.toUpperCase()==='STUCK'||query===stuck.tokenAddress){
+      const quote=await getQuote().catch(()=>null)
+      if(quote?.liquidityUsd>=5000)return {assets:[quote],updatedAt:quote.updatedAt}
+    }
     try {
       return await api('/market/search?q='+encodeURIComponent(query),{signal:AbortSignal.timeout(13000)})
     }catch {
@@ -888,7 +893,18 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     const dex=new URLSearchParams(location.search).get('dex')
     const watches=loadWatchlist()
     let opening
-    if(dex){
+    if(isPilot(slug(),dex)){
+      $('#markets-home').hidden=true
+      state.activeAsset={...stuck}
+      const node=$('#asset-detail')
+      node.hidden=false
+      node.textContent='Opening $STUCK…'
+      opening=import('./coin.js?v=1').then(({mountCoin})=>{
+        mountCoin({node,asset:state.activeAsset,state,watches,api,escapeHtml,money,percent,toast,contract,introduce})
+      }).catch(()=>{
+        node.innerHTML='<p>Could not open this market. <a href="/markets/">Back to Markets</a></p>'
+      })
+    }else if(dex){
       $('#markets-home').hidden=true
       $('#asset-detail').hidden=false
       $('#asset-detail').textContent='Checking the contract…'
