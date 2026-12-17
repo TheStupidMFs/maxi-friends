@@ -1,3 +1,15 @@
+import {calendar} from './seasons/rules.js'
+const launchKey='maxi.hide.founding-class'
+let dismissed=false
+try{dismissed=localStorage.getItem(launchKey)==='1'}catch{}
+function launch(){
+ if(dismissed)return ''
+ const s=calendar(Date.now())
+ if(s.n!==1)return ''
+ return `<div class="class-launch"><a href="/seasons/"><img src="/seasons/cup.svg" alt="" width="74" height="51">
+ <span><small>Season 01 · Day ${s.day} of 90</small>The Founding Class</span><b>View season →</b></a>
+ <button type="button" data-bell="dismiss" aria-label="Dismiss season announcement">×</button></div>`
+}
 const {api,esc:e,token,login}=window.MF
 const pt=options=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',...options}).format(new Date())
 const day=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date())
@@ -153,6 +165,7 @@ function render(el){
  <div class="bell-actions"><button class="bell-button" data-bell="${active?'brief':'punch'}" ${active?'aria-expanded="false" aria-controls="daily-panel"':''}>${cta}<span aria-hidden="true">${active?'↓':'→'}</span></button>
  ${active?'<button data-bell="close" aria-controls="daily-panel" aria-expanded="false">Shift notes</button>':identity?'<a href="/shift/#bank">My timecard</a>':''}</div></div></div>
  <div class="bell-panel" id="daily-panel" hidden></div>
+ ${launch()}
  <div class="bell-line"><a class="boiler-link" href="/boiler/${topic}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ec3826" d="M10 1c1 7-7 8-7 15a9 9 0 0 0 18 0c0-5-3-8-4-9 0 2-1 3-2 4 0-4-1-8-5-10Z"/><path fill="#ffda32" d="M12 11c0 3-4 4-4 8a4 4 0 0 0 8 0c0-3-2-5-4-8Z"/></svg>Boiler Room</a>
  <div class="bell-trail"><a href="/boiler/">Pitch an idea →</a></div>
  ${role?'<a class="bell-short" href="'+role[1]+'">'+role[0]+' →</a>':''}
@@ -185,6 +198,13 @@ async function init(el){
   const btn=ev.target.closest('button[data-bell]')
   if(!btn)return
   const action=btn.dataset.bell
+  if(action==='dismiss'){
+   dismissed=true
+   try{localStorage.setItem(launchKey,'1')}catch{}
+   el.querySelector('.class-launch')?.remove()
+   el.querySelector('.boiler-link')?.focus({preventScroll:true})
+   return
+  }
   if(token()!==identity)return location.reload()
   if(!identity)return login()
   if(action==='prefs')return document.dispatchEvent(new Event('maxi:preferences'))

@@ -3,14 +3,29 @@ import {title,cosmetics,topics,medals} from './rules.js'
 import {coins} from '../community/rules.js'
 const progress=(text,n,goal)=>`<div class="target"><div class="between"><b>${text}</b><span>${n} / ${goal}</span></div><progress max="${goal}" value="${n}"></progress></div>`
 const podium=xs=>list(xs,x=>`<a class="result" href="#career?id=${x.person}"><b>${x.place}</b><div>${e(x.name)}<small>${medals(x.points)}${x.shifts!=null?' · '+x.shifts+' shifts':''}</small></div><strong>${x.points} pts</strong></a>`,'Join the season to get the leaderboard started.')
+function guide({mine,s}){
+ const pts=mine?.points||0
+ const goal=[5,50,150].find(x=>x>pts)
+ const heading=!mine?'Earn your first badge':goal?`${goal-pts} ${goal-pts===1?'point':'points'} to ${medals(goal)}`:'Pioneer reached'
+ const note=mine?`Stay enrolled with a public profile through ${dayText(s.through)} to keep your badge on your career record.`:
+ 'Join with a public profile. Clock in and review someone else’s pitch to earn Contributor. Eligible activity counts from day one.'
+ const steps=(mine?.reviews>=20?[]:[['/boiler/','Review a new pitch','+3']])
+ steps.unshift(['/shift/','Clock in','+2'])
+ steps.push(['#social','Weekly debate','+4'])
+ return `<section class="badge-path" aria-label="Season progress">
+ <div>${mine?`<strong>#${mine.place} · ${pts} pts · ${medals(pts)}</strong>`:'<strong>5 pts · Contributor</strong>'}
+ <h2>${heading}</h2>${mine&&goal?`<progress aria-label="Points toward ${medals(goal)}" value="${pts}" max="${goal}"></progress>`:''}
+ <small>${note}</small></div>
+ <div>${steps.map(([url,label,points])=>`<a href="${url}"><b>${points}</b>${label}<span aria-hidden="true">→</span></a>`).join('')}</div></section>`
+}
 export function season(d){
  const {s,viewer,mine,totals:t}=d
  const header=`<section class="arena"><div><span class="ribbon">MAXI SEASONS &nbsp; / &nbsp; ${title(s.n)}</span>
  <h1>${e(s.name)}<i>.</i></h1><p>${dayText(s.from)} – ${dayText(s.through)} · Pacific</p>
- <div class="actions">${!viewer?btn('login','Sign in to join'):mine?link('#career','My career'):btn('join','Join season',s.n)}${link('#tasks','Find bounties →')}</div></div>
+ <div class="actions">${!viewer?btn('login','Sign in to join'):mine?link('#career','My career'):btn('join','Join season',s.n)}${btn('invite',mine?'Share my pass':'Invite friends')}</div></div>
  <img src="./cup.svg" alt=""></section>`
  const strip=`<div class="season-line"><b>Day ${s.day} of 90</b><progress value="${s.day}" max="90"></progress><span>${d.count} joined</span></div>`
- const score=mine?box('Your season',grid({'Points':mine.points,'Rank':'#'+mine.place})+row('Badge at this pace',medals(mine.points))+
+ const score=mine?box('Your season',grid({'Points':mine.points,'Rank':'#'+mine.place})+row('Current tier',medals(mine.points))+
  row('Shifts · 2 pts each',mine.shifts,'/shift/')+row('Floor days · 1 pt each',mine.posts,'/')+row('Reviews · 3 pts each',mine.reviews,'/boiler/')+
  row('Debates · 4 pts each',mine.debates,'#social')+row('Collaborations · 10 pts each',mine.projects,'/district/#projects')+
  fold('Leave season',btn('leave','Remove me from standings'))):''
@@ -18,10 +33,10 @@ export function season(d){
  link('/live/','Browse MAXI Live')+(d.mod?fold('Schedule awards on MAXI Live',form('show',
  `<label>Channel<select name="uid" required id="channels"><option value="">Loading channels…</option></select></label>
  <label>Start in your time zone<input type="datetime-local" name="starts" required></label><small>Pick a time between ${date(s.end)} and ${date(s.end+604800000)}.</small>`,'Schedule show')+(d.shows.some(x=>x.season===s.n)?btn('cancelShow','Cancel broadcast listing'):'')):''))
- return header+strip+split(box('Season standings',`<div class="between"><small>${title(s.n)} · Top 50</small>${refresh()}</div>${podium(d.board)}
+ return header+strip+guide(d)+split(box('Season standings',`<div class="between"><small>${title(s.n)} · Top 50</small>${refresh()}</div>${podium(d.board)}
  ${fold('Scoring and permanent badges','<p>Each shift earns 2 points. Active Floor days (UTC) earn 1. Review up to 20 different pitches for 3 each. Take a side in a weekly debate for 4. Up to 10 jointly confirmed projects started this season earn 10 each.</p><p>All eligible activity since the start counts when you join. Tied members share rank. Badges become permanent at the close. Earn Contributor at 5, Builder at 50 and Pioneer at 150 points.</p>')}`)+
  (s.n>1?box('Last season’s podium',podium(d.past)):'')+
- box('Ways to participate',row('Weekly debate','Take a side →','#social')+row('Sponsored competitions','Browse →','#sponsors')+row('Profile collectibles','Visit store →','#store')),
+ box('Ways to participate',row('Bounties','Find work →','#tasks')+row('Weekly debate','Take a side →','#social')+row('Sponsored competitions','Browse →','#sponsors')+row('Profile collectibles','Visit store →','#store')),
  score+(d.features.length?box('Sponsored',d.features.map(x=>row(x.title,x.brand+' →',x.destination||'#sponsors')).join('')):'')+box('Community goals',progress('Clock-ins',t.shifts,250)+progress('Ideas reviewed',t.reviews,50)+progress('Collaboration credits',t.projects,20)+
  '<small>Contributions from visible season members. Each confirmed partner earns one credit.</small>')+show)
 }
@@ -101,7 +116,7 @@ export function career(d){
  split(box('Career record',art(worn,p.name,d.joined?title(s.n)+' / '+s.name:p.handle?'@'+p.handle:'MAXI Friends')+grid({'Shifts':x.shifts,'Collaborations':x.projects,'Launched':x.launches,'Endorsements':x.endorsements,'Bounties won':x.bounties,'Contests won':x.wins})+
  (x.earned!=null?row('Lifetime Bucks earned',x.earned+' MB'):'')+(own?'<small>'+(p.earnings?'Earnings are shared on your public career.':'Only you see lifetime earnings.')+'</small><div class="actions">'+link('#social','Privacy')+link('#store','Customize')+link('/community/#rewind','Share Rewind')+'</div>':'')+
  fold('Where these come from','<p>We count clock-ins, projects both partners confirmed, launched Boiler Room projects, accepted references and wins. Bucks earned exclude refunds.</p>')),
- box('Season honors',(d.joined?row(s.name,'In progress','#season'):own?link('#season','Join the season'):'')+list(d.history,x=>row(title(x.season)+' · '+x.badge,'#'+x.place+' · '+x.points+' pts'),'Finished seasons and permanent badges appear here.'))+
+ box('Season honors',(d.joined?row(s.name,'In progress','#season'):own?link('#season','Join the season'):'')+list(d.history,x=>row((x.season===1?'The Founding Class':title(x.season))+' · '+x.badge,'#'+x.place+' · '+x.points+' pts'),'Finished seasons and permanent badges appear here.'))+
  box('Conviction record',grid({'Accuracy':c.decided?Math.round(100*c.hits/c.decided)+'%':'—','Scored':c.decided,'Open':c.open})+link('/community/#calls?owner='+p.id,'See hits and misses')))
 }
 export function store(d){
