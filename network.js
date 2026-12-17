@@ -58,6 +58,11 @@
     ['My profile','/profile',icons.Me],
     ['My Membership','/membership/',icons.Membership],
     ['Inbox','/inbox',icons.Inbox],
+    ['Notifications','/alerts','M5 10a7 7 0 1 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
+    ['Holder chat','/holder-chat','M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3'],
+    ['My progress','/career',icons.Seasons],
+    ['Calendar','/calendar','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 14h1m4 0h1m-6 3h1'],
+    ['Wallet & access','/wallet','M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14q0 2 2 2h15v-5m0-9v4m1 0h-5a2.5 2.5 0 0 0 0 5h5z'],
     ['MAXI Coffee','/coffee/',icons.Coffee],
     ['MAXI HQ','/shift/',icons.HQ],
     ['MAXI Bot','/shift/#bot','M12 3v4M4 7h16v12H4ZM8 12v2m8-2v2M1 11v4m22-4v4'],
@@ -75,14 +80,12 @@
     ['Network','/district/','M4 21V5h10v16M14 9h6v12M2 21h20M8 9h2M8 13h2'],
     ['Projects','/district/#projects','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2'],
     ['Watchlist','/markets/?watchlist=1',icons.Watchlist],
-    ['Alerts','/community/#alerts','M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
+    ['Radar alerts','/community/#alerts','M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
     ['Work','/work','M3 7h18v13H3zM9 7V4h6v3M3 11q9 5 18 0M12 13v2'],
     ['Quick Find','/quick-find','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7z'],
     ['Teams','/teams','M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20a7 6 0 0 1 14 0M17 4a4 4 0 0 1 0 8m1 3q4 1 4 5'],
     ['Creator Studio','/creator-studio/','M3 5h13v14H3zM16 10l6-4v12l-6-4M7 9l4 3-4 3z'],
-    ['Calendar','/calendar','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 14h1m4 0h1m-6 3h1'],
     ['Follow us on X','https://x.com/maxifriendscom','M3 3h5l13 18h-5zM20 3l-7.1 8M4 21l7.2-8'],
-    ['Wallet','/wallet','M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14q0 2 2 2h15v-5m0-9v4m1 0h-5a2.5 2.5 0 0 0 0 5h5z']
   ]
   menu.innerHTML=`<form method="dialog"><h2 tabindex="-1" autofocus>Menu</h2><button aria-label="Close menu">${draw('M6 6l12 12M6 18L18 6')}</button></form>
     <div class="gs-menu">
@@ -239,7 +242,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=opening1'
+  controls.src='/mobile.js?v=accounts1'
   controls.defer=true
   document.head.append(controls)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
@@ -325,15 +328,6 @@
     }
     const sign=$('.guest-create')
     if(sign&&sign.textContent!=='Sign in')sign.textContent='Sign in'
-    const manager=$('.manager-overview')
-    if(manager && $('.manager-link') && !manager.parentElement.querySelector('.coffee-signups')){
-      const link=document.createElement('a')
-      link.className='coffee-signups'
-      link.href='/coffee/interest/'
-      link.textContent='Coffee waitlist →'
-      link.style.cssText='display:inline-block;padding:12px 16px;color:#164ac6;font-weight:bold'
-      manager.after(link)
-    }
     const rail=$('.discovery-rail')
     const footer=rail?.querySelector('footer')
     if(footer&&!footer.querySelector('.mf-official-x')){

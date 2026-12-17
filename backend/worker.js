@@ -2117,36 +2117,53 @@ async function discussionFeed(request, url, env, cors) {
   }
   return json({ success: true, posts }, 200, cors)
 }
-async function sendChat(request, env, cors) {
-  const s = await requireNftHolderSession(request, env),
-    b = await readJson(request),
-    msg = cleanText(b.message, 240, true)
-  await securityRateLimit(request, env, 'breakroom-chat', 90, 3600)
-  await env.DB.prepare('INSERT INTO breakroom_chat(employee_id,message,created_at) VALUES(?,?,CURRENT_TIMESTAMP)')
-    .bind(s.employee_id, msg)
-    .run()
-  return json({ success: true }, 201, cors)
+// Keep holder photos out of the public Floor media endpoint and chat poll payload.
+async function chatPhotos(db,install=false) {
+  const exists=async()=>(await db.prepare('PRAGMA table_info(breakroom_chat)').all()).results.some(c=>c.name==='holder_photo')
+  if(await exists())return true
+  if(!install)return false
+  try {await db.prepare('ALTER TABLE breakroom_chat ADD COLUMN holder_photo TEXT').run()}
+  catch(error){if(!await exists())throw error}
+  return true
 }
-async function listChat(request, env, cors) {
-  await requireNftHolderSession(request, env)
-  requireDb(env)
-  const r = await env.DB.prepare(
-    `SELECT c.message,c.created_at,e.display_name,e.primary_nft_image,COALESCE(s.rank,'Cart Collector') rank FROM breakroom_chat c JOIN employees e ON e.id=c.employee_id LEFT JOIN employee_stats s ON s.employee_id=e.id ORDER BY c.created_at DESC LIMIT 100`,
-  ).all()
-  return json(
-    {
-      success: true,
-      messages: (r.results || []).reverse().map((x) => ({
-        message: x.message,
-        createdAt: x.created_at,
-        displayName: x.display_name,
-        nftImage: normalizeImage(x.primary_nft_image),
-        rank: x.rank,
-      })),
-    },
-    200,
-    cors,
-  )
+async function sendChat(request, env, cors) {
+  const s=await requireNftHolderSession(request,env)
+  const b=await readJson(request,1_210_000)
+  const photo=floorImage(b.mediaDataUrl,httpError)
+  const message=String(b.message||'').trim()
+  if(!message&&!photo)throw httpError(400,'Add a message or photo.')
+  if(message.length>240)throw httpError(400,'Keep messages to 240 characters.')
+  await securityRateLimit(request,env,'breakroom-chat',90,3600)
+  if(photo){
+    await securityRateLimit(request,env,'holder-chat-photo',12,3600)
+    await chatPhotos(env.DB,true)
+    await env.DB.prepare('INSERT INTO breakroom_chat(employee_id,message,created_at,holder_photo) VALUES(?,?,CURRENT_TIMESTAMP,?)')
+      .bind(s.employee_id,message,photo).run()
+  }else{
+    await env.DB.prepare('INSERT INTO breakroom_chat(employee_id,message,created_at) VALUES(?,?,CURRENT_TIMESTAMP)')
+      .bind(s.employee_id,message).run()
+  }
+  return json({success:true},201,cors)
+}
+async function listChat(request,env,cors){
+  const s=await requireNftHolderSession(request,env)
+  const params=new URL(request.url).searchParams
+  const media=await chatPhotos(env.DB)
+  if(params.has('photo')){
+    const id=positiveId(params.get('photo'),'Choose a photo.')
+    const row=media && await env.DB.prepare('SELECT holder_photo FROM breakroom_chat WHERE rowid=?')
+      .bind(id).first()
+    if(!row?.holder_photo)throw httpError(404,'Photo unavailable.')
+    return json({success:true,image:row.holder_photo},200,cors)
+  }
+  const {results}=await env.DB.prepare(`SELECT c.rowid id,c.employee_id,c.message,c.created_at,
+    ${media?'c.holder_photo IS NOT NULL':'0'} has_photo,e.display_name,e.primary_nft_image,
+    COALESCE(s.rank,'Cart Collector') rank FROM breakroom_chat c JOIN employees e ON e.id=c.employee_id
+    LEFT JOIN employee_stats s ON s.employee_id=e.id ORDER BY c.created_at DESC,c.rowid DESC LIMIT 100`).all()
+  return json({success:true,messages:results.reverse().map(x=>({
+    id:Number(x.id),mine:x.employee_id===s.employee_id,message:x.message,createdAt:x.created_at,
+    displayName:x.display_name,nftImage:normalizeImage(x.primary_nft_image),rank:x.rank,hasPhoto:!!x.has_photo
+  }))},200,cors)
 }
 async function requireNftHolderSession(request, env) {
   const session = await requireSession(request, env)
@@ -3838,7 +3855,7 @@ async function sendDirectMessage(request, env, cors) {
     .run()
   const recipientId = Number(c.member_one) === Number(s.employee_id) ? Number(c.member_two) : Number(c.member_one)
   const sender = await env.DB.prepare(`SELECT display_name FROM employees WHERE id=?`).bind(s.employee_id).first()
-  await notifyEmployees(env, [recipientId], 'message', `${sender?.display_name || 'A Maxi Mart employee'} sent a message`, body.slice(0, 180), 'message', conversationId)
+  await notifyEmployees(env, [recipientId], 'message', `${sender?.display_name || 'A Maxi Friends member'} sent a message`, body.slice(0, 180), 'message', conversationId)
   return json({ success: true }, 201, cors)
 }
 async function getMessageThread(request, url, env, cors) {
@@ -8295,7 +8312,7 @@ async function createCareerFromLegacy(db, nft, employeeId, legacy = null) {
     employeeId,
     'career_started',
     'CAREER STARTED',
-    'Your MF entered the Maxi Mart employee system.',
+    'Your Stupid MF joined Maxi Friends.',
     0,
   )
   await refreshCareerBadgesAndRank(db, nft.mint, employeeId)
@@ -8361,7 +8378,7 @@ async function refreshCareerBadgesAndRank(db, mint, employeeId) {
   if (!c) return
   const shifts = Number(c.total_clock_ins || 0)
   if (shifts >= 1)
-    await addCareerBadge(db, mint, 'FIRST_SHIFT', 'FIRST SHIFT', employeeId, 'First official Maxi Mart shift.')
+    await addCareerBadge(db, mint, 'FIRST_SHIFT', 'FIRST SHIFT', employeeId, 'Your first Maxi Friends check-in.')
   if (shifts >= 30) await addCareerBadge(db, mint, '30_SHIFTS', '30 SHIFT CLUB', employeeId, '30 lifetime clock-ins.')
   if (shifts >= 100) await addCareerBadge(db, mint, '100_SHIFTS', '100 SHIFTS', employeeId, '100 lifetime clock-ins.')
   if (shifts >= 180) await addCareerBadge(db, mint, '180_SHIFTS', 'HALF YEAR', employeeId, '180 lifetime clock-ins.')
@@ -13218,7 +13235,7 @@ async function finalizePayout(env, cfg, payout) {
         `received ${jobUsdcDisplay(BigInt(payout.amount_raw))} USDC for a completed Maxi Friends job.`,
       )
     const paidJob=await env.DB.prepare(`SELECT employee_id,title FROM maxi_jobs WHERE id=?`).bind(payout.job_id).first()
-    await notifyEmployees(env,[Number(payout.to_employee_id)],'payment','Your Maxi Mart shift was paid',`${jobUsdcDisplay(BigInt(payout.amount_raw))} USDC was released for ${paidJob?.title||`job #${payout.job_id}`}.`,'payment',Number(payout.job_id))
+    await notifyEmployees(env,[Number(payout.to_employee_id)],'payment','Payment received',`${jobUsdcDisplay(BigInt(payout.amount_raw))} USDC was released for ${paidJob?.title||`job #${payout.job_id}`}.`,'payment',Number(payout.job_id))
     if (cfg.autoVerifyPaid) {
       const job = await env.DB.prepare(`SELECT employee_id FROM maxi_jobs WHERE id=?`).bind(payout.job_id).first()
       await env.DB

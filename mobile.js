@@ -130,6 +130,13 @@
   const result=await api('/access/hub')
   if(token()!==account)return
   hub=result
+  if(hub.moderator&&menu?.querySelector('nav a[href="/wallet"]')&&menu.querySelector('nav a[href="/career"]')&&!menu.querySelector('nav a[href="/manager"]')){
+   const entry=menu.querySelector('nav a[href="/wallet"]').cloneNode(true)
+   entry.href='/manager'
+   entry.lastChild.textContent='Manager Tools'
+   entry.querySelector('path').setAttribute('d','M12 2l9 4v5q0 7-9 11Q3 18 3 11V6zM8 11l3 3 5-5')
+   menu.querySelector('nav a[href="/career"]').after(entry)
+  }
   if(localStorage.getItem(goalKey())==="Play")localStorage.setItem(goalKey(),"Markets")
   const invite=sessionStorage.getItem('mf.invite')
   if(invite&&(invite===hub.me.code||!hub.eligible))sessionStorage.removeItem('mf.invite')
@@ -205,8 +212,8 @@
   if(document.hidden||!account||token()!==account)return
   const r=await Promise.allSettled([api('/notifications'),api('/district/pending')])
   if(token()!==account)return
-  const unread=r[0].value?.items?.filter(i=>!i.readAt).length||0,requests=r[1].value?.total||0
-  for(const [sel,n] of [['.mf-bottom button',unread+requests],['.mf-menu a[href="/community/#alerts"]',unread],['.mf-menu a[href="/district/#projects"]',requests]]){
+  const unread=r[0].value?.items?.filter(i=>!i.readAt&&!i.read).length||0,requests=r[1].value?.total||0
+  for(const [sel,n] of [['.mf-bottom button',unread+requests],['.mf-menu a[href="/alerts"]',unread],['.mf-menu a[href="/district/#projects"]',requests]]){
    const el=$(sel)
    if(!el)continue
    if(n)el.dataset.count=n>99?'99+':String(n)
