@@ -248,7 +248,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=help1'
+  controls.src='/mobile.js?v=ticket2'
   controls.defer=true
   document.head.append(controls)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}

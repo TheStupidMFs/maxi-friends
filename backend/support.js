@@ -9,7 +9,9 @@ function plain(value,min,max){
   return s
 }
 const idFor=()=>crypto.randomUUID().replaceAll('-','')
+const ready=new WeakSet()
 async function schema(db){
+  if(ready.has(db))return
   await db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS mf_tickets(
       ref TEXT PRIMARY KEY, owner INTEGER, guest_hash TEXT, topic TEXT NOT NULL, subject TEXT NOT NULL,
@@ -22,6 +24,7 @@ async function schema(db){
     db.prepare('CREATE INDEX IF NOT EXISTS mf_tickets_inbox ON mf_tickets(owner,updated DESC,ref DESC)'),
     db.prepare('CREATE INDEX IF NOT EXISTS mf_tickets_queue ON mf_tickets(status,updated DESC,ref DESC)')
   ])
+  ready.add(db)
 }
 export async function support(request,url,env,cors,h){
   const path=url.pathname.slice('/help/'.length)
@@ -38,13 +41,24 @@ export async function support(request,url,env,cors,h){
   const session=await (staff?h.requireManager:action==='list'?h.requireSession:h.optionalSession)(request,env)
   const actor=session?.employee_id||null
   const write=['create','reply','close'].includes(action)
-  await h.securityRateLimit(request,env,'help-'+(staff?'desk':action),staff?180:action==='create'?6:write?35:100,600)
+  await h.securityRateLimit(request,env,'help-'+(staff?'desk':action),staff?300:action==='create'?6:write?35:240,600)
   const b=await h.readJson(request,15000)
   if(!b||typeof b!=='object')fail(400,'Check the ticket fields.')
   const db=env.DB,now=Date.now()
   const q=(sql,...params)=>db.prepare(sql).bind(...params)
   const ok=data=>h.json({success:true,...data},200,cors)
   await schema(db)
+  // Stable numeric ticket locator for alerts. Never put the guest secret in a link.
+  const locator='(SELECT MIN(id) FROM mf_replies WHERE ref=?)'
+  const target=staff?'support_staff':'support'
+  const notifyManagers=async(ref,subject)=>{
+    await h.ensureNotificationTables(db)
+    return q(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type,target_id)
+      SELECT id,'support',?,'Open Manager Tools to review this ticket.','support_staff',${locator}
+      FROM employees WHERE changes()=1 AND status='ACTIVE' AND
+      (wallet_address=? OR lower(replace(trim(primary_nft_name),' ','')) IN ('stupidmf#0','stupidmf0'))`,
+      subject,ref,h.MANAGER_WALLET)
+  }
   if(action==='create'){
     if(!topics.includes(b.topic))fail(400,'Choose a support topic.')
     const subject=plain(b.subject,3,100),message=plain(b.message,5,2400)
@@ -52,7 +66,8 @@ export async function support(request,url,env,cors,h){
     const hash=actor?null:await h.sha256(key)
     await db.batch([
       q("INSERT INTO mf_tickets(ref,owner,guest_hash,topic,subject,status,updated) VALUES(?,?,?,?,?,'Open',?)",ref,actor,hash,b.topic,subject,now),
-      q('INSERT INTO mf_replies(ref,staff,author,message,created) VALUES(?,0,?,?,?)',ref,actor,message,now)
+      q('INSERT INTO mf_replies(ref,staff,author,message,created) VALUES(?,0,?,?,?)',ref,actor,message,now),
+      await notifyManagers(ref,'New support ticket')
     ])
     return ok({ref,key})
   }
@@ -73,7 +88,10 @@ export async function support(request,url,env,cors,h){
     const tail=results[24]
     return ok({tickets:results.slice(0,25),before:results.length>25?{time:tail.updated,ref:tail.ref}:null})
   }
-  const ref=String(b.ref||'')
+  let ref=String(b.ref||'')
+  if(action==='read'&&Number.isSafeInteger(b.ticketId)&&b.ticketId>0){
+    ref=(await q('SELECT ref FROM mf_replies WHERE id=?',b.ticketId).first())?.ref||''
+  }
   const missing=()=>fail(404,'Ticket not found. Check your account or guest key.')
   if(!/^[a-f0-9]{32}$/.test(ref))missing()
   const ticket=await q('SELECT * FROM mf_tickets WHERE ref=?',ref).first()
@@ -93,16 +111,24 @@ export async function support(request,url,env,cors,h){
       q(`INSERT INTO mf_replies(ref,staff,author,message,created) SELECT ?,?,?,?,? WHERE changes()=1`,
         ref,Number(staff),staff||ticket.owner?actor:null,message,now)
     ]
+    if(!staff&&!close)ops.push(await notifyManagers(ref,'New reply on a support ticket'))
     if(staff&&ticket.owner){
       await h.ensureNotificationTables(db)
-      ops.push(q(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type)
-        SELECT ?,'support','Maxi Friends Support',?,'support' WHERE changes()=1`,
-        ticket.owner,close?'Your support ticket was closed.':'You have a new reply in Support.'))
+      ops.push(q(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type,target_id)
+        SELECT ?,'support','Maxi Friends Support',?,'support',${locator} WHERE changes()=1`,
+        ticket.owner,close?'Your support ticket was closed.':'You have a new reply in Support.',ref))
     }
     const results=await db.batch(ops)
     if(!results[0].meta.changes)fail(409,'Reload the ticket to see the latest reply.')
     return ok({})
   }
+  if(actor&&(staff||ticket.owner)&&b.seen===true){
+    await h.ensureNotificationTables(db)
+    await q(`UPDATE maxi_notifications SET read_at=CURRENT_TIMESTAMP WHERE employee_id=? AND target_type=?
+      AND target_id=${locator} AND read_at IS NULL AND EXISTS(SELECT 1 FROM mf_tickets WHERE ref=? AND version=?)`,
+      actor,target,ref,ref,ticket.version).run()
+  }
+  if(b.version===ticket.version)return ok({unchanged:true})
   const {results}=await q('SELECT staff,message,created FROM mf_replies WHERE ref=? ORDER BY id',ref).all()
   const {topic,subject,status,updated,version}=ticket
   return ok({ticket:{ref,topic,subject,status,updated,version,...(staff?{owner:ticket.owner}:{})},messages:results})

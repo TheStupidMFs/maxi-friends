@@ -1,5 +1,5 @@
 // My Account runs in the same session and React tree as the Floor.
-import { agenda, dayString, eventFile, notificationPath, stamp, rights } from './account-data.js?v=help1'
+import { agenda, dayString, eventFile, notificationPath, stamp, rights } from './account-data.js?v=ticket2'
 
 const glyphs = {
   bell: 'M5 10a7 7 0 1 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0',
@@ -291,7 +291,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
   }
   function Alerts() {
     const navigate = useNavigate()
-    const d = useData('/notifications', 60000),
+    const d = useData('/notifications', 15000),
       people = useData('/discovery'),
       a = useAction()
     const [tab, pick] = state('All'),
@@ -325,7 +325,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
               if (!dest) throw e
             }
           }
-          if (dest === '/c/stuck/' || dest === '/support/?tickets=1') location.assign(dest)
+          if (dest === '/c/stuck/' || dest?.startsWith('/support/?')) location.assign(dest)
           else if (dest) navigate(dest)
         })
       const label = x.type === 'mention' && /replied/i.test(x.title) ? 'Reply' : human(x.type || 'Update')
@@ -1186,7 +1186,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
       Audit: '/admin/moderation/audit',
     }
     const queue = useData(requests.Reports)
-    const tickets = useData(access.owner ? '/help/staff/count' : null, 60000)
+    const tickets = useData(access.owner ? '/help/staff/count' : null, 15000)
     const other = useData(tab === 'Reports' ? null : requests[tab])
     const d = tab === 'Reports' ? queue : other
     const rows = d.data?.[tab === 'People' ? 'employees' : tab === 'Events' ? 'events' : 'items'] || []

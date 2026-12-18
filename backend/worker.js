@@ -124,7 +124,7 @@ async function routeRequest(request, env, cors) {
     if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
       return json({success:false,error:'Play is currently unavailable.'},410,cors)
     if(url.pathname.startsWith('/token/stuck/'))return tokenCommunity(request,url,env,cors,{...communityHooks(),requireManager})
-    if(url.pathname.startsWith('/help/'))return support(request,url,env,cors,{...communityHooks(),requireManager,sha256})
+    if(url.pathname.startsWith('/help/'))return support(request,url,env,cors,{...communityHooks(),requireManager,sha256,MANAGER_WALLET})
     if(url.pathname.startsWith('/coffee/'))return coffee(request,url,env,cors,{requireManager,json,readJson,securityRateLimit})
     if(url.pathname.startsWith('/plus/'))return billing(request,url,env,cors,{requireSession,securityRateLimit,readJson,ownedNfts,json})
     if(url.pathname.startsWith('/boardroom/'))return boardroom(request,url,env,cors,{requireModerator,requireSession,optionalSession,json,readJson,securityRateLimit,ensureDiscoveryTables,ensureJobsTables,ensureTeamsTables})
@@ -4952,11 +4952,12 @@ function notificationPrefs(row) {
 }
 async function listNotifications(request, env, cors) {
   const s = await requireSession(request, env); await ensureNotificationTables(env.DB)
-  const [rows, prefs] = await Promise.all([
-    env.DB.prepare(`SELECT * FROM maxi_notifications WHERE employee_id=? ORDER BY created_at DESC LIMIT 100`).bind(s.employee_id).all(),
+  const [desk, rows, prefs] = await Promise.all([
+    env.DB.prepare("SELECT COUNT(DISTINCT target_id) AS unread FROM maxi_notifications WHERE employee_id=? AND target_type='support_staff' AND read_at IS NULL").bind(s.employee_id).first(),
+    env.DB.prepare(`SELECT * FROM maxi_notifications WHERE employee_id=? ORDER BY created_at DESC,id DESC LIMIT 100`).bind(s.employee_id).all(),
     env.DB.prepare(`SELECT * FROM maxi_notification_preferences WHERE employee_id=?`).bind(s.employee_id).first(),
   ])
-  return json({ success: true, preferences: notificationPrefs(prefs), items: (rows.results || []).map(x => ({ id:Number(x.id),type:x.notification_type,title:x.title,body:x.body,targetType:x.target_type||'',targetId:x.target_id==null?null:Number(x.target_id),readAt:x.read_at||null,createdAt:x.created_at })) }, 200, cors)
+  return json({ success: true, supportUnread:Number(desk.unread), preferences: notificationPrefs(prefs), items: (rows.results || []).map(x => ({ id:Number(x.id),type:x.notification_type,title:x.title,body:x.body,targetType:x.target_type||'',targetId:x.target_id==null?null:Number(x.target_id),readAt:x.read_at||null,createdAt:x.created_at })) }, 200, cors)
 }
 async function registerPushDevice(request, env, cors) {
   const s = await requireSession(request, env); await ensureNotificationTables(env.DB); const b = await readJson(request)

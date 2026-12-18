@@ -208,12 +208,16 @@
   }
   $('.mf-bottom button')?.classList.toggle('selected',!found)
  }
+ let lastPending=0,pendingTotal=0
  async function refresh(){
   if(document.hidden||!account||token()!==account)return
-  const r=await Promise.allSettled([api('/notifications'),api('/district/pending')])
+  const r=await Promise.allSettled([api('/notifications'),Date.now()-lastPending>120000?api('/district/pending'):null])
   if(token()!==account)return
-  const unread=r[0].value?.items?.filter(i=>!i.readAt&&!i.read).length||0,requests=r[1].value?.total||0
-  for(const [sel,n] of [['.mf-bottom button',unread+requests],['.mf-menu a[href="/alerts"]',unread],['.mf-menu a[href="/district/#projects"]',requests]]){
+  if(r[1].value){lastPending=Date.now();pendingTotal=r[1].value.total||0}
+  if(!r[0].value)return
+  window.dispatchEvent(new CustomEvent('mf:alert-snapshot',{detail:r[0].value}))
+  const unread=r[0].value?.items?.filter(i=>!i.readAt&&!i.read).length||0,requests=pendingTotal
+  for(const [sel,n] of [['.mf-bottom button',unread+requests],['.mf-menu a[href="/manager"]',r[0].value.supportUnread],['.mf-menu a[href="/alerts"]',unread],['.mf-menu a[href="/district/#projects"]',requests]]){
    const el=$(sel)
    if(!el)continue
    if(n)el.dataset.count=n>99?'99+':String(n)
@@ -223,7 +227,7 @@
  const adjust=()=>document.body.classList.toggle('v6typing',!!window.visualViewport&&visualViewport.height<innerHeight*.76&&document.activeElement?.matches('textarea,input,[contenteditable]'))
  window.visualViewport?.addEventListener('resize',adjust)
  window.addEventListener('mf:alerts-read',refresh)
- if(account){getHub().catch(()=>{});refresh();setInterval(refresh,120000)}
+ if(account){getHub().catch(()=>{}).finally(refresh);setInterval(refresh,15000);document.addEventListener('visibilitychange',refresh)}
  else if(incoming&&!sessionStorage.getItem('maxi.guest.signin'))signIn()
  let last=''
  setInterval(()=>{
