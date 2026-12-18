@@ -1,5 +1,5 @@
 import {stuck,getQuote} from '/markets/stuck.js?v=2'
-import {controls} from './studio.js?v=1'
+import {controls} from './studio.js?v=2'
 
 const {esc:e,api,login,token}=window.MF
 const $=s=>document.querySelector(s)

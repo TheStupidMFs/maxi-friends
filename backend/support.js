@@ -1,3 +1,4 @@
+import {configured,optionalEmail,manageMail,subscribe,notice,updateSubscriber} from './mail.js'
 // Only the account holder, a guest with their ticket key, or the platform
 // owner can see a thread. Never put guest keys or message bodies in URLs.
 const topics=['Account','Billing','Wallet','Privacy','Safety','Markets','Live','Coffee','Other']
@@ -28,6 +29,7 @@ async function schema(db){
 }
 export async function support(request,url,env,cors,h){
   const path=url.pathname.slice('/help/'.length)
+  if(path==='channels'&&request.method==='GET')return h.json({success:true,email:configured(env)},200,cors)
   const staff=path.startsWith('staff/')
   const action=staff?path.slice(6):path
   if(staff&&action==='count'&&request.method==='GET'){
@@ -35,6 +37,12 @@ export async function support(request,url,env,cors,h){
     await schema(env.DB)
     const row=await env.DB.prepare("SELECT COUNT(*) AS total FROM mf_tickets WHERE status='Open'").first()
     return h.json({success:true,open:row.total},200,cors)
+  }
+  if(!staff&&request.method==='POST'&&['confirm','stop'].includes(action)){
+    await h.securityRateLimit(request,env,'mail-preferences',30,600)
+    const input=await h.readJson(request,512)
+    if(!await manageMail(env.DB,action,input?.token))fail(400,'This link has expired or was already used.')
+    return h.json({success:true},200,cors)
   }
   if(!['list','read','reply','close','create'].includes(action)||(staff&&action==='create'))fail(404,'Unknown support action.')
   if(request.method!=='POST')fail(405,'Use the support center.')
@@ -62,14 +70,19 @@ export async function support(request,url,env,cors,h){
   if(action==='create'){
     if(!topics.includes(b.topic))fail(400,'Choose a support topic.')
     const subject=plain(b.subject,3,100),message=plain(b.message,5,2400)
+    const email=optionalEmail(b.email)
     const ref=idFor(),key=actor?null:idFor()
     const hash=actor?null:await h.sha256(key)
-    await db.batch([
+    const saved=await db.batch([
       q("INSERT INTO mf_tickets(ref,owner,guest_hash,topic,subject,status,updated) VALUES(?,?,?,?,?,'Open',?)",ref,actor,hash,b.topic,subject,now),
       q('INSERT INTO mf_replies(ref,staff,author,message,created) VALUES(?,0,?,?,?)',ref,actor,message,now),
       await notifyManagers(ref,'New support ticket')
     ])
-    return ok({ref,key})
+    const number=saved[1].meta.last_row_id
+    await notice(env,h.ctx,'new-ticket-'+number,'New support ticket','Open Manager Tools to respond privately.',
+      '/support/?desk=1&ticket='+number,'Review ticket')
+    const requested=await subscribe(env,h.ctx,'ticket-'+number,email)
+    return ok({ref,key,requested})
   }
   if(action==='list'){
     const filter=[],values=[]
@@ -120,6 +133,15 @@ export async function support(request,url,env,cors,h){
     }
     const results=await db.batch(ops)
     if(!results[0].meta.changes)fail(409,'Reload the ticket to see the latest reply.')
+    try{
+      const number=(await q('SELECT MIN(id) AS n FROM mf_replies WHERE ref=?',ref).first()).n
+      if(staff)await updateSubscriber(env,h.ctx,'ticket-'+number,ticket.version,
+        close?'Your support ticket was closed':'Maxi Friends Support replied',
+        (ticket.owner?'Sign in to view your ticket.':'Use your saved guest code in My tickets.')+' Reply on the site to keep your conversation together.',
+        '/support/?tickets=1'+(ticket.owner?'&ticket='+number:''))
+      else if(!close)await notice(env,h.ctx,'reply-'+number+'-'+ticket.version,'New reply on a support ticket',
+        'Open Manager Tools to read the reply.','/support/?desk=1&ticket='+number,'Review reply')
+    }catch{console.warn('Ticket notification unavailable')}
     return ok({})
   }
   if(actor&&(staff||ticket.owner)&&b.seen===true){

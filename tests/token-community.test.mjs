@@ -1,10 +1,11 @@
+import {mockMail} from './mock-mail.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {memory} from './memory-db.js'
 import worker from '../backend/worker.js'
 
-function fixture(t){
+function fixture(t,env={}){
   const DB=memory()
   const db=DB.db
   t.after(()=>db.close())
@@ -25,14 +26,14 @@ function fixture(t){
     const headers={'Content-Type':'application/json',Origin:'https://maxifriends.com'}
     if(id)headers.Authorization='Bearer sample-'+id
     const request=new Request('https://test/token/stuck/'+path,{method:body?'POST':'GET',headers,body:JSON.stringify(body)})
-    const res=await worker.fetch(request,{DB})
+    const res=await worker.fetch(request,{DB,...env})
     const data=await res.json()
     assert.equal(res.status,status,JSON.stringify(data))
     assert.equal(res.headers.get('Cache-Control'),'no-store')
     assert.equal(res.headers.get('Access-Control-Allow-Origin'),headers.Origin)
     return data
   }
-  return {call,db}
+  return {call,db,DB}
 }
 const proof='https://x.com/_thekonrad/status/12345678'
 async function submit(call,id=2){
@@ -113,4 +114,21 @@ test('team listing needs consent and is separate from community management',asyn
   await call('publish',{profile:demo,claim:a.id,revision:0},3,403)
   await call('respond',{accept:false},3)
   assert.equal((await call('profile')).members.length,0)
+})
+
+test('claim notifies manager and only sends decision to a confirmed applicant',async t=>{
+  const {sent,env}=mockMail(t)
+  const {call,DB}=fixture(t,env)
+  const {code}=await call('start',{},2)
+  const email='lead@example.com'
+  await call('submit',{code,role:'Lead',proof,email},2)
+  assert.deepEqual(sent[0].to,[env.MANAGER_EMAIL])
+  assert.equal(sent.length,2)
+  const {manageMail}=await import('../backend/mail.js')
+  await manageMail(DB,'confirm',sent[1].text.match(/#confirm=(\w+)/)[1])
+  const application=(await call('profile',undefined,2)).application
+  await call('review',approve(application),1)
+  assert.deepEqual(sent[2].to,[email])
+  assert.match(sent[2].subject,/approved/)
+  assert.ok(!sent[2].html.includes(proof))
 })

@@ -1,10 +1,11 @@
+import {mockMail} from './mock-mail.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {memory} from './memory-db.js'
 import worker from '../backend/worker.js'
 
-function fixture(t){
+function fixture(t,env={}){
   const DB=memory()
   const db=DB.db
   t.after(()=>db.close())
@@ -26,7 +27,7 @@ function fixture(t){
     const headers={'Content-Type':'application/json',Origin:'https://maxifriends.com'}
     if(id)headers.Authorization='Bearer sample-'+id
     const request=new Request('https://test/help/'+path,{method:body?'POST':'GET',headers,body:JSON.stringify(body)})
-    const res=await worker.fetch(request,{DB})
+    const res=await worker.fetch(request,{DB,...env})
     const data=await res.json()
     assert.equal(res.status,status,JSON.stringify(data))
     assert.equal(res.headers.get('Cache-Control'),'no-store')
@@ -102,4 +103,50 @@ test('Ticket alerts link to the right private conversation and clear independent
  assert.equal(result.messages[1].message,'Reply to member')
  assert.equal(alerts(2).length,0)
  assert.equal(alerts(1).length,0)
+})
+
+test('guest email alerts require explicit confirmation, omit ticket details and stop on request',async t=>{
+ const {sent,env}=mockMail(t)
+ const {call,db}=fixture(t,env)
+ assert.deepEqual(await call('channels'),{success:true,email:true})
+ await call('create',{...issue,email:'a@b.example\nBcc:other@example.org'},null,400)
+ const {ref,key}=await call('create',{...issue,email:'guest@example.com'})
+ assert.equal(sent.length,2)
+ assert.deepEqual(sent[0].to,[env.MANAGER_EMAIL])
+ assert.match(sent[0].text,/desk=1&ticket=\d+/)
+ const token=sent[1].text.match(/#confirm=(\w+)/)[1]
+ await call('staff/reply',{ref,message:'Personal information',version:1},1)
+ assert.equal(sent.length,2)
+ await call('confirm',{token})
+ await call('confirm',{token},null,400)
+ await call('reply',{ref,key,message:'Thanks',version:2})
+ assert.deepEqual(sent[2].to,[env.MANAGER_EMAIL])
+ await call('staff/close',{ref,version:3},1)
+ assert.equal(sent.length,4)
+ assert.deepEqual(sent[3].to,['guest@example.com'])
+ assert.match(sent[3].text,/saved guest code/)
+ for(const item of sent){
+   assert.equal(item.url,'https://api.resend.com/emails')
+   assert.equal(item.from,env.NOTIFICATION_FROM)
+   assert.equal(item.reply_to,env.SUPPORT_REPLY_TO)
+   for(const secret of [ref,key,issue.subject,issue.message,'Personal information'])assert.ok(!JSON.stringify(item).includes(secret))
+ }
+ assert.equal(new Set(sent.map(m=>m.key)).size,4)
+ await call('stop',{token:sent[3].text.match(/#stop=(\w+)/)[1]})
+ await call('staff/reply',{ref,message:'Reopened',version:4},1)
+ assert.equal(sent.length,4)
+ assert.equal(db.prepare('SELECT count(*) n FROM mf_mail_alerts').get().n,0)
+})
+test('expired links and rejected deliveries cannot break member tickets',async t=>{
+ const {sent,env}=mockMail(t)
+ const {call,db}=fixture(t,env)
+ assert.deepEqual(await call('channels'),{success:true,email:true})
+ const {ref}=await call('create',{...issue,email:'user@example.com'},2)
+ db.exec('UPDATE mf_mail_alerts SET expires=0')
+ await call('confirm',{token:sent[1].text.match(/#confirm=(\w+)/)[1]},null,400)
+ await call('staff/reply',{ref,message:'Checking',version:1},1)
+ assert.equal(sent.length,2)
+ globalThis.fetch.mock.mockImplementation(async()=>new Response('',{status:403}))
+ await call('reply',{ref,message:'Thanks',version:2},2)
+ assert.equal((await call('read',{ref},2)).messages.length,3)
 })

@@ -1,10 +1,11 @@
+import {mockMail} from './mock-mail.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {memory} from './memory-db.js'
 import worker from '../backend/worker.js'
 
-function fixture(t){
+function fixture(t,env={}){
   const DB=memory()
   const db=DB.db
   t.after(()=>db.close())
@@ -20,7 +21,7 @@ function fixture(t){
     const headers={'Content-Type':'application/json',Origin:'https://maxifriends.com'}
     if(id)headers.Authorization='Bearer sample-'+id
     const request=new Request('https://test/coffee/'+path,{method:body?'POST':'GET',headers,body:JSON.stringify(body)})
-    const res=await worker.fetch(request,{DB})
+    const res=await worker.fetch(request,{DB,...env})
     const data=await res.json()
     assert.equal(res.status,status,JSON.stringify(data))
     assert.equal(res.headers.get('Cache-Control'),'no-store')
@@ -62,4 +63,13 @@ test('coffee roster paginates and counts recent signups separately',async t=>{
   const b=await call('interest?before='+a.next,undefined,1)
   assert.deepEqual(b.items.map(x=>x.email),['0@example.org'])
   assert.equal(b.next,null)
+})
+
+test('coffee only alerts the manager once per new signup',async t=>{
+ const {sent,env}=mockMail(t)
+ const {call}=fixture(t,env)
+ for(const email of ['bean@example.com','Bean@example.com'])await call('notify',{email})
+ assert.equal(sent.length,1)
+ assert.deepEqual(sent[0].to,[env.MANAGER_EMAIL])
+ assert.ok(!sent[0].html.includes('bean@example.com'))
 })

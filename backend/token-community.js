@@ -1,3 +1,4 @@
+import {optionalEmail,notice,subscribe,updateSubscriber} from './mail.js'
 import {stuck} from '../markets/stuck.js'
 import {exactTag} from './stream-backend.js'
 
@@ -107,11 +108,15 @@ export async function tokenCommunity(request,url,env,cors,h){
     return ok(draft)
   }
   if(path==='submit'){
+    const email=optionalEmail(b.email)
     const proof=link(b.proof,'proof'),role=text(b.role,80,2)
     changed(await q(`UPDATE token_claims SET state='pending',role=?,proof=?,submitted=?
       WHERE asset=? AND applicant=? AND code=? AND state='draft' AND created>? AND ${noOwner}`,
       role,proof,now,key,id,text(b.code,40),now-week,key).run())
-    return ok()
+    const scope='claim-'+text(b.code,40)
+    await notice(env,h.ctx,scope,'New $STUCK community claim','Check the project proof and applicant in the review queue.',
+      '/c/stuck/?review=1','Review claim')
+    return ok({requested:await subscribe(env,h.ctx,scope,email)})
   }
   if(path==='withdraw'){
     changed(await q("UPDATE token_claims SET state='withdrawn' WHERE id=? AND asset=? AND applicant=? AND state IN ('draft','pending')",validId(b.id),key,id).run())
@@ -139,6 +144,8 @@ export async function tokenCommunity(request,url,env,cors,h){
     if(approve)ops.push(q(`UPDATE token_claims SET state='closed',reason='Another request was approved.'
       WHERE asset=? AND state IN ('draft','pending') AND EXISTS (SELECT 1 FROM token_claims WHERE id=? AND state='approved')`,key,claim))
     changed((await db.batch(ops))[0])
+    await updateSubscriber(env,h.ctx,'claim-'+entry.code,action,'$STUCK community access '+action,
+      'Sign in to view your community access details.','/c/stuck/')
     return ok()
   }
   if(!owner)fail(403,'No community is active.')

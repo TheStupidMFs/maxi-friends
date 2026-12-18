@@ -1,4 +1,5 @@
-// A standalone, single-purpose list. No account linking, orders or outbound mail.
+import {notice} from './mail.js'
+// A standalone, single-purpose list. No account linking, orders or customer mail.
 async function ensureList(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS coffee_interest (
     id INTEGER PRIMARY KEY,
@@ -17,7 +18,7 @@ function address(value) {
   return /^[a-z]{2,63}$/.test(domain.split('.').pop()) ? email : ''
 }
 
-export async function coffee(request, url, env, cors, {requireManager, json, readJson, securityRateLimit}) {
+export async function coffee(request, url, env, cors, {ctx, requireManager, json, readJson, securityRateLimit}) {
   const ok = data => json({success: true, ...data}, 200, cors)
   const db = env.DB
   if (url.pathname === '/coffee/notify' && request.method === 'POST') {
@@ -27,7 +28,9 @@ export async function coffee(request, url, env, cors, {requireManager, json, rea
     const email = address(input?.email)
     if (!email) return json({success:false, error:'Enter a valid email address.'}, 400, cors)
     await ensureList(db)
-    await db.prepare('INSERT INTO coffee_interest(email) VALUES (?) ON CONFLICT(email) DO NOTHING').bind(email).run()
+    const added=await db.prepare('INSERT INTO coffee_interest(email) VALUES (?) ON CONFLICT(email) DO NOTHING').bind(email).run()
+    if(added.meta.changes)await notice(env,ctx,'coffee-'+added.meta.last_row_id,'New coffee signup',
+      'Someone joined the coffee waitlist. Sign in as a manager to see the list.','/coffee/interest/','View waitlist')
     // Never reveal whether a given address has already joined.
     return ok({})
   }

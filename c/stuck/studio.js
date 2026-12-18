@@ -58,6 +58,8 @@ export function controls({state,api,route,reload,button,person,copy,tell,listed}
         <p>2. Paste the public post link or project page below. A Maxi Friends manager will review it.</p>
         <form data-form="submit">${field('Your project role','role','',80,'required minlength="2" placeholder="Community lead"')}
           ${field('Public proof link','proof','',300,'type="url" placeholder="https://…" required')}
+          ${field('Email for updates (optional)','email','',254,'type="email" autocomplete="email"')}
+          <p>Confirm by email to get claim updates for 90 days. Turn them off anytime.</p>
           <div class="actions">${submit('Send for review')}${button('withdraw','Cancel claim')}</div></form>`)
     }else{
       show('Claim $STUCK',`${a?.reason?'<p class="proof">'+e(a.reason)+'</p>':''}
@@ -183,8 +185,11 @@ export function controls({state,api,route,reload,button,person,copy,tell,listed}
         return review()
       }
       if(action==='submit'){
-        await request(action,{...fields,code:state.data.application.code})
-        if(await sync())claim()
+        const result=await request(action,{...fields,code:state.data.application.code})
+        if(await sync()){
+          claim()
+          if(fields.email)sheet.querySelector('p')?.append(result.requested?' Check your inbox to confirm updates within 24 hours.':' Email updates unavailable. Check your status here.')
+        }
         return
       }
       const {claim:claimId,revision}=state.data.editor
