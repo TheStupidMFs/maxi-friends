@@ -22,3 +22,10 @@
 #access-panel [role=alert]:empty{display:none}
 #access-panel [role=alert]{margin:10px 0;color:#aa2418}
 @media(max-width:480px){#access-panel .gate-body,#access-panel .gate-title{padding:17px}}
+#access-panel .allow{border-bottom:1px solid #d8dce3;padding-bottom:18px;margin-bottom:22px}
+#find-creator div,#access-panel .candidate{display:flex;align-items:center;gap:10px}
+#access-panel #creator-query{margin:0;min-width:0;flex:1}
+#access-panel .candidate{padding:12px 0;border-top:1px solid #dde2ef;justify-content:space-between;flex-wrap:wrap}
+#access-panel .candidate span{display:block;color:#51607a;font-size:14px}
+#access-panel .candidate a{padding:0}
+#access-panel #matches:not(:empty){margin-top:14px;color:#163c9c;font-weight:700}

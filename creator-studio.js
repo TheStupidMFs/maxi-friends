@@ -138,7 +138,7 @@
     channelLoaded=false
     setCredentials()
     panel.hidden=false
-    document.querySelector('.studio-heading p').textContent=review?'Review applications and manage verified creators.':'Sign in with a Stupid MF NFT or verify your creator profile.'
+    document.querySelector('.studio-heading p').textContent=review?'Manage streaming access and review applications.':'Sign in with a Stupid MF NFT or verify your creator profile.'
     document.querySelector('.connection-pill').hidden=true
     panel.innerHTML=`<div class="gate-title"><small>MAXI LIVE</small><h2>${title}</h2></div><div class="gate-body">${content}<p role="alert"></p></div>`
   }
@@ -189,7 +189,47 @@
       <label>Reason for declining or revoking<input name="reason" maxlength="180"></label>
       <button class="secondary" name="${a.status==='pending'?'declined':'revoked'}">${a.status==='pending'?'Decline':'Revoke streaming'}</button><p role="alert"></p>
     </form>`).join('')||'<p>No applications to review.</p>')
-    panel.querySelectorAll('form').forEach((form,i)=>form.onsubmit=async e=>{
+    const list=panel.querySelector('.gate-body')
+    list.insertAdjacentHTML('afterbegin',`<section class="allow">
+      <h3>Whitelist a streamer</h3><p>Give someone streaming access without an NFT or application.</p>
+      <form id="find-creator"><label for="creator-query">Name, @handle or account ID</label>
+      <div><input id="creator-query" type="search" required maxlength="64" autocomplete="off"><button>Search</button></div></form>
+      <div id="matches" aria-live="polite"></div></section>
+      <h3>Applications and approved creators</h3>`)
+    const find=panel.querySelector('#find-creator'),matches=panel.querySelector('#matches')
+    find.onsubmit=async e=>{
+      e.preventDefault()
+      const term=find.querySelector('input').value.trim()
+      if(!term)return
+      find.inert=true
+      matches.textContent='Searching…'
+      try{
+        const {people}=await api(adminPath+'?search='+encodeURIComponent(term))
+        matches.innerHTML=people.map(a=>{
+          const locked=a.channel==='disabled',allowed=a.review==='approved'
+          return `<div class="candidate"><div><strong>${escape(a.name)}</strong>
+            <span>${a.handle?'@'+escape(a.handle)+' · ':''}ID ${a.employee}</span>
+            <a href="/people/${a.employee}/" target="_blank" rel="noopener">View profile</a></div>
+            ${locked?'Disabled':allowed?'Approved':`<button>${a.access==='denied'?'Restore access':'Allow streaming'}</button>`}</div>`
+        }).join('')||'No active accounts found.'
+        matches.querySelectorAll('.candidate').forEach((row,i)=>{
+          const a=people[i],button=row.querySelector('button')
+          if(!button)return
+          button.onclick=async()=>{
+            if(!confirm('Allow '+a.name+(a.handle?' (@'+a.handle+')':'')+' · ID '+a.employee+' to stream without an NFT or application?'))return
+            button.disabled=true
+            try{
+              await post(adminPath,{action:'grant',employeeId:a.employee,status:'approved',version:a.code,review:a.review,confirm:true})
+              matches.textContent='Streaming access granted.'
+              await queue()
+              panel.querySelector('#matches').textContent=a.name+' can now open Creator Studio.'
+            }catch(err){matches.textContent=err.message}
+          }
+        })
+      }catch(err){matches.textContent=err.message}
+      finally{find.inert=false}
+    }
+    panel.querySelectorAll('form[data-employee]').forEach((form,i)=>form.onsubmit=async e=>{
       e.preventDefault()
       const status=e.submitter.name,a=items[i],fields=Object.fromEntries(new FormData(form))
       if(status==='revoked'&&!confirm('Disable this creator’s stream and revoke access?'))return

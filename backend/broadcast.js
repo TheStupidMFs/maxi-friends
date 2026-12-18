@@ -81,6 +81,19 @@ export async function applications(request,path,env,cors,h,cloudflare){
   const q=(sql,...args)=>db.prepare(sql).bind(...args)
   const id=s.employee_id
   if(admin&&request.method==='GET'){
+    const search=new URL(request.url).searchParams.get('search')
+    if(search!==null){
+      const term=search.trim().replace(/^@/,'').toLowerCase()
+      if(!term||term.length>64)fail(400,'Search by name, handle or member number.')
+      const rows=await q(`SELECT e.id employee,e.display_name name,e.app_username handle,
+        r.code,r.status review, a.status access,c.status channel
+        FROM employees e LEFT JOIN mf_broadcast_requests r ON r.employee=e.id
+        LEFT JOIN creator_stream_access a ON a.employee_id=e.id
+        LEFT JOIN creator_stream_channels c ON c.employee_id=e.id
+        WHERE e.status='ACTIVE' AND e.id<>? AND (instr(lower(e.display_name),?) OR instr(lower(e.app_username),?) OR CAST(e.id AS TEXT)=?)
+        ORDER BY CAST(e.id AS TEXT)=? DESC,lower(e.app_username)=? DESC,e.id LIMIT 12`,id,term,term,term,term,term).all()
+      return json({people:rows.results})
+    }
     const rows=await q(`SELECT r.employee,r.code,r.profile,r.plan,r.status,r.submitted,e.display_name AS name,e.app_username AS handle
       FROM mf_broadcast_requests r JOIN employees e ON e.id=r.employee
       WHERE r.status IN ('pending','approved') ORDER BY r.status='pending' DESC,r.submitted DESC LIMIT 200`).all()
@@ -93,6 +106,33 @@ export async function applications(request,path,env,cors,h,cloudflare){
     const target=Number(b.employeeId),status=b.status
     if(!Number.isSafeInteger(target)||target<1||target===id||!['approved','declined','revoked','denied'].includes(status))fail(400,'Choose another creator and a valid decision.')
     const a=await record(db,target)
+    if(b.action==='grant'){
+      if(status!=='approved'||b.confirm!==true)fail(400,'Confirm the creator first.')
+      if(a?.status==='approved'||(a?.code??null)!==b.version||(a?.status??null)!==b.review)
+        fail(409,'Access changed. Search again.')
+      const next=code()
+      await h.ensureNotificationTables(db)
+      const saved=await db.batch([
+        q(`INSERT INTO mf_broadcast_requests(employee,code,status,profile,plan,submitted,reviewed,reviewer)
+          SELECT id,?,'approved','https://maxifriends.com/people/'||id||'/','Added directly by a manager.',?,?,?
+          FROM employees WHERE id=? AND status='ACTIVE'
+          AND NOT EXISTS(SELECT 1 FROM creator_stream_channels WHERE employee_id=? AND status='disabled')
+          AND (SELECT code FROM mf_broadcast_requests WHERE employee=?) IS ?
+          AND (SELECT status FROM mf_broadcast_requests WHERE employee=?) IS ?
+          ON CONFLICT(employee) DO UPDATE SET status='approved',code=excluded.code,profile=excluded.profile,
+          plan=excluded.plan,submitted=excluded.submitted,reviewed=excluded.reviewed,reviewer=excluded.reviewer,reason=NULL`,
+          next,now,now,id,target,target,target,b.version,target,b.review),
+        q(`INSERT INTO creator_stream_access(employee_id,status,approved_by,approved_at)
+          SELECT employee,'approved',?,CURRENT_TIMESTAMP FROM mf_broadcast_requests WHERE employee=? AND code=?
+          ON CONFLICT(employee_id) DO UPDATE SET status='approved',approved_by=excluded.approved_by,
+          approved_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP`,id,target,next),
+        q(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type)
+          SELECT employee,'team_update','Streaming approved','Open Creator Studio to connect OBS.','profile'
+          FROM mf_broadcast_requests WHERE employee=? AND code=?`,target,next)
+      ])
+      if(!saved[0].meta.changes)fail(409,'Account unavailable or access changed. Search again.')
+      return json({approved:true})
+    }
     const block=['revoked','denied'].includes(status)
     if(!a||a.status!==(block?'approved':'pending')||b.code!==a.code)fail(409,'Refresh the queue and review the current request.')
     if(status==='approved'&&b.checked!==true)fail(400,'Check the public code first.')
