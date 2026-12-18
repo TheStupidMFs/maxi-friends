@@ -6,6 +6,11 @@
     <meta name="theme-color" content="#fffaf1">
     <meta name="description" content="The crypto market, according to the Maxis. Live prices, watchlists, conversations and creators.">
 
+    <link rel="preconnect" href="https://maxi-friends-beta.foolyonsol.workers.dev">
+    <link rel="modulepreload" href="/markets/markets.js?v=boot2">
+    <link rel="modulepreload" href="/markets/stuck.js?v=2">
+    <link rel="modulepreload" href="/markets/overview.js?v=1">
+    <link rel="modulepreload" href="/markets/pools.js?v=r1">
     <link rel="stylesheet" href="/markets/markets.css?v=shift1">
     <link rel="stylesheet" href="/markets/premium.css?v=2">
     <link rel="stylesheet" href="/markets/watchlist.css?v=1">
@@ -16,7 +21,7 @@
 <link rel="icon" type="image/svg+xml" href="/assets/maxi.svg?v=rise">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/maxi-touch.png">
 <link rel="stylesheet" href="/gather.css?v=g1">
-<script defer src="/gather.js?v=moments1"></script>
+
 <link rel="stylesheet" href="/mobile.css?v=6">
 <link rel="stylesheet" href="/markets/terminal.css?v=p8">
 <link rel="stylesheet" href="/markets/positioning.css?v=p8">
@@ -102,6 +107,29 @@
     <footer class="market-footer"><b>MAXI FRIENDS</b><p>Market information may be delayed and is provided for informational purposes only. Nothing on Maxi Friends is financial advice.</p><a href="/">BACK TO THE FLOOR</a></footer>
     <nav class="market-mobile-nav" aria-label="Mobile navigation"><a href="/">Floor</a><a href="/live/">Live</a><a class="active" href="/markets/">Markets</a><a href="/quick-find">Quick</a><a href="/teams">Teams</a></nav>
     <div id="market-toast" class="market-toast" role="status" aria-live="polite"></div>
-    <script src="/account-guard.js?v=6"></script><script src="/network.js?v=ticket2"></script><script type="module" src="/markets/markets.js?v=help1"></script>
+    <script src="/account-guard.js?v=6"></script><script src="/network.js?v=ticket2"></script><script async src="/gather.js?v=moments1"></script>
+    <script>
+    // A failed module URL stays failed for the lifetime of the document.
+    // Only initialize once, even when the original request eventually completes.
+    async function marketModule(path) {
+      for(let n=0;n<2;n++){
+        let timer
+        try {
+          return await Promise.race([
+            import('/markets/'+path+(n?'&retry='+Date.now():'')),
+            new Promise((_,reject)=>{timer=setTimeout(reject,8000)})
+          ])
+        } catch(error){if(n)throw error}
+        finally{clearTimeout(timer)}
+      }
+    }
+    Promise.all(['markets.js?v=boot2','stuck.js?v=2','overview.js?v=1','pools.js?v=r1'].map(marketModule))
+      .then(([app,coin,layout,pools])=>app.launch(coin,layout,pools,marketModule))
+      .catch(()=>{
+        document.querySelector('#freshness').innerHTML='Markets could not start. <a href="">Try again</a>'
+        document.querySelector('#market-tape').textContent='Connection interrupted'
+        document.querySelector('#asset-list').innerHTML='<tr><td colspan="8">Unable to connect. <a href="">Retry Markets</a></td></tr>'
+      })
+    </script>
   </body>
 </html>
