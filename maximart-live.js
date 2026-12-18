@@ -66,7 +66,7 @@
       const cut=document.createElement('button')
       cut.className='mx-clip'
       cut.textContent='Clip'
-      cut.onclick=()=>import('/live/clip.js?v=share1').then(m=>m.clip(channel,document.querySelector('.maxi-live-player video')))
+      cut.onclick=()=>import('/live/clip.js?v=gallery1').then(m=>m.clip(channel,document.querySelector('.maxi-live-player video')))
       next.querySelector('.maxi-live-browse').before(cut)
     }
     if (channels.length > 1) next.querySelector('.maxi-live-browse').textContent = `All ${channels.length} live`;
@@ -81,7 +81,7 @@
     }
     current?.remove();
     place(next);
-    if(channel)import('/live/clip.js?v=share1').then(m=>{
+    if(channel)import('/live/clip.js?v=gallery1').then(m=>{
       m.trackPlayer(next.querySelector('iframe'),channel)
       const v=next.querySelector('video')
       if(v)v.dataset.input=channel.uid

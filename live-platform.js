@@ -1,4 +1,4 @@
-import {source,clip,trackPlayer} from './live/clip.js?v=share1'
+import {source,clip,trackPlayer} from './live/clip.js?v=gallery1'
 import {channelPlan, matchesChannel, showTime} from './live/guide.js?v=2'
 
 const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
@@ -71,6 +71,7 @@ async function load(){
       renderGuide()
       directoryKey = key
     }
+    document.body.classList.toggle('clips-first', !requested && !next.live.length)
     lastConfirmed = Date.now()
     $('#air-count').textContent = next.live.length+' on air'
     $('.live-player-badge')?.replaceChildren('LIVE')
@@ -101,6 +102,7 @@ function planKey(next){
 
 // Switch from the last confirmed directory, keeping the viewer's search and filters.
 function tune(uid){
+  document.body.classList.remove("clips-first")
   requested=uid
   plan=channelPlan(plan.ordered,requested,'')
   renderStage()

@@ -107,3 +107,32 @@ export async function expireClips(env){
     }catch{console.warn('Clip cleanup pending')}
   }
 }
+
+// Only completed public copies belong in the directory. Local downloads and
+// temporary links have no playable archive after a stream ends.
+export async function listClips(db,params,now=Date.now()){
+  await setup(db)
+  const cursor=params.get('before')||''
+  if(cursor&&!/^\d{1,16}\.\d{1,16}$/.test(cursor))fail(400,'Invalid page.')
+  const [date,row]=cursor?cursor.split('.').map(Number):[now+1,0]
+  const q=(params.get('q')||'').trim().replace(/^@/,'').toLowerCase().slice(0,60)
+  const {results}=await db.prepare(`SELECT s.rowid seq,s.link,s.created,s.expires,s.archive,s.host,
+      e.display_name name,e.app_username handle
+    FROM mf_clip_shares s JOIN employees e ON e.id=s.host AND e.status='ACTIVE'
+    JOIN creator_stream_channels c ON c.employee_id=e.id AND c.live_input_uid=s.input
+    JOIN creator_stream_access a ON a.employee_id=e.id AND a.status='approved'
+    LEFT JOIN creator_stream_profiles p ON p.employee_id=e.id
+    WHERE s.state='ready' AND s.archive IS NOT NULL AND s.expires>? AND s.created>? AND s.created<=?
+    AND c.status NOT IN ('blocked','restricted','disabled') AND COALESCE(p.audience,'Everyone')='Everyone'
+    AND (s.created<? OR (s.created=? AND s.rowid<?))
+    AND (?='' OR instr(lower(e.display_name),?) OR instr(lower(e.app_username),?))
+    ORDER BY s.created DESC,s.rowid DESC LIMIT 13`).bind(now,now-week,now,date,date,row,q,q,q).all()
+  const items=results.slice(0,12).flatMap(r=>{
+    const cut=readClip(r.link)
+    if(!cut||!valid(r.archive))return []
+    return [{url:r.link,creator:r.host,name:r.name||r.handle||'Creator',handle:r.handle||'',
+      seconds:cut.length,created:r.created,expires:r.expires,
+      image:media+r.archive+'/thumbnails/thumbnail.jpg?time=1s&width=640'}]
+  })
+  return {items,next:results.length>12?results[11].created+'.'+results[11].seq:null}
+}
