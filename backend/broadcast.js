@@ -128,12 +128,40 @@ export async function applications(request,path,env,cors,h,cloudflare){
   return json({})
 }
 
+// Restore the previously approved IcyEuro input once after the access rollout.
+// Use the normal review record so a manager's later revocation always wins.
+async function restoreExistingCreator(env,cloudflare){
+  const db=env.DB
+  const match=()=>db.prepare(`SELECT c.status,r.status review FROM creator_stream_channels c
+    JOIN employees e ON e.id=c.employee_id AND e.status='ACTIVE'
+    JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
+    LEFT JOIN mf_broadcast_requests r ON r.employee=c.employee_id
+    WHERE c.employee_id=18 AND c.live_input_uid='86736d6ef9ba88d0abf44fe3fc0181d3'
+    AND c.status<>'disabled'`).first()
+  let row=await match()
+  if(!row)return
+  if(!row.review||['draft','pending'].includes(row.review)){
+    const now=Date.now()
+    await db.prepare(`INSERT INTO mf_broadcast_requests(employee,code,status,profile,plan,submitted,reviewed)
+      VALUES(18,?,'approved','https://maxifriends.com/people/18/','Owner-approved streaming exception for IcyEuro.',?,?)
+      ON CONFLICT(employee) DO UPDATE SET status='approved',plan=excluded.plan,
+        profile=excluded.profile,reviewed=excluded.reviewed,submitted=COALESCE(submitted,excluded.submitted)
+      WHERE mf_broadcast_requests.status IN ('draft','pending')`).bind(code(),now,now).run()
+    row=await match()
+  }
+  if(row?.review!=='approved'||!['blocked','restricted'].includes(row.status))return
+  await db.prepare(`UPDATE creator_stream_channels SET status='restricted'
+    WHERE employee_id=18 AND status='blocked'`).run()
+  if((await match())?.review==='approved')await inputState(env,18,true,cloudflare)
+}
+
 // OBS can reconnect with an old key without visiting the site. Recheck existing
 // inputs in batches as well as checking every credential request.
 export async function auditInputs(env,minute,ownedNfts,cloudflare){
   if(!env.CLOUDFLARE_STREAM_API_TOKEN||!env.CLOUDFLARE_ACCOUNT_ID)return
   const db=env.DB
   await broadcastSchema(db)
+  try{await restoreExistingCreator(env,cloudflare)}catch{console.warn("Creator restoration pending")}
   const {results}=await db.prepare(`SELECT c.employee_id,c.status,a.status approval,r.status review,e.status active,COALESCE(e.account_type,'nft_holder') account_type,e.wallet_address,
     EXISTS(SELECT 1 FROM employee_sessions s WHERE s.employee_id=c.employee_id AND s.wallet_address=e.wallet_address AND julianday(s.expires_at)>julianday('now')) signedIn
     FROM creator_stream_channels c LEFT JOIN employees e ON e.id=c.employee_id

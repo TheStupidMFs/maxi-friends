@@ -76,3 +76,32 @@ test('a retained key is suspended after the NFT session expires',async t=>{
  await auditInputs(env,1,async()=>[{mint:'mint'}],cf)
  assert.deepEqual(toggles,['/stream/live_inputs/abc'])
 })
+
+test('restore only the designated existing IcyEuro input and honor revocation',async t=>{
+ const {env,call,s}=await setup(t)
+ const db=env.DB.db
+ db.exec(`INSERT INTO employees VALUES(18,'IcyEuro','icyeuro','ACTIVE',1,NULL,'','member:18','builder');
+ INSERT INTO creator_stream_channels(employee_id,live_input_uid,status) VALUES(18,'other','blocked');
+ INSERT INTO creator_stream_access(employee_id,status,approved_by) VALUES(18,'approved',18)`)
+ const toggles=[]
+ const audit=()=>auditInputs(env,0,async()=>[{mint:'mint'}],async(e,path,options)=>{
+   const data=JSON.parse(options.body)
+   toggles.push([path,data.enabled])
+   return data
+ })
+ await audit()
+ assert.equal(toggles.length,0)
+ const uid='86736d6ef9ba88d0abf44fe3fc0181d3'
+ db.prepare('UPDATE creator_stream_channels SET live_input_uid=? WHERE employee_id=18').run(uid)
+ await audit()
+ await audit()
+ assert.deepEqual(toggles,[['/stream/live_inputs/'+uid,true]])
+ s.employee_id=18
+ assert.equal((await call(base+'/credentials')).credentials.streamKey,'mock')
+ const [item]=(await call(admin)).items
+ assert.equal(item.employee,18)
+ await call(admin,{employeeId:18,code:item.code,status:'revoked',reason:'Closed by request'})
+ await audit()
+ assert.equal(toggles.length,1)
+ await assert.rejects(call(base+'/credentials'),{status:403})
+})
