@@ -19,6 +19,7 @@ async function api(path,body={},guest=false){
   method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(18000),referrerPolicy:'no-referrer'
  })
  if(session!==account())throw Error('Account changed. Reload to continue.')
+ if(res.status===401&&staff)throw Error('Sign in on the Floor with your manager account, then return to Manager Tools.')
  if(res.status===401)throw Error('Sign in again on the Floor or use a guest ticket.')
  const data=await res.json()
  if(!res.ok||!data.success)throw Error(data.error||'Unable to load support. Please try again.')
@@ -97,31 +98,66 @@ function ticketForm(topic,question=''){
   $('#view').onclick=()=>thread(ref,key).catch(e=>showError($('#panel .error'),e))
  })
 }
-async function thread(ref,key){
- const auth={ref,key}
- const {ticket:t,messages}=await api('read',auth,!!key)
+let liveCheck=null,checking=false
+async function sync(){
+ if(!liveCheck||checking||document.hidden)return
+ checking=true
+ try{await liveCheck()}finally{checking=false}
+}
+setInterval(sync,12000)
+document.addEventListener('visibilitychange',sync)
+window.addEventListener('pageshow',sync)
+async function thread(ref,key,ticketId){
+ const first=await api('read',{ref,key,ticketId,seen:true},!!key)
+ const auth={ref:first.ticket.ref,key}
  const back=staff?'?desk=1':'?tickets=1'
  panel.innerHTML=`<section class="paper"><a href="${back}">${staff?'Support queue':'My tickets'}</a>
- <p class="kicker">${safe(t.topic)} · ${safe(t.status)} ${staff?(t.owner?' · Member '+Number(t.owner):' · Guest'):''}</p>
- <h2>${safe(t.subject)}</h2><div class="history">${messages.map(m=>`<div class="message ${!!m.staff===staff?'mine':''}"><small>${m.staff?'Maxi Friends Support':staff?'Customer':'You'} · ${date(m.created)}</small>${safe(m.message)}</div>`).join('')}</div>
+ <p class="kicker"></p><h2>${safe(first.ticket.subject)}</h2>
+ <div class="history" role="log" aria-label="Ticket messages"></div>
+ <p class="note" role="status"></p>
  <form id="reply"><label>Reply<textarea maxlength="2400" required name="message"></textarea></label>${warning}
- <p role="alert" class="error"></p><div class="row"><button type="submit">${t.status==='Closed'?'Reply & reopen':'Send reply'}</button><button type="button" id="reload" class="quiet">Refresh</button>
- ${t.status==='Closed'?'':'<button type="button" id="close" class="quiet">Close ticket</button>'}</div></form></section>`
- const form=$('#reply')
- const refresh=async()=>{
-  const draft=form.elements.message.value
-  await thread(ref,key)
-  $('#reply textarea').value=draft
+ <p role="alert" class="error"></p><div class="row"><button type="submit">Send reply</button><button type="button" id="reload" class="quiet">Refresh</button>
+ <button type="button" id="close" class="quiet">Close ticket</button></div></form></section>`
+ const form=$('#reply'),history=$('.history'),note=$('#panel [role=status]'),close=$('#close')
+ let version=0,busy=false
+ function render({ticket:t,messages}){
+  if(!form.isConnected||t.version<=version)return
+  version=t.version
+  $('#panel .kicker').textContent=t.topic+' · '+t.status+(staff?(t.owner?' · Member '+t.owner:' · Guest'):'')
+  for(const m of messages.slice(history.childElementCount)){
+   history.insertAdjacentHTML('beforeend',`<div class="message ${!!m.staff===staff?'mine':''}"><small>${m.staff?'Maxi Friends Support':staff?'Customer':'You'} · ${date(m.created)}</small>${safe(m.message)}</div>`)
+  }
+  close.hidden=t.status==='Closed'
+  close.style.display=close.hidden?'none':''
+  form.querySelector('[type=submit]').textContent=close.hidden?'Reply & reopen':'Send reply'
+  note.textContent='Updates automatically'
  }
- $('#reload').onclick=()=>refresh().catch(err=>showError(form.querySelector('.error'),err))
+ render(first)
+ const refresh=async()=>{
+  if(busy)return
+  try{
+   const result=await api('read',{...auth,version,seen:true},!!key)
+   if(!form.isConnected||busy)return
+   if(!result.unchanged)render(result)
+   note.textContent='Updates automatically'
+  }catch(err){note.textContent='Updates paused. '+err.message+' Retrying automatically.'}
+ }
+ liveCheck=refresh
+ $('#reload').onclick=refresh
  const update=async(action,message)=>{
-  await api(action,{...auth,message,version:t.version},!!key)
-  form.elements.message.value=''
-  try{await thread(ref,key);$('.history').lastElementChild.scrollIntoView({block:'center'})}
-  catch{throw Error('Update saved. Refresh the ticket for the latest messages.')}
+  if(busy)return
+  busy=true
+  close.disabled=true
+  const input=form.elements.message
+  try{
+   await api(action,{...auth,message,version},!!key)
+   if(action==='reply'&&input.value===message)input.value=''
+   try{render(await api('read',{...auth,seen:true},!!key));history.lastElementChild.scrollIntoView({block:'center'})}
+   catch{throw Error('Update saved. Refresh the ticket for the latest messages.')}
+  }finally{busy=false;close.disabled=false}
  }
  bind(form,({message})=>update('reply',message))
- if($('#close'))$('#close').onclick=()=>{
+ close.onclick=()=>{
   if(confirm('Close this ticket? You can reply later to reopen it.'))update('close').catch(err=>showError(form.querySelector('.error'),err))
  }
  window.scrollTo(0,0)
@@ -143,14 +179,18 @@ function inbox(){
  if(!staff&&!session)return
  const list=$('#list'),filter=$('#filter'),error=$('#panel .error')
  if(staff)filter.value='Open'
- let seq=0
- async function load(before=null){
+ let seq=0,paged=false,last=''
+ async function load(before=null,background=false){
   const current=++seq
   error.textContent=''
-  if(!before)list.textContent='Loading tickets…'
+  if(!before&&!background)list.textContent='Loading tickets…'
   try{
    const result=await api('list',{status:filter.value,before})
-   if(current!==seq)return
+   if(current!==seq||!list.isConnected)return
+   const signature=JSON.stringify(result.tickets)
+   if(background&&signature===last)return
+   last=signature
+   paged=!!before
    if(!before)list.textContent=result.tickets.length?'':'No tickets in this view.'
    list.querySelector('#more')?.remove()
    for(const item of result.tickets){
@@ -164,10 +204,15 @@ function inbox(){
     list.insertAdjacentHTML('beforeend','<button id="more">Load more</button>')
     $('#more').onclick=()=>load(result.before)
    }
-  }catch(err){if(!before)list.textContent='';showError(error,err)}
+  }catch(err){if(!before&&!background)list.textContent='';showError(error,err)}
  }
  filter.onchange=$('#refresh').onclick=()=>load()
- load()
+ liveCheck=()=>{if(!paged&&!list.contains(document.activeElement))return load(null,true)}
+ const ticketId=Number(params.get('ticket'))
+ if(Number.isSafeInteger(ticketId)&&ticketId>0){
+  liveCheck=null
+  thread(null,null,ticketId).catch(async err=>{await load();showError(error,err)})
+ }else load()
 }
 if(staff||params.has('tickets'))inbox()
 else if(topics.includes(params.get('topic')))ticketForm(params.get('topic'))
