@@ -54,9 +54,9 @@
   menu.className='mf-menu'
   menu.setAttribute('aria-label','More destinations')
   const draw=path=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
-  const serviceLinks='<nav class="mf-service-links" aria-label="Help and policies"><a href="/support/">Help center</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/billing/">Billing</a></nav>'
+  const serviceLinks='<a href="/support/">Help center</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/billing/">Billing</a>'
   if(/^\/(?:markets|c\/stuck|district|membership|boardroom|boiler|seasons|community|shift|creator-studio)\/?$/.test(location.pathname))
-    document.body.insertAdjacentHTML('beforeend',serviceLinks)
+    document.body.insertAdjacentHTML('beforeend','<nav class="mf-service-links" aria-label="Help and policies">'+serviceLinks+'</nav>')
   const destinations=[
     ['My profile','/profile',icons.Me],
     ['My Membership','/membership/',icons.Membership],
@@ -335,14 +335,15 @@
     const sign=$('.guest-create')
     if(sign&&sign.textContent!=='Sign in')sign.textContent='Sign in'
     const rail=$('.discovery-rail')
-    const footer=rail?.querySelector('footer')
+    // Market Pulse also renders a footer, including on every price refresh.
+    const footer=rail?.querySelector(':scope > footer')
     if(footer&&!footer.querySelector('.mf-official-x')){
       const follow=xLink.cloneNode(true)
       follow.className='mf-official-x'
       follow.textContent='Follow @maxifriendscom on X'
       follow.style.cssText='display:block;margin:8px 0;color:#164ac6;font-weight:bold;font-size:13px'
       footer.append(follow)
-      footer.insertAdjacentHTML("beforeend",serviceLinks)
+      footer.insertAdjacentHTML('beforeend','<div class="mf-service-links" role="navigation" aria-label="Help and policies">'+serviceLinks+'</div>')
     }
     if(rail&&!rail.querySelector('.mf-discovery')){
       const zone=document.createElement('section')
