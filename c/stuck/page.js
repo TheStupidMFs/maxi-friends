@@ -1,5 +1,5 @@
 import {stuck,getQuote} from '/markets/stuck.js?v=2'
-import {controls} from './studio.js?v=2'
+import {controls} from './studio.js?v=claim3'
 
 const {esc:e,api,login,token}=window.MF
 const $=s=>document.querySelector(s)
@@ -36,14 +36,14 @@ const membership=()=>state.data?.members?.find(m=>m.id===state.data.viewer)
 function identity(){
   const {profile:p,data:d,watch}=state
   const claim=d?.application
-  const label=claim?.state==='pending'?'Under review':claim?.state==='draft'?'Resume claim':'Unclaimed'
+  const label=d?.reserved?'Reserved':claim?.state==='pending'?'Under review':claim?.state==='draft'?'Resume claim':'Unclaimed'
 
   $('#community').dataset.theme=p.theme
   $('#identity').innerHTML=`<div class="cover"><img fetchpriority="high" referrerpolicy="no-referrer" alt="" src="${e(p.banner||listed.banner)}"></div>
     <div class="intro">
       <div class="logo"><span>$</span><img referrerpolicy="no-referrer" alt="" src="${e(p.logo||listed.logo)}"></div>
       <div class="name"><h1>Stuck to 5M</h1>
-        <div class="line"><b>$STUCK</b><span class="chain">Solana</span>${d&&!d.claimed?button('claim',label,'badge'):'<span class="badge">'+(d?'Claimed':'Community')+'</span>'}</div>
+        <div class="line"><b>$STUCK</b><span class="chain">Solana</span>${d&&!d.claimed&&!d.reserved?button('claim',label,'badge'):'<span class="badge">'+(d?.reserved?'Reserved':d?'Claimed':'Community')+'</span>'}</div>
       </div>
       <div class="actions">${button('watch',state.watchFailed?'Retry watchlist':watch?'Watching':'Watch',watch?'dark':'soft')}
         <a class="primary" href="${market}">View chart</a></div>
@@ -62,7 +62,8 @@ function identity(){
   if(state.failed)options=`<p>Community details are unavailable. Showing the public listing.</p>${button('reload','Try again')}`
   else if(d?.editor)options=`<h2>Community studio</h2><p>Past 7 days · ${d.editor.stats.mentions} ticker mentions from ${d.editor.stats.authors} people.</p>
     <div class="actions">${button('edit','Edit profile','primary')}${button('team','Manage team')}</div>`
-  else if(d&&!d.claimed)options=`<h2>Run this project?</h2><p>Confirm access to a listed project channel to update this page and invite your team.</p>
+  else if(d?.reserved)options=claim?.state==='reserved'?`<h2>Proof approved</h2><p>Your $STUCK studio is reserved. Activate it to start editing.</p>${button('claim','View activation','gold')}`:'<h2>Claim reserved</h2><p>We’ve accepted proof from a project representative. Activation is pending.</p>'
+  else if(d&&!d.claimed)options=`<h2>${claim?.state==='pending'?'Your claim is under review':claim?.state==='draft'?'Finish your claim':'Manage $STUCK'}</h2><p>${claim?.state==='pending'?'Keep your proof visible. We’ll notify you when the review is complete.':'Verify a project channel to customize this page, pin news and invite teammates.'}</p>
     ${button('claim',claim?.state==='pending'?'View pending request':claim?.state==='draft'?'Resume claim':'Claim community','gold')}`
   else if(d?.claimed&&!d.manager)options='<p>Community editing is paused while the manager profile is unavailable.</p>'
   if(m?.accepted)options+=button('leave','Leave team','text')
@@ -178,7 +179,13 @@ watchState()
 reload().then(()=>{
   const params=new URLSearchParams(location.search)
   if(params.has('review'))token()?studio.review():login()
-  else if(params.has('claim')&&state.data&&!state.data.claimed)studio.claim()
+  else if(params.has('claim')&&state.data){
+    if(state.data.editor)$('#manage').scrollIntoView({block:'center'})
+    else if(!state.data.claimed){
+      studio.claim()
+      if(params.get('return')==='paid'&&state.data.application?.state==='reserved')$('#sheet [data-action="status"]')?.click()
+    }
+  }
 })
 $('.mf-bottom a[href="/markets/"]')?.classList.add('selected')
 setInterval(()=>{if(!document.hidden){price();activity()}},180000)

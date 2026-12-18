@@ -123,7 +123,7 @@ export async function entitlement(env,id,display=false){
   }
 }
 
-async function verifyEvent(request,secret){
+export async function verifyEvent(request,secret){
   const parts=(request.headers.get('Stripe-Signature')||'').split(',').map(s=>s.trim())
   const stamp=parts.find(s=>s.startsWith('t='))?.slice(2)
   const signatures=parts.filter(s=>/^v1=[a-f0-9]{64}$/.test(s)).map(s=>s.slice(3))
