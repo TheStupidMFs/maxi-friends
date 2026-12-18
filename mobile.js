@@ -4,7 +4,7 @@
  const menu=$('.mf-menu'),panel=document.createElement('dialog')
  panel.className='mf-pane6';panel.setAttribute('aria-label','MAXI Friends account')
  document.body.append(panel)
- const link=(url,name,hint='')=>'<a class="v6link" href="'+e(url)+'"><span>'+e(name)+(hint?'<small>'+e(hint)+'</small>':'')+'</span><b aria-hidden="true">›</b></a>'
+ const link=(url,name,hint='')=>'<a class="v6link" href="'+e(url)+'"><span>'+e(name)+(hint?'<small>'+e(hint)+'</small>':'')+'</span><b aria-hidden="true"><i class="mi mi-next" aria-hidden="true"></i></b></a>'
  const btn=(id,name,cls='')=>'<button type="button" class="'+cls+'" id="'+id+'">'+e(name)+'</button>'
  let revision=0,account=token(),hub
  function draw(name,content){
@@ -76,7 +76,7 @@
  }
  function signIn(){
   if(!sessionStorage.getItem('maxi.auth.return'))sessionStorage.setItem('maxi.auth.return',location.pathname+location.search+location.hash)
-  draw('Welcome to MAXI','<p>Follow markets, watch live streams and meet collaborators. Returning members should use their original sign-in method.</p>'+btn('v6wallet','Continue with wallet')+'<div id="otherMethods"></div><p class="hint">New sign-in methods create separate profiles. Never share a seed phrase or a sign-in code.</p>'+btn('v6browse','Keep browsing','soft'))
+  draw('Welcome to MAXI','<p>Follow markets, watch live streams and meet collaborators. Returning members should use their original sign-in method.</p><p class="hint">By signing in you confirm you’re 18+ and agree to the <a href="/terms/">Terms</a>. See our <a href="/privacy/">Privacy Policy</a> or <a href="/support/">get help</a>.</p>'+btn('v6wallet','Continue with wallet')+'<div id="otherMethods"></div><p class="hint">New sign-in methods create separate profiles. Never share a seed phrase or a sign-in code.</p>'+btn('v6browse','Keep browsing','soft'))
   $('#v6wallet').onclick=()=>{sessionStorage.setItem('maxi.guest.signin','1');location.assign('/')}
   $('#v6browse').onclick=()=>{sessionStorage.removeItem('maxi.auth.return');panel.close()}
   const host=$('#otherMethods')

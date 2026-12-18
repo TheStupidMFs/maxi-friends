@@ -13,7 +13,7 @@
     document.querySelectorAll('.studio-shell, .live-topbar').forEach(node => { node.inert = true; });
     const gate = document.createElement('div');
     gate.className = 'studio-gate';
-    gate.innerHTML = '<section><img src="/assets/maxi-wordmark.svg" alt="Maxi Friends"><span>CREATOR ACCESS</span><h1>Sign in to open your studio.</h1><p>Your private broadcast credentials stay behind your Maxi Friends session.</p><button type="button">SIGN IN →</button><a href="/live/">Back to Live</a></section>';
+    gate.innerHTML = '<section><img src="/assets/maxi-wordmark.svg" alt="Maxi Friends"><span>CREATOR ACCESS</span><h1>Sign in to open your studio.</h1><p>Your private broadcast credentials stay behind your Maxi Friends session.</p><button type="button">SIGN IN</button><a href="/live/">Back to Live</a></section>';
     document.body.appendChild(gate);
     gate.querySelector('button').addEventListener('click', () => {
       sessionStorage.setItem('maxi.auth.return', '/creator-studio/');

@@ -1,0 +1,78 @@
+/* Original 24-unit line icons. Decorative marks inherit the text color. */
+:root{
+ --mi-external:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M10%205H6a3%203%200%200%200-3%203v10a3%203%200%200%200%203%203h10a3%203%200%200%200%203-3v-4M10%2014%2021%203m-7%200h7v7%22/%3E%3C/svg%3E");
+ --mi-next:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%205l7%207-7%207%22/%3E%3C/svg%3E");
+ --mi-back:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2012H4m7-7-7%207%207%207%22/%3E%3C/svg%3E");
+ --mi-up:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2020V4m-7%207%207-7%207%207%22/%3E%3C/svg%3E");
+ --mi-down:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%204v16m-7-7%207%207%207-7%22/%3E%3C/svg%3E");
+ --mi-forward:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2012h16m-7-7%207%207-7%207%22/%3E%3C/svg%3E");
+ --mi-watch:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203%2015%209l6.5%201-4.8%204.7%201.2%206.4-5.9-3-5.9%203%201.2-6.4L2.5%2010%209%209z%22/%3E%3C/svg%3E");
+ --mi-saved:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22black%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203%2015%209l6.5%201-4.8%204.7%201.2%206.4-5.9-3-5.9%203%201.2-6.4L2.5%2010%209%209z%22/%3E%3C/svg%3E");
+ --mi-lock:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2010V7a5%205%200%200%201%2010%200v3M5%2010h14v11H5zM12%2014v3%22/%3E%3C/svg%3E");
+ --mi-eye:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012Q12-3%2022%2012%2012%2027%202%2012ZM15%2012a3%203%200%201%201-6%200%203%203%200%200%201%206%200%22/%3E%3C/svg%3E");
+ --mi-refresh:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2010a8.3%208.3%200%201%200-1.8%207.6M20%204v6h-6%22/%3E%3C/svg%3E");
+ --mi-check:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m4%2012%205%205L20%206%22/%3E%3C/svg%3E");
+ --mi-more:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m5%209%207%207%207-7%22/%3E%3C/svg%3E");
+ --mi-wallet:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%209V6H5a2%202%200%200%201%200-4h12v4M3%204v14q0%203%203%203h14v-5m1-6h-6a3%203%200%200%200%200%206h6z%22/%3E%3C/svg%3E");
+ --mi-help:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2014v-3a9%209%200%201%201%2018%200v5a5%205%200%200%201-5%205h-4M3%2011h4v6H5a2%202%200%200%201-2-2zm18%200h-4v6h3%22/%3E%3C/svg%3E");
+ --mi-ticket:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%205h18v4a3%203%200%200%200%200%206v4H3v-4a3%203%200%200%200%200-6zM14%206v2m0%203v2m0%203v2%22/%3E%3C/svg%3E");
+ --mi-book:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%206Q8%203%202%205v14q6-2%2010%201%204-3%2010-1V5q-6-2-10%201v14%22/%3E%3C/svg%3E");
+ --mi-privacy:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202%203.5%205v6Q4%2018%2012%2022q8-4%208.5-11V5zM8%2012l3%203%205-6%22/%3E%3C/svg%3E");
+ --mi-send:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204%2022%2012%203%2020l2-8zM5%2012h8%22/%3E%3C/svg%3E");
+ --mi-chat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%206q0-3%203-3h12q3%200%203%203v9q0%203-3%203h-7l-6%204v-4q-2-.5-2-3zM7%209h10M7%2013h6%22/%3E%3C/svg%3E");
+ --mi-bolt:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%202%204%2014h7l-1%208%2010-13h-7z%22/%3E%3C/svg%3E");
+ --mi-person:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M16%207a4%204%200%201%201-8%200%204%204%200%201%201%208%200ZM4%2021a8%208%200%201%201%2016%200%22/%3E%3C/svg%3E");
+ --mi-clock:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M21%2012a9%209%200%201%201-18%200%209%209%200%200%201%2018%200M12%206v6l4%202%22/%3E%3C/svg%3E");
+ --mi-home:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2010%2012%203l9%207v11h-7v-7h-4v7H3z%22/%3E%3C/svg%3E");
+ --mi-spark:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M10%203q0%209%208%209-8%200-8%209%200-9-8-9%208%200%208-9M19%202v6m-3-3h6%22/%3E%3C/svg%3E");
+ --mi-live:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M16%208q4%204%200%208M8%208q-4%204%200%208M5%205q-7%207%200%2014M19%205q7%207%200%2014M13%2012a1%201%200%201%201-2%200%201%201%200%201%201%202%200%22/%3E%3C/svg%3E");
+ --mi-music:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M10%2017V6l10-3v12M10%2017a3%203%200%201%201-6%200%203%203%200%201%201%206%200M20%2015a3%203%200%201%201-6%200%203%203%200%201%201%206%200%22/%3E%3C/svg%3E");
+ --mi-mail:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%205h18v14H3zM3%206l9%207%209-7%22/%3E%3C/svg%3E");
+}
+.mi-external{--mi:var(--mi-external)}
+.mi-next{--mi:var(--mi-next)}
+.mi-back{--mi:var(--mi-back)}
+.mi-up{--mi:var(--mi-up)}
+.mi-down{--mi:var(--mi-down)}
+.mi-forward{--mi:var(--mi-forward)}
+.mi-watch{--mi:var(--mi-watch)}
+.mi-saved{--mi:var(--mi-saved)}
+.mi-lock{--mi:var(--mi-lock)}
+.mi-eye{--mi:var(--mi-eye)}
+.mi-refresh{--mi:var(--mi-refresh)}
+.mi-check{--mi:var(--mi-check)}
+.mi-more{--mi:var(--mi-more)}
+.mi-wallet{--mi:var(--mi-wallet)}
+.mi-help{--mi:var(--mi-help)}
+.mi-ticket{--mi:var(--mi-ticket)}
+.mi-book{--mi:var(--mi-book)}
+.mi-privacy{--mi:var(--mi-privacy)}
+.mi-send{--mi:var(--mi-send)}
+.mi-chat{--mi:var(--mi-chat)}
+.mi-bolt{--mi:var(--mi-bolt)}
+.mi-person{--mi:var(--mi-person)}
+.mi-clock{--mi:var(--mi-clock)}
+.mi-home{--mi:var(--mi-home)}
+.mi-spark{--mi:var(--mi-spark)}
+.mi-live{--mi:var(--mi-live)}
+.mi-music{--mi:var(--mi-music)}
+.mi-mail{--mi:var(--mi-mail)}
+
+.mi, #about a[target="_blank"]::after, a.mf-external::after,
+[data-action=watch]::before, [data-watch-large]::before,#heat-stars::before,#watchlist-filter::before{
+ display:inline-block!important;content:"";flex:none;vertical-align:-.16em;width:1.1em;height:1.1em;
+ background:currentColor!important;pointer-events:none;
+ -webkit-mask:var(--mi) center/contain no-repeat!important;mask:var(--mi) center/contain no-repeat!important
+}
+#about a[target="_blank"]::after,a.mf-external::after{--mi:var(--mi-external);margin-left:.25em;width:1em;height:1em}
+[data-action=watch]::before,[data-watch-large]::before,#heat-stars::before,#watchlist-filter::before{--mi:var(--mi-watch);margin-right:.25em}
+[data-action=watch].dark::before,[data-watch-large].active::before,#heat-stars[aria-pressed=true]::before,#watchlist-filter[aria-pressed=true]::before{--mi:var(--mi-saved)}
+body .mf-service-links{display:flex;flex-wrap:wrap;gap:0 18px;justify-content:center;align-items:center;margin:22px auto 0;border-top:1px solid #17234420;padding:10px 12px calc(24px + env(safe-area-inset-bottom));max-width:960px;color:#515c74;font:600 13px/1.45 system-ui,sans-serif}
+body .mf-service-links a{color:inherit;display:inline-flex;align-items:center;min-height:42px;text-decoration:none}
+body .mf-service-links a:hover{text-decoration:underline}
+body .discovery-rail .mf-service-links{margin:6px 0;padding:0;justify-content:flex-start;gap:0 12px;font-size:12px}
+body .discovery-rail .mf-service-links a{min-height:34px}
+#plus .mf-renew{display:flex;gap:10px;color:white;align-items:flex-start;margin:12px 0 0;cursor:pointer;font-size:15px;font-weight:600}
+#plus .mf-renew input{width:21px;height:21px;flex:none;margin:1px;accent-color:#ffe074}
+#plus .plus-note+.plus-choices{grid-column:1/-1}
+@media(max-width:900px){body>.mf-service-links{padding-bottom:calc(94px + env(safe-area-inset-bottom))}}

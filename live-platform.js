@@ -142,7 +142,7 @@ function viewerButtons(item,playing){
   if(playing){
     const pop=document.createElement('button')
     pop.className='mf-action'
-    pop.textContent='Pop out ↗'
+    pop.textContent='Pop out'
     pop.onclick=()=>window.open(url+'&pop=1','_blank','noopener,width=800,height=450')
     buttons.append(pop)
     if(source(item)){
@@ -196,9 +196,9 @@ function renderStage(){
       ${creator?'<strong>'+escapeHtml(scheduled&&creator.title||categoryLabel(creator))+'</strong>':''}
       <p>${escapeHtml(note)}</p>
       <div class="tune">
-      ${!requested&&ordered.length>1?'<button type="button" id="surf">Next creator →</button>':''}
-      <a class="standby-link" href="${requested?'/live/':creator?'#guide':'/creator-studio/'}">${live.length?'Watch live':requested?'Browse Live':creator?'Channel guide':'Creator Studio'} →</a>
-      ${!creator&&!requested?'<a href="/">Visit the Floor →</a>':''}</div></div>
+      ${!requested&&ordered.length>1?'<button type="button" id="surf">Next creator</button>':''}
+      <a class="standby-link" href="${requested?'/live/':creator?'#guide':'/creator-studio/'}">${live.length?'Watch live':requested?'Browse Live':creator?'Channel guide':'Creator Studio'}</a>
+      ${!creator&&!requested?'<a href="/">Visit the Floor</a>':''}</div></div>
     </section>`
     if(creator)main.querySelector('.tune').before(viewerButtons(creator,false))
     if($('#surf'))$('#surf').onclick=()=>{
@@ -220,7 +220,7 @@ function renderStage(){
           <a class="stream-avatar" href="${profile}"><img width="28" height="28" alt="${name} profile"></a>
           <div><p><a href="${profile}"><b>${name}</b></a><span class="category"></span></p><h2 id="stream-title"></h2></div>
         </div>
-        <details class="creator-about"><summary>About ${name}</summary><p></p><a href="${profile}">View profile →</a></details>
+        <details class="creator-about"><summary>About ${name}</summary><p></p><a href="${profile}">View profile</a></details>
       </div>${chatMarkup(channel)}</div>`
     $('.stream-info').after(viewerButtons(channel,true))
     updateMode()
@@ -304,7 +304,7 @@ function chatMarkup(channel){
   return `<aside id="room-chat" class="live-chat" data-channel="${escapeHtml(channel.uid)}">
     <header><div><i></i><b>Live chat</b></div><button class="chat-close" type="button" aria-label="Hide chat">×</button></header>
     <div class="chat-messages"><div class="chat-log" role="log" aria-live="polite" tabindex="0"><div class="chat-state">Opening chat…</div></div>
-      <button class="chat-jump" hidden>New messages ↓</button></div>
+      <button class="chat-jump" hidden>New messages</button></div>
     <div class="chat-status" role="status"></div>
     <form class="chat-composer">
       <textarea maxlength="280" rows="2" placeholder="Say something…" aria-label="Chat message"></textarea>

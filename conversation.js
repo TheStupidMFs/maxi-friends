@@ -286,7 +286,7 @@ export function Conversation({React,post,icons,close,profile,avatar,people,Menti
           !!items?.length && items.length>1 && h('select',{'aria-label':'Sort replies',value:newest?'new':'old',
             onChange:e=>{setNewest(e.target.value==='new');scroll.current.scrollTop=e.target.closest('.ft-tabs').offsetTop}},
             h('option',{value:'old'},'Oldest first'),h('option',{value:'new'},'Newest first')),
-          h('button',{'aria-label':'Refresh replies',disabled:loading||busy,onClick:()=>load()},'↻')),
+          h('button',{'aria-label':'Refresh replies',disabled:loading||busy,onClick:()=>load()},h('span',{className:'mi mi-refresh','aria-hidden':true}))),
         error && h('div',{className:'ft-message',role:'alert'},error,h('button',{onClick:()=>load()},'Try again')),
         loading && h('p',{className:'ft-message',role:'status'},'Loading replies…'),
         !loading&&!error&&!items?.length && h('p',{className:'ft-message'},'Be the first to reply.'),

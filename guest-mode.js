@@ -48,7 +48,7 @@
         Sign in with wallet
       </button>
       <button class="guest-auth-secondary" type="button">Keep browsing</button>
-      <small>Free sign-in · No transaction<br>Never share your seed phrase.</small>`;
+      <small>Free sign-in · No transaction<br>Never share your seed phrase.<br>By signing in you confirm you’re 18+ and agree to the <a href="/terms/">Terms</a>. See our <a href="/privacy/">Privacy Policy</a> or <a href="/support/">get help</a>.</small>`;
     document.body.appendChild(modal);
     const close = () => modal.close();
     const grip = modal.querySelector('.guest-auth-grip');

@@ -73,20 +73,20 @@ test('Public checkout needs live restricted credentials, explicit tax choice, we
   const before=env[key]
   delete env[key]
   assert.equal(salesOpen(env),false)
-  await assert.rejects(send('checkout',{plan:'month'}))
+  await assert.rejects(send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'month'}))
   env[key]=before
  }
  for(const key of ['sk_live_fixture','rk_test_fixture'])assert.equal(salesOpen({...env,PLUS_LIVE_KEY:key}),false)
- await assert.rejects(send('checkout',{plan:'month'},{Origin:'https://example.com'}),{status:403})
- await assert.rejects(send('checkout',{plan:'__proto__'}),{status:400})
+ await assert.rejects(send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'month'},{Origin:'https://example.com'}),{status:403})
+ await assert.rejects(send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'__proto__'}),{status:400})
  state.nfts=[{mint:'holder'}]
- await assert.rejects(send('checkout',{plan:'year'}),{status:409})
+ await assert.rejects(send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'year'}),{status:409})
  assert.equal(state.calls.length,0)
 })
 
 test('Concurrent checkout retries reuse one subscription session and prevent overlapping plans',async t=>{
  const {env,state,send}=setup(t)
- await Promise.all([send('checkout',{plan:'month',amount:1,customer:'cus_Else',trial:60}),send('checkout',{plan:'month'})])
+ await Promise.all([send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'month',amount:1,customer:'cus_Else',trial:60}),send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'month'})])
  assert.deepEqual(state.orders[0],state.orders[1])
  const order=state.orders[0]
  assert.equal(order.customer,customer)
@@ -95,11 +95,11 @@ test('Concurrent checkout retries reuse one subscription session and prevent ove
  assert.equal(order.success_url,origin+'/membership/?checkout=complete')
  assert.equal(order['automatic_tax[enabled]'],'false')
  assert.equal((await entitlement(env,2)).active,false)
- await assert.rejects(send('checkout',{plan:'year'}),{status:409})
+ await assert.rejects(send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'year'}),{status:409})
  state.history=[plan()]
- await assert.rejects(send('checkout',{plan:'month'}),{status:409})
+ await assert.rejects(send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'month'}),{status:409})
  state.history.push(plan('year'))
- await assert.rejects(send('checkout',{plan:'year'}),{status:409})
+ await assert.rejects(send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'year'}),{status:409})
  env.PLUS_CHECKOUT='closed'
  await send('portal',{customer:'cus_other'})
  assert.deepEqual(state.portal,{customer,return_url:origin+'/membership/'})
@@ -110,22 +110,22 @@ test('Concurrent checkout retries reuse one subscription session and prevent ove
 test('Annual price and automatic tax configuration, no second trial after cancellation',async t=>{
  const {env,state,send,DB}=setup(t)
  env.PLUS_TAX='automatic'
- await send('checkout',{plan:'year'})
+ await send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'year'})
  assert.equal(state.orders[0]['line_items[0][price]'],ids.year)
  assert.equal(state.orders[0]['automatic_tax[enabled]'],'true')
  state.history=[{...plan('year'),status:'canceled'}]
  assert.equal((await entitlement(env,2)).active,false)
  DB.db.exec('UPDATE maxi_plus_accounts SET expires=0')
  state.history=[]
- await send('checkout',{plan:'year'})
+ await send('checkout',{renewal:'2026-12-18',trialDays:0,plan:'year'})
  assert.equal(state.orders[1]['subscription_data[trial_period_days]'],undefined)
  state.redirect='https://checkout.stripe.com.example.org/'
- await assert.rejects(send('checkout',{plan:'year'}),{status:503})
+ await assert.rejects(send('checkout',{renewal:'2026-12-18',trialDays:0,plan:'year'}),{status:503})
 })
 
 test('Trial, paid and scheduled end dates respect Stripe and the earlier cancellation cutoff',async t=>{
  const {env,state,send,DB,call}=setup(t)
- await send('checkout',{plan:'month'})
+ await send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'month'})
  const sub={...plan(),status:'trialing',trial_end:now()+400,cancel_at:now()+300,cancel_at_period_end:false,latest_invoice:null}
  state.history=[sub]
  const view=await entitlement(env,2)
@@ -147,7 +147,7 @@ test('Trial, paid and scheduled end dates respect Stripe and the earlier cancell
 
 test('Failed renewals, refunds, disputed charges and mismatched plans cannot grant paid rewards',async t=>{
  const {env,state,send}=setup(t)
- await send('checkout',{plan:'month'})
+ await send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'month'})
  for(const status of ['canceled','past_due','unpaid','paused','incomplete','incomplete_expired']){
   state.history=[{...plan(),status}]
   assert.equal((await entitlement(env,2)).active,false)
@@ -171,7 +171,7 @@ test('Failed renewals, refunds, disputed charges and mismatched plans cannot gra
 
 test('Only fresh signed live notifications refresh local status, and replay cannot award anything',async t=>{
  const {env,state,send,hook,DB}=setup(t)
- await send('checkout',{plan:'year'})
+ await send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'year'})
  for(const request of [()=>hook({},now(),'wrong'),()=>hook({},now()-400),()=>hook({livemode:false}),()=>hook({account:'acct_other'})]){
   await assert.rejects(request(),{status:400})
  }
@@ -202,7 +202,7 @@ test('No configuration means no public checkout or billing data, including on th
 test('The membership response exposes benefits only and keeps billing available to upgraded holders',async t=>{
  const {shift}=await import('../backend/shift.js')
  const {env,send,state,helper}=setup(t)
- await send('checkout',{plan:'year'})
+ await send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'year'})
  state.history=[plan('year')]
  const read=()=>shift({method:'GET'},new URL('https://example.org/shift/member'),env,{},
   {...helper,pacificDate:()=> '2026-12-15',sha256:async str=>str})
@@ -225,6 +225,18 @@ test('The staged Worker keeps sales closed even with credentials and a tax decis
  Object.assign(env,config.vars)
  assert.equal(salesOpen(env),false)
  assert.equal(await entitlement(env,2,true),null)
- await assert.rejects(send('checkout',{plan:'month'}),{status:403})
+ await assert.rejects(send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'month'}),{status:403})
  assert.deepEqual(state.calls,[])
+})
+
+test('Checkout requires a current renewal agreement and records the offered terms',async t=>{
+ const {send,DB,state}=setup(t)
+ await assert.rejects(send('checkout',{plan:'month'}),{status:400})
+ await assert.rejects(send('checkout',{plan:'month',renewal:'2026-12-18',trialDays:0}),{status:409})
+ assert.equal(state.orders.length,0)
+ await send('checkout',{plan:'month',renewal:'2026-12-18',trialDays:7})
+ const receipt=DB.db.prepare('SELECT * FROM maxi_plus_consent').get()
+ assert.equal(receipt.usd_cents,499)
+ assert.equal(receipt.trial_days,7)
+ assert.equal(receipt.terms_version,'2026-12-18')
 })

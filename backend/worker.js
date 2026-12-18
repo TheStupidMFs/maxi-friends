@@ -1,6 +1,7 @@
 import {postPreview} from './post-preview.js'
 import {scheduleFloor,publishDue} from './floor-schedule.js'
 import {tokenCommunity} from './token-community.js'
+import {support} from './support.js'
 import {coffee} from './coffee.js'
 import {billing,entitlement} from './plus.js'
 import {boardroom} from './boardroom.js'
@@ -82,7 +83,7 @@ export default {
       )
     }
   },
-  // Cron Trigger (Cloudflare → Worker → Settings → Triggers → Cron: */10 * * * *): finishes pending payouts,
+  // Cron Trigger (Cloudflare / Worker / Settings / Triggers / Cron: */10 * * * *): finishes pending payouts,
   // recovers interrupted settlements, expires stale quotes and emails the manager about problems. ORE actions are
   // settled on their own, so a payment problem never holds them up (and the reverse).
   async scheduled(event, env, ctx) {
@@ -123,6 +124,7 @@ async function routeRequest(request, env, cors) {
     if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
       return json({success:false,error:'Play is currently unavailable.'},410,cors)
     if(url.pathname.startsWith('/token/stuck/'))return tokenCommunity(request,url,env,cors,{...communityHooks(),requireManager})
+    if(url.pathname.startsWith('/help/'))return support(request,url,env,cors,{...communityHooks(),requireManager,sha256})
     if(url.pathname.startsWith('/coffee/'))return coffee(request,url,env,cors,{requireManager,json,readJson,securityRateLimit})
     if(url.pathname.startsWith('/plus/'))return billing(request,url,env,cors,{requireSession,securityRateLimit,readJson,ownedNfts,json})
     if(url.pathname.startsWith('/boardroom/'))return boardroom(request,url,env,cors,{requireModerator,requireSession,optionalSession,json,readJson,securityRateLimit,ensureDiscoveryTables,ensureJobsTables,ensureTeamsTables})
@@ -5523,7 +5525,7 @@ async function reviewTeamRequest(request, env, cors) {
     const what = requestRow.request_type === 'alpha_access' ? `Alpha Room access for ${requestRow.name}` : `joining ${requestRow.name}`
     const text =
       status === 'accepted'
-        ? `Approved: ${what}. Open Teams → ${requestRow.name} to see ${role === 'alpha' ? 'the Alpha Room' : 'the team space'}.`
+        ? `Approved: ${what}. Open Teams / ${requestRow.name} to see ${role === 'alpha' ? 'the Alpha Room' : 'the team space'}.`
         : `Your request for ${what} was declined by the team owner.`
     if (thread?.id) {
       await env.DB.prepare(`INSERT INTO maxi_messages(conversation_id,sender_employee_id,body,created_at) VALUES(?,?,?,CURRENT_TIMESTAMP)`)
@@ -8944,7 +8946,7 @@ async function giveCoworkerMilk(request, env, cors) {
     throw httpError(409, 'You already gave this coworker Milk this month.')
   }
   await refreshCareerBadgesAndRank(env.DB, recipient, valid.id)
-  return json({ success: true, message: 'MILK DELIVERED. 🥛' }, 201, cors)
+  return json({ success: true, message: 'MILK DELIVERED.' }, 201, cors)
 }
 async function getCareerRecord(request, env, cors) {
   const s = await requireSession(request, env)

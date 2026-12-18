@@ -1,5 +1,5 @@
 // My Account runs in the same session and React tree as the Floor.
-import { agenda, dayString, eventFile, notificationPath, stamp, rights } from './account-data.js?v=2'
+import { agenda, dayString, eventFile, notificationPath, stamp, rights } from './account-data.js?v=help1'
 
 const glyphs = {
   bell: 'M5 10a7 7 0 1 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0',
@@ -325,7 +325,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
               if (!dest) throw e
             }
           }
-          if (dest === '/c/stuck/') location.assign(dest)
+          if (dest === '/c/stuck/' || dest === '/support/?tickets=1') location.assign(dest)
           else if (dest) navigate(dest)
         })
       const label = x.type === 'mention' && /replied/i.test(x.title) ? 'Reply' : human(x.type || 'Update')
@@ -343,7 +343,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
             div('meta', b(label), small(when(x.createdAt))),
             b(x.title === 'Your Maxi Mart shift was paid' ? 'Payment received' : x.title),
             p(x.body || x.message),
-            dest && small(['post', 'floor_post'].includes(x.targetType) ? 'View conversation →' : 'Open →'),
+            dest && small(['post', 'floor_post'].includes(x.targetType) ? 'View conversation' : 'Open'),
           ),
         ),
         read && tool('check', 'Mark as read', () => a.run(() => mark(x.id)), a.busy),
@@ -589,7 +589,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
             )
           }),
         ),
-        fresh && btn('New messages ↓', down, 'mx-soft mx-new'),
+        fresh && btn('New messages', down, 'mx-soft mx-new'),
         a.feedback,
         photo &&
           div(
@@ -685,7 +685,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
             : 'Your shift is recorded.'
           : 'Clock in to earn today’s MAXI Bucks.',
         h('img', { src: '/seasons/cup.svg', alt: '' }),
-        link(active ? 'View season →' : 'Clock in →', active ? '/seasons/' : '/shift/', 'mx-yellow'),
+        link(active ? 'View season' : 'Clock in', active ? '/seasons/' : '/shift/', 'mx-yellow'),
       ),
       feedback(d),
       div(
@@ -725,7 +725,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
         s &&
         div(
           'panel',
-          title('Recent activity', link('MAXI HQ →', '/shift/')),
+          title('Recent activity', link('MAXI HQ', '/shift/')),
           s.ledger?.length
             ? s.ledger.map((x) =>
                 row(
@@ -854,7 +854,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
                 rel: 'noopener noreferrer',
                 className: 'mx-btn',
               },
-              'Solana Explorer ↗',
+              'Solana Explorer',
             ),
           ),
         ),
@@ -867,7 +867,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
           'me',
           face(me.avatarUrl || me.nftImage, me.displayName),
           div('grow', b(me.displayName), small(verified ? me.nftName || 'Stupid MF' : 'Maxi Friends profile')),
-          link('Profile →', '/profile'),
+          link('Profile', '/profile'),
         ),
         linked && feedback(d),
         m &&
@@ -900,7 +900,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
                     target: '_blank',
                     rel: 'noopener noreferrer',
                   },
-                  'Mint a Stupid MF ↗',
+                  'Mint a Stupid MF',
                 ),
               )
             : p(
@@ -986,9 +986,9 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
               h(
                 'a',
                 { className: 'mx-btn', href: x.eventUrl, target: '_blank', rel: 'noopener noreferrer' },
-                'Event link ↗',
+                'Event link',
               ),
-            x.teamId && link('Team →', '/teams/' + x.teamId),
+            x.teamId && link('Team', '/teams/' + x.teamId),
           ),
         ),
       )
@@ -1066,7 +1066,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
               empty(
                 selected ? 'Nothing scheduled that day' : 'No events on the calendar',
                 'Upcoming events appear here when published.',
-                link('Browse live streams →', '/live/'),
+                link('Browse live streams', '/live/'),
               ),
       ),
       teams.data?.pulse &&
@@ -1186,6 +1186,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
       Audit: '/admin/moderation/audit',
     }
     const queue = useData(requests.Reports)
+    const tickets = useData(access.owner ? '/help/staff/count' : null, 60000)
     const other = useData(tab === 'Reports' ? null : requests[tab])
     const d = tab === 'Reports' ? queue : other
     const rows = d.data?.[tab === 'People' ? 'employees' : tab === 'Events' ? 'events' : 'items'] || []
@@ -1340,7 +1341,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
           div(
             'buttons',
             ...options.map((k) => btn(k, () => start(x, k), k === 'Remove' ? 'mx-danger' : 'mx-soft', { key: k })),
-            !x.moderationRemoved && link('View post →', '/?post=' + (x.targetId || x.id) + '&thread=1'),
+            !x.moderationRemoved && link('View post', '/?post=' + (x.targetId || x.id) + '&thread=1'),
           ),
         ),
       )
@@ -1359,6 +1360,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
           () => {
             d.reload()
             if (tab !== 'Reports') queue.reload()
+            if (access.owner) tickets.reload()
           },
           d.loading,
         ),
@@ -1374,8 +1376,9 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
               : 'Floor moderation',
           ),
           access.owner && div('buttons',
-            link('Community claims →', '/c/stuck/?review=1', 'mx-yellow'),
-            link('Coffee waitlist →', '/coffee/interest/', 'mx-yellow'),
+            link('Support tickets' + (tickets.data?.open ? ' · ' + tickets.data.open + ' open' : ''), '/support/?desk=1', 'mx-yellow'),
+            link('Community claims', '/c/stuck/?review=1', 'mx-yellow'),
+            link('Coffee waitlist', '/coffee/interest/', 'mx-yellow'),
           ),
         ),
       ),

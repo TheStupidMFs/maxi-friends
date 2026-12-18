@@ -27,7 +27,7 @@ document.addEventListener('maxi:moment',({detail:{kind,text,peer,quiet}})=>{
  node.className='mx-toast'
  node.setAttribute('role','status')
  const icon=peer?`<div class="mx-pair"><b>You</b><b>${e(Array.from(peer)[0])}</b></div>`:
- kind==='Season badge'?'<img src="/seasons/cup.svg" width="98" height="68" alt="">':'<i aria-hidden="true">★</i>'
+ kind==='Season badge'?'<img src="/seasons/cup.svg" width="98" height="68" alt="">':'<i aria-hidden="true" class="mi mi-saved"></i>'
  node.innerHTML=icon+'<div><small>'+e(kind)+'</small><strong>'+e(text)+'</strong></div>'
  container.append(node)
  clearTimeout(hide);hide=setTimeout(()=>node.remove(),3400)

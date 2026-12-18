@@ -65,8 +65,8 @@ function customize(page,data,style){
  let order=[...enabled,...Object.keys(sections).filter(k=>!enabled.has(k))]
  function draw(){
   box.innerHTML=order.map((k,i)=>`<div><label><input type="checkbox" value="${k}" ${enabled.has(k)?'checked':''}>${sections[k]}</label>
-  <button type="button" data-move="-1" aria-label="Move ${sections[k]} up" ${i?'':'disabled'}>↑</button>
-  <button type="button" data-move="1" aria-label="Move ${sections[k]} down" ${i<order.length-1?'':'disabled'}>↓</button></div>`).join('')
+  <button type="button" data-move="-1" aria-label="Move ${sections[k]} up" ${i?'':'disabled'}><i class="mi mi-up" aria-hidden="true"></i></button>
+  <button type="button" data-move="1" aria-label="Move ${sections[k]} down" ${i<order.length-1?'':'disabled'}><i class="mi mi-down" aria-hidden="true"></i></button></div>`).join('')
   f.querySelector('fieldset').disabled=f.querySelector('fieldset').hidden=!enabled.has('feature')
   f.querySelector('.ps-pin').hidden=!enabled.has('post')
  }
@@ -155,7 +155,7 @@ function createProfile(page,identity,data,own){
  const joined=/^\d{4}-(0[1-9]|1[012])$/.test(data.joined)?new Date(data.joined+'-01T12:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric'}):''
  const streak=data.streak>0&&(own||style.showStreak)?'<span class="ps-streak">'+icon('star')+Number(data.streak)+'-day streak'+(own&&!style.showStreak?' · only you':'')+'</span>':''
  sub.querySelector('.ps-details').innerHTML=(joined?'<span>Joined '+joined+'</span>':'')+streak+
- (!own&&!preview?link('/district/?pitch='+owner,'Pitch a project →'):'')
+ (!own&&!preview?link('/district/?pitch='+owner,'Pitch a project'):'')
  let tab='Overview'
  function content(){
   const cv=$('.shift-cv')?.showcase||{},p=cv.profile||{},f=style.feature
@@ -180,16 +180,16 @@ function createProfile(page,identity,data,own){
    `<div class="ps-heading"><h2>Showcase</h2>${own?btn('custom','Customize') : ''}</div>`+
    (list.length?'<div class="ps-deck">'+list.join('')+'</div>':own?card('star','Start here','Feature your work','Add a video, link or post.','','custom'):
      card('post','On the Floor','See posts','','','Posts'))+
-   (proof.length||endorsements.length?`<div class="ps-heading"><h2>Reputation</h2>${btn('Projects','See all →')}</div><div class="ps-stats"><b>${proof.length}</b> Confirmed projects <b>${endorsements.length}</b> Credits</div>`:'')
+   (proof.length||endorsements.length?`<div class="ps-heading"><h2>Reputation</h2>${btn('Projects','See all')}</div><div class="ps-stats"><b>${proof.length}</b> Confirmed projects <b>${endorsements.length}</b> Credits</div>`:'')
   if(tab==='Projects'){
    const all=[entries.project,...business.map(x=>card('business',x.category,x.name,x.description,x.url)),...ideas.map(x=>card('ideas','Boiler Room',x.title,'','/boiler/?id='+x.id)),...proof,...endorsements].filter(Boolean)
-   return '<div class="ps-heading"><h2>Projects & credits</h2>'+(own?link('/district/#projects','Your activity →'):'')+'</div>'+
-    (all.join('')||'<p>No public projects yet.</p>')+(own?link('/boiler/?mine=1','My pitches →'):'')
+   return '<div class="ps-heading"><h2>Projects & credits</h2>'+(own?link('/district/#projects','Your activity'):'')+'</div>'+
+    (all.join('')||'<p>No public projects yet.</p>')+(own?link('/boiler/?mine=1','My pitches'):'')
   }
-  if(tab==='Work')return '<div class="ps-heading"><h2>Experience</h2>'+(own?link('/shift/#resume','Edit résumé →'):'')+'</div>'+
+  if(tab==='Work')return '<div class="ps-heading"><h2>Experience</h2>'+(own?link('/shift/#resume','Edit résumé'):'')+'</div>'+
    [p.specialty,p.experience,p.goal,p.open].map((v,i)=>v?'<p><b>'+['MAXI of','Experience','Next goal','Open to'][i]+'</b> · '+e(v)+'</p>':'').join('')+
    entries.project+(!own&&!byName('work')?'<h3>Services</h3>':'')
-  if(tab==='Markets')return '<div class="ps-heading"><h2>Markets</h2>'+(own?link('/markets/?watchlist=1','Edit watchlist →'):'')+'</div>'+
+  if(tab==='Markets')return '<div class="ps-heading"><h2>Markets</h2>'+(own?link('/markets/?watchlist=1','Edit watchlist'):'')+'</div>'+
     (!assets.length&&!$('.mf-profile .portfolio')?.textContent?'<p>No public market interests to show.</p>':'')
   if(tab==='Manage')return `<div class="ps-heading"><h2>Manage profile</h2>${btn('Overview','Done')}</div>
    <div class="ps-grid">${btn('edit',$('.profile-editor')?'Cancel editing':'Edit profile')}${btn('custom','Customize showcase')}${link('/shift/#resume','Edit résumé')}${btn('settings','Privacy & account')}${link('/district/#space','Directory listing')}${link('/shift/','My desk')}${link('/membership/','My Membership')}${btn('out','Sign out')}</div>`

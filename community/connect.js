@@ -76,7 +76,7 @@ function decorate(){
   if(!body)continue
   post.dataset.cm='1'
   if(body.textContent.startsWith('Conviction · ')&&Number(post.dataset.post)>0)
-   body.insertAdjacentHTML('afterend','<a class="cm-short" href="/community/#calls?post='+Number(post.dataset.post)+'">Check Conviction record →</a>')
+   body.insertAdjacentHTML('afterend','<a class="cm-short" href="/community/#calls?post='+Number(post.dataset.post)+'">Check Conviction record</a>')
  }
  const hub=$('.ps-hub:not([data-cm])')
  if(hub){
@@ -89,8 +89,8 @@ function decorate(){
    const banner=$('.ps-ready .default-profile-banner')
    if(banner&&p.customized)banner.dataset.theme=p.theme
    if(p.interests.length||p.feature||p.earned.length||p.stats.open||p.stats.decided||p.stats.unscored||p.theme!=='Cobalt')details.insertAdjacentHTML('afterend',strip(p))
-   else details.insertAdjacentHTML('afterend','<a class="cm-short" href="/community/#calls?owner='+Number(p.id)+'">Conviction record →</a>')
-   if(own)details.insertAdjacentHTML('afterend','<a class="cm-short" href="/community/#profile">Customize banner &amp; badges →</a>')
+   else details.insertAdjacentHTML('afterend','<a class="cm-short" href="/community/#calls?owner='+Number(p.id)+'">Conviction record</a>')
+   if(own)details.insertAdjacentHTML('afterend','<a class="cm-short" href="/community/#profile">Customize banner &amp; badges</a>')
   }).catch(()=>{})
  }
 }

@@ -46,9 +46,9 @@ export function positioning(body){
   const open=el.querySelector('details')?.open
   const stale=failed||snapshot?.stale||Date.now()-snapshot?.at>600000
   const status=snapshot?(stale?'Delayed · ':'')+stamp(snapshot.at):failed?'Snapshot unavailable':'Reading positions…'
-  const title='<div class="pulse-caption"><b>HYPERLIQUID · PERPS</b><button id="read-again" aria-label="Refresh trader positions" '+(pending?'disabled':'')+'>'+status+' ↻</button></div>'
+  const title='<div class="pulse-caption"><b>HYPERLIQUID · PERPS</b><button id="read-again" aria-label="Refresh trader positions" '+(pending?'disabled':'')+'>'+status+' · Refresh</button></div>'
   if(!snapshot){
-   el.innerHTML=title+'<h2>Trader positioning</h2>'+(pending?'<div class="pulse-loading">Comparing public wallets…</div>':'<p>Wallet data is unavailable. <button data-tool="spot">View spot prices →</button></p>')
+   el.innerHTML=title+'<h2>Trader positioning</h2>'+(pending?'<div class="pulse-loading">Comparing public wallets…</div>':'<p>Wallet data is unavailable. <button data-tool="spot">View spot prices</button></p>')
    return
   }
   const current=pairs.find(p=>p.coin===coin)||pairs[0]
@@ -61,13 +61,13 @@ export function positioning(body){
   el.innerHTML=title+'<div class="pulse-head"><h2>Trader positioning</h2><select aria-label="Positioning by contract" id="pulse-contract">'+pairs.map(p=>'<option value="'+p.coin+'" '+(p.coin===coin?'selected':'')+'>'+(p.coin||'All markets')+'</option>').join('')+'</select></div>'+
    '<div class="pulse-pair">'+card('Monthly winners',snapshot,current.left)+card('Monthly losers',snapshot.laggards,current.right)+'</div>'+
    '<div class="pulse-verdict"><strong>'+(current.opposite?'Opposite sides · ':'')+headline+'</strong><span>'+money(current.volume)+' in open positions</span></div>'+
-   (r?'<div class="pulse-links"><b>'+mark+'</b><button data-tool="radar" data-coin="'+coin+'">Radar ↗</button><button data-tool="compare" data-coin="'+coin+'">Compare</button><button data-tool="alerts" data-coin="'+coin+'">Set alert</button></div>':'')+
+   (r?'<div class="pulse-links"><b>'+mark+'</b><button data-tool="radar" data-coin="'+coin+'">Radar</button><button data-tool="compare" data-coin="'+coin+'">Compare</button><button data-tool="alerts" data-coin="'+coin+'">Set alert</button></div>':'')+
    '<details '+(open?'open':'')+'><summary>How we compare these wallets</summary><p>From the first 100 accounts on Hyperliquid’s public leaderboard, we take up to five with the highest positive monthly dollar P&amp;L and positive lifetime P&amp;L, and up to five with the largest monthly losses. We need at least three responses per group. Wallet counts cover the whole sample. Percentages measure open position value in USD. The gap is the difference in long share, in percentage points. A gap of 10 pp means a difference of 10 percentage points. A dash means no data or no exposure. This small sample can change every five minutes and doesn’t represent the whole market.</p></details>'+
    '<div class="pulse-head"><h3>Long share by market</h3><select id="pulse-sort" aria-label="Rank markets">'+[['gap','Biggest gap'],['opposite','Opposite sides'],['size','Most exposure']].map(([k,v])=>'<option value="'+k+'" '+(mode===k?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'+
    '<div class="pulse-row labels"><span>Market</span><span>Winners</span><span>Losers</span><span>Gap</span><span>Exposure</span></div>'+
    list.slice(0,limit).map(p=>'<button class="pulse-row" data-pair="'+p.coin+'" aria-pressed="'+(coin===p.coin)+'"><b>'+p.coin+'</b>'+mini(p.x)+mini(p.y)+'<strong>'+pts(p.gap)+'</strong><span>'+money(p.volume)+'</span></button>').join('')+
    (!list.length?'<p>'+(mode==='opposite'?'No markets have opposing majorities.':'No positions reported.')+'</p>':'')+
-   (list.length>limit?'<button id="pulse-more">More markets ↓</button>':'')
+   (list.length>limit?'<button id="pulse-more">More markets</button>':'')
   if(focus)el.querySelector('#'+focus)?.focus({preventScroll:true})
  }
  async function load(){

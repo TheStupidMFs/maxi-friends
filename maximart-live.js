@@ -10,7 +10,7 @@
 
   function emptyMarkup() {
     return `<section class="maxi-live-stage maxi-live-stage--empty" id="maxi-live" aria-label="Maxi Friends Live status">
-      <div class="maxi-live-empty"><span class="maxi-live-empty-dot"></span><b>${unavailable ? 'Checking streams…' : 'No one is live right now.'}</b><a href="/live/">Browse Live</a><a href="/creator-studio/">Go live →</a></div>
+      <div class="maxi-live-empty"><span class="maxi-live-empty-dot"></span><b>${unavailable ? 'Checking streams…' : 'No one is live right now.'}</b><a href="/live/">Browse Live</a><a href="/creator-studio/">Go live</a></div>
     </section>`;
   }
 
@@ -25,7 +25,7 @@
       <div class="maxi-live-meta">
         <a class="maxi-live-profile" href="${profileUrl}" aria-label="${name} profile" title="${name}"><img width="24" height="24" src="${escapeHtml(channel.avatarUrl || FALLBACK_AVATAR)}" alt=""></a>
         <a class="maxi-live-watch" href="${watchUrl}" title="${title}"><strong>${title}</strong><span><b>Live</b> ${name}</span></a>
-        <a class="maxi-live-browse" href="/live/">Browse Live →</a>
+        <a class="maxi-live-browse" href="/live/">Browse Live</a>
       </div>
     </section>`;
   }
@@ -42,7 +42,7 @@
     const item = document.querySelector('.sidebar .primary-nav a[href="/"]');
     if (!item || !item.parentElement) return;
     let live = document.querySelector('.maxi-live-nav');
-    if (!live) { live = document.createElement('a'); live.href = '/live/'; live.className = 'maxi-live-nav'; live.setAttribute('aria-label','Live streams'); live.innerHTML = '<span aria-hidden="true">●</span><strong>Live streams</strong>'; item.insertAdjacentElement('afterend', live); }
+    if (!live) { live = document.createElement('a'); live.href = '/live/'; live.className = 'maxi-live-nav'; live.setAttribute('aria-label','Live streams'); live.innerHTML = '<span aria-hidden="true" class="mi mi-live"></span><strong>Live streams</strong>'; item.insertAdjacentElement('afterend', live); }
   }
 
   function place(el) {
@@ -69,7 +69,7 @@
       cut.onclick=()=>import('/live/clip.js?v=clip2').then(m=>m.clip(channel))
       next.querySelector('.maxi-live-browse').before(cut)
     }
-    if (channels.length > 1) next.querySelector('.maxi-live-browse').textContent = `All ${channels.length} live →`;
+    if (channels.length > 1) next.querySelector('.maxi-live-browse').textContent = `All ${channels.length} live`;
     // Keep the same player, volume and playback when only the caption changes.
     const player = current?.querySelector('iframe');
     const updated = next.querySelector('iframe');

@@ -14,7 +14,7 @@
  function link(url,title){return '<a href="'+url+'">'+e(title)+'</a>'}
  function external(url,title){
   if(!url||!/^https:\/\//i.test(url))return ''
-  try{return '<a target="_blank" rel="noreferrer noopener" href="'+e(new URL(url).href)+'">'+e(title)+' ↗</a>'}catch{return ''}
+  try{return '<a target="_blank" rel="noreferrer noopener" href="'+e(new URL(url).href)+'">'+e(title)+'</a>'}catch{return ''}
  }
  function section(title,body){return body?'<section><small>'+e(title)+'</small><p>'+body+'</p></section>':''}
  function publish(d){
@@ -45,7 +45,7 @@
  function mount(){
   if(location.pathname.replace(/\/$/,'')==='/clock-in'&&token()){location.replace('/shift/');return}
   const work=$('.work-direct')
-  if(work&&!work.querySelector('.district-work'))work.insertAdjacentHTML('beforeend','<a class="district-work" href="/district/#projects">Project requests &amp; completed work →</a>')
+  if(work&&!work.querySelector('.district-work'))work.insertAdjacentHTML('beforeend','<a class="district-work" href="/district/#projects">Project requests &amp; completed work</a>')
   const page=$('.profile-page'),identity=page?.querySelector('.profile-identity')
   if(!identity)return
   const own=page.classList.contains('own-profile')

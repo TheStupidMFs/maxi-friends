@@ -30,8 +30,8 @@ function customize(toast) {
   function draw(){
     rows.innerHTML=draft.order.map((k,i)=>`<div>
       <label><input type="checkbox" value="${k}" ${draft.hidden.includes(k)?'':'checked'}> ${sections[k]}</label>
-      <button type="button" data-move="-1" aria-label="Move ${sections[k]} up" ${i?'':'disabled'}>↑</button>
-      <button type="button" data-move="1" aria-label="Move ${sections[k]} down" ${i===draft.order.length-1?'disabled':''}>↓</button></div>`).join('')
+      <button type="button" data-move="-1" aria-label="Move ${sections[k]} up" ${i?'':'disabled'}><i class="mi mi-up" aria-hidden="true"></i></button>
+      <button type="button" data-move="1" aria-label="Move ${sections[k]} down" ${i===draft.order.length-1?'disabled':''}><i class="mi mi-down" aria-hidden="true"></i></button></div>`).join('')
     dialog.querySelector('[value=save]').disabled=draft.hidden.length===draft.order.length
   }
   document.querySelector('#customize').onclick=()=>{
@@ -112,7 +112,7 @@ export function overview({state,assetHref,assetKey,escapeHtml:e,percent,money,re
     tiles.innerHTML=rows.map(({asset:a,change,band})=>`<a href="${assetHref(a)}" class="${band}" aria-label="${e(a.name)}, ${money(a.priceUsd)}, ${change===null?'change unavailable':percent(change)} over ${period==='change24h'?'24 hours':'7 days'}">
       <b>${logo(a)}${e(a.symbol)}</b><strong>${percent(change)}</strong><small>${money(a.priceUsd)}</small></a>`).join('')
     if(focused)Array.from(tiles.children).find(n=>n.href===focused)?.focus({preventScroll:true})
-    if(!rows.length)tiles.innerHTML=watch?'<p>No starred coins from this board. <a href="/markets/?watchlist=1">Open full watchlist →</a></p>':'<p>Prices unavailable. <a href="/markets/">Try again</a></p>'
+    if(!rows.length)tiles.innerHTML=watch?'<p>No starred coins from this board. <a href="/markets/?watchlist=1">Open full watchlist</a></p>':'<p>Prices unavailable. <a href="/markets/">Try again</a></p>'
     root.querySelector('#heat-meta').textContent=rows.length?
       [state.assetsStale?'Delayed':'',state.assetsSource,relative(state.assetsUpdatedAt),
        period==='change7d'&&all.some(a=>a.weekSource)?'7D includes chart history':'',watch?'Starred board assets only':''].filter(Boolean).join(' · '):''
@@ -130,7 +130,7 @@ export function overview({state,assetHref,assetKey,escapeHtml:e,percent,money,re
   stars.onclick=()=>{
     watch=!watch
     stars.setAttribute('aria-pressed',String(watch))
-    stars.textContent=watch?'★ Watchlist':'☆ Watchlist'
+    stars.textContent=watch?'Watching':'Watchlist'
     draw()
   }
   sort.onchange=draw

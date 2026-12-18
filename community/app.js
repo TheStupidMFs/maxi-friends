@@ -17,7 +17,7 @@ const list=(xs,render,empty)=>xs.map(render).join('')||'<p class="empty">'+e(emp
 const option=(v,label=v,selected=false)=>`<option value="${e(v)}" ${selected?'selected':''}>${e(label)}</option>`
 const box=(title,html)=>`<section class="box"><h2>${e(title)}</h2>${html}</section>`
 const split=(a,b)=>`<div class="columns"><div>${a}</div><div>${b}</div></div>`
-const line=(title,copy,url)=>`<a class="line" href="${e(url)}"><span>${e(title)}<small>${e(copy)}</small></span>→</a>`
+const line=(title,copy,url)=>`<a class="line" href="${e(url)}"><span>${e(title)}<small>${e(copy)}</small></span><i class="mi mi-next" aria-hidden="true"></i></a>`
 const grid=stats=>'<div class="stats">'+Object.entries(stats).map(([k,v])=>'<div><b>'+e(v)+'</b><small>'+e(k)+'</small></div>').join('')+'</div>'
 const intro=(title,text,cta='')=>`<div class="intro"><div><h1>${e(title)}</h1><p>${e(text)}</p></div>${cta}</div>`
 const pages={
@@ -43,7 +43,7 @@ function radar(d){
  const {viewer,matches,trending}=d
  const hero=`<section class="hero"><div><b>MAXI FRIENDS &nbsp; / &nbsp; NETWORK</b><h1>MAXI Radar<span>.</span></h1>
  <p>Meet people who share your interests or need your skills.</p>
- <div class="actions">${viewer?link('#profile','Pick interests'):btn('login','Sign in for matches')}${link('/district/#people','Browse network →')}</div></div>
+ <div class="actions">${viewer?link('#profile','Pick interests'):btn('login','Sign in for matches')}${link('/district/#people','Browse network')}</div></div>
  <div class="scope" aria-hidden="true"><i></i><i></i><i></i><i></i></div></section>`
  const cards=matches.slice(0,amount).map(p=>`<article class="person box" data-theme="${e(p.theme)}">
  ${identity(p)}<p>${e(p.headline||'')}</p><div>${tags(p.interests)}</div>
@@ -69,7 +69,7 @@ function market(d){
  <p>Darker tiles mean more activity. Each total includes current public watches plus calls and mentions in the last 24 hours, using up to 500 recent tagged posts.</p><small>Updated ${date(d.at)} · refreshes every minute</small>`),
  box('$'+x.coin,`<h2>${cash(price?.priceUsd)} ${delta(price?.change24h)}</h2><small>${price?e(latest.source)+' · '+(latest.stale?'Delayed · ':'')+date(latest.updatedAt):'Quote unavailable'}</small>
  ${grid({Watching:x.watch,Mentions:x.posts,Calls:x.calls})}
- <div class="actions">${link(coin(x.coin),'Market →')}${link('#calls?coin='+x.coin,'Make a call')}</div>`)+
+ <div class="actions">${link(coin(x.coin),'Market')}${link('#calls?coin='+x.coin,'Make a call')}</div>`)+
  box('From the Floor',list(x.recent,r=>line(r.name,r.body,who(r.id)),'No public mentions in the past day.')))
 }
 const stats=s=>grid({'Hit rate':rate(s),Hits:s.hits,Misses:s.decided-s.hits,Open:s.open,Unscored:s.unscored,'Avg. length':s.avg?s.avg+'d':'—'})+
@@ -95,7 +95,7 @@ function calls(d){
  <p>Opened at ${cash(a.opening)} · ${e(a.source)} · ${date(a.quoted)}</p>
  ${a.checked?'<p>Closed at '+cash(a.closing)+' · '+e(a.provider)+' · '+date(a.checked)+'</p>':''}
  ${a.body?.includes('\n')?'<blockquote>'+e(a.body.split('\n').slice(1).join('\n'))+'</blockquote>':''}
- <div class="actions">${btn('receipt','Receipt',a.id)+btn('copy','Copy link',a.id)}${link(who(a.owner),'Profile →')}</div></article>`,'No calls here yet.')
+ <div class="actions">${btn('receipt','Receipt',a.id)+btn('copy','Copy link',a.id)}${link(who(a.owner),'Profile')}</div></article>`,'No calls here yet.')
  const next=new URLSearchParams(params)
  next.set('before',d.next)
  return heading+split((p?box(p.name,identity(p)+stats(p.stats)):'')+items+(d.next?link('#calls?'+next,'Older calls'):''),
@@ -146,13 +146,13 @@ function close(d){
 function rewind(d){
  return intro('MAXI Rewind',d.start+' – '+d.end+' · Your week at MAXI Friends',link('#wrapped','Open MAXI Wrapped'))+
  split(box('Your share card',`<label>Highlight<select id="award">${option('','Weekly summary')}${d.profile.earned.map(x=>option(x,x+' badge'))}</select></label><canvas width="1200" height="675" aria-label="Share card preview"></canvas>
- <div class="actions">${btn('download','Save PNG')}${navigator.canShare?btn('share','Share card'):''}<a id="tweet" class="act" target="_blank" rel="noopener noreferrer">Draft on X →</a></div><p>Save the image to attach it to your draft. Only share what you’re comfortable making public.</p>`),
+ <div class="actions">${btn('download','Save PNG')}${navigator.canShare?btn('share','Share card'):''}<a id="tweet" class="act" target="_blank" rel="noopener noreferrer">Draft on X</a></div><p>Save the image to attach it to your draft. Only share what you’re comfortable making public.</p>`),
  box('This week',grid({...d.totals,calls:d.calls.open+d.calls.decided+d.calls.unscored})+'<p>Shifts and missions use Pacific dates. Other activity covers the past seven days.</p>')+
  box('Earned badges',tags(d.profile.earned)+line('Showcase your work','Edit badge and featured project','#profile')))
 }
 function style(d){
  const p=d.profile
- return intro('Profile style','Choose what appears on your profile and in Radar.',link('/profile','My profile →'))+
+ return intro('Profile style','Choose what appears on your profile and in Radar.',link('/profile','My profile'))+
  split(box('Customize',`<form id="style"><label>Default banner and profile strip<select name="theme">${themes.map(x=>option(x,x,p.theme===x)).join('')}</select></label>
  <small>Your uploaded cover image stays in place.</small><fieldset><legend>Public interests · up to 5</legend><div class="actions">${coins.map(x=>`<label class="check"><input type="checkbox" name="interest" value="${x}" ${p.interests.includes(x)?'checked':''}>${x}</label>`).join('')}</div></fieldset>
  <label>Earned badge<select name="badge">${p.earned.length?p.earned.map(x=>option(x,x,p.badge===x)).join(''):option('','No badges yet')}</select></label>

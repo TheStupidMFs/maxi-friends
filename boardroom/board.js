@@ -31,7 +31,7 @@ function labels(value){
 }
 function card(x){
  const isProject=x.kind==='project'
- const meta=[x.featured?'★ Spotlight':types[x.kind],isProject?stages[x.stage]:null].filter(Boolean).join(' · ')
+ const meta=[x.featured?'Spotlight':types[x.kind],isProject?stages[x.stage]:null].filter(Boolean).join(' · ')
  const detail=isProject?x.detail:labels(x.detail)
  const purpose=({project:'From the pitch',person:'Skills',team:'Seeking'})[x.kind]
  const by=x.kind==='person'?'':link(profile(x.owner),x.author)
@@ -47,17 +47,17 @@ function card(x){
  ${detail?'<p>'+(purpose?'<strong>'+purpose+'</strong><br>':'')+e(detail)+'</p>':''}
  ${kind==='saved'&&x.note?'<p class="note"><b>Private note</b><br>'+e(x.note)+'</p>':''}
  <div class="actions">${x.owner!==me?btn('intro','Ask for intro','intro'):isProject?link('?kind=mine','Manage'):''}
- ${link(source(x),action+' →')}
+ ${link(source(x),action+'')}
  ${isProject&&moderator?btn('feature',x.featured?'Remove spotlight':'Spotlight project'):''}</div></article>`
 }
 function ownerCard(x){
- const reason=!x.public?'Turn on your public profile in Me → My account.':!x.headline?'Add a headline or publish a résumé with your specialty.':!x.ready?'Post a milestone in the Boiler Room and choose Building or a later stage.':''
+ const reason=!x.public?'Turn on your public profile in Me My account.':!x.headline?'Add a headline or publish a résumé with your specialty.':!x.ready?'Post a milestone in the Boiler Room and choose Building or a later stage.':''
  const state=x.published?(x.ready?'Listed':'Paused'):x.ready?'Ready to list':'Not listed'
  return `<article data-index="${items.indexOf(x)}"><div class="line"><small>${state} · ${stages[x.stage]}</small></div>
  <h3>${e(x.title)}</h3><p>${e(reason||x.milestone)}</p>
  <div class="actions">${x.published||x.ready?btn('listing',x.published?'Unlist':'List project','intro'):''}
  ${!x.headline?link('/shift/#resume','Edit résumé'):''}
- ${x.public?link('/boiler/?id='+x.id,'Open pitch →'):''}</div></article>`
+ ${x.public?link('/boiler/?id='+x.id,'Open pitch'):''}</div></article>`
 }
 function empty(title,text,action){
  return '<div class="empty"><div><h3>'+e(title)+'</h3><p>'+e(text)+'</p></div>'+action+'</div>'
@@ -67,20 +67,20 @@ function section(k){
  const rows=items.filter(x=>k==='saved'||k==='mine'||x.kind===k)
  const preview=kind==='all'
  if(preview&&!rows.length&&(k!=='project'||term))return ''
- let result=header(titles[k],preview&&rows.length?link(url(k),'View all →'):'')
+ let result=header(titles[k],preview&&rows.length?link(url(k),'View all'):'')
  if(k==='mine')result+='<p class="helper">Only you see this page. Listing is optional. A public profile, a headline or published specialty and a visible milestone at Building or later are required. Listings pause when requirements change and resume when restored.</p>'
  if(k==='saved')result+='<p class="helper">Only you see these notes. Select Saved to edit a note or remove an item. Unavailable listings stay hidden.</p>'
  if(rows.length)return result+'<div class="tiles">'+rows.map(k==='mine'?ownerCard:card).join('')+'</div>'
  if(term)return result+empty('No matches for “'+term+'”','Try a different skill or name.',link(url(k,''),'Clear search'))
- if(k==='project'||k==='mine')return result+empty(k==='project'?'What are you building?':'Start with a pitch','Share an idea in the Boiler Room, post a milestone and choose My listings to bring it here.','<a class="outline" href="/boiler/">Go to Boiler Room →</a>')
- if(k==='saved')return result+empty('Save a first find','Choose Save on a listing to keep it here with a private note.',link('./','Browse the Boardroom →'))
- return result+empty('No listings here yet','Browse other categories or check back later.',link('./','Explore →'))
+ if(k==='project'||k==='mine')return result+empty(k==='project'?'What are you building?':'Start with a pitch','Share an idea in the Boiler Room, post a milestone and choose My listings to bring it here.','<a class="outline" href="/boiler/">Go to Boiler Room</a>')
+ if(k==='saved')return result+empty('Save a first find','Choose Save on a listing to keep it here with a private note.',link('./','Browse the Boardroom'))
+ return result+empty('No listings here yet','Browse other categories or check back later.',link('./','Explore'))
 }
 root.addEventListener('error',event=>{if(event.target.matches?.('img.preview'))event.target.parentNode.remove()},true)
 function paint(more){
  let html=kind==='all'?Object.keys(types).map(section).join(''):section(kind)
  if(!html)html=empty('No matches for “'+term+'”','Try a different name or skill.',link('./','Clear search'))
- if(more||offset)html+='<div class="pager">'+(offset?link(url(kind,term,Math.max(0,offset-12)),'← Previous'):'<span></span>')+(more?link(url(kind,term,offset+12),'Next →'):'')+'</div>'
+ if(more||offset)html+='<div class="pager">'+(offset?link(url(kind,term,Math.max(0,offset-12)),'Previous'):'<span></span>')+(more?link(url(kind,term,offset+12),'Next'):'')+'</div>'
  root.innerHTML=html
 }
 async function load(){
@@ -140,10 +140,10 @@ root.onclick=ev=>{
  <label>Purpose<select name="kind"><option>Collaboration</option><option>Recruitment</option><option>Partnership</option></select></label>
  <label>Project title<input name="title" value="${x.kind==='person'?'':e(x.title.slice(0,80))}" required maxlength="80"></label>
  <label>How would you like to work together?<textarea required name="description" minlength="6" maxlength="350" rows="4"></textarea></label>
- <p>Keep it about the work. No fundraising or token sales. Track replies in Network → Requests.</p>`,
+ <p>Keep it about the work. No fundraising or token sales. Track replies in Network Requests.</p>`,
  'Send request',async data=>{
   await api('/district/pitch',{...data,peer:x.owner})
-  return 'Introduction sent. Check Network → Requests.'
+  return 'Introduction sent. Check Network Requests.'
  })
  if(action==='listing')dialog(x.published?'Unlist this project?':'List in the Boardroom?',
  '<p><b>'+e(x.title)+'</b></p><p>'+(x.published?'This removes the listing. The original Boiler Room pitch stays unchanged.':'Visitors will see your name, pitch, latest milestone and request for help. Members can ask for introductions. No fundraising or presales.')+'</p>',

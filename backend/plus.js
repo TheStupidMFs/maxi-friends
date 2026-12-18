@@ -179,20 +179,27 @@ export async function billing(request,url,env,cors,h){
     return redirect(portal,'billing.stripe.com')
   }
   if(!salesOpen(env))fail(403,'New subscriptions are closed.')
-  const plan=(await h.readJson(request,1024))?.plan
+  const {plan,renewal,trialDays}=await h.readJson(request,1024)||{}
   if(typeof plan!=='string' || !Object.hasOwn(prices,plan))fail(400,'Choose monthly or yearly.')
   if(session.account_type!=='builder' || (await h.ownedNfts(session.wallet_address,env.HELIUS_API_KEY)).length)
     fail(409,'Holder rewards are already included. Refresh your membership.')
+  if(renewal!=='2026-12-18')fail(400,'Review the current renewal terms first.')
   const row=await account(env,owner,true)
   const state=await refresh(env,row)
   if(state.manage)fail(409,'You already have a subscription. Open billing to manage it.')
   const time=now()
+  if(trialDays!==(state.trial?7:0))fail(409,'Your trial eligibility changed. Refresh to review the price.')
   // Concurrent tabs share one checkout and idempotency key until its Stripe expiry.
   await env.DB.prepare(`UPDATE maxi_plus_accounts SET signup=?,plan=?,expires=?
     WHERE owner=? AND expires<=?`).bind(crypto.randomUUID(),plan,time+2100,owner,time).run()
   const pending=await account(env,owner)
   if(pending.plan!==plan)fail(409,'Your other checkout is still open. Try switching plans in 35 minutes.')
   if(!pending.signup || pending.expires<=time)fail(409,'Refresh your membership and try again.')
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS maxi_plus_consent(
+    signup TEXT PRIMARY KEY, owner INTEGER NOT NULL, plan TEXT, usd_cents INTEGER,
+    tax_mode TEXT, trial_days INTEGER, terms_version TEXT, agreed_at INTEGER)`).run()
+  await env.DB.prepare('INSERT OR IGNORE INTO maxi_plus_consent VALUES(?,?,?,?,?,?,?,?)')
+    .bind(pending.signup,owner,plan,prices[plan].cents,env.PLUS_TAX,trialDays,renewal,time).run()
   const params={mode:'subscription',customer:row.customer,payment_method_collection:'always',
     'line_items[0][price]':prices[plan].id,'line_items[0][quantity]':'1',
     'subscription_data[metadata][project]':'maxi_plus',success_url:home+'?checkout=complete',

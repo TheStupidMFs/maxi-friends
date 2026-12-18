@@ -34,7 +34,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
  function badge(){
   $('#level-count').textContent=levels.length||''
   const hits=levels.filter(l=>l.hit).length
-  note.innerHTML=hits&&tab!=='alerts'?'<button data-tool="alerts">'+hits+' price alert'+(hits===1?'':'s')+' reached · Review →</button>':''
+  note.innerHTML=hits&&tab!=='alerts'?'<button data-tool="alerts">'+hits+' price alert'+(hits===1?'':'s')+' reached · Review</button>':''
  }
  function save(data){
   try{localStorage.setItem(key,JSON.stringify(data))}catch{note.textContent='Enable local storage to save alerts.';return false}
@@ -68,7 +68,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
    pulse()
    return
   }
-  body.innerHTML='<section class="terminal"><header><b>HYPERLIQUID · PERPS</b><button id="reload">'+status()+' ↻</button></header><div id="screen"></div></section>'
+  body.innerHTML='<section class="terminal"><header><b>HYPERLIQUID · PERPS</b><button id="reload">'+status()+' · Refresh</button></header><div id="screen"></div></section>'
   const s=$('#screen')
   if(!rows.length){
    s.innerHTML=failed?'<p>Perpetual prices unavailable. Tap retry or return to Spot.</p>':'<p>Checking contracts…</p>'
@@ -118,7 +118,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
  function pulse(){
   if(!$('#pulse'))return
   const r=rows[0]
-  $('#pulse').innerHTML=r?'<button data-tool="radar"><b>Radar</b> '+rows.length+' markets · '+(failed?'Delayed':r.name+' leads by volume')+' <strong>Explore →</strong></button>':'<button data-tool="perps">Explore perpetual futures <strong>Scan →</strong></button>'
+  $('#pulse').innerHTML=r?'<button data-tool="radar"><b>Radar</b> '+rows.length+' markets · '+(failed?'Delayed':r.name+' leads by volume')+' <strong>Explore</strong></button>':'<button data-tool="perps">Explore perpetual futures <strong>Scan</strong></button>'
  }
  function rank(){
   if(!$('#ranking'))return
@@ -140,7 +140,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
   if(!$('#metrics'))return
   $('#metrics').innerHTML=[coin,peer].map(get).filter(Boolean).map(r=>'<div><b>'+r.name+' · '+price(r.price)+'</b><small>'+money(r.oi,true)+' open interest</small><small>'+funding(r.funding)+' funding / h</small></div>').join('')
   const spot=state.assets.find(a=>a.symbol===coin)
-  $('.pair-actions').innerHTML='<button data-tool="alerts" data-coin="'+coin+'">Set '+coin+' alert</button>'+(spot?'<a href="'+assetHref(spot)+'">'+coin+' spot & discussion ↗</a>':'')
+  $('.pair-actions').innerHTML='<button data-tool="alerts" data-coin="'+coin+'">Set '+coin+' alert</button>'+(spot?'<a href="'+assetHref(spot)+'">'+coin+' spot & discussion</a>':'')
  }
  async function graph(){
   lastChart=Date.now()
@@ -203,7 +203,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
   }catch{failed=true;if(!rows.length||tab==='pulse')render();else{pulse();list()}}
   finally{
    loading=false
-   if($('#reload'))$('#reload').textContent=status()+' ↻'
+   if($('#reload'))$('#reload').textContent=status()+' · Refresh'
   }
  }
  root.onclick=ev=>{

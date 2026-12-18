@@ -7,11 +7,11 @@
     {
       label: "MAIN FLOOR",
       items: [
-        ["floor", "⌂", "FLOOR", "Feed, posts and activity"],
-        ["work", "▣", "WORK", "Jobs, services and work desk"],
-        ["quick", "◇", "QUICK FIND", "People and workforce discovery"],
-        ["teams", "◎", "TEAMS", "Teams and Project Radar"],
-        ["profile", "○", "PROFILE", "Identity, work and reputation"],
+        ["floor", "home", "FLOOR", "Feed, posts and activity"],
+        ["work", "book", "WORK", "Jobs, services and work desk"],
+        ["quick", "watch", "QUICK FIND", "People and workforce discovery"],
+        ["teams", "live", "TEAMS", "Teams and Project Radar"],
+        ["profile", "person", "PROFILE", "Identity, work and reputation"],
       ],
     },
     {
@@ -19,20 +19,20 @@
       items: [
         ["launch", "R", "LAUNCH ROOMS", "Turn an idea into a live experiment"],
         ["manuals", "M", "MAXI MANUALS", "Publish and sell your expertise"],
-        ["radio", "♪", "FOCUS RADIO", "Music, soundscapes and timers"],
+        ["radio", "music", "FOCUS RADIO", "Music, soundscapes and timers"],
         ["activity", "F", "BUILD FEED", "Progress, openings and milestones"],
         ["resume", "ID", "LIVING RESUME", "Interactive proof of your work"],
         ["design", "D", "DESIGN DESK", "Submit art for real products"],
-        ["build", "✦", "BUILD LAB", "Learn, invent and ship"],
+        ["build", "spark", "BUILD LAB", "Learn, invent and ship"],
         ["university", "U", "MAXI UNIVERSITY", "Career programs and classes"],
       ],
     },
     {
       label: "EMPLOYEE DESK",
       items: [
-        ["clock", "◷", "CLOCK IN", "Record today’s availability"],
+        ["clock", "clock", "CLOCK IN", "Record today’s availability"],
         ["alerts", "!", "ALERTS", "Updates that need attention"],
-        ["inbox", "✉", "WORK INBOX", "Private work conversations"],
+        ["inbox", "mail", "WORK INBOX", "Private work conversations"],
         ["wallet", "W", "WALLET & ACCOUNT", "Verification and account tools"],
       ],
     },
@@ -175,9 +175,9 @@
               <h2>${group.label}</h2>
               ${group.items.map(([key, icon, title, copy]) => `
                 <button type="button" data-maxi-nav="${key}">
-                  <span class="maxi-mobile-nav-icon">${icon}</span>
+                  <span class="maxi-mobile-nav-icon"><i aria-hidden="true" class="mi mi-${icon}"></i></span>
                   <span><strong>${title}</strong><small>${copy}</small></span>
-                  <b>›</b>
+                  <b><i class="mi mi-next" aria-hidden="true"></i></b>
                 </button>`).join("")}
             </section>`).join("")}
         </nav>

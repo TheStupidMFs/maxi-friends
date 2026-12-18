@@ -17,7 +17,7 @@ function guide({mine,s}){
  <div>${mine?`<strong>#${mine.place} · ${pts} pts · ${medals(pts)}</strong>`:'<strong>5 pts · Contributor</strong>'}
  <h2>${heading}</h2>${mine&&goal?`<progress aria-label="Points toward ${medals(goal)}" value="${pts}" max="${goal}"></progress>`:''}
  <small>${note}</small></div>
- <div>${steps.map(([url,label,points])=>`<a href="${url}"><b>${points}</b>${label}<span aria-hidden="true">→</span></a>`).join('')}</div></section>`
+ <div>${steps.map(([url,label,points])=>`<a href="${url}"><b>${points}</b>${label}<span aria-hidden="true"><i class="mi mi-next" aria-hidden="true"></i></span></a>`).join('')}</div></section>`
 }
 export function season(d){
  const {s,viewer,mine,totals:t}=d
@@ -30,15 +30,15 @@ export function season(d){
  row('Shifts · 2 pts each',mine.shifts,'/shift/')+row('Floor days · 1 pt each',mine.posts,'/')+row('Reviews · 3 pts each',mine.reviews,'/boiler/')+
  row('Debates · 4 pts each',mine.debates,'#social')+row('Collaborations · 10 pts each',mine.projects,'/district/#projects')+
  fold('Leave season',btn('leave','Remove me from standings'))):''
- const show=box('Season awards',list(d.shows,x=>row(title(x.season)+' · '+date(x.starts),'MAXI Live →','/live/?channel='+encodeURIComponent(x.uid)),'Results lock at the end of day 90. The broadcast time will appear here once a host is booked.')+
+ const show=box('Season awards',list(d.shows,x=>row(title(x.season)+' · '+date(x.starts),'MAXI Live','/live/?channel='+encodeURIComponent(x.uid)),'Results lock at the end of day 90. The broadcast time will appear here once a host is booked.')+
  link('/live/','Browse MAXI Live')+(d.mod?fold('Schedule awards on MAXI Live',form('show',
  `<label>Channel<select name="uid" required id="channels"><option value="">Loading channels…</option></select></label>
  <label>Start in your time zone<input type="datetime-local" name="starts" required></label><small>Pick a time between ${date(s.end)} and ${date(s.end+604800000)}.</small>`,'Schedule show')+(d.shows.some(x=>x.season===s.n)?btn('cancelShow','Cancel broadcast listing'):'')):''))
  return header+strip+guide(d)+split(box('Season standings',`<div class="between"><small>${title(s.n)} · Top 50</small>${refresh()}</div>${podium(d.board)}
  ${fold('Scoring and permanent badges','<p>Each shift earns 2 points. Active Floor days (UTC) earn 1. Review up to 20 different pitches for 3 each. Take a side in a weekly debate for 4. Up to 10 jointly confirmed projects started this season earn 10 each.</p><p>All eligible activity since the start counts when you join. Tied members share rank. Badges become permanent at the close. Earn Contributor at 5, Builder at 50 and Pioneer at 150 points.</p>')}`)+
  (s.n>1?box('Last season’s podium',podium(d.past)):'')+
- box('Ways to participate',row('Bounties','Find work →','#tasks')+row('Weekly debate','Take a side →','#social')+row('Sponsored competitions','Browse →','#sponsors')+row('Profile collectibles','Visit store →','#store')),
- score+(d.features.length?box('Sponsored',d.features.map(x=>row(x.title,x.brand+' →',x.destination||'#sponsors')).join('')):'')+box('Community goals',progress('Clock-ins',t.shifts,250)+progress('Ideas reviewed',t.reviews,50)+progress('Collaboration credits',t.projects,20)+
+ box('Ways to participate',row('Bounties','Find work','#tasks')+row('Weekly debate','Take a side','#social')+row('Sponsored competitions','Browse','#sponsors')+row('Profile collectibles','Visit store','#store')),
+ score+(d.features.length?box('Sponsored',d.features.map(x=>row(x.title,x.brand+'',x.destination||'#sponsors')).join('')):'')+box('Community goals',progress('Clock-ins',t.shifts,250)+progress('Ideas reviewed',t.reviews,50)+progress('Collaboration credits',t.projects,20)+
  '<small>Contributions from visible season members. Each confirmed partner earns one credit.</small>')+show)
 }
 export function tasks(d){
@@ -63,7 +63,7 @@ export function sponsors(d){
  list(d.promos,p=>{
   const entries=d.entries.filter(x=>x.promo===p.id)
   const own=p.owner===d.viewer
-  return box(p.title,`<b>${e(p.brand)} · ${p.kind} · ${p.state}</b><p class="body">${e(p.body)}</p>${p.destination?link(p.destination,'View feature →'):''}${person(p.owner,p.name)}`+
+  return box(p.title,`<b>${e(p.brand)} · ${p.kind} · ${p.state}</b><p class="body">${e(p.body)}</p>${p.destination?link(p.destination,'View feature'):''}${person(p.owner,p.name)}`+
   (d.mod?'<div class="actions">'+(p.state!=='approved'?btn('approved','Approve',p.id):'')+(p.state!=='declined'?btn('declined','Decline or remove',p.id):'')+'</div>':'')+
   (p.kind==='Competition'&&p.state==='approved'?entries.map(x=>`<article class="event">${person(x.person,x.name)}<p class="body">${e(x.body)}</p>${x.person===p.winner?'<b>Winner</b>':own&&!p.winner?btn('choose','Select winner',p.id+'/'+x.person):''}</article>`).join('')+
    (p.winner?'<small>Competition closed</small>':own?'':d.viewer?fold('Enter competition',form('enter',field('body','The host and moderators can review entries. The winner’s entry becomes public.',700,true),'Submit entry',p.id)):sign()):''))
@@ -97,7 +97,7 @@ export function markets(d,coin){
 }
 export function walletView(d){
  const save=fold('Follow a public address',form('follow',field('label','Private label',28)+'<label>Public Solana address<input name="address" minlength="32" maxlength="44" autocapitalize="off" autocomplete="off" required pattern="[1-9A-HJ-NP-Za-km-z]{32,44}"></label><small>Never enter a seed phrase or private key. Public addresses are sent to a Solana data provider for read-only lookup.</small>','Follow'))
- return `<p>Only you see your list. Up to six recent transactions per address.</p>${save}${d.wallets.map(x=>`<div class="event"><b>${e(x.label)}</b><small>${e(x.address)}</small>${x.unavailable?'<p>Feed unavailable. Try refreshing.</p>':''}${btn('forget','Unfollow',x.address)}</div>`).join('')}${d.events.map(x=>`<a class="line" target="_blank" rel="noopener noreferrer" href="https://explorer.solana.com/tx/${e(x.signature)}"><span>${e(x.label)} · ${x.failed?'Failed':'Finalized'}<small>${x.time?date(x.time):'Time unavailable'} · ${e(x.signature.slice(0,8))}…</small></span>→</a>`).join('')}${d.wallets.length?refresh():''}`
+ return `<p>Only you see your list. Up to six recent transactions per address.</p>${save}${d.wallets.map(x=>`<div class="event"><b>${e(x.label)}</b><small>${e(x.address)}</small>${x.unavailable?'<p>Feed unavailable. Try refreshing.</p>':''}${btn('forget','Unfollow',x.address)}</div>`).join('')}${d.events.map(x=>`<a class="line" target="_blank" rel="noopener noreferrer" href="https://explorer.solana.com/tx/${e(x.signature)}"><span>${e(x.label)} · ${x.failed?'Failed':'Finalized'}<small>${x.time?date(x.time):'Time unavailable'} · ${e(x.signature.slice(0,8))}…</small></span><i class="mi mi-next" aria-hidden="true"></i></a>`).join('')}${d.wallets.length?refresh():''}`
 }
 export function social(d){
  const {s,viewer,debate,prefs}=d
@@ -114,25 +114,25 @@ export function social(d){
 export function career(d){
  const {p,own,stats:x,worn,calls:c,s}=d
  const pins=d.display||['projects','launches','endorsements']
- const honors=(founder(d)&&s.n!==1?'<span class="mx-founder">★ Founding Class</span>':'')+(reputation(d)?'<span>'+e(reputation(d))+'</span>':'')
+ const honors=(founder(d)&&s.n!==1?'<span class="mx-founder">Founding Class</span>':'')+(reputation(d)?'<span>'+e(reputation(d))+'</span>':'')
  const summary=d.joined?title(s.n)+' / '+s.name:p.handle?'@'+p.handle:'MAXI Friends'
  const tagline=pins.includes('shifts')||!x.shifts?summary:summary+' · '+x.shifts+(x.shifts===1?' clock-in':' clock-ins')
  const showcase='<div class="mx-cred mx-pins">'+highlights(d).map(([label,n])=>'<span><b>'+e(n)+'</b>'+e(label)+'</span>').join('')+'</div>'
  const edit=own?'<div class="actions">'+btn('idcard','My MAXI ID','',true)+link('/community/#wrapped','MAXI Wrapped')+'</div>'+
  fold('Edit highlights',form('showcase','<p>Pick up to three stats for your profile and ID. Other public stats stay visible.</p><output aria-live="polite"></output>'+Object.entries(labels).map(([k,label])=>check(k,label,pins.includes(k))).join(''),'Save highlights')):''
  const totals=Object.fromEntries(Object.entries(labels).filter(([k])=>k!=='accuracy'&&!pins.includes(k)).map(([k,label])=>[label,x[k]]))
- return intro('MAXI Identity','Career stats carry over each season.',link('/people/'+p.id,'View profile →'))+
+ return intro('MAXI Identity','Career stats carry over each season.',link('/people/'+p.id,'View profile'))+
  split('<section class="box mx-identity">'+art(worn,p.name,tagline)+(honors?'<div class="mx-cred">'+honors+'</div>':'')+showcase+edit+
  fold('More career stats',grid(totals)+
  (x.earned!=null?row('Lifetime Bucks earned',x.earned+' MB'):'')+(own?'<small>'+(p.earnings?'Lifetime earnings are public.':'Only you see lifetime earnings.')+'</small>':'')+
  '<small>Peer-confirmed achievements include collaborations confirmed by both partners, accepted endorsements, bounty wins and contest wins. Earnings exclude refunds.</small>')+
  (own?'<div class="actions">'+link('#social','Privacy')+link('#store','Customize')+link('/community/#rewind','Badge card')+'</div>':'')+'</section>',
  box('Season honors',(d.joined?row(s.name,'In progress','#season'):own?link('#season','Join the season'):'')+list(d.history,x=>row((x.season===1?'The Founding Class':title(x.season))+' · '+x.badge,'#'+x.place+' · '+x.points+' pts'),'Finished seasons and permanent badges appear here.'))+
- box('Market calls',(c.decided||c.open?grid({'Accuracy':c.decided?Math.round(100*c.hits/c.decided)+'%':'—','Scored':c.decided,'Open':c.open}):'<p>No calls yet.</p>')+link('/community/#calls?owner='+p.id,'View calls →')))
+ box('Market calls',(c.decided||c.open?grid({'Accuracy':c.decided?Math.round(100*c.hits/c.decided)+'%':'—','Scored':c.decided,'Open':c.open}):'<p>No calls yet.</p>')+link('/community/#calls?owner='+p.id,'View calls')))
 }
 export function store(d){
  const {worn,s,plus,owned}=d
- return intro('MAXI Bucks Store','Equip a badge, nameplate and background on your profile.',link('/shift/#store','HQ store →'))+
+ return intro('MAXI Bucks Store','Equip a badge, nameplate and background on your profile.',link('/shift/#store','HQ store'))+
  `<div class="season-line"><b>${d.balance} MAXI Bucks</b><span>${plus?'MAXI+ · Up to 24 Circles':'Up to 12 Circles'}</span>${link('#career','My career')}</div>
  <div class="shelf">${cosmetics.map(c=>{
  const active=worn[c.slot]===c.key,unlocked=owned.includes(c.key)||c.limit==='plus'&&plus

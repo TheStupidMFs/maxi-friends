@@ -34,7 +34,7 @@
       <span class="build-career-mark">${esc(name.slice(0,2))}</span>
       <strong>${esc(name)}</strong>
       <p>${esc(copy)}</p>
-      <b>EXPLORE THE PROGRAM →</b>
+      <b>EXPLORE THE PROGRAM</b>
     </button>`).join("");
 
   function shell() {
@@ -66,7 +66,7 @@
             <div class="maxi-build-careers">${careerMarkup()}</div>
             <aside class="maxi-build-mentor">
               <div><small>STUCK ON A LESSON OR CAREER MOVE?</small><h3>REQUEST A MENTOR.</h3><p>Ask for tutoring, portfolio feedback or professional guidance through The Communiti.</p></div>
-              <a href="mailto:student@thecommuniti.com?subject=Maxi%20University%20mentorship%20request">ASK FOR HELP →</a>
+              <a href="mailto:student@thecommuniti.com?subject=Maxi%20University%20mentorship%20request">ASK FOR HELP</a>
             </aside>
           </section>
           <section data-build-panel="invent" hidden>
@@ -129,7 +129,7 @@
         <fieldset><legend>PRIMARY LANE</legend><div class="maxi-lane-grid">
           ${["CREATOR","STREAMER","DESIGNER","ARTIST","BUILDER","COMMUNITY"].map((x,i)=>`<label><input type="radio" name="lane" value="${x}" ${i===0?"checked":""}><span>${x}</span></label>`).join("")}
         </div></fieldset>
-        <button class="maxi-invention-generate" type="submit">✦ CREATE TODAY'S BLUEPRINT</button>
+        <button class="maxi-invention-generate" type="submit"><i class="mi mi-spark" aria-hidden="true"></i> CREATE TODAY'S BLUEPRINT</button>
         <small>Your answers stay in this browser unless you choose to share them.</small>
       </form>`;
     root.querySelector("form").addEventListener("submit", generate);
@@ -165,15 +165,15 @@ Create: (1) a one-sentence positioning statement, (2) the real user problem, (3)
   function renderBlueprint(root, blueprint) {
     root.innerHTML = `
       <article class="maxi-blueprint">
-        <header><div><small>TODAY'S INVENTION BLUEPRINT</small><h3></h3></div><b>✓</b></header>
+        <header><div><small>TODAY'S INVENTION BLUEPRINT</small><h3></h3></div><b><i class="mi mi-check" aria-hidden="true"></i></b></header>
         <section><span>FIRST REAL MOVE</span><p data-blueprint-first></p></section>
         <section><span>PEOPLE TO FIND</span><div class="maxi-blueprint-roles"></div></section>
         <section><span>YOUR ONE BUILD PROMPT</span><pre data-blueprint-prompt></pre></section>
         <div class="maxi-blueprint-actions">
           <button type="button" data-copy-prompt>COPY PROMPT</button>
-          <a href="/work">FIND HELP IN WORK →</a>
+          <a href="/work">FIND HELP IN WORK</a>
         </div>
-        <a class="maxi-blueprint-mentor" href="mailto:student@thecommuniti.com?subject=Maxi%20University%20project%20review">REQUEST A MENTOR OR PROJECT REVIEW →</a>
+        <a class="maxi-blueprint-mentor" href="mailto:student@thecommuniti.com?subject=Maxi%20University%20project%20review">REQUEST A MENTOR OR PROJECT REVIEW</a>
         <small class="maxi-blueprint-reset">THE INVENTION DESK RESETS 24 HOURS AFTER THIS BLUEPRINT WAS CREATED.</small>
       </article>`;
     root.querySelector("h3").textContent = blueprint.idea;
@@ -184,7 +184,7 @@ Create: (1) a one-sentence positioning statement, (2) the real user problem, (3)
     root.querySelector("[data-copy-prompt]").addEventListener("click", async (event) => {
       try {
         await navigator.clipboard.writeText(blueprint.prompt);
-        event.currentTarget.textContent = "COPIED ✓";
+        event.currentTarget.textContent = "COPIED";
       } catch {
         const range=document.createRange();range.selectNodeContents(root.querySelector("[data-blueprint-prompt]"));
         getSelection().removeAllRanges();getSelection().addRange(range);
