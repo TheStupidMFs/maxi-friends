@@ -105,3 +105,25 @@ test('restore only the designated existing IcyEuro input and honor revocation',a
  assert.equal(toggles.length,1)
  await assert.rejects(call(base+'/credentials'),{status:403})
 })
+
+test('only managers can grant access directly and a stale grant cannot reverse revocation',async t=>{
+ const {env,h,call}=await setup(t)
+ const grant={action:'grant',employeeId:2,status:'approved',review:null,version:null,confirm:true}
+ const manager=h.requireManager
+ h.requireManager=()=>{throw Object.assign(Error('denied'),{status:403})}
+ await assert.rejects(call(admin+'?search=creator'),{status:403})
+ await assert.rejects(call(admin,grant),{status:403})
+ h.requireManager=manager
+ assert.deepEqual((await call(admin+'?search=@Creator')).people.map(p=>p.employee),[2])
+ await assert.rejects(call(admin,{...grant,employeeId:1}),{status:400})
+ await assert.rejects(call(admin,{...grant,employeeId:99}),{status:409})
+ await assert.rejects(call(admin,{...grant,confirm:false}),{status:400})
+ await call(admin,grant)
+ assert.equal((await call(base+'/credentials')).credentials.streamKey,'mock')
+ const [row]=(await call(admin)).items
+ await call(admin,{employeeId:2,code:row.code,status:'revoked',reason:'Manager decision'})
+ await assert.rejects(call(admin,grant),{status:409})
+ await assert.rejects(call(base+'/credentials'),{status:403})
+ await call(admin,{...grant,review:'revoked',version:row.code})
+ assert.equal(env.DB.db.prepare('SELECT reviewer FROM mf_broadcast_requests WHERE employee=2').get().reviewer,1)
+})

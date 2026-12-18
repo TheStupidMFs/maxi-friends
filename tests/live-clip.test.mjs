@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { windowFor, rangeFor, fetchMovie, playbackWindow } from '../live/clip.js'
+import { windowFor, rangeFor, fetchMovie, playbackWindow, locate } from '../live/clip.js'
 const channel = { isLive: true, uid: '1'.repeat(32), customerCode: 'channel123', audience: 'Everyone' }
 const headers = new Headers({ 'stream-media-id': '2'.repeat(32), 'preview-start-seconds': '4890.5' })
 const shot = windowFor(channel, headers)
@@ -117,4 +117,22 @@ test('match Cloudflare segments across adaptive renditions without timestamps',(
   const clock={path:root+'360/seg_35.mp4',within:1.8,lag:0}
   assert.equal(playbackWindow(channel,headers,list,clock).edge,4894)
   assert.throws(()=>playbackWindow(channel,headers,list,{...clock,path:root+'360/seg_14.mp4'}))
+})
+
+test('new broadcasts use a bounded preview without moving the selected frame',async t=>{
+ const calls=[]
+ t.mock.method(globalThis,'fetch',async url=>{
+   const length=new URL(url).searchParams.get('duration')
+   calls.push(length)
+   if(length==='60s')return new Response('clip offset was out of bounds for the video',{status:400})
+   return new Response('#EXTM3U\n#EXTINF:18,\nsegment.ts',{headers:{
+     'stream-media-id':shot.video,'preview-start-seconds':length==='1s'?'18':'1'
+   }})
+ })
+ const anchor=await locate(channel,new AbortController().signal,{path:'/'+channel.uid+'/manifest/segment.ts',within:16.2})
+ assert.deepEqual(calls,['60s','1s','18s'])
+ assert.equal(anchor.edge,17)
+ assert.equal(anchor.timing,'player')
+ assert.match(rangeFor(anchor,15,0).url,/time=2s&duration=15s/)
+ assert.throws(()=>rangeFor(anchor,30,0))
 })

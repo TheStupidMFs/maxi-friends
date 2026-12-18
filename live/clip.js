@@ -366,9 +366,25 @@ export function playbackWindow(channel,headers,playlist,clock,base=source(channe
   if(position<0)throw Error('Outside preview')
   return {origin,video,edge:Math.floor(offset+position+1e-6),timing:matched!=null?'player':lag?'estimate':'live'}
 }
-async function locate(channel,signal,clock){
-  const url=source(channel)+'/'+channel.uid+'/manifest/video.m3u8?duration=300s'
-  const preview=await request(url,signal,12000,async r=>({headers:r.headers,body:await r.text()}))
+export async function locate(channel,signal,clock){
+  const root=source(channel)+'/'+channel.uid+'/manifest/video.m3u8?duration='
+  const read=seconds=>request(root+seconds+'s',signal,12000,async r=>({headers:r.headers,body:await r.text(),url:r.url||root+seconds+'s'}))
+  // The lookup only needs to contain the frame at tap. Export uses the full recording.
+  let seconds=Math.min(300,Math.max(60,Math.ceil(clock?.lag||0)+30))
+  let preview
+  try{preview=await read(seconds)}
+  catch(error){
+    if(signal.aborted||error.status!==400)throw error
+    const probe=await read(1)
+    const first=metadata(channel,probe.headers)
+    seconds=Math.max(1,Math.min(seconds-1,Math.floor(first.offset)))
+    preview=seconds===1?probe:await read(seconds)
+    if(metadata(channel,preview.headers).video!==first.video)throw Error('Recording changed')
+  }
+  const url=preview.url
+  const {video}=metadata(channel,preview.headers)
+  const recording=clock?.path?.match(/\/([a-f0-9]{32})\/video\//i)?.[1]
+  if(recording&&recording!==video)throw Error('Recording changed')
   let body=preview.body,base=url
   if(body.includes('#EXT-X-STREAM-INF')){
     const path=body.match(/#EXT-X-STREAM-INF:[^\n]*\n\s*([^#\s]+)/)?.[1]
@@ -403,10 +419,14 @@ export function clip(channel,player) {
       if (signal.aborted) return
       if (shot.edge < 5) throw Error()
       editor(shot)
-    } catch {
+    } catch (error) {
       if (signal.aborted) return
-      panel.innerHTML =
-        '<p role="status">No matching footage yet. Return to live playback and retry in a few seconds.</p><button>Retry</button>'
+      const reason=error.message==='Outside preview'?'That moment is outside the available footage. Return to live playback and try again.'
+        :error.message==='Recording changed'?'The broadcast restarted. Refresh the player before clipping.'
+        :error.status===429?'Too many clip requests. Wait a minute and try again.'
+        :error.status===400?'The recording is still starting. Wait a few seconds and try again.'
+        :'Couldn’t load the recording. Check your connection and try again.'
+      panel.innerHTML = '<p role="status">'+reason+'</p><button>Try again</button>'
       panel.querySelector('button').onclick = begin
     }
   }
