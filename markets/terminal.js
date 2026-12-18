@@ -23,7 +23,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
  const $=s=>document.querySelector(s),root=$('#research'),body=$('#tool-body'),params=new URLSearchParams(location.search)
  let syncRadar
  const dashboard=positioning(body)
- const tabs=['overview','pulse','radar','spot','perps','compare','alerts']
+ const tabs=['overview','tks','pulse','radar','spot','perps','compare','alerts']
  let tab=tabs.includes(params.get('tool'))?params.get('tool'):params.has('search')||params.has('watchlist')?'spot':'overview'
  let coin=params.get('coin')||'SOL',peer=params.get('vs')||(coin==='BTC'?'ETH':'BTC'),range=['24H','7D','30D'].includes(params.get('range'))?params.get('range'):'24H'
  let rows=[],last=0,loading=false,failed=false,sort='volume',query='',limit=8,version=0,levels=read(),blocked=false
@@ -61,6 +61,14 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
   for(const b of root.querySelectorAll('#tool-nav button'))b.setAttribute('aria-pressed',String(b.dataset.tool===tab))
   badge()
   if(blocked)return
+  if(tab==='tks'){
+   if(!body.querySelector('.tk-directory')){
+    body.innerHTML='<section class="tk-directory">Checking TKS markets…</section>'
+    const panel=body.firstChild
+    import('./tks.js?v=1').then(m=>m.directory(panel)).catch(()=>panel.textContent='TKS is unavailable. Try Spot.')
+   }
+   return
+  }
   if(tab==='overview'){body.replaceChildren();return}
   if(tab==='pulse'){dashboard.show(rows,failed);return}
   if(tab==='spot'){
@@ -185,7 +193,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
   }
  }
  async function refresh(force=false){
-  if(loading||document.hidden||(blocked||tab==='overview')&&!levels.length)return
+  if(loading||document.hidden||(blocked||tab==='overview'||tab==='tks')&&!levels.length)return
   loading=true
   const at=Date.now()
   try{

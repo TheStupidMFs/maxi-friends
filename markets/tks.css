@@ -1,0 +1,53 @@
+.tk-directory,.tk-panel,.tk-bar{background:white;border:1px solid #dedfdc;border-radius:18px;padding:clamp(14px,2vw,26px);color:#11203a;margin:16px 0;font:14px/1.45 Arial,sans-serif;font-variant-numeric:tabular-nums;min-width:0}
+.tk-panel [hidden],.tk-panel[hidden],.tk-active .cp-main,.tk-active .cp-wallets,.tk-active .cp-trades,.tk-active .asset-detail-grid .premium-chart-panel{display:none!important}
+.tk-active .cp-grid{display:block}
+.tk-row,.tk-brand,.tk-list a{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tk-directory h2,.tk-panel h2,.tk-panel h3{margin:0;font-size:21px;letter-spacing:-.04em;font-weight:800}
+.tk-directory small,.tk-panel small{font:bold 12px monospace;letter-spacing:.05em;color:#1542c6}
+.tk-directory p,.tk-panel p,.tk-foot,.tk-status{font-size:13px;color:#526076}
+.tk-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:12px}
+.tk-list a{color:#122344;background:#f5f7fe;border:1px solid #dce4fa;padding:16px;border-radius:13px;text-decoration:none}
+.tk-list a:hover{border-color:#1948d9}
+.tk-list strong{display:block;font-size:18px;overflow-wrap:anywhere}
+.tk-list span{flex:1;min-width:110px}
+.tk-list b,.tk-panel a,.tk-brand,.tk-list svg{color:#1441c5;text-decoration:none}
+.tk-panel button,.tk-bar button,.tk-directory input,.tk-panel input,.tk-panel select{box-sizing:border-box;font:600 14px Arial,sans-serif;border:1px solid #d9dfeb;border-radius:10px;padding:9px 12px;color:#18294a;background:#fff;min-height:42px;cursor:pointer;max-width:100%;min-width:0}
+.tk-panel input,.tk-directory input{font-size:16px;font-weight:400;cursor:text}
+.tk-panel button:hover,.tk-bar button:hover{background:#edf3ff}
+.tk-tools,.tk-section{border-top:1px solid #e4e7ee;padding-top:16px;margin:16px 0}
+.tk-tools{justify-content:start}
+.tk-tools div,.tk-filter div{background:#f0f3f9;display:flex;padding:3px;border-radius:12px}
+.tk-tools div button,.tk-filter div button{border:0;background:transparent}
+.tk-panel button[aria-pressed=true],.tk-bar button,.tk-panel .tk-expand{background:#1744d6;color:white}
+.tk-bar button:hover{color:#133795}
+.tk-chart svg{width:100%;height:clamp(245px,28vw,355px);display:block;touch-action:pan-y pinch-zoom;cursor:crosshair}
+.tk-chart svg text{fill:#536179;font:11px Arial,sans-serif}
+.tk-chart output{display:block;font-size:13px;padding:8px 0;overflow-wrap:anywhere}
+.tk-empty{padding:34px 14px;text-align:center;background:#f6f8fe;border-radius:10px}
+.tk-records>div{display:grid;grid-template-columns:1fr 2fr 2fr auto;gap:8px;align-items:center;border-top:1px solid #edf0f5;padding:6px 0;overflow-wrap:anywhere}
+.tk-records button{padding:0;text-align:left;color:#1543cc;border:none}
+.tk-records .Buy{color:#007653}.tk-records .Sell{color:#b52039}
+.cp-nav:has(.tk-toggle){flex-wrap:wrap}
+@media(max-width:600px){
+ .tk-records>div{grid-template-columns:1fr auto;gap:2px;font-size:13px}
+ .tk-panel input[type=search],.tk-directory input{width:100%}
+ .tk-tools{gap:6px}
+ .tk-panel button,.tk-panel select{font-size:13px;padding-inline:9px}
+ .tk-tools select{flex:auto}
+ .tk-tools input{flex:1;width:145px}
+ .cp-nav:has(.tk-toggle) :is(button,a.cp-community){font-size:13px;gap:2px}
+ .cp-nav:has(.tk-toggle) svg{display:none}
+ .tk-list a{padding:12px}
+}
+@media(max-width:550px){
+ #research #tool-nav button:nth-child(n+5){grid-column:span 3}
+ .tk-panel .tk-tools{display:grid;grid-template-columns:minmax(0,1fr) auto}
+ .tk-tools div button{flex:1}
+ .tk-panel .tk-tools input{width:100%}
+}
+.tk-holders{padding:16px;border-radius:14px;background:#f5f7fe}
+.tk-holders>div{display:grid;grid-template-columns:60px 1fr 62px;gap:8px;align-items:center;padding:5px 0}
+.tk-holders span{text-align:right}
+.tk-holders meter{width:100%;height:16px;min-width:0}
+.tk-holders meter::-webkit-meter-optimum-value{background:#1648cc}
+.tk-holders meter::-moz-meter-bar{background:#1648cc}

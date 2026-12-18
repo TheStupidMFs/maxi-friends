@@ -31,7 +31,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     </header>
     <div class="cp-stats"></div>
     <nav class="cp-nav" aria-label="Market view">
-      <button data-view="overview">Overview</button><button data-view="advanced"><svg width="15" height="18" viewBox="0 0 15 18" aria-hidden="true"><path d="M9 0 0 11h6l-1 7L15 7H9z" fill="currentColor"/></svg>Advanced <small>Preview</small></button>
+      <button data-view="overview">Overview</button><button data-view="advanced"><svg width="15" height="18" viewBox="0 0 15 18" aria-hidden="true"><path d="M9 0 0 11h6l-1 7L15 7H9z" fill="currentColor"/></svg>Advanced</button>
       <a class="cp-community" href="/c/stuck/">Community</a>
     </nav>
     <div class="cp-grid">
@@ -57,7 +57,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
         <p>Select a wallet to see trades on the chart. Ranked by recent volume.</p>
         <input type="search" aria-label="Search wallet address" placeholder="Search wallet address" autocomplete="off" spellcheck="false">
         <div class="cp-results"></div>
-        <div class="cp-tks"><b>Explore on TKS</b><p>This view uses recent PumpSwap trades from GeckoTerminal. Open TKS separately for more detail.</p>
+        <div class="cp-tks"><b>Explore on TKS</b><p>This view uses recent PumpSwap trades from GeckoTerminal. Select TKS for on-chain activity when available.</p>
           <a href="https://terminal.tks.zone/${asset.tokenAddress}" ${out}>Open TKS Terminal</a></div>
       </aside>
       <section class="cp-card cp-trades" hidden>
@@ -317,7 +317,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       catch{window.prompt('Copy wallet address',wallet)}
     }
     if('share' in d){
-      const link=location.origin+chartLink({advanced,range,candles,wallet,side})
+      const link=node.classList.contains("tk-active")?location.href:location.origin+chartLink({advanced,range,candles,wallet,side})
       try{await navigator.clipboard.writeText(link);toast('Market link copied')}
       catch{window.prompt('Copy this market link',link)}
     }

@@ -1,12 +1,12 @@
 import {day,ranges} from './stuck.js?v=3'
 
 const green='#00845f',red='#ca3949',blue='#1849dc'
-const stamp=(time,intraday)=>new Date(time).toLocaleString('en-US',intraday?
+const stamp=(time,intraday,utc=false)=>utc?new Date(time).toISOString().slice(intraday?11:5,intraday?16:10):new Date(time).toLocaleString('en-US',intraday?
   {hour:'numeric',minute:'2-digit'}:{month:'short',day:'numeric'})
 const line=(x,y,x2,y2,color,extra='')=>`<line x1="${x}" x2="${x2}" y1="${y}" y2="${y2}" stroke="${color}" ${extra}/>`
 
 // Time is continuous. Sparse pools must not look like uniformly spaced trades.
-export function plot(node,series,markers,candles,money,onPick,picked){
+export function plot(node,series,markers,candles,money,onPick,picked,unit='USD'){
   const {points,range,stepMs,asOf}=series
   const svg=node.querySelector('svg'),readout=node.querySelector('output')
   const w=svg.clientWidth,h=svg.clientHeight
@@ -21,7 +21,7 @@ export function plot(node,series,markers,candles,money,onPick,picked){
   const y=p=>top+(bottom-top)*(high+pad-p)/(high-low+pad*2)
   const barW=Math.max(1,(right-left)*stepMs/duration*.74)
   const maxVol=Math.max(1,...bars.map(p=>p.volume))
-  const parts=['<defs><linearGradient id="price-fill" x2="0" y2="1"><stop stop-color="#3f74ff" stop-opacity=".24"/><stop offset="1" stop-color="#3f74ff" stop-opacity="0"/></linearGradient></defs>']
+  const parts=[`<defs><linearGradient id="price-fill-${unit}" x2="0" y2="1"><stop stop-color="#3f74ff" stop-opacity=".24"/><stop offset="1" stop-color="#3f74ff" stop-opacity="0"/></linearGradient></defs>`]
   for(let i=0;i<=4;i++){
     const price=high+pad-i*(high-low+2*pad)/4
     parts.push(line(0,y(price),right,y(price),'#e6eaf1'),`<text x="${w-1}" y="${y(price)+4}" text-anchor="end">${money(price)}</text>`)
@@ -29,9 +29,9 @@ export function plot(node,series,markers,candles,money,onPick,picked){
   const ticks=w<450?3:5
   for(let i=0;i<ticks;i++){
     const t=start+duration*i/(ticks-1)
-    parts.push(`<text x="${i===0?0:x(t)}" text-anchor="${!i?'start':i===ticks-1?'end':'middle'}" y="${h-5}">${stamp(t,range==='1d')}</text>`)
+    parts.push(`<text x="${i===0?0:x(t)}" text-anchor="${!i?'start':i===ticks-1?'end':'middle'}" y="${h-5}">${stamp(t,range==='1d',unit==='SOL')}</text>`)
   }
-  parts.push(`<text x="${w-2}" y="${h-29}" text-anchor="end">Vol USD</text>`)
+  parts.push(`<text x="${w-2}" y="${h-29}" text-anchor="end">Vol ${unit}</text>`)
   if(picked!=null){
     parts.push(line(x(picked),top,x(picked),h-21,blue,'opacity=".14" stroke-width="'+Math.max(8,barW+4)+'"'))
   }
@@ -45,12 +45,12 @@ export function plot(node,series,markers,candles,money,onPick,picked){
   if(!candles){
     const path=bars.map(p=>x(p.timestamp)+' '+y(p.close)).join(' L')
     const last=bars.at(-1)
-    parts.push(`<path d="M${path} V${bottom} H${x(bars[0].timestamp)} Z" fill="url(#price-fill)"/>
+    parts.push(`<path d="M${path} V${bottom} H${x(bars[0].timestamp)} Z" fill="url(#price-fill-${unit})"/>
       <path d="M${path}" stroke="${blue}" fill="none" stroke-width="2.5" stroke-linejoin="round"/>
       <circle cx="${x(last.timestamp)}" cy="${y(last.close)}" r="4" fill="${blue}"/>`)
   }
   for(const m of markers){
-    parts.push(`<g transform="translate(${x(m.time)} ${y(m.price)})"><title>${m.side} · ${money(m.price)} · ${stamp(m.time,true)}</title>
+    parts.push(`<g transform="translate(${x(m.time)} ${y(m.price)})"><title>${m.side} · ${money(m.price)} · ${stamp(m.time,true,unit==='SOL')}</title>
       <circle r="10" fill="${m.side==='Buy'?green:red}" stroke="white" stroke-width="1.6"/>
       <text text-anchor="middle" y="4" style="fill:white;font-weight:800">${m.side[0]}</text></g>`)
   }
@@ -66,7 +66,7 @@ export function plot(node,series,markers,candles,money,onPick,picked){
     const stats=p.side?`${p.side} · ${money(p.volume)} at ${money(p.price)}`:candles?
       `O ${money(p.open)}   H ${money(p.high)}   L ${money(p.low)}   C ${money(p.close)}`:
       `${money(p.price)}   Vol ${money(p.volume)}`
-    readout.textContent=stamp(p.time,false)+' · '+stamp(p.time,true)+'   '+stats
+    readout.textContent=stamp(p.time,false,unit==='SOL')+' · '+stamp(p.time,true,unit==='SOL')+'   '+stats
   }
   svg.onpointerdown=svg.onpointermove=e=>{
     const {left,top}=svg.getBoundingClientRect()
