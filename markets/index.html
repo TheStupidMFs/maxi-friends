@@ -7,7 +7,7 @@
     <meta name="description" content="The crypto market, according to the Maxis. Live prices, watchlists, conversations and creators.">
 
     <link rel="preconnect" href="https://maxi-friends-beta.foolyonsol.workers.dev">
-    <link rel="modulepreload" href="/markets/markets.js?v=wallet1">
+    <link rel="modulepreload" href="/markets/markets.js?v=tks1">
     <link rel="modulepreload" href="/markets/stuck.js?v=3">
     <link rel="modulepreload" href="/markets/overview.js?v=1">
     <link rel="modulepreload" href="/markets/pools.js?v=r1">
@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="/markets/positioning.css?v=p8">
 <link rel="stylesheet" href="/markets/overview.css?v=1"><link rel="stylesheet" href="/social.css?v=2">
 <link rel="stylesheet" href="/markets/coin.css?v=wallet1"><link rel="stylesheet" href="/ui.css?v=ticket2">
+<link rel="stylesheet" href="/markets/tks.css?v=1">
 </head>
   <body>
     <header class="market-topbar">
@@ -50,7 +51,7 @@
 
         <div id="research">
           <nav aria-label="Market tools" id="tool-nav">
-            <button data-tool="overview" aria-pressed="true">Overview</button><button data-tool="spot">Spot</button><button data-tool="pulse">Pulse</button><button data-tool="radar">Radar</button><button data-tool="perps">Perps</button><button data-tool="compare">Compare</button><button data-tool="alerts">Alerts <span id="level-count"></span></button>
+            <button data-tool="overview" aria-pressed="true">Overview</button><button data-tool="spot">Spot</button><button data-tool="tks">TKS</button><button data-tool="pulse">Pulse</button><button data-tool="radar">Radar</button><button data-tool="perps">Perps</button><button data-tool="compare">Compare</button><button data-tool="alerts">Alerts <span id="level-count"></span></button>
           </nav>
           <div id="level-notice" role="status"></div>
           <div id="tool-body"></div>
@@ -61,7 +62,7 @@
             <div><strong>$STUCK</strong><span>Stuck to 5M · Solana</span></div>
           </a>
           <a href="/c/stuck/" class="cp-visit">Community</a>
-          <a href="/markets/?asset=stuck&amp;view=advanced" class="cp-advanced">Advanced chart</a>
+          <a href="/markets/?asset=stuck&amp;view=tks" class="cp-advanced">TKS chart</a>
         </div>
         <dialog id="layout-settings" aria-labelledby="settings-title">
           <form method="dialog">
@@ -123,7 +124,7 @@
         finally{clearTimeout(timer)}
       }
     }
-    Promise.all(['markets.js?v=wallet1','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
+    Promise.all(['markets.js?v=tks1','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
       .then(([app,coin,layout,pools])=>app.launch(coin,layout,pools,marketModule))
       .catch(()=>{
         document.querySelector('#freshness').innerHTML='Markets could not start. <a href="">Try again</a>'
