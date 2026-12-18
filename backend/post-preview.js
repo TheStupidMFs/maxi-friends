@@ -89,5 +89,5 @@ ${tags(twitter,'name','twitter')}
 <link rel="canonical" href="${page}">
 <script nonce="${nonce}">location.replace("${destination}")</script>
 <style nonce="${nonce}">body{font:18px/1.4 system-ui;color:#101c39;margin:8vh auto;padding:18px;max-width:560px;overflow-wrap:anywhere}img{width:100%;border-radius:18px}a{color:#1746bd;font-weight:700}</style>
-</head><body><main><img src="${image}" alt="${escape(alt)}"><h1>${escape(card.title)}</h1><p>${escape(card.description)}</p><a href="${escape(destination)}">Open post on Maxi Friends →</a></main></body></html>`,{headers})
+</head><body><main><img src="${image}" alt="${escape(alt)}"><h1>${escape(card.title)}</h1><p>${escape(card.description)}</p><a href="${escape(destination)}">Open post on Maxi Friends</a></main></body></html>`,{headers})
 }

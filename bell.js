@@ -9,7 +9,7 @@ function launch(){
  const s=calendar(Date.now())
  if(s.n!==1)return ''
  return `<div class="class-launch"><a href="/seasons/"><img src="/seasons/cup.svg" alt="" width="74" height="51">
- <span><small>Season 01 · Day ${s.day} of 90</small>The Founding Class</span><b>View season →</b></a>
+ <span><small>Season 01 · Day ${s.day} of 90</small>The Founding Class</span><b>View season</b></a>
  <button type="button" data-bell="dismiss" aria-label="Dismiss season announcement">×</button></div>`
 }
 const {api,esc:e,token,login}=window.MF
@@ -21,7 +21,7 @@ let snapshot
 let version=0,focus=null,state,ideas=[],watched=[],quotes,loadedDay=day()
 const roles={Builder:['Ideas','/boiler/'],Creator:['Studio','/creator-studio/'],Professional:['Work','/work'],'Market watcher':['Watchlist','/markets/?watchlist=1']}
 const fmt=(n)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2})
-const anchor=(url,name)=>'<a href="'+e(url)+'">'+e(name)+' <span>→</span></a>'
+const anchor=(url,name)=>'<a href="'+e(url)+'">'+e(name)+' <span><i class="mi mi-next" aria-hidden="true"></i></span></a>'
 const marks={
  'Open work':'M3 7h18v13H3zM8 7V4h8v3M3 12h18m-9-1v3',
  'People to meet':'M15 20a6 6 0 0 0-12 0M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8m7 1a4 4 0 0 1 0 7m1 3q4 1 4 5',
@@ -55,7 +55,7 @@ function showBrief(host,d){
  const updates=group('Boiler Room',ideas.slice(0,2).map(x=>anchor('/boiler/?id='+x.id,x.title+' · '+x.author)).join('')||anchor('/boiler/','Pitch an idea'))+group('Boardroom',anchor('/boardroom/','Explore projects & people')+anchor('/district/#projects','Review introductions')+anchor('/community/#wrapped','Your week in MAXI Wrapped'))
  const live=group('Live',anchor($('.maxi-live-watch')?.getAttribute('href')||'/live/',$('.maxi-live-watch strong')?.textContent||'Browse broadcasts'))
  const order={Builder:[updates,people,jobs,market(),events,live],Professional:[jobs,people,events,market(),updates,live],Creator:[live,updates,jobs,market(),people,events]}
- host.innerHTML='<div class="bell-grid">'+(order[focus?.role]||[market(),updates,jobs,people,events,live]).join('')+'</div><div class="bell-end">'+anchor('/shift/','Full briefing in MAXI HQ')+'<button data-bell="close">Shift notes →</button></div>'
+ host.innerHTML='<div class="bell-grid">'+(order[focus?.role]||[market(),updates,jobs,people,events,live]).join('')+'</div><div class="bell-end">'+anchor('/shift/','Full briefing in MAXI HQ')+'<button data-bell="close">Shift notes</button></div>'
 }
 function showClose(host,d,brief){
  const today=d.items.find(x=>x.day===d.day)
@@ -95,7 +95,7 @@ async function loadPanel(el,mode){
  }catch(err){
   if(v!==version)return
   el.dataset.view=''
-  host.innerHTML='<p>'+e(err.message)+' <a href="/shift/">Check MAXI HQ →</a></p>'
+  host.innerHTML='<p>'+e(err.message)+' <a href="/shift/">Check MAXI HQ</a></p>'
  }
 }
 // The recorder shows the current Pacific time, independently of attendance.
@@ -163,13 +163,13 @@ function render(el){
  <div class="bell-copy">
  <div class="punch-meta">${active?'<strong role="status"><i></i> Clocked in</strong>':'<strong>MAXI TIME CLOCK</strong>'}<time datetime="${day()}">${e(date)}</time></div>
  <h2>${e(title)}</h2><p>${e(caption)}</p>
- <div class="bell-actions"><button class="bell-button" data-bell="${active?'brief':'punch'}" ${active?'aria-expanded="false" aria-controls="daily-panel"':''}>${cta}<span aria-hidden="true">${active?'↓':'→'}</span></button>
+ <div class="bell-actions"><button class="bell-button" data-bell="${active?'brief':'punch'}" ${active?'aria-expanded="false" aria-controls="daily-panel"':''}>${cta}<span aria-hidden="true"><i aria-hidden="true" class="mi mi-${active?'down':'forward'}"></i></span></button>
  ${active?'<button data-bell="close" aria-controls="daily-panel" aria-expanded="false">Shift notes</button>':identity?'<a href="/shift/#bank">My timecard</a>':''}</div></div></div>
  <div class="bell-panel" id="daily-panel" hidden></div>
  ${launch()}
  <div class="bell-line"><a class="boiler-link" href="/boiler/${topic}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ec3826" d="M10 1c1 7-7 8-7 15a9 9 0 0 0 18 0c0-5-3-8-4-9 0 2-1 3-2 4 0-4-1-8-5-10Z"/><path fill="#ffda32" d="M12 11c0 3-4 4-4 8a4 4 0 0 0 8 0c0-3-2-5-4-8Z"/></svg>Boiler Room</a>
- <div class="bell-trail"><a href="/boiler/">Pitch an idea →</a></div>
- ${role?'<a class="bell-short" href="'+role[1]+'">'+role[0]+' →</a>':''}
+ <div class="bell-trail"><a href="/boiler/">Pitch an idea</a></div>
+ ${role?'<a class="bell-short" href="'+role[1]+'">'+role[0]+'</a>':''}
  ${identity?'<button title="Personalize the Floor" aria-label="Personalize the Floor" data-bell="prefs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>':''}</div>`
  mountPulse(el)
  trail(el)
@@ -180,7 +180,7 @@ function trail(el){
  const x=ideas[0]
  if(box.dataset.stamp===x.id+'-'+x.changed)return
  box.dataset.stamp=x.id+'-'+x.changed
- box.innerHTML='<a href="/boiler/?id='+x.id+'">'+e(x.title)+' →</a>'
+ box.innerHTML='<a href="/boiler/?id='+x.id+'">'+e(x.title)+'</a>'
 }
 async function refresh(el){
  const activeFocus=focus
@@ -189,7 +189,7 @@ async function refresh(el){
   const data=await api('/ideas/list?recent=1'+filter)
   if(!el.isConnected||token()!==identity||el!==$('.bell')||focus!==activeFocus)return
   ideas=data.items
-  if(!ideas.length){const box=el.querySelector('.bell-trail');if(box?.dataset.stamp){delete box.dataset.stamp;box.innerHTML='<a href="/boiler/">Pitch an idea →</a>'}}
+  if(!ideas.length){const box=el.querySelector('.bell-trail');if(box?.dataset.stamp){delete box.dataset.stamp;box.innerHTML='<a href="/boiler/">Pitch an idea</a>'}}
   else trail(el)
  }catch{}
 }
@@ -220,7 +220,7 @@ async function recordPunch(el){
  }catch(err){
   btn.textContent='Retry clock-in';btn.disabled=false
   const host=el.querySelector('.bell-panel')
-  if(host){host.hidden=false;host.innerHTML='<p>'+e(err.message)+' <a href="/shift/">Open HQ →</a></p>'}
+  if(host){host.hidden=false;host.innerHTML='<p>'+e(err.message)+' <a href="/shift/">Open HQ</a></p>'}
   throw err
  }
 }
@@ -314,7 +314,7 @@ function move(){
  row.className='bell-move'
  row.dataset.key=key
  const stamp=new Date(snapshot.updatedAt).toLocaleTimeString('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit'})
- row.innerHTML='<div><small>MARKET MOVE · '+e(stamp)+' PT</small><strong>$'+symbol+' is '+(change24h>0?'up ':'down ')+fmt(Math.abs(change24h))+'% in 24h</strong></div><a href="/markets/?asset='+symbol+'">Chart & discussion →</a>'
+ row.innerHTML='<div><small>MARKET MOVE · '+e(stamp)+' PT</small><strong>$'+symbol+' is '+(change24h>0?'up ':'down ')+fmt(Math.abs(change24h))+'% in 24h</strong></div><a href="/markets/?asset='+symbol+'">Chart & discussion</a>'
  if(!old)feed.querySelector('.floor-post')?.after(row)
 }
 setInterval(move,60000)

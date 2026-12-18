@@ -7,7 +7,7 @@ const act=(action,id,label)=>'<button class="btn" data-action="'+action+'" data-
 const tile=(name,info,body,buttons)=>'<article class="pane"><small>'+e(info)+'</small><h3>'+e(name)+'</h3><p>'+e(body)+'</p><div class="inline">'+buttons+'</div></article>'
 const tiles=(name,cards,empty)=>'<h2>'+name+'</h2><div class="tiles">'+(cards.join('')||'<p>'+empty+'</p>')+'</div>'
 const pitch=(id,name)=>id===mine?.id?'':'<button class="btn" data-action="pitch" data-id="'+id+'" data-name="'+e(name)+'">Send pitch</button>'
-const profile=id=>btn('/people/'+id,'Profile ↗')
+const profile=id=>btn('/people/'+id,'Profile')
 let mine,revision=0,q='',filter='',subject,toast,d,offset=0,tab='home'
 const routes={
  people:['Meet people','Find someone you want to know. Open their profile or send a handshake.'],
@@ -18,7 +18,7 @@ const routes={
  space:['My listing','Choose how you appear in the directory.'],
  discover:['Directory','Search across people, businesses, member spaces and open work.']
 }
-const startLink=(href,label)=>`<a class="text-link" href="${e(href)}">${e(label)} →</a>`
+const startLink=(href,label)=>`<a class="text-link" href="${e(href)}">${e(label)}</a>`
 const gather=(key,label,id='')=>`<button class="connect" data-gs="${key}" data-value="${Number(id)}">${e(label)}</button>`
 const heading=(title,url,label)=>`<div class="group-heading"><h2>${e(title)}</h2>${url?startLink(url,label):''}</div>`
 const list=(rows,empty)=>rows.length?'<div class="net-list">'+rows.join('')+'</div>':'<div class="blank">'+empty+'</div>'
@@ -37,11 +37,11 @@ function person(p,talent=false,preview=false,priority=false){
   <a class="profile-card" href="/people/${Number(p.id)}">${face(p,priority)}<div><b>${e(p.name)}</b>
    <span>${e(bio)}</span>${needs?'<span>Looking for · '+e(needs)+'</span>':''}
    ${reason?'<em>'+e(reason)+'</em>':''}</div></a>
-  <div class="actions">${talent?pitch(p.id,p.name):'<button data-shake="'+Number(p.id)+'"></button>'}${preview?'<a href="/people/'+Number(p.id)+'">Profile →</a>':''}</div>
+  <div class="actions">${talent?pitch(p.id,p.name):'<button data-shake="'+Number(p.id)+'"></button>'}${preview?'<a href="/people/'+Number(p.id)+'">Profile</a>':''}</div>
  </article>`
 }
 function job(j){
- return `<a class="opportunity" href="/work/${Number(j.id)}"><div><small>${e(j.category)}</small><b>${e(j.title)}</b><span>${e(j.project)}</span>${j.match?.length?'<em>Matches · '+e(j.match.join(', '))+'</em>':''}</div><strong>View opening →</strong></a>`
+ return `<a class="opportunity" href="/work/${Number(j.id)}"><div><small>${e(j.category)}</small><b>${e(j.title)}</b><span>${e(j.project)}</span>${j.match?.length?'<em>Matches · '+e(j.match.join(', '))+'</em>':''}</div><strong>View opening</strong></a>`
 }
 function statuses(showAll=false){
  const people=statusList(d?.available,mine?.id)
@@ -74,7 +74,7 @@ async function fillProjects(v){
  $('project-feed').innerHTML=heading(title,'/boardroom/?kind=project','Boardroom')+
   list(items.slice(0,tab==='home'?3:12).map(x=>{
    const feedback=[x.replies&&x.replies+(x.replies===1?' reply':' replies'),x.votes&&x.votes+(x.votes===1?' vote':' votes')].filter(Boolean)
-   return `<a class="idea" href="/boiler/?id=${Number(x.id)}"><div><small>${e(x.topic)} · ${x.listed?'Boardroom':'Boiler Room'}</small><b>${e(x.title)}</b><span>${e(x.ask||x.summary)}</span><em>${e([x.author,...feedback].filter(Boolean).join(' · '))}</em></div><strong>View →</strong></a>`
+   return `<a class="idea" href="/boiler/?id=${Number(x.id)}"><div><small>${e(x.topic)} · ${x.listed?'Boardroom':'Boiler Room'}</small><b>${e(x.title)}</b><span>${e(x.ask||x.summary)}</span><em>${e([x.author,...feedback].filter(Boolean).join(' · '))}</em></div><strong>View</strong></a>`
   }),ideas.status==='rejected'||board.status==='rejected'?'Project updates are unavailable right now.':'No public projects yet. Share an idea to get feedback.')+
   '<div class="after-list">'+startLink('/boiler/','Explore the Boiler Room')+'</div>'
  $('project-feed').setAttribute('aria-busy','false')
@@ -84,7 +84,7 @@ function home(){
  const matched=account&&people.some(p=>p.match.length)
  const rail=$('introductions')
  rail.innerHTML=people.length?`<div class="group-heading"><h2>${matched?'People you should meet':'People to meet'}</h2>
- <div class="intro-nav">${people.length>3?'<button id="shuffle">Shuffle ↻</button>':''}${startLink('#people','See all')}</div></div>
+ <div class="intro-nav">${people.length>3?'<button id="shuffle">Shuffle</button>':''}${startLink('#people','See all')}</div></div>
  <div class="intro-rail" tabindex="0" aria-label="People to meet"></div>`:''
  const paint=()=>{
   const line=rail.querySelector('.intro-rail')
@@ -113,9 +113,9 @@ function home(){
 }
 function build(){
  root.innerHTML=`<div class="build-paths">
- <a href="/boiler/"><small>Boiler Room</small><b>Get feedback →</b><span>Share an early idea and ask the community what needs work.</span></a>
- <a href="/boardroom/?kind=project"><small>Boardroom</small><b>Join a project →</b><span>See what’s in progress and request an introduction.</span></a>
- <a href="/teams"><small>Teams</small><b>Build a team →</b><span>Find a group or bring your own collaborators together.</span></a></div>
+ <a href="/boiler/"><small>Boiler Room</small><b>Get feedback</b><span>Share an early idea and ask the community what needs work.</span></a>
+ <a href="/boardroom/?kind=project"><small>Boardroom</small><b>Join a project</b><span>See what’s in progress and request an introduction.</span></a>
+ <a href="/teams"><small>Teams</small><b>Build a team</b><span>Find a group or bring your own collaborators together.</span></a></div>
  ${projectSection()}`
  fillProjects(revision)
 }

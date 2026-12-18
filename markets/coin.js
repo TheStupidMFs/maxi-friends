@@ -22,8 +22,8 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
   node.classList.add('cp')
   node.hidden=false
   document.title='$STUCK · Maxi Friends Markets'
-  node.innerHTML=`<div class="cp-row cp-back"><a href="/markets/">← Markets</a>
-    <button data-share>Copy link ↗</button></div>
+  node.innerHTML=`<div class="cp-row cp-back"><a href="/markets/">Markets</a>
+    <button data-share>Copy link</button></div>
     <header class="cp-head">
       <div class="cp-token"><span class="cp-icon">S</span><div><h1>$STUCK</h1><b>Stuck to 5M</b></div></div>
       <div class="cp-price"><strong>—</strong><span>Checking price…</span></div>
@@ -49,7 +49,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
             <svg tabindex="0" role="img" aria-label="STUCK price in US dollars. Use left and right arrows to inspect prices."></svg>
             <div class="cp-empty" hidden></div>
           </div>
-          <div class="cp-foot cp-row"><span class="cp-source"></span><button data-refresh>↻ Refresh</button></div>
+          <div class="cp-foot cp-row"><span class="cp-source"></span><button data-refresh>Refresh</button></div>
         </section>
       </div>
       <aside class="cp-card cp-wallets" hidden>
@@ -59,19 +59,19 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
         <input type="search" aria-label="Search wallet address" placeholder="Search wallet address" autocomplete="off" spellcheck="false">
         <div class="cp-results"></div>
         <div class="cp-tks"><b>TKS preview</b><p>Recent PumpSwap trades from GeckoTerminal. Full history, holders and fee details are pending TKS access.</p>
-          <a href="https://terminal.tks.zone/${asset.tokenAddress}" ${out}>Open TKS Terminal ↗</a></div>
+          <a href="https://terminal.tks.zone/${asset.tokenAddress}" ${out}>Open TKS Terminal</a></div>
       </aside>
       <section class="cp-card cp-trades" hidden>
         <div class="cp-row"><h2>Recent trades</h2>${group('side',[['','All'],['Buy','Buys'],['Sell','Sells']])}</div>
         <div class="cp-flow"></div><div class="cp-rows"></div>
       </section>
       <section class="cp-card cp-social">
-        <div class="cp-row"><h2>$STUCK on Maxi</h2><a class="cp-post" href="/?discuss=STUCK">Post a take ↗</a></div>
+        <div class="cp-row"><h2>$STUCK on Maxi</h2><a class="cp-post" href="/?discuss=STUCK">Post a take</a></div>
         ${group('community',[['Floor','The Floor'],['People','People'],['Live','Live'],['Calls','Convictions']])}
         <div class="cp-feed">Checking the Floor…</div>
       </section>
     </div>
-    <footer>Quotes from <a ${out} href="https://dexscreener.com/solana/${asset.pairAddress}">DEX Screener ↗</a> · Chart and trades from <a ${out} href="https://www.geckoterminal.com/solana/pools/${asset.pairAddress}">GeckoTerminal ↗</a>. Data may be delayed.</footer>`
+    <footer>Quotes from <a ${out} href="https://dexscreener.com/solana/${asset.pairAddress}">DEX Screener</a> · Chart and trades from <a ${out} href="https://www.geckoterminal.com/solana/pools/${asset.pairAddress}">GeckoTerminal</a>. Data may be delayed.</footer>`
 
   function pressed(name,value){
     node.querySelectorAll('[data-'+name+']').forEach(b=>b.setAttribute('aria-pressed',b.dataset[name]===value))
@@ -88,7 +88,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
   function watch(){
     const b=$('[data-watch-large]'),on=state.watchlist.has(key)
     b.disabled=!!state.watchError
-    b.textContent=state.watchError?'Watchlist unavailable':on?'★ WATCHING':'☆ ADD TO WATCHLIST'
+    b.textContent=state.watchError?'Watchlist unavailable':on?'WATCHING':'ADD TO WATCHLIST'
     b.classList.toggle('active',on)
     introduce(asset,community)
   }
@@ -96,7 +96,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     const feed=$('.cp-feed')
     pressed('community',tab)
     if(tab==='Calls'){
-      feed.innerHTML='<p>Scored price targets aren’t available for $STUCK yet. Share your outlook on the Floor or explore calls on supported markets.</p><a href="/community/#calls">Open Conviction Tracker →</a>'
+      feed.innerHTML='<p>Scored price targets aren’t available for $STUCK yet. Share your outlook on the Floor or explore calls on supported markets.</p><a href="/community/#calls">Open Conviction Tracker</a>'
       return
     }
     if(!community){feed.textContent='Loading community…';return}
@@ -107,10 +107,10 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       introduce(asset,community)
     }else if(tab==='Live'){
       feed.innerHTML=live.length?live.map(c=>`<article><a href="/live/?channel=${encodeURIComponent(c.uid)}">${esc(c.displayName)} · LIVE</a><p>${esc(c.title)}</p></article>`).join(''):
-        '<p>No one is live on $STUCK right now.</p><a href="/live/">Browse live streams →</a>'
+        '<p>No one is live on $STUCK right now.</p><a href="/live/">Browse live streams</a>'
     }else{
       feed.innerHTML=posts.length?posts.map(p=>`<article><a href="/people/${Number(p.employeeId)}">${esc(p.author)}</a>
-        <p>${esc(p.body)}</p><a href="/?post=${Number(p.id)}&thread=1">Open thread →</a></article>`).join('')+
+        <p>${esc(p.body)}</p><a href="/?post=${Number(p.id)}&thread=1">Open thread</a></article>`).join('')+
         '<p>Posts match the ticker and may refer to other contracts.</p>':
         '<p>No $STUCK posts yet. What are you watching on this chart?</p>'
     }
@@ -163,11 +163,11 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       else{
         const date=new Date(picked).toLocaleDateString('en-US',{month:'short',day:'numeric'})
         bucket.innerHTML='<b>'+date+' · '+time(picked)+'</b> · '+markers.length+' recent trades '+
-          (markers.length?'<button data-jump>View ↓</button>':'')+'<button data-reset>Clear ×</button>'
+          (markers.length?'<button data-jump>View</button>':'')+'<button data-reset>Clear ×</button>'
       }
     }
     $('.cp-selection').hidden=!(advanced&&wallet)
-    if(advanced&&wallet)$('.cp-selection').innerHTML=`<a href="https://solscan.io/account/${wallet}" ${out}>${short(wallet)} ↗</a> · ${markers.length} ${markers.length===1?'trade':'trades'} <button data-clear>Clear ×</button>`
+    if(advanced&&wallet)$('.cp-selection').innerHTML=`<a href="https://solscan.io/account/${wallet}" ${out}>${short(wallet)}</a> · ${markers.length} ${markers.length===1?'trade':'trades'} <button data-clear>Clear ×</button>`
     empty.hidden=!!series
     area.querySelector('svg').style.visibility=series?'visible':'hidden'
     $('.cp-source').textContent='GeckoTerminal · USD'
@@ -222,13 +222,13 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       (list.length?`<div class="cp-row"><b class="Buy">Buys ${money(buy)}</b><b class="Sell">Sells ${money(sell)}</b></div>
         <div class="cp-meter"><div style="width:${100*buy/(buy+sell)}%"></div></div>`:'')
     const filtered=list.filter(t=>!side||side===t.side)
-    $('.cp-rows').innerHTML=filtered.length?`<div class="cp-tr"><span>Side</span><span>Wallet</span><span>Value</span><span>Price</span><span>Tx ↗</span></div>`+
+    $('.cp-rows').innerHTML=filtered.length?`<div class="cp-tr"><span>Side</span><span>Wallet</span><span>Value</span><span>Price</span><span>Tx</span></div>`+
       filtered.slice(0,limit).map(t=>`<div class="cp-tr">
         <strong class="${t.side}">${t.side}</strong>
         <button data-wallet="${t.wallet}" title="${t.wallet}">${short(t.wallet)}</button>
         <b>${money(t.volume)}</b><span>${money(t.price)}</span>
         <a href="https://solscan.io/tx/${t.hash}" title="${esc(new Date(t.time).toLocaleString())} · Solscan" ${out}>${time(t.time)}</a></div>`).join('')+
-      (filtered.length>limit?'<button class="cp-more" data-cp-more>Show more trades ↓</button>':''):
+      (filtered.length>limit?'<button class="cp-more" data-cp-more>Show more trades</button>':''):
       (picked!=null||wallet?'<button data-clear>Show all trades ×</button>':'')+
       (list.length?'<p>No trades match this filter.</p>':'')
   }
@@ -261,7 +261,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     b.textContent='Updating…'
     await Promise.all([refreshQuote(),history(true),advanced&&refreshSwaps()])
     b.disabled=false
-    b.textContent='↻ Refresh'
+    b.textContent='Refresh'
   }
   function select(value){
     picked=null

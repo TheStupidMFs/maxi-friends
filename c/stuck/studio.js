@@ -49,7 +49,7 @@ export function controls({state,api,route,reload,button,person,copy,tell,listed}
     const a=state.data.application
     if(a?.state==='pending'){
       show('Claim under review',`<p>Maxi Friends will check the public code and project account. Keep the proof visible until the review is complete.</p>
-        <a ${out} href="${e(a.proof)}">View submitted proof ↗</a>
+        <a ${out} href="${e(a.proof)}">View submitted proof</a>
         <p>Check Notifications for the decision.</p>${button('withdraw','Withdraw request')}`)
     }else if(a?.state==='draft'){
       show('Confirm project access',`<p>1. Publish this code with your Maxi username on the listed <a href="${listed.x}" ${out}>X account</a>, <a href="${listed.telegram}" ${out}>Telegram channel</a> or <a href="${listed.website}" ${out}>project page</a>.</p>
@@ -108,7 +108,7 @@ export function controls({state,api,route,reload,button,person,copy,tell,listed}
         (items.length?items.map(c=>`<form data-form="review" data-record="${c.id}">
           <small>${c.state==='approved'?'CURRENT MANAGER':'PENDING'} · ${when(c.submitted)}</small>
           ${person({...c,id:c.applicant},'@'+(c.handle||'')+' · '+c.role)}
-          <a href="${e(c.proof)}" ${out}>Inspect proof ↗</a>
+          <a href="${e(c.proof)}" ${out}>Inspect proof</a>
           ${c.state==='pending'?`<div class="proof"><code>${e(c.code)}</code></div>
           <label class="check"><input type="checkbox" name="checked"> I confirmed the code, username and channel.</label>
           <button type="submit" class="primary" name="approved" value="${e(c.code)}">Approve manager</button>`:''}

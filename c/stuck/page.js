@@ -15,7 +15,7 @@ const button=(action,label,style='soft',value='')=>`<button type="button" class=
 const url=location.origin+'/c/stuck/'
 const person=(p,role)=>`<a class="person" href="/people/${Number(p.id)}">
   <span class="face">${e((p.name||'M')[0].toUpperCase())}${p.avatar?.startsWith('https://')?`<img alt="" referrerpolicy="no-referrer" src="${e(p.avatar)}">`:''}</span>
-  <span><b>${e(p.name||p.handle||'Maxi')}</b><small>${e(role||p.intro||'View profile')}</small></span>↗</a>`
+  <span><b>${e(p.name||p.handle||'Maxi')}</b><small>${e(role||p.intro||'View profile')}</small></span><i class="mi mi-external" aria-hidden="true"></i></a>`
 const empty=(title,body,cta='')=>`<div class="empty"><h3>${e(title)}</h3><p>${e(body)}</p>${cta}</div>`
 const state={data:null,profile:listed,room:null,tab:'Floor',watch:token()?null:false,watchFailed:false}
 let timer
@@ -31,8 +31,8 @@ async function copy(text){
 document.addEventListener('error',ev=>{
   if(ev.target.matches?.('.hub img'))ev.target.hidden=true
 },true)
-const staff=()=>state.data?.members.filter(m=>m.accepted)||[]
-const membership=()=>state.data?.members.find(m=>m.id===state.data.viewer)
+const staff=()=>state.data?.members?.filter(m=>m.accepted)||[]
+const membership=()=>state.data?.members?.find(m=>m.id===state.data.viewer)
 function identity(){
   const {profile:p,data:d,watch}=state
   const claim=d?.application
@@ -45,15 +45,15 @@ function identity(){
       <div class="name"><h1>Stuck to 5M</h1>
         <div class="line"><b>$STUCK</b><span class="chain">Solana</span>${d&&!d.claimed?button('claim',label,'badge'):'<span class="badge">'+(d?'Claimed':'Community')+'</span>'}</div>
       </div>
-      <div class="actions">${button('watch',state.watchFailed?'Retry watchlist':watch?'★ Watching':'☆ Watch',watch?'dark':'soft')}
-        <a class="primary" href="${market}">View chart ↗</a></div>
+      <div class="actions">${button('watch',state.watchFailed?'Retry watchlist':watch?'Watching':'Watch',watch?'dark':'soft')}
+        <a class="primary" href="${market}">View chart</a></div>
     </div>`
   $('[data-action="watch"]').disabled=watch===null&&!state.watchFailed
   $('#pinned').innerHTML=p.announcement?`<section class="panel pin"><small>PINNED BY THE TEAM</small><p>${e(p.announcement)}</p></section>`:''
   const links=[['Website',p.website],['X',p.x],['Telegram',p.telegram]].filter(x=>x[1])
   $('#about').innerHTML=`<h2>About $STUCK</h2><p>${e(p.bio||'Stuck to 5M is a Solana token. Follow the market, share a take and meet other Maxis watching $STUCK.')}</p>
-    <div class="links">${links.map(([label,href])=>`<a ${out} href="${e(href)}" title="${e(href)}">${label} ↗</a>`).join('')}</div>
-    ${d?.profile?'':`<small>Listing from <a ${out} href="https://dexscreener.com/solana/${stuck.pairAddress}">DEX Screener ↗</a></small>`}
+    <div class="links">${links.map(([label,href])=>`<a ${out} href="${e(href)}" title="${e(href)}">${label}</a>`).join('')}</div>
+    ${d?.profile?'':`<small>Listing from <a ${out} href="https://dexscreener.com/solana/${stuck.pairAddress}">DEX Screener</a></small>`}
     <div class="contract"><small>Solana contract</small><code>${stuck.tokenAddress}</code>${button('contract','Copy contract','text')}</div>`
   const m=membership()
   $('#invitation').innerHTML=m&&!m.accepted?`<section class="panel"><h2>Join the $STUCK team?</h2><p>Your public profile will appear as ${e(m.role)}. Editing access stays with the manager.</p>
@@ -72,26 +72,26 @@ function feed(){
   const {room:r,tab,profile:p,data}=state
   const live=r?.live||[],jobs=p.jobs,team=staff(),self=data?.manager
   const featured=live.find(c=>c.employeeId===self?.id||team.some(m=>m.id===c.employeeId))
-  $('#featured').innerHTML=featured&&self?`<section class="panel hub-row"><div><small class="onair">● TEAM LIVE · ${e(featured.displayName)}</small><h3>${e(featured.title||'$STUCK')}</h3></div><a class="primary" href="/live/?channel=${encodeURIComponent(featured.uid)}">Watch live →</a></section>`:''
+  $('#featured').innerHTML=featured&&self?`<section class="panel hub-row"><div><small class="onair">TEAM LIVE · ${e(featured.displayName)}</small><h3>${e(featured.title||'$STUCK')}</h3></div><a class="primary" href="/live/?channel=${encodeURIComponent(featured.uid)}">Watch live</a></section>`:''
   const tabs=['Floor','People','Live','Work']
   $('#tabs').innerHTML=tabs.map(t=>`<button data-tab="${t}" aria-pressed="${t===tab}">${t==='Floor'?'The Floor':t}${t==='Live'&&live.length?' • '+live.length:t==='Work'&&jobs.length?' '+jobs.length:''}</button>`).join('')
   let content=''
   if(tab==='Work'){
-    content=jobs.length?`<h2>Open roles</h2>${jobs.map(j=>`<article><h3>${e(j.title)}</h3><p>${e(j.details)}</p><a href="/people/${self.id}">Contact ${e(self.name||self.handle)} →</a></article>`).join('')}`:
-      empty('No open roles right now','Looking to collaborate? Introduce yourself on the Floor.','<a href="/?discuss=STUCK">Introduce yourself →</a>')
+    content=jobs.length?`<h2>Open roles</h2>${jobs.map(j=>`<article><h3>${e(j.title)}</h3><p>${e(j.details)}</p><a href="/people/${self.id}">Contact ${e(self.name||self.handle)}</a></article>`).join('')}`:
+      empty('No open roles right now','Looking to collaborate? Introduce yourself on the Floor.','<a href="/?discuss=STUCK">Introduce yourself</a>')
   }else{
     if(tab==='People'&&self)content+=`<h2>Project team</h2>${person(self,'Community manager')}${team.map(m=>person(m,m.role)).join('')}`
     if(!r)content+='<p>Checking activity…</p>'
     else if(r.error)content+=empty('Activity unavailable','The Floor could not be reached.',button('activity','Try again'))
     else if(tab==='People')content+=`<h2>${Number(r.watchCount)} watching</h2>${r.people?.map(m=>person(m)).join('')||'<p>Only people who share $STUCK on their profile appear here.</p>'}
-      <a href="/markets/?watchlist=1">My watchlist →</a>`
-    else if(tab==='Live')content+=live.length?live.map(c=>`<article><small class="onair">● LIVE · ${e(c.displayName)}</small><h3>${e(c.title||'$STUCK')}</h3><a class="primary" href="/live/?channel=${encodeURIComponent(c.uid)}">Watch live →</a></article>`).join(''):
-      empty('No $STUCK streams on air','Creators can add $STUCK to a stream title to appear here.','<a href="/live/">Browse live streams →</a>')
+      <a href="/markets/?watchlist=1">My watchlist</a>`
+    else if(tab==='Live')content+=live.length?live.map(c=>`<article><small class="onair">LIVE · ${e(c.displayName)}</small><h3>${e(c.title||'$STUCK')}</h3><a class="primary" href="/live/?channel=${encodeURIComponent(c.uid)}">Watch live</a></article>`).join(''):
+      empty('No $STUCK streams on air','Creators can add $STUCK to a stream title to appear here.','<a href="/live/">Browse live streams</a>')
     else content=`<div class="hub-row"><h2>Community feed</h2><a href="/?discuss=STUCK" class="gold">+ Post a take</a></div>`+
       (r.posts?.length?r.posts.map(x=>`<article>${person({id:x.employeeId,name:x.author,avatar:x.avatarUrl},new Date(x.createdAt).toLocaleDateString())}
-        <p>${MF.linkCoins(x.body)}</p><a href="/?post=${Number(x.id)}&thread=1">Join conversation →</a></article>`).join('')+
+        <p>${MF.linkCoins(x.body)}</p><a href="/?post=${Number(x.id)}&thread=1">Join conversation</a></article>`).join('')+
         '<small>Posts match the ticker and can include other contracts.</small>':
-        empty('Start the conversation','What caught your eye on the $STUCK chart? Tag $STUCK in a Floor post to show up here.','<a href="'+market+'&amp;view=advanced">Explore recent trades ↗</a>'))
+        empty('Start the conversation','What caught your eye on the $STUCK chart? Tag $STUCK in a Floor post to show up here.','<a href="'+market+'&amp;view=advanced">Explore recent trades</a>'))
   }
   $('#feed').innerHTML=content
 }
@@ -99,7 +99,7 @@ const fmt=n=>n==null?'—':new Intl.NumberFormat('en-US',{style:'currency',curre
 async function price(){
   $('#market').innerHTML='<b>$STUCK · USD</b><p>Checking the market…</p>'
   const q=await getQuote().catch(()=>null)
-  $('#market').innerHTML=`<div class="hub-row"><b>$STUCK · USD</b><a href="${market}&amp;view=advanced">Advanced ↗</a></div>`+(q?
+  $('#market').innerHTML=`<div class="hub-row"><b>$STUCK · USD</b><a href="${market}&amp;view=advanced">Advanced</a></div>`+(q?
     `<div class="line"><strong>${'$'+Number(q.priceUsd.toPrecision(4)).toLocaleString('en-US',{maximumFractionDigits:14})}</strong>
     ${Number.isFinite(q.change24h)?`<b class="${q.change24h<0?'loss':'gain'}">${q.change24h>0?'+':''}${q.change24h.toFixed(2)}% · 24h</b>`:''}</div>
     <div class="hub-row"><div><small>Market cap</small>${fmt(q.marketCapUsd)}</div><div><small>Liquidity</small>${fmt(q.liquidityUsd)}</div><div><small>24h volume</small>${fmt(q.volume24hUsd)}</div></div>

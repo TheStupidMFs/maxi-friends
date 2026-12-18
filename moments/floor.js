@@ -57,7 +57,7 @@ function open(){
  const missed=rows.filter(x=>x[3]>lastVisit&&x[3]<=feed.now)
  const catchup=feed.viewer&&lastVisit&&missed.length?'<b>'+missed.length+' new '+(missed.length===1?'headline':'headlines')+' since your last visit</b>':''
  const date=new Date(feed.s.today+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})
- const line=([label,url,key,time])=>`<a class="mx-line" href="${e(url)}"><span>${e(label)}</span><small>${time?new Date(time).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'→'}</small></a>`
+ const line=([label,url,key,time])=>`<a class="mx-line" href="${e(url)}"><span>${e(label)}</span><small>${time?new Date(time).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Open'}</small></a>`
  const headlines=rows.filter(row=>row[3]!=null)
  d.classList.add('mx-daily')
  d.querySelector('section').innerHTML=`<div class="mx-today">

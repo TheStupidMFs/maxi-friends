@@ -37,7 +37,7 @@
 .paths svg{width:44px;height:44px;stroke:#191920;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .paths strong,.build-paths b{font-size:21px;line-height:1.16;letter-spacing:-.045em;margin:13px 0 6px}
 .paths span,.build-paths span{font-size:14px;line-height:1.36;color:#554f47}
-.paths a:after{content:'→';position:absolute;top:20px;right:17px;font:bold 20px/29px Arial;width:30px;text-align:center;border:var(--net-line);border-radius:50%}
+.paths a:after{content:'';position:absolute;top:24px;right:18px;width:20px;height:20px;background:currentColor;mask:var(--mi-next) center/contain no-repeat}
 .paths a:first-child{background:#ffdf55}
 .paths a:first-child span{color:#403412}
 .paths a:first-child:after{background:#181a21;color:white;border-color:transparent}

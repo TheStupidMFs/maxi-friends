@@ -87,7 +87,7 @@
             <img src="/assets/app-icon.png" alt="">
             <span><small>MAXI FRIENDS</small><strong id="maxi-studio-title">BUILDER STUDIO</strong></span>
           </div>
-          <div class="maxi-studio-header-copy"><b>IDEA → WORK → PROOF → REVENUE</b><span>Build before you launch.</span></div>
+          <div class="maxi-studio-header-copy"><b>IDEA WORK PROOF REVENUE</b><span>Build before you launch.</span></div>
           <button type="button" class="maxi-studio-close" data-studio-close aria-label="Close Builder Studio">×</button>
         </header>
         <div class="maxi-studio-stripe"><i></i><i></i><i></i></div>
@@ -187,7 +187,7 @@
       : { goal: "Get ten qualified people to join the waitlist, preorder or request the first version.", needs: "Designer, content creator, early tester", terms: "List the fixed payment, commission or revenue share before anyone contributes." };
     root.innerHTML = `
       <section class="maxi-form-page">
-        <button type="button" class="maxi-back-button" data-back-launch>← BACK TO LAUNCH ROOMS</button>
+        <button type="button" class="maxi-back-button" data-back-launch>BACK TO LAUNCH ROOMS</button>
         <div class="maxi-form-intro"><span>${selected.icon}</span><div><small>NEW ${selected.title}</small><h2>MAKE THE IDEA REAL ENOUGH TO TEST.</h2><p>This creates a working draft in this browser. You can copy the complete brief and invite people when it is ready.</p></div></div>
         <form class="maxi-room-form">
           <label>PROJECT NAME<input name="title" maxlength="90" required placeholder="Give people something clear to remember."></label>
@@ -322,7 +322,7 @@
   function renderDesignForm(root) {
     root.innerHTML = `
       <section class="maxi-form-page">
-        <button type="button" class="maxi-back-button" data-back-design>← BACK TO DESIGN DESK</button>
+        <button type="button" class="maxi-back-button" data-back-design>BACK TO DESIGN DESK</button>
         <div class="maxi-form-intro"><span>DD</span><div><small>NEW DESIGN SUBMISSION</small><h2>SHOW US WHAT SHOULD EXIST.</h2><p>Your draft stays on this device while the submission workflow is being tested.</p></div></div>
         <form class="maxi-room-form">
           <label>DESIGN NAME<input name="title" required maxlength="90" placeholder="Name the concept."></label>

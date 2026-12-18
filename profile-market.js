@@ -11,7 +11,7 @@
       <span>Enter percentages by hand. Only the coins and percentages you publish here appear on your profile. This does not read your wallet.</span>
       <div class="rows"></div>
       <button type="button" class="add">Add coin</button>
-      <a href="/markets/?watchlist=1">Manage watchlist visibility →</a>
+      <a href="/markets/?watchlist=1">Manage watchlist visibility</a>
       <div class="preview" aria-live="polite"></div>
       <button type="submit">Preview changes</button>
       <button type="button" class="clear" ${data.items.length?'':'hidden'}>Remove public snapshot</button>
@@ -194,7 +194,7 @@
     }).catch(()=>{})
     api('/market/profile-watchlist?employeeId='+id).then(({items})=>{
       if(!items?.length)return
-      zone.querySelector('.public-list').innerHTML=`<section class="public-market-watchlist"><header><h2>Watching</h2><a href="/markets/">Markets →</a></header>
+      zone.querySelector('.public-list').innerHTML=`<section class="public-market-watchlist"><header><h2>Watching</h2><a href="/markets/">Markets</a></header>
         <div class="profile-watch-grid">${items.map(x=>`<a href="${x.chainId?'/markets/?dex='+encodeURIComponent(x.assetKey):coin(x.symbol)}">${MF.coinImage(x,false)}<span><b>$${esc(x.symbol)}</b><small>${esc(x.chainId||x.name)}</small></span></a>`).join('')}</div></section>`
     }).catch(()=>{})
   }

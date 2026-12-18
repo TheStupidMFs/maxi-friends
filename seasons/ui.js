@@ -28,5 +28,5 @@ export function careerStrip(d){
  const honor=d.history[0]
  const count=stats.shifts&&!d.display?.includes('shifts')?stats.shifts+(stats.shifts===1?' clock-in · ':' clock-ins · '):''
  return art(worn,p.name,d.joined?title(s.n)+' / '+s.name:honor?title(honor.season)+' / '+honor.badge:'MAXI Friends')+
- `<a class="sx-career" href="/seasons/#career?id=${p.id}">${count}View career →</a>`
+ `<a class="sx-career" href="/seasons/#career?id=${p.id}">${count}View career</a>`
 }

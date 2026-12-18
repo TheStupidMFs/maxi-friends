@@ -101,7 +101,7 @@
         <span>${relativeTime(market.updatedAt)}${stale ? ' · showing the last available snapshot' : ''}</span>
         ${full
           ? `<a href="${escapeHtml(market.sourceUrl || 'https://www.coingecko.com/')}" target="_blank" rel="noopener noreferrer">Data: ${escapeHtml(market.source || 'CoinGecko')}</a>`
-          : '<a class="market-rail-link" href="/markets/">View markets <span aria-hidden="true">→</span></a>'}
+          : '<a class="market-rail-link" href="/markets/">View markets <span aria-hidden="true"><i class="mi mi-next" aria-hidden="true"></i></span></a>'}
       </footer>
       ${error ? `<p class="market-refresh-note">Live refresh unavailable. Showing the last saved snapshot.</p>` : ''}
     </div>`
@@ -111,7 +111,7 @@
     return `<section class="maxi-market-tape" aria-label="Live cryptocurrency market">
       <button class="market-tape-label" type="button" data-market-open><i></i><span>MARKET</span></button>
       <div class="market-tape-quotes">${market ? marketItemsMarkup() : '<span class="market-tape-loading">Checking BTC, ETH and SOL…</span>'}</div>
-      <button class="market-tape-more" type="button" data-market-open aria-label="Open Market Pulse">MARKETS <span>↗</span></button>
+      <button class="market-tape-more" type="button" data-market-open aria-label="Open Market Pulse">MARKETS <span><i class="mi mi-external" aria-hidden="true"></i></span></button>
     </section>`
   }
 
@@ -158,7 +158,7 @@
       <section role="dialog" aria-modal="true" aria-labelledby="market-drawer-title">
         <div class="market-drawer-head"><div><small>MAXI FRIENDS</small><h2 id="market-drawer-title">Market Pulse</h2></div><button type="button" data-market-close aria-label="Close">×</button></div>
         <div class="market-drawer-body">${overviewMarkup(true)}</div>
-        <div class="mf-mini-brief"><a class="mf-action main" href="/markets/">Open Markets →</a><div class="mf-interest"></div><div class="mf-news"></div></div>
+        <div class="mf-mini-brief"><a class="mf-action main" href="/markets/">Open Markets</a><div class="mf-interest"></div><div class="mf-news"></div></div>
         <p class="market-disclaimer">Market information may be delayed and is provided for informational purposes only. Nothing on Maxi Friends is financial advice.</p>
       </section>`
     document.body.appendChild(drawer)

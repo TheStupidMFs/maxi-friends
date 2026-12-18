@@ -158,7 +158,7 @@
     const item = manuals().find((manual) => manual.id === id);
     if (!item) return renderLibrary();
     root.innerHTML = `
-      <button type="button" class="maxi-manual-back" data-back-manual>← BACK TO LIBRARY</button>
+      <button type="button" class="maxi-manual-back" data-back-manual>BACK TO LIBRARY</button>
       <article class="maxi-manual-detail">
         <header><div><span>${escapeHtml(item.kind)} · ${escapeHtml(item.format)}</span><h2>${escapeHtml(item.title)}</h2><p>${escapeHtml(item.summary)}</p></div><aside><small>CREATED BY</small><strong>${escapeHtml(item.creator)}</strong><b>${item.kind === "FREE INSIGHT" ? "FREE" : `$${escapeHtml(item.price)}`}</b></aside></header>
         <section><small>WHY THIS CREATOR?</small><p>${escapeHtml(item.proof)}</p></section>

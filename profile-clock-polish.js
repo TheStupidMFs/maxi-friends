@@ -161,7 +161,7 @@
     trigger.setAttribute("aria-label", "Show replies or reposts");
     trigger.setAttribute("aria-haspopup", "menu");
     trigger.setAttribute("aria-expanded", "false");
-    trigger.textContent = "▾";
+    trigger.innerHTML = '<i class="mi mi-more" aria-hidden="true"></i>';
 
     const menu = document.createElement("div");
     menu.className = "profile-activity-popover";
@@ -280,7 +280,7 @@
       button = document.createElement("button");
       button.type = "button";
       button.className = "maxi-context-back";
-      button.innerHTML = '<span aria-hidden="true">←</span><b></b>';
+      button.innerHTML = '<span aria-hidden="true"><i class="mi mi-back" aria-hidden="true"></i></span><b></b>';
       button.addEventListener("click", () => {
         const target = button.dataset.parent;
         const referrer = document.referrer;

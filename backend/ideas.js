@@ -127,7 +127,7 @@ export async function ideas(req,url,env,cors,h){
  const now=Date.now()
  const publish=async()=>{
   if(!await one("SELECT 1 FROM employees WHERE id=? AND status='ACTIVE' AND is_public=1",me))
-   fail(403,'Make your profile public in Me → Account before posting.')
+   fail(403,'Make your profile public in Me / Account before posting.')
  }
  if(name==='pitch'&&!get){
   await publish()

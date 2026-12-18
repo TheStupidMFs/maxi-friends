@@ -1,4 +1,4 @@
-import {billingPanel} from './billing.js'
+import {billingPanel} from './billing.js?v=help1'
 import {prepare,paint,cardImage} from './card.js?v=plus1'
 import {renderTools} from './art.js'
 import {tiers,getMembership} from './tiers.js'
@@ -73,7 +73,7 @@ function render(member,balance,award){
    '<a class="plan" href="/wallet">Wallet &amp; access</a>'+
    (member.count?'<a class="plan" href="/shift/#membership">Manage business licenses</a><a class="plan" href="/holder-chat">Holder chat</a>':'')+
    '<a class="plan" href="/shift/#bank">MAXI Bucks history</a>'+
-   ($('#plus').hidden?'':'<button class="plan" id="view-plus">View MAXI+ and billing →</button>')+
+   ($('#plus').hidden?'':'<button class="plan" id="view-plus">View MAXI+ and billing</button>')+
    '<p class="note">Card designs follow your verified collection. No subscription is required for holder benefits.</p>')
   if($('#view-plus'))$('#view-plus').onclick=()=>{dialog.close();$('#plus').scrollIntoView({block:'center'})}
  }

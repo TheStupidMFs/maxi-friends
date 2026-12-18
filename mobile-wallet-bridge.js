@@ -63,10 +63,10 @@
         <h2 id="mm-wallet-title">OPEN IN YOUR WALLET</h2>
         <p class="mm-wallet-copy">Choose the wallet you use. Maxi Friends will reopen there so you can sign in.</p>
         <a class="mm-wallet-option mm-wallet-option--phantom" href="${phantom}">
-          <span class="mm-wallet-logo">👻</span><span><strong>PHANTOM</strong><small>Open Maxi Friends</small></span><b>→</b>
+          <span class="mm-wallet-logo"><i class="mi mi-wallet" aria-hidden="true"></i></span><span><strong>PHANTOM</strong><small>Open Maxi Friends</small></span><b><i class="mi mi-next" aria-hidden="true"></i></b>
         </a>
         <a class="mm-wallet-option mm-wallet-option--solflare" href="${solflare}">
-          <span class="mm-wallet-logo">☀</span><span><strong>SOLFLARE</strong><small>Open Maxi Friends</small></span><b>→</b>
+          <span class="mm-wallet-logo"><i class="mi mi-wallet" aria-hidden="true"></i></span><span><strong>SOLFLARE</strong><small>Open Maxi Friends</small></span><b><i class="mi mi-next" aria-hidden="true"></i></b>
         </a>
         <button class="mm-wallet-copy-link" type="button">COPY LINK FOR ANOTHER WALLET</button>
         <p class="mm-wallet-safe">Signing in is free and never moves funds.</p>

@@ -11,7 +11,7 @@ const safe=u=>{try{const x=new URL(u);return x.protocol==='https:'?e(x.href):''}
 const tag=(text)=>'<small>'+e(text)+'</small>'
 const block=(title,html,kicker='')=>'<section class="pane">'+(kicker?tag(kicker):'')+'<h2>'+e(title)+'</h2>'+html+'</section>'
 const columns=(a,b)=>'<div class="grid"><div class="stack">'+a+'</div><div class="stack">'+b+'</div></div>'
-const row=(url,name,meta='',end='↗')=>'<a class="row" href="'+url+'"><div><strong>'+e(name)+'</strong><small>'+e(meta)+'</small></div><em>'+end+'</em></a>'
+const row=(url,name,meta='',end='')=>'<a class="row" href="'+url+'"><div><strong>'+e(name)+'</strong><small>'+e(meta)+'</small></div><em>'+end+'</em></a>'
 const btn=(url,text)=>'<a class="btn" href="'+url+'">'+e(text)+'</a>'
 const fine=text=>'<p class="fine">'+e(text)+'</p>'
 const msg=text=>{clearTimeout(toastTimer);$('error').textContent=text;$('error').hidden=false;toastTimer=setTimeout(()=>$('error').hidden=true,4600)}
@@ -40,7 +40,7 @@ function sound(){
 const stats=()=>'<div class="stats"><div><b>'+state.total+'</b>'+tag('Shifts')+'</div><div><b>'+state.streak+'</b>'+tag('Day streak')+'</div><div><b>'+state.balance+'</b>'+tag('MAXI Bucks')+'</div></div>'
 function recorder(){
  const name=state?.person.name||'Future member'
- return '<section class="machine"><div class="rail">'+tag('MF / 01 • Time recorder')+'<span class="mono"><i class="led"></i>Online</span></div><div id="time">'+now()+' <small>PT</small></div><div class="feed"><div class="ticket"><div class="rail"><img src="/assets/maxi-wordmark.svg" alt="Maxi Friends"><div class="bars"></div></div><h2>'+e(name)+'</h2><div class="mono">Employee '+e(state?.person.number||'—')+'</div><div class="rule rail">'+tag(date(state?.today||day(),{weekday:'short',month:'short',day:'numeric'}))+'<b class="mono">AM / PM</b></div></div></div><div class="slot"></div><button class="btn" id="punch">'+(account?'Clock in →':'Sign in to clock in →')+'</button>'+fine('One punch per Pacific day · Briefing included')+'</section>'
+ return '<section class="machine"><div class="rail">'+tag('MF / 01 • Time recorder')+'<span class="mono"><i class="led"></i>Online</span></div><div id="time">'+now()+' <small>PT</small></div><div class="feed"><div class="ticket"><div class="rail"><img src="/assets/maxi-wordmark.svg" alt="Maxi Friends"><div class="bars"></div></div><h2>'+e(name)+'</h2><div class="mono">Employee '+e(state?.person.number||'—')+'</div><div class="rule rail">'+tag(date(state?.today||day(),{weekday:'short',month:'short',day:'numeric'}))+'<b class="mono">AM / PM</b></div></div></div><div class="slot"></div><button class="btn" id="punch">'+(account?'Clock in':'Sign in to clock in')+'</button>'+fine('One punch per Pacific day · Briefing included')+'</section>'
 }
 function locked(){
  root.innerHTML=columns(recorder(),'<section class="hq-start"><small>YOUR DAILY SHIFT</small><h2>'+(state?'Pick up where you left off.':'Your day starts here.')+'</h2><p>Clock in for your market briefing, skill matches and three daily missions.</p>'+(state?stats():'')+'<div class="inline"><button class="btn" data-gs="handshakes">Handshakes</button>'+btn('/live/','Live')+btn('/district/','Network')+'</div></section>'+block('Daily rewards',empty('The free rate is 25 MAXI Bucks per Pacific day. Check My Membership for your current rate. Verified holders earn 50 with 1–2 NFTs, 65 with 3–4, 80 with 5–9 and 100 with 10 or more.')+fine('Virtual rewards only. No cash value, withdrawals or promised token conversion.')))
@@ -167,8 +167,8 @@ async function load(current){
   const data=current||await request('state')
   if(v!==version)return
   state=data
-  $('cash').hidden=false;$('cash').textContent=amount(state.balance)+' →'
-  if(state.active&&!state.award){const claimed=await request('claim',{});if(v!==version)return;state=claimed;$('cash').textContent=amount(state.balance)+' →'}
+  $('cash').hidden=false;$('cash').textContent=amount(state.balance)+''
+  if(state.active&&!state.award){const claimed=await request('claim',{});if(v!==version)return;state=claimed;$('cash').textContent=amount(state.balance)+''}
   if(key==='bank'||key==='store'){
    const d=await request('hq')
    if(v!==version)return

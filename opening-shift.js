@@ -113,7 +113,7 @@ export function offerShift({el, shift, today, date, recorder, punch, brief, vali
         <p id="op-copy"></p>
       </div>
       <div class="op-controls">
-        <button class="op-punch" autofocus>Clock in <span aria-hidden="true">→</span></button>
+        <button class="op-punch" autofocus>Clock in <span aria-hidden="true"><i class="mi mi-next" aria-hidden="true"></i></span></button>
         <button class="op-skip">Maybe later</button>
       </div>
       <p role="alert"></p>
@@ -121,7 +121,7 @@ export function offerShift({el, shift, today, date, recorder, punch, brief, vali
     <div class="op-coffee">
       <button class="op-preview" aria-label="View Clock In Coffee in 3D">
         <img src="/coffee/clock-in.webp" width="78" height="139" alt="">
-        <span>↻ View in 3D</span>
+        <span>View in 3D</span>
       </button>
       <div class="op-offer">
         <div class="op-tag">Coming soon</div>
@@ -140,7 +140,7 @@ export function offerShift({el, shift, today, date, recorder, punch, brief, vali
       </div>
     </div>
     <div class="op-viewer" hidden>
-      <div><button class="op-back">← Back to coffee</button><a href="${model}" target="_blank" rel="noopener noreferrer">Open viewer</a></div>
+      <div><button class="op-back">Back to coffee</button><a href="${model}" target="_blank" rel="noopener noreferrer">Open viewer</a></div>
       <h3 id="op-model">Clock In Coffee</h3>
       <p>Drag to rotate the box once it loads.</p>
       <div class="op-frame"></div>
@@ -181,7 +181,7 @@ export function offerShift({el, shift, today, date, recorder, punch, brief, vali
       if (!dialog.open || !valid()) return close()
       paint(claim)
       dialog.classList.add('bell-rung')
-      action.innerHTML = 'Daily brief <span aria-hidden="true">→</span>'
+      action.innerHTML = 'Daily brief <span aria-hidden="true"><i class="mi mi-next" aria-hidden="true"></i></span>'
       action.onclick = () => { close(); brief() }
       skip.textContent = 'Go to the Floor'
     } catch (error) {

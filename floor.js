@@ -38,7 +38,7 @@ function draw(card,rows){
   r.poll.innerHTML='<div><b>Next 24h · $'+r.symbol+'</b><small>'+n+' vote'+(n===1?'':'s')+'</small></div><div>'+Object.keys(polls).map(k=>{
    const a=active(k),pct=n?Math.round(100*(a?.total||0)/n):0
    return '<button style="--pct:'+pct+'%" aria-pressed="'+!!a?.mine+'" data-choice="'+k+'">'+polls[k]+(n?'<strong>'+pct+'%</strong>':'')+'</button>'
-  }).join('')+'</div><a href="/markets/?tool=radar&coin='+r.symbol+'">Compare with trader positions →</a>'
+  }).join('')+'</div><a href="/markets/?tool=radar&coin='+r.symbol+'">Compare with trader positions</a>'
  }
 }
 async function pick(b){

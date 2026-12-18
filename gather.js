@@ -162,7 +162,7 @@ async function handInbox(){
   const data=all.filter(filter)
   return data.length?section(label+' · '+data.length,data.map(x=>row(person({...x,mode:x.state==='pending'?x.context+' · '+fmt(x.created):x.received>Date.now()+offsetMs-dayMs?'Said hi · '+fmt(x.received):'Connected on '+x.context})+actions(buttons(x)))).join('')):''
  }
- return intro+'<a class="gs-btn gs-yellow" href="/district/#people">Meet people →</a>'+
+ return intro+'<a class="gs-btn gs-yellow" href="/district/#people">Meet people</a>'+
  group('Waiting for you',x=>gesture(x)[0]==='accept',x=>btn('accept','Accept',x.id,'gs-main')+btn('decline','Decline',x.id))+
  group('Friends',x=>x.state==='accepted',x=>shakeButton(x.id)+btn('person','Manage',x.id))+
  group('Sent',x=>x.state==='pending'&&x.sender===myId,x=>btn('remove','Cancel request',x.id))+
@@ -225,7 +225,7 @@ async function render(tab,v){
     const group=d.available.filter(x=>x.mode===mode)
     return '<details><summary>'+esc(mode)+' · '+group.length+'</summary>'+group.map(x=>row(person(x)+shakeButton(x.id))).join('')+'</details>'
    }).join('')
-   return tabs+section('Right now',actions(btn('available','Set my status','','gs-yellow')+btn('start','New chart post')+'<a href="/live/">Live directory ↗</a>')+(people||empty('Nobody has shared a status yet.'))+
+   return tabs+section('Right now',actions(btn('available','Set my status','','gs-yellow')+btn('start','New chart post')+'<a href="/live/">Live directory</a>')+(people||empty('Nobody has shared a status yet.'))+
    (on?.length?on.map(x=>row(`<a href="/live/?channel=${enc(x.uid)}">Live · ${esc(x.displayName)}</a>`)).join(''):empty(live?'No one is broadcasting right now.':'Live status unavailable.')))+
    section('Attention · 24 hours',d.hot.map(x=>row(coin(x.asset,x.label)+'<b>'+x.total+(x.total===1?' Maxi':' Maxis')+'</b>')).join('')||empty('No public chart activity yet.'))+
    section('On the Floor',cards(d))
@@ -245,12 +245,12 @@ async function render(tab,v){
    section('Coming up',d.shows.map(x=>row('<a href="/live/?channel='+enc(x.uid)+'">'+esc(x.name)+'</a>'+fmt(x.starts_at))).join('')||empty('No scheduled shows from your follows.'))
   }
   return tabs+section('Handshakes',d.links.map(x=>row(person(x)+btn('person',x.state==='pending'?(x.sender===d.viewer?'Sent':'Respond'):'Connected',x.id))).join('')||empty('Open a public profile to exchange a handshake.'))+
-   actions(btn('available',d.activity?.mode||'Set my status')+'<a href="/alerts">Alerts ↗</a>')+section('My posts and invites',cards(d))
+   actions(btn('available',d.activity?.mode||'Set my status')+'<a href="/alerts">Alerts</a>')+section('My posts and invites',cards(d))
  }
  if(tab==='start'){
   return empty('Choose a chart to post a receipt, host a meetup, start a project or seal a capsule.')+
     actions(['BTC','ETH','SOL','DOGE','XRP','AVAX','LINK'].map(k=>'<a class="gs-chip" href="'+assetUrl(k)+'&panel=room">'+k+'</a>').join(''))+
-    '<p><a href="/markets/">Find another coin or contract →</a></p>'
+    '<p><a href="/markets/">Find another coin or contract</a></p>'
  }
  if(tab==='person'){
   const d=await api('person?target='+Number(v))
@@ -267,7 +267,7 @@ async function render(tab,v){
  if(tab==='room'||tab==='attention'||tab==='credit'){
   const d=await api('room?asset='+enc(v))
   if(tab==='credit'){
-   const chain=d.lineage.length?section('Shared introductions',d.lineage.map(x=>row(link(x.via,x.source)+' → '+link(x.owner,x.recipient))).join('')):''
+   const chain=d.lineage.length?section('Shared introductions',d.lineage.map(x=>row(link(x.via,x.source)+' '+link(x.owner,x.recipient))).join('')):''
    if(!token())return chain+login()
    if(d.credit)return chain+empty('You already gave credit for this discovery.')+link(d.credit,'View profile')+actions(btn('uncredit','Remove credit'))
    return chain+empty('Who introduced you to this coin? Their profile shows the total. Sharing your name is optional.')+
@@ -279,11 +279,11 @@ async function render(tab,v){
     section('Here now · '+(d.here[0]?.total||0),empty('Only people who opt in appear. You leave automatically when you close this chart.')+btn('here',present?'Go invisible':'Show me here',v,'gs-yellow')+
     d.here.map(x=>row(person(x)+(x.id!==d.viewer?shakeButton(x.id):'You'))).join(''))+
     section('Start something',actions(Object.entries(labels).map(([key,l])=>btn('create',l,key)).join(''))+
-    '<a href="/?discuss='+enc(activeSymbol)+'">Discuss on the Floor →</a>')+section('Chart posts',cards(d))
+    '<a href="/?discuss='+enc(activeSymbol)+'">Discuss on the Floor</a>')+section('Chart posts',cards(d))
  }
  if(tab==='create'){
   if(!token())return login()
-  if(!(await api('room?asset='+enc(activeKey))).canPublish)return empty('A verified Stupid MF holder account is required to publish original Floor posts. You can reply and join invitations.')+'<a href="/wallet">Check verification →</a>'
+  if(!(await api('room?asset='+enc(activeKey))).canPublish)return empty('A verified Stupid MF holder account is required to publish original Floor posts. You can reply and join invitations.')+'<a href="/wallet">Check verification</a>'
   const timed=['meet','capsule'].includes(v)
   return empty(activeKey+' · '+(v==='capsule'?'Only the invitation appears until the message unlocks. Avoid confidential information.':'This will appear on the public Floor.'))+
   `<form data-form="publish"><label>${esc({build:'What do you need help with?',capsule:'Message to reveal',meet:'What will happen when you meet?',receipt:'Your take, as of today'}[v])}
@@ -328,7 +328,7 @@ async function open(tab,v='',msg=''){
  try{
   const html=await render(tab,v)
   if(rev!==generation)return
-  const back=activeKey&&['attention','credit','create','thread','person'].includes(tab)?btn('room','← '+activeSymbol+' room',activeKey,'gs-subtle'):''
+  const back=activeKey&&['attention','credit','create','thread','person'].includes(tab)?btn('room',''+activeSymbol+' room',activeKey,'gs-subtle'):''
   content.innerHTML=back+html
  }catch(e){if(rev===generation){content.innerHTML=btn('retry','Try again');showError(e)}}
 }
@@ -497,7 +497,7 @@ function decoratePosts(){
   api('cards?ids='+batch.map(p=>Number(p.dataset.post)).join(',')).then(d=>{
    for(const c of d.cards){
     const post=batch.find(p=>+p.dataset.post===c.post)
-    post?.querySelector('p')?.insertAdjacentHTML('afterend','<div class="gs gs-inline">'+btn('thread',c.kind==='receipt'?price(c.price)+' · '+c.provider+' · Revisit':labels[c.kind]+' · '+(c.closed?'Closed':c.opened?'Open':c.total+' joined')+' →',c.post)+coin(c.asset)+'</div>')
+    post?.querySelector('p')?.insertAdjacentHTML('afterend','<div class="gs gs-inline">'+btn('thread',c.kind==='receipt'?price(c.price)+' · '+c.provider+' · Revisit':labels[c.kind]+' · '+(c.closed?'Closed':c.opened?'Open':c.total+' joined')+'',c.post)+coin(c.asset)+'</div>')
    }
   }).catch(()=>batch.forEach(p=>p.querySelector('p')?.insertAdjacentHTML('afterend','<div class="gs">'+btn('thread','Open conversation',p.dataset.post)+'</div>')))
  }

@@ -44,22 +44,22 @@ const resources={
 `FIRST STREAM CHECKLIST
 
 15 minutes before
-□ Close private tabs and turn on Do Not Disturb.
-□ Capture a single window instead of your whole display.
-□ Set up Starting Soon, Live and Be Right Back scenes. Add a mute shortcut.
-□ Keep your stream key out of every scene.
+- Close private tabs and turn on Do Not Disturb.
+- Capture a single window instead of your whole display.
+- Set up Starting Soon, Live and Be Right Back scenes. Add a mute shortcut.
+- Keep your stream key out of every scene.
 
 5 minutes before
-□ In OBS, record a local 30-second clip. Talk over music or gameplay and switch scenes.
-□ Stop recording. Listen with headphones. Is your voice clear above the other audio? If you hear an echo, check for duplicate mic sources.
-□ Watch the clip on a phone. Can you read the titles?
+- In OBS, record a local 30-second clip. Talk over music or gameplay and switch scenes.
+- Stop recording. Listen with headphones. Is your voice clear above the other audio? If you hear an echo, check for duplicate mic sources.
+- Watch the clip on a phone. Can you read the titles?
 
 At launch
-□ Confirm the channel and stream title. Select Starting Soon, start streaming and check the live page on a muted second device.
-□ Switch to Live, unmute and tell viewers what you’re doing.
+- Confirm the channel and stream title. Select Starting Soon, start streaming and check the live page on a muted second device.
+- Switch to Live, unmute and tell viewers what you’re doing.
 
 After
-□ Stop the stream, confirm the channel is offline and note the timestamps of your best moments.`],
+- Stop the stream, confirm the channel is offline and note the timestamps of your best moments.`],
  clips:[{...starter,id:'clips',title:'Short-form clip planner',summary:'Turn one stream highlight into a short video with a hook, a payoff and a clean cut.'},
 `SHORT-FORM CLIP PLANNER
 
@@ -80,10 +80,10 @@ Action: Cut between the play and the creator’s reaction.
 Payoff: Hold the final score for a beat.
 
 Export check
-□ Crop vertically for mobile and keep the subject in frame.
-□ Proofread captions. Keep them clear of app controls.
-□ Watch once muted and once with sound.
-□ Credit the creator and link the original with permission.`]
+- Crop vertically for mobile and keep the subject in frame.
+- Proofread captions. Keep them clear of app controls.
+- Watch once muted and once with sound.
+- Credit the creator and link the original with permission.`]
 }
 const marks={
  brief:'<path d="M35 20H96L116 40V120H35Z" fill="white"/><path d="M96 20V41H116M50 58H96M50 73H89M50 88H72"/><path d="M80 110L85 88L126 47L143 64L102 105Z" fill="#ff5941"/><path d="M85 88L102 105M117 56L134 73"/>',
@@ -140,7 +140,7 @@ async function load(msg=''){
 }
 function card(i){
  return `<article class="listing">${cover(i)}<small>${label[i.kind]}${i.duration?' · '+i.duration+' min':''}${i.status==='draft'?' · PRIVATE DRAFT':''}</small><h3>${safe(i.title)}</h3><p>${safe(i.summary)}</p>
- <div class="creator${Object.hasOwn(resources,i.id)?" brand":""}">${i.profile?'<a href="/people/'+Number(i.profile)+'">'+safe(i.creator)+'</a>':safe(i.creator)}${i.rating?' · ★ '+i.rating:''}${btn('view',i.mine?'Manage':'View',i.id,'primary')}</div></article>`
+ <div class="creator${Object.hasOwn(resources,i.id)?" brand":""}">${i.profile?'<a href="/people/'+Number(i.profile)+'">'+safe(i.creator)+'</a>':safe(i.creator)}${i.rating?' · '+i.rating+'/5':''}${btn('view',i.mine?'Manage':'View',i.id,'primary')}</div></article>`
 }
 function render(){
  if(!hub) $('.hero').hidden=desk
@@ -162,12 +162,12 @@ function orders(){
  const mine=data.items.filter(i=>i.mine)
  if(data.network){
    const history=data.orders.map(o=>`<article><h3>${safe(o.title)}</h3>${btn('order',o.kind==='product'?'Open guide':'View details',o.id)}</article>`).join('')
-   $('#desk').innerHTML='<div class="actions"><a class="button primary" href="/inbox">Open Inbox →</a>'+btn('refresh','Refresh')+'</div><h2>My offers</h2><div class="grid">'+(mine.map(card).join('')||'<p>Your shared offers will appear here.</p>')+'</div>'+(history?'<h2>Guides &amp; history</h2><div class="grid">'+history+'</div>':'')
+   $('#desk').innerHTML='<div class="actions"><a class="button primary" href="/inbox">Open Inbox</a>'+btn('refresh','Refresh')+'</div><h2>My offers</h2><div class="grid">'+(mine.map(card).join('')||'<p>Your shared offers will appear here.</p>')+'</div>'+(history?'<h2>Guides &amp; history</h2><div class="grid">'+history+'</div>':'')
    return
  }
  const gross=data.orders.filter(o=>o.selling&&['complete','active'].includes(o.status)&&o.cents)
  const net=gross.reduce((v,o)=>v+o.cents-Math.round(o.cents/20),0)
- $('#desk').innerHTML=actions(hub?'':btn('back','← Browse'),hub?'':btn('sell','＋ Start selling','','yellow'),btn('refresh','Refresh'),data.cards?btn('onboard',data.ready?'Check payouts':'Set up payouts'):'')+
+ $('#desk').innerHTML=actions(hub?'':btn('back','Browse'),hub?'':btn('sell','＋ Start selling','','yellow'),btn('refresh','Refresh'),data.cards?btn('onboard',data.ready?'Check payouts':'Set up payouts'):'')+
  '<h2>My orders</h2><div class="grid">'+(data.orders.map(o=>`<article><small>${o.selling?'Selling':'Buying'} · ${status[o.status]}</small><h3>${safe(o.title)}</h3><div class="row"><b>${price(o)}</b>${btn('order','Open order',o.id,'primary')}</div></article>`).join('')||'<p>Orders and incoming requests will appear here.</p>')+'</div>'+
  '<h2>My earnings</h2><p>'+money(net)+' after the 5% marketplace fee, before processing fees. '+(data.cards?'See Stripe for settlement and bank payouts.':'Paid checkout is offline.')+'</p>'+
  '<h2>My listings</h2><div class="grid">'+(mine.map(card).join('')||'<p>You haven’t listed anything yet.</p>')+'</div>'
@@ -252,7 +252,7 @@ function order(id){
  }
  if(o.status==='complete'){
    if(o.kind==='product'&&!s)content+=btn('read','Read guide',id,'primary')
-   if(!o.score&&(!s||o.kind==='swap'))content+='<p>Rate this exchange</p>'+actions(...[1,2,3,4,5].map(n=>btn('rate',n+' ★',id+':'+n)))
+   if(!o.score&&(!s||o.kind==='swap'))content+='<p>Rate this exchange</p>'+actions(...[1,2,3,4,5].map(n=>btn('rate',n+'/5',id+':'+n)))
  }
  show(o.title,content+'<p class="muted">Order '+safe(id)+' · <a href="/support/">Help</a></p>')
 }

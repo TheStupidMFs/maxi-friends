@@ -104,7 +104,7 @@ export async function settle(db,now,lookup){
    }
   }
   const title=c.kind==='capsule'?'A time capsule opened':'Meet Me At is happening'
-  const body='Open Pulse → My activity to join the conversation.'
+  const body='Open Pulse / My activity to join the conversation.'
   await db.batch([
    q(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type,target_id)
      SELECT j.owner,'gather',?,?,'post',? FROM mf_joins j LEFT JOIN maxi_notification_preferences n ON n.employee_id=j.owner
@@ -378,7 +378,7 @@ export async function gather(request,url,env,cors,h){
   }else if(b.undo===true)await db.batch([q('DELETE FROM mf_joins WHERE post=? AND owner=?',post,id),q('DELETE FROM mf_notes WHERE post=? AND owner=?',post,id)])
   else{
    const result=await q(`INSERT OR IGNORE INTO mf_joins SELECT t.post,?,? ${cardBase} WHERE t.post=? AND t.closed=0 AND t.opened IS NULL AND ${active}`,id,now,post).run()
-   if(result.meta.changes&&c.kind==='build')await alert(q,c.author,'Someone wants to build with you','See interested Maxis in Pulse → My activity.','post',post).run()
+   if(result.meta.changes&&c.kind==='build')await alert(q,c.author,'Someone wants to build with you','See interested Maxis in Pulse / My activity.','post',post).run()
   }
   return send({})
  }

@@ -91,10 +91,10 @@ function card(x,full=false){
  const href='?id='+x.id
  const media=x.photo?'<img loading="lazy" class="art" alt="Artwork for '+e(x.title)+'" src="https://maxi-friends-beta.foolyonsol.workers.dev/ideas/image?id='+x.id+'">':''
  return '<article class="br-card">'+meta(x)+'<h2><a href="'+href+'">'+e(x.title)+'</a></h2><p>'+e(full||x.body.length<=220?x.body:x.body.slice(0,220)+'…')+'</p>'+media+
- (x.video?'<a class="br-link" href="https://www.youtube.com/watch?v='+e(x.video)+'" target="_blank" rel="noopener noreferrer">Watch on YouTube →</a>':'')+
+ (x.video?'<a class="br-link" href="https://www.youtube.com/watch?v='+e(x.video)+'" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>':'')+
  '<p class="ask"><small>LOOKING FOR</small>'+e(x.ask)+'</p>'+
- (full?'<div id="votes">'+ballot(x)+'</div><div class="br-flex br-divider"><button data-copy>Copy link</button><button data-save aria-pressed="'+!!x.saved+'">'+(x.saved?'Saved ✓':'Save')+'</button><a class="br-link" href="/people/'+x.owner+'">View profile →</a>'+actions(x.owner)+'</div>':
- '<div class="br-flex"><span class="sub">'+(x.build+x.work+x.scrap)+' votes · '+x.replies+' replies</span><a class="outline" href="'+href+'">Open idea →</a></div>')+'</article>'
+ (full?'<div id="votes">'+ballot(x)+'</div><div class="br-flex br-divider"><button data-copy>Copy link</button><button data-save aria-pressed="'+!!x.saved+'">'+(x.saved?'Saved':'Save')+'</button><a class="br-link" href="/people/'+x.owner+'">View profile</a>'+actions(x.owner)+'</div>':
+ '<div class="br-flex"><span class="sub">'+(x.build+x.work+x.scrap)+' votes · '+x.replies+' replies</span><a class="outline" href="'+href+'">Open idea</a></div>')+'</article>'
 }
 async function list(before){
  const query=new URLSearchParams()
@@ -124,13 +124,13 @@ async function list(before){
  room.querySelector('[data-list]')?.remove()
  room.querySelector('#items').insertAdjacentHTML('beforeend',d.items.map(x=>card(x)).join(''))
  if(d.items.length===16)room.insertAdjacentHTML('beforeend','<button class="outline" data-list="'+d.items.at(-1).id+'">More ideas</button>')
- if(!room.querySelector('#items').children.length)room.insertAdjacentHTML('beforeend',`<div class="br-card"><small>${projects?'BUILD LOG':'OPEN FLOOR'}</small><h2>${saved?'No saved ideas here yet.':projects?'No projects here yet.':topic||mine?'No matching ideas yet.':'What are you working on?'}</h2><p>${saved?'Use Save on an idea to come back to it. Only you see this list.':projects?'Post a milestone and move your idea to Building to show it here.':mine?'Published ideas appear here while your profile is public.':'Show a sketch, share a demo or describe a problem. Ask one specific question so people know how to help.'}</p>${mine||saved||projects||topic?'<a class="outline" href="./">Browse ideas →</a>':'<div class="br-starters"><button class="outline" data-prompt="Art">Review my artwork</button><button class="outline" data-prompt="Tech">Test my prototype</button><button class="outline" data-prompt="Business">Challenge my plan</button></div>'}</div>`)
+ if(!room.querySelector('#items').children.length)room.insertAdjacentHTML('beforeend',`<div class="br-card"><small>${projects?'BUILD LOG':'OPEN FLOOR'}</small><h2>${saved?'No saved ideas here yet.':projects?'No projects here yet.':topic||mine?'No matching ideas yet.':'What are you working on?'}</h2><p>${saved?'Use Save on an idea to come back to it. Only you see this list.':projects?'Post a milestone and move your idea to Building to show it here.':mine?'Published ideas appear here while your profile is public.':'Show a sketch, share a demo or describe a problem. Ask one specific question so people know how to help.'}</p>${mine||saved||projects||topic?'<a class="outline" href="./">Browse ideas</a>':'<div class="br-starters"><button class="outline" data-prompt="Art">Review my artwork</button><button class="outline" data-prompt="Tech">Test my prototype</button><button class="outline" data-prompt="Business">Challenge my plan</button></div>'}</div>`)
 }
 function replies(notes){
  room.querySelector('[data-older]')?.remove()
  const target=room.querySelector('#notes')
  target.insertAdjacentHTML('beforeend',notes.map(n=>`<article class="br-card ${e(n.kind)}"><div class="br-meta"><b>${labels[n.kind]}</b> <a href="/people/${n.writer}">${e(n.author)}</a> · ${date(n.created)}
- ${actions(n.writer,n.id)}</div><p>${e(n.body)}</p>${n.kind==='join'?'<a class="br-link" href="/people/'+n.writer+'">Meet '+e(n.author)+' →</a>':''}</article>`).join(''))
+ ${actions(n.writer,n.id)}</div><p>${e(n.body)}</p>${n.kind==='join'?'<a class="br-link" href="/people/'+n.writer+'">Meet '+e(n.author)+'</a>':''}</article>`).join(''))
  if(notes.length===40)target.insertAdjacentHTML('beforeend','<button class="outline" data-older="'+notes.at(-1).id+'">Older replies</button>')
  if(!target.children.length)target.textContent='No feedback yet.'
 }
@@ -138,8 +138,8 @@ async function detail(){
  const d=await api('/ideas/detail?id='+id)
  me=d.me;current=d.item
  const author=me===current.owner
- room.innerHTML='<a href="./" class="text">← All ideas</a>'+card(current,true)+
- (author?'<a href="/boardroom/?kind=mine" class="text">Manage Boardroom listing →</a>':'')+
+ room.innerHTML='<a href="./" class="text">All ideas</a>'+card(current,true)+
+ (author?'<a href="/boardroom/?kind=mine" class="text">Manage Boardroom listing</a>':'')+
  (me?`<form class="br-form"><h3>${author?'Post a milestone':'Give feedback'}</h3>
  <p class="sub">Public with your name. Critique the work. No solicitations.</p>
  ${author?'<label>Project stage<select name="stage">'+stages.map((s,i)=>i===current.stage||i===current.stage+1?'<option value="'+i+'">'+s+'</option>':'').join('')+'</select></label><input type="hidden" name="kind" value="update">':
@@ -159,7 +159,7 @@ async function detail(){
 }
 async function review(){
  const {items}=await api('/ideas/reports')
- room.innerHTML='<a href="./" class="text">← All ideas</a><h2>Private reports</h2>'+ (items.map(x=>`<article class="br-card"><small>${e(x.reason)}</small><h3>${e(x.title)}</h3><p>${e(x.body)}</p><a class="text" href="?id=${x.pitch}" target="_blank" rel="noopener">Review public thread →</a><div class="br-flex"><button class="outline" data-case="${x.id}" data-decision="dismiss">Dismiss</button><button class="go" data-case="${x.id}" data-decision="hide">Hide ${x.note?'reply':'pitch'}</button></div></article>`).join('')||'<p class="copy">No open reports.</p>')
+ room.innerHTML='<a href="./" class="text">All ideas</a><h2>Private reports</h2>'+ (items.map(x=>`<article class="br-card"><small>${e(x.reason)}</small><h3>${e(x.title)}</h3><p>${e(x.body)}</p><a class="text" href="?id=${x.pitch}" target="_blank" rel="noopener">Review public thread</a><div class="br-flex"><button class="outline" data-case="${x.id}" data-decision="dismiss">Dismiss</button><button class="go" data-case="${x.id}" data-decision="hide">Hide ${x.note?'reply':'pitch'}</button></div></article>`).join('')||'<p class="copy">No open reports.</p>')
 }
 room.onclick=async ev=>{
  const btn=ev.target.closest('button')
@@ -177,7 +177,7 @@ room.onclick=async ev=>{
    const saved=!current.saved
    await api('/ideas/save',{id,saved})
    current.saved=saved
-   btn.textContent=saved?'Saved ✓':'Save'
+   btn.textContent=saved?'Saved':'Save'
    btn.setAttribute('aria-pressed',String(saved))
    say(saved?'Saved privately':'Removed from saved ideas')
   }

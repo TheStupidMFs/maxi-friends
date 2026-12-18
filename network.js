@@ -54,9 +54,13 @@
   menu.className='mf-menu'
   menu.setAttribute('aria-label','More destinations')
   const draw=path=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
+  const serviceLinks='<nav class="mf-service-links" aria-label="Help and policies"><a href="/support/">Help center</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/billing/">Billing</a></nav>'
+  if(/^\/(?:markets|c\/stuck|district|membership|boardroom|boiler|seasons|community|shift|creator-studio)\/?$/.test(location.pathname))
+    document.body.insertAdjacentHTML('beforeend',serviceLinks)
   const destinations=[
     ['My profile','/profile',icons.Me],
     ['My Membership','/membership/',icons.Membership],
+    ['Help & support','/support/','M3 13v-2a9 9 0 0 1 18 0v5q0 5-6 5h-3M3 11h4v6H5q-2 0-2-2zM21 11h-4v6h3'],
     ['Inbox','/inbox',icons.Inbox],
     ['Notifications','/alerts','M5 10a7 7 0 1 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
     ['Holder chat','/holder-chat','M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3'],
@@ -85,6 +89,8 @@
     ['Quick Find','/quick-find','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7z'],
     ['Teams','/teams','M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20a7 6 0 0 1 14 0M17 4a4 4 0 0 1 0 8m1 3q4 1 4 5'],
     ['Creator Studio','/creator-studio/','M3 5h13v14H3zM16 10l6-4v12l-6-4M7 9l4 3-4 3z'],
+    ['Terms of Service','/terms/','M5 3h10l4 4v14H5zM14 3v6h5M9 12h6m-6 4h4'],
+    ['Privacy Policy','/privacy/','M12 2l9 4v5q-1 8-9 11-8-3-9-11V6zM8 12l3 3 5-6'],
     ['Follow us on X','https://x.com/maxifriendscom','M3 3h5l13 18h-5zM20 3l-7.1 8M4 21l7.2-8'],
   ]
   menu.innerHTML=`<form method="dialog"><h2 tabindex="-1" autofocus>Menu</h2><button aria-label="Close menu">${draw('M6 6l12 12M6 18L18 6')}</button></form>
@@ -242,7 +248,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=accounts1'
+  controls.src='/mobile.js?v=help1'
   controls.defer=true
   document.head.append(controls)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
@@ -333,9 +339,10 @@
     if(footer&&!footer.querySelector('.mf-official-x')){
       const follow=xLink.cloneNode(true)
       follow.className='mf-official-x'
-      follow.textContent='Follow @maxifriendscom on X →'
+      follow.textContent='Follow @maxifriendscom on X'
       follow.style.cssText='display:block;margin:8px 0;color:#164ac6;font-weight:bold;font-size:13px'
       footer.append(follow)
+      footer.insertAdjacentHTML("beforeend",serviceLinks)
     }
     if(rail&&!rail.querySelector('.mf-discovery')){
       const zone=document.createElement('section')
@@ -377,7 +384,7 @@
         const el=document.createElement('a')
         el.className='mf-post-coin'
         el.href=coin(symbol)
-        el.textContent='See $'+symbol+' conversation →'
+        el.textContent='See $'+symbol+' conversation'
         p.after(el)
         if(!window.mfQuotes)window.mfQuotes=api('/market/assets').catch(()=>null)
         window.mfQuotes.then(d=>{
@@ -386,7 +393,7 @@
           const vals=(asset.sparkline||[]).filter(Number.isFinite)
           const min=Math.min(...vals),delta=Math.max(...vals)-min||1
           const path=vals.map((n,i)=>[i*110/(vals.length-1),28-25*(n-min)/delta].join(',')).join(' ')
-          el.innerHTML=`<b>$${symbol}</b><span>${Number(asset.priceUsd).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:4})}</span>${vals.length>1?'<svg viewBox="0 0 110 30" aria-label="Seven days"><polyline points="'+path+'"/></svg>':''}<small>${d.stale?'Delayed · ':''}${new Date(d.updatedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} ↗</small>`
+          el.innerHTML=`<b>$${symbol}</b><span>${Number(asset.priceUsd).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:4})}</span>${vals.length>1?'<svg viewBox="0 0 110 30" aria-label="Seven days"><polyline points="'+path+'"/></svg>':''}<small>${d.stale?'Delayed · ':''}${new Date(d.updatedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</small>`
         })
       }
       const target=new URLSearchParams(location.search).get('post')

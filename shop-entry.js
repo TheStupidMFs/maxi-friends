@@ -86,7 +86,7 @@
    }
    const empty=page.querySelector('.state-card')
    if(active===jobs&&empty?.textContent.trim()==='No open shifts right now.'){
-    empty.innerHTML='<strong>No open jobs yet</strong><span>Have a project in mind? Post a job or find a creator.</span><button>Browse offers →</button>'
+    empty.innerHTML='<strong>No open jobs yet</strong><span>Have a project in mind? Post a job or find a creator.</span><button>Browse offers</button>'
     empty.querySelector('button').onclick=()=>offers.click()
    }
   }
