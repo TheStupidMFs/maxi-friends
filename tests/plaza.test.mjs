@@ -80,10 +80,10 @@ test('Casting requires an approved creator and explicit opt-in. The directory fo
  async function query(body){
   const url=new URL('https://example.test/stream/'+(body?'creator/channel':'channels'))
   return handleCreatorStreamRoute(new Request(url,{method:body?'PATCH':'GET'}),url,env,{},{json:d=>d,readJson:()=>body,
-   requireSession:()=>({employee_id:1}),portalRole:()=>'',httpError:(s,m)=>Error(m)})
+   requireSession:()=>({employee_id:1}),securityRateLimit:()=>{},portalRole:()=>'',httpError:(s,m)=>Error(m)})
  }
  await assert.rejects(query({plazaCast:true}),/approved/)
- DB.db.exec("UPDATE creator_stream_access SET status='approved'")
+ DB.db.exec("UPDATE creator_stream_access SET status='approved'; INSERT INTO mf_broadcast_requests(employee,status) VALUES(1,'approved')")
  assert.equal((await query()).channels[0].plazaCast,false)
  assert.equal((await query({plazaCast:true})).channel.plazaCast,true)
  await query({title:'Title only'})

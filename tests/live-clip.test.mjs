@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { windowFor, rangeFor, fetchMovie } from '../live/clip.js'
+import { windowFor, rangeFor, fetchMovie, playbackWindow } from '../live/clip.js'
 const channel = { isLive: true, uid: '1'.repeat(32), customerCode: 'channel123', audience: 'Everyone' }
 const headers = new Headers({ 'stream-media-id': '2'.repeat(32), 'preview-start-seconds': '4890.5' })
 const shot = windowFor(channel, headers)
@@ -87,4 +87,34 @@ test('Reject HTML errors and incomplete attachments instead of saving them as MP
     )
     mock.mock.restore()
   }
+})
+
+test('freeze all cuts at the displayed time even when the feed advances',()=>{
+  const start=Date.parse('2026-12-18T12:00:00Z')
+  const segments=Array.from({length:27},(_,i)=>'#EXTINF:'+(i%2?4.25:3.75)+',\n'+i+'.ts').join('\n')
+  const list='#EXT-X-PROGRAM-DATE-TIME:'+new Date(start).toISOString()+'\n'+segments
+  const frame=playbackWindow(channel,headers,list,{date:start+84300,lag:5})
+  assert.equal(frame.edge,4974)
+  assert.equal(frame.timing,'player')
+  for(const len of [15,30,60]){
+    const cut=rangeFor(frame,len,0)
+    for(const link of [cut.url,cut.manifest]){
+      assert.equal(new URL(link).searchParams.get('time'),4974-len+'s')
+      assert.equal(new URL(link).searchParams.get('duration'),len+'s')
+      assert.ok(link.includes(frame.video))
+    }
+  }
+  assert.equal(playbackWindow(channel,headers,segments,{path:'/a/21.ts',within:0.55},'https://example.org/a/list').edge,4974)
+  assert.equal(playbackWindow(channel,headers,list,{lag:15}).timing,'estimate')
+  assert.equal(playbackWindow(channel,headers,list,null).timing,'live')
+  assert.throws(()=>playbackWindow(channel,headers,list,{date:start-500}))
+  assert.throws(()=>playbackWindow(channel,headers,'',null))
+})
+
+test('match Cloudflare segments across adaptive renditions without timestamps',()=>{
+  const root='/'+shot.video+'/video/'
+  const list=[34,35,36,37].map(i=>'#EXTINF:2,\n'+root+'720/seg_'+i+'.mp4?p=preview').join('\n')
+  const clock={path:root+'360/seg_35.mp4',within:1.8,lag:0}
+  assert.equal(playbackWindow(channel,headers,list,clock).edge,4894)
+  assert.throws(()=>playbackWindow(channel,headers,list,{...clock,path:root+'360/seg_14.mp4'}))
 })

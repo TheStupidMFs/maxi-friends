@@ -11,7 +11,7 @@ const person="e.id,e.display_name name,e.app_username handle,CASE WHEN a.employe
 const avatar='LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id'
 const creator=`FROM creator_stream_channels c JOIN creator_stream_access z ON z.employee_id=c.employee_id AND z.status='approved'
  JOIN employees e ON e.id=c.employee_id LEFT JOIN creator_stream_profiles f ON f.employee_id=c.employee_id
- LEFT JOIN mf_calls g ON g.owner=c.employee_id WHERE ${people} AND c.status<>'disabled' AND COALESCE(f.audience,'Everyone')='Everyone'`
+ LEFT JOIN mf_calls g ON g.owner=c.employee_id WHERE ${people} AND c.status NOT IN ('blocked','restricted','disabled') AND COALESCE(f.audience,'Everyone')='Everyone'`
 const schema=[
  'mf_reactions(post INTEGER,owner INTEGER,kind TEXT,choice TEXT,asset TEXT,changed INTEGER,PRIMARY KEY(post,owner,kind))',
  'mf_here(owner INTEGER PRIMARY KEY,asset TEXT,until_at INTEGER)',
@@ -393,7 +393,7 @@ export async function gather(request,url,env,cors,h){
     WHERE p.employee_id=? AND t.kind='build' AND p.status='active' AND ${people} ORDER BY j.created DESC LIMIT 100`,id)),
    rows(q('SELECT asset,COUNT(*) total FROM mf_credits WHERE via=? AND created>? GROUP BY asset',id,since)),
    rows(q(`SELECT e.id,e.display_name name,w.symbol asset,w.asset_symbol label FROM maxi_market_watchlists w JOIN maxi_people_follows f ON f.target_employee_id=w.employee_id JOIN employees e ON e.id=w.employee_id WHERE f.follower_employee_id=? AND w.is_public=1 AND ${people} AND w.created_at>=datetime('now','-1 day') ORDER BY w.created_at DESC LIMIT 8`,id)),
-   rows(q(`SELECT e.display_name name,c.live_input_uid uid,s.starts_at FROM mf_show_times s JOIN maxi_people_follows f ON f.target_employee_id=s.employee_id JOIN employees e ON e.id=s.employee_id JOIN creator_stream_channels c ON c.employee_id=e.id JOIN creator_stream_access z ON z.employee_id=e.id LEFT JOIN creator_stream_profiles cp ON cp.employee_id=e.id WHERE f.follower_employee_id=? AND z.status='approved' AND c.status!='disabled' AND COALESCE(cp.audience,'Everyone')='Everyone' AND ${people} AND datetime(s.starts_at)>datetime('now') ORDER BY s.starts_at LIMIT 6`,id)),
+   rows(q(`SELECT e.display_name name,c.live_input_uid uid,s.starts_at FROM mf_show_times s JOIN maxi_people_follows f ON f.target_employee_id=s.employee_id JOIN employees e ON e.id=s.employee_id JOIN creator_stream_channels c ON c.employee_id=e.id JOIN creator_stream_access z ON z.employee_id=e.id LEFT JOIN creator_stream_profiles cp ON cp.employee_id=e.id WHERE f.follower_employee_id=? AND z.status='approved' AND c.status NOT IN ('blocked','restricted','disabled') AND COALESCE(cp.audience,'Everyone')='Everyone' AND ${people} AND datetime(s.starts_at)>datetime('now') ORDER BY s.starts_at LIMIT 6`,id)),
    rows(q(`SELECT t.asset,COUNT(*) total FROM mf_cards t JOIN maxi_floor_posts p ON p.id=t.post JOIN maxi_market_watchlists w ON w.symbol=t.asset WHERE w.employee_id=? AND p.status='active' AND t.created>? GROUP BY t.asset ORDER BY total DESC LIMIT 6`,id,since)),
    q('SELECT mode,until_at FROM mf_available WHERE owner=? AND until_at>?',id,now).first(),
    rows(q(`SELECT title,body,target_type,target_id,created_at FROM maxi_notifications WHERE employee_id=? AND notification_type='gather' AND created_at>=datetime('now','-1 day') ORDER BY id DESC LIMIT 12`,id)),

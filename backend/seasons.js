@@ -76,7 +76,7 @@ async function season(ctx){
    const starts=num(b.starts)
    if(starts<s.end||starts>s.end+7*day||starts<now)fail(400,'Schedule the show within a week after the season ends.')
    if(!/^[a-f0-9]{32}$/i.test(b.uid)||!await q(`SELECT 1 FROM creator_stream_channels c JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
-     LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id WHERE c.live_input_uid=? AND c.status<>'disabled' AND coalesce(p.audience,'Everyone')='Everyone'`,b.uid).first())fail(400,'Choose a public MAXI Live channel.')
+     LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id WHERE c.live_input_uid=? AND c.status NOT IN ('blocked','restricted','disabled') AND coalesce(p.audience,'Everyone')='Everyone'`,b.uid).first())fail(400,'Choose a public MAXI Live channel.')
    await q('INSERT OR REPLACE INTO sx_show VALUES(?,?,?)',s.n,b.uid,starts).run()
   }else if(b.action==='cancelShow'&&mod)await q('DELETE FROM sx_show WHERE season=?',s.n).run()
   else fail(403,'Unavailable action.')

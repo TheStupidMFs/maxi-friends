@@ -11,7 +11,7 @@ export function source(channel) {
     return null
   return 'https://customer-' + channel.customerCode + '.cloudflarestream.com'
 }
-export function windowFor(channel, headers) {
+function metadata(channel, headers) {
   const video = headers.get('stream-media-id'),
     offset = headers.get('preview-start-seconds')
   if (
@@ -23,10 +23,13 @@ export function windowFor(channel, headers) {
     +offset < 0
   )
     throw Error()
-  // A 1s preview locates the end of the most recent playable segment.
-  return { video, edge: Math.floor(+offset) + 1, origin: source(channel) }
+  return { video, offset: +offset, origin: source(channel) }
 }
-export function rangeFor({ edge, video, origin }, length, back) {
+export function windowFor(channel,headers){
+  const {video,offset,origin}=metadata(channel,headers)
+  return {video,origin,edge:Math.floor(offset)+1}
+}
+export function rangeFor({ edge, video, origin, timing }, length, back) {
   if (
     ![edge, length, back].every(Number.isSafeInteger) ||
     length < 5 ||
@@ -40,7 +43,7 @@ export function rangeFor({ edge, video, origin }, length, back) {
   const root = origin + '/' + video + '/',
     query = '?time=' + start + 's&duration=' + length + 's'
   return {
-    name,
+    name, timing,
     length,
     back,
     url: root + 'clip.mp4' + query + '&filename=' + name,
@@ -205,7 +208,7 @@ function preview(panel, cut, signal, retry) {
     state.textContent =
       cut.length +
       's clip · ' +
-      (cut.back ? 'Ends ' + cut.back + 's before you tapped Clip' : 'Ends where you tapped Clip')
+      (cut.back ? cut.back + 's before ' : 'Ends at ') + (cut.timing==='player'?'your playback position':cut.timing==='estimate'?'estimated playback':'the live feed')
   }
   async function fallback() {
     if (usingFile || signal.aborted) return
@@ -263,7 +266,123 @@ function preview(panel, cut, signal, retry) {
   play().catch(fallback)
 }
 
-export function clip(channel) {
+// Capture the displayed frame before waiting for a network request. A live
+// encoder can be several segments ahead of the viewer, especially after pause.
+const clocks=new WeakMap()
+export function trackPlayer(frame,channel){
+  if(!frame?.isConnected||!source(channel))return
+  const video=document.createElement('video')
+  video.id=frame.id
+  video.title=frame.title
+  video.controls=video.autoplay=video.muted=video.playsInline=true
+  video.style.cssText='width:100%;height:100%;display:block;background:black;object-fit:contain'
+  const url=source(channel)+'/'+channel.uid+'/manifest/video.m3u8'
+  frame.replaceWith(video)
+  let hls,details,playing,closed=false
+  const observer=new MutationObserver(()=>{if(!video.isConnected)release()})
+  observer.observe(document.body,{childList:true,subtree:true})
+  const timer=setTimeout(fallback,18000)
+  function release(){
+    closed=true
+    observer.disconnect()
+    clearTimeout(timer)
+    video.onerror=null
+    hls?.destroy()
+    video.removeAttribute('src')
+    video.load()
+  }
+  function fallback(){
+    if(closed)return
+    video.replaceWith(frame)
+    release()
+  }
+  video.onerror=fallback
+  video.onloadeddata=()=>clearTimeout(timer)
+  clocks.set(video,()=>{
+    const current=video.currentTime
+    if(video.readyState<2)return null
+    const start=video.getStartDate?.()?.getTime()
+    const date=hls?.playingDate?.getTime()??(start+current*1000)
+    const end=details?.edge??(video.seekable.length?video.seekable.end(video.seekable.length-1):NaN)
+    const covers=f=>f&&current>=f.start&&current<f.start+f.duration
+    const frag=covers(playing)?playing:details?.fragments?.find(covers)
+    return {date,lag:Math.max(0,end-current),path:frag?.url?new URL(frag.url).pathname:null,
+      within:frag?current-frag.start:null}
+  })
+  async function play(){
+    if(video.canPlayType('application/vnd.apple.mpegurl')&&!window.MediaSource&&!window.ManagedMediaSource){
+      video.src=url
+    }else{
+      const {default:Hls}=await import('./vendor/hls-1.7.5.min.js')
+      if(closed)return
+      if(!Hls.isSupported()){
+        if(!video.canPlayType('application/vnd.apple.mpegurl'))return fallback()
+        video.src=url
+        return video.play().catch(()=>{})
+      }
+      hls=new Hls({capLevelToPlayerSize:true,backBufferLength:300})
+      hls.on(Hls.Events.FRAG_CHANGED,(_,data)=>{playing=data.frag})
+      hls.on(Hls.Events.LEVEL_UPDATED,(_,data)=>{details=data.details})
+      hls.on(Hls.Events.ERROR,(_,error)=>{if(error.fatal)fallback()})
+      hls.loadSource(url)
+      hls.attachMedia(video)
+    }
+    video.play().catch(()=>{})
+  }
+  play().catch(fallback)
+}
+
+// Cloudflare keeps segment numbers across adaptive video renditions.
+function segmentKey(path){
+  return path.replace(/(\/[a-f0-9]{32}\/video\/)\d+\/(seg_\d+\.mp4)$/i,'$1$2')
+}
+export function playbackWindow(channel,headers,playlist,clock,base=source(channel)){
+  const {origin,video,offset}=metadata(channel,headers)
+  let segment, matches=0
+  let elapsed=0,stamp=NaN,matched,hasDates=false,length=0
+  for(const line of playlist.split(/\r?\n/).map(s=>s.trim())){
+    if(line.startsWith('#EXT-X-PROGRAM-DATE-TIME:'))stamp=Date.parse(line.slice(line.indexOf(':')+1))
+    if(line.startsWith('#EXTINF:'))length=parseFloat(line.slice(8))
+    if(!line||line.startsWith('#')||!(length>0&&Number.isFinite(length)))continue
+    if(Number.isFinite(stamp)){
+      hasDates=true
+      const delta=(clock?.date-stamp)/1000
+      if(delta>=0&&delta<length)matched=elapsed+delta
+    }
+    if(clock?.path&&segmentKey(new URL(line,base).pathname)===segmentKey(clock.path)){
+      matches++
+      if(clock.within>=0&&clock.within<length)segment=elapsed+clock.within
+    }
+    elapsed+=length
+    stamp+=length*1000
+    length=0
+  }
+  if(!elapsed||elapsed>330)throw Error('Invalid preview window')
+  if(matched==null&&hasDates&&Number.isFinite(clock?.date))throw Error('Outside preview')
+  if(matched==null&&matches===1)matched=segment
+  if(matched==null&&clock?.path&&/\/seg_\d+\.mp4$/.test(clock.path))throw Error('Outside preview')
+  const lag=Number.isFinite(clock?.lag)?clock.lag:0
+  const position=matched??(elapsed-lag)
+  if(position<0)throw Error('Outside preview')
+  return {origin,video,edge:Math.floor(offset+position+1e-6),timing:matched!=null?'player':lag?'estimate':'live'}
+}
+async function locate(channel,signal,clock){
+  const url=source(channel)+'/'+channel.uid+'/manifest/video.m3u8?duration=300s'
+  const preview=await request(url,signal,12000,async r=>({headers:r.headers,body:await r.text()}))
+  let body=preview.body,base=url
+  if(body.includes('#EXT-X-STREAM-INF')){
+    const path=body.match(/#EXT-X-STREAM-INF:[^\n]*\n\s*([^#\s]+)/)?.[1]
+    if(!path)throw Error('No rendition')
+    const media=new URL(path,url)
+    if(media.protocol!=='https:'||!['.cloudflarestream.com','.videodelivery.net'].some(d=>media.hostname.endsWith(d)))throw Error('Unexpected rendition')
+    base=media.href
+    body=await request(media.href,signal,12000,r=>r.text())
+  }
+  return playbackWindow(channel,preview.headers,body,clock,base)
+}
+
+
+export function clip(channel,player) {
   if (!source(channel)) return
   const d = modal('Clip this moment'),
     panel = d.querySelector('section')
@@ -280,19 +399,14 @@ export function clip(channel) {
     const { signal } = active
     panel.innerHTML = '<p role="status">Checking available footage…</p>'
     try {
-      const shot = await request(
-        source(channel) + '/' + channel.uid + '/manifest/video.m3u8?duration=1s',
-        signal,
-        25000,
-        (r) => windowFor(channel, r.headers),
-      )
+      const shot = await locate(channel,signal,clocks.get(player)?.())
       if (signal.aborted) return
       if (shot.edge < 5) throw Error()
       editor(shot)
     } catch {
       if (signal.aborted) return
       panel.innerHTML =
-        '<p role="status">No clip available yet. Check that the channel is still live and try again in a few seconds.</p><button>Retry</button>'
+        '<p role="status">No matching footage yet. Return to live playback and retry in a few seconds.</p><button>Retry</button>'
       panel.querySelector('button').onclick = begin
     }
   }
@@ -306,8 +420,8 @@ export function clip(channel) {
     <details><summary>Fine-tune timing</summary>
      <label>Length <output></output><input id="mx-length" type="range" min="5" max="${limit}" value="${Math.min(limit, 30)}"></label>
      <label>Move clip earlier <output></output><input id="mx-back" type="range" min="0" value="0"></label>
-     <small>Timing starts when you open this tool. Move back up to five minutes to account for playback delay.</small>
-     <button data-now>Reset to live</button>
+     <small>Adjust the end point or capture the current moment again.</small>
+     <button data-now>Capture again</button>
     </details>
     <div class="mx-actions"><button data-make>Preview clip</button></div>
    </div>
@@ -332,9 +446,8 @@ export function clip(channel) {
         el.previousElementSibling.value = el.value + 's'
         el.setAttribute('aria-valuetext', el.value + ' seconds')
       }
-      range.textContent = +back.value
-        ? len.value + 's clip ending ' + time(+back.value) + ' before you tapped Clip'
-        : 'Last ' + len.value + ' seconds before you tapped Clip'
+      const anchor=shot.timing==='player'?'your playback':shot.timing==='estimate'?'estimated playback':'the live feed'
+      range.textContent = len.value+'s ending '+(+back.value?time(+back.value)+' before ':'at ')+anchor+' · '+time((shot.edge-back.value-len.value))+' to '+time(shot.edge-back.value)
       for (const b of panel.querySelectorAll('[data-sec]'))
         b.setAttribute('aria-pressed', b.dataset.sec === len.value)
     }

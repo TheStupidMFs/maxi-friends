@@ -6,7 +6,7 @@ const row = { employee_id: 1, live_input_uid: 'abc', status: 'ready', playback_h
 async function check(t, playback, input, studio = false, usage = null) {
   const DB = {
     batch: async () => {},
-    prepare: () => ({ all: async () => ({ results: [row] }), bind: () => ({ first: async () => row }) }),
+    prepare: sql => ({run:async()=>{}, all: async () => ({ results: [row] }), bind: () => ({ first: async () => sql.includes('requests')||sql.includes('creator_stream_access')?{status:'approved'}:row }) }),
   }
   const env = { DB, CLOUDFLARE_ACCOUNT_ID: 'test', CLOUDFLARE_STREAM_API_TOKEN: 'test-only' }
   const requests = []

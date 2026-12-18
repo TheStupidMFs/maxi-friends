@@ -1,4 +1,4 @@
-import {source,clip} from './live/clip.js?v=clip2'
+import {source,clip,trackPlayer} from './live/clip.js?v=sync3'
 import {channelPlan, matchesChannel, showTime} from './live/guide.js?v=2'
 
 const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
@@ -149,7 +149,7 @@ function viewerButtons(item,playing){
       const cut=document.createElement('button')
       cut.className='mf-action mx-clip'
       cut.textContent='Clip'
-      cut.onclick=()=>clip(item)
+      cut.onclick=()=>clip(item,$('#cloudflare-player'))
       buttons.prepend(cut)
     }
   }
@@ -222,6 +222,7 @@ function renderStage(){
         </div>
         <details class="creator-about"><summary>About ${name}</summary><p></p><a href="${profile}">View profile</a></details>
       </div>${chatMarkup(channel)}</div>`
+    trackPlayer($('#cloudflare-player'),channel)
     $('.stream-info').after(viewerButtons(channel,true))
     updateMode()
     if(params.get('pop')!=='1') startChat(channel)

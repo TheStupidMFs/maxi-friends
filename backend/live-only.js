@@ -57,7 +57,7 @@ export async function maintainStreams(env, minute) {
             await stream(env,video.uid,'DELETE')
             deleted++
           } else if (video.status?.state === 'live-inprogress' && uid.test(video.uid) &&
-              row.status !== 'disabled' && row.approval === 'approved' && (!row.audience || row.audience === 'Everyone')) {
+              !['blocked','restricted','disabled'].includes(row.status) && row.approval === 'approved' && (!row.audience || row.audience === 'Everyone')) {
             active++
             await db.prepare('CREATE TABLE IF NOT EXISTS maxi_announced_live(video TEXT PRIMARY KEY)').run()
             if (!await db.prepare('SELECT 1 FROM maxi_announced_live WHERE video=?').bind(video.uid).first()) await announce(db,row,video.uid)

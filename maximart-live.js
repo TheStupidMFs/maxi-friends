@@ -66,14 +66,14 @@
       const cut=document.createElement('button')
       cut.className='mx-clip'
       cut.textContent='Clip'
-      cut.onclick=()=>import('/live/clip.js?v=clip2').then(m=>m.clip(channel))
+      cut.onclick=()=>import('/live/clip.js?v=sync3').then(m=>m.clip(channel,document.querySelector('.maxi-live-player video')))
       next.querySelector('.maxi-live-browse').before(cut)
     }
     if (channels.length > 1) next.querySelector('.maxi-live-browse').textContent = `All ${channels.length} live`;
     // Keep the same player, volume and playback when only the caption changes.
-    const player = current?.querySelector('iframe');
+    const player = current?.querySelector('.maxi-live-player iframe,.maxi-live-player video');
     const updated = next.querySelector('iframe');
-    if (player && updated && player.src === updated.src) {
+    if (player && updated && (player.dataset.input===channel.uid||player.src===updated.src)) {
       current.querySelector('.maxi-live-meta').replaceWith(next.querySelector('.maxi-live-meta'));
       player.title = updated.title;
       current.dataset.key = key;
@@ -81,6 +81,11 @@
     }
     current?.remove();
     place(next);
+    if(channel)import('/live/clip.js?v=sync3').then(m=>{
+      m.trackPlayer(next.querySelector('iframe'),channel)
+      const v=next.querySelector('video')
+      if(v)v.dataset.input=channel.uid
+    }).catch(()=>{})
   }
 
   async function refresh() {
