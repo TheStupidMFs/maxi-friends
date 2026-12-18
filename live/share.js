@@ -28,7 +28,7 @@ export function shareTools(panel,cut,channel,signal){
   const url=clipLink(cut),zone=document.createElement('section')
   zone.className='clip-share'
   zone.innerHTML=`<div class="mx-actions"><button data-copy>Copy link</button><button data-floor>Share to Floor</button></div>
-    <small role="status" data-copy-note></small><small data-retain>Shared clips last up to 7 days, subject to storage.</small>
+    <small role="status" data-copy-note></small><small data-retain>Sharing lists this clip publicly for up to 7 days if storage allows.</small>
     <form hidden><strong></strong><label>Caption (optional)<textarea rows="2" maxlength="420" placeholder="What happened?"></textarea></label>
     <div class="mx-actions"><button type="submit">Post to Floor</button><button type="button" data-cancel>Cancel</button></div></form>
     <small data-post-note role="status"></small>`

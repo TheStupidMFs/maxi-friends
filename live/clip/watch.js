@@ -1,5 +1,6 @@
 import {readClip,copyLink} from '../share.js'
 const embedded=window.self!==window.top
+if(embedded&&new URLSearchParams(location.search).get('play')==='1'){const v=document.querySelector('video');v.muted=true;v.autoplay=true}
 document.body.classList.toggle('embedded',embedded)
 const video=document.querySelector('video'),note=document.querySelector('[role=status]'),host=document.querySelector('#host')
 const id=new URLSearchParams(location.search).get('id')
@@ -54,9 +55,9 @@ async function load(){
   else{
     const {default:Hls}=await import('../vendor/hls-1.7.5.min.js')
     if(!Hls.isSupported())return stop('Open this link in a browser that supports video playback.')
-    player=new Hls({capLevelToPlayerSize:true,maxBufferLength:10,autoStartLoad:!embedded})
+    player=new Hls({capLevelToPlayerSize:true,maxBufferLength:10,autoStartLoad:!embedded||video.autoplay})
     player.on(Hls.Events.ERROR,(_,e)=>{if(e.fatal)unavailable()})
-    if(embedded)video.addEventListener('play',()=>player.startLoad(),{once:true})
+    if(embedded&&!video.autoplay)video.addEventListener('play',()=>player.startLoad(),{once:true})
     player.loadSource(url)
     player.attachMedia(video)
   }

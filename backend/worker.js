@@ -1,4 +1,4 @@
-import {resolveClip,expireClips} from './clip-share.js'
+import {resolveClip,expireClips,listClips as publicClips} from './clip-share.js'
 import {expireMail} from './mail.js'
 import {postPreview} from './post-preview.js'
 import {scheduleFloor,publishDue} from './floor-schedule.js'
@@ -123,6 +123,7 @@ async function routeRequest(request, env, cors, ctx) {
     if(new URL(request.url).pathname.startsWith('/seasons/'))return seasons(request,env,cors,communityHooks())
     if(new URL(request.url).pathname.startsWith('/community/'))return community(request,env,cors,communityHooks())
     const url = new URL(request.url)
+    if(url.pathname==='/stream/clips'&&request.method==='GET')return json({success:true,...await publicClips(env.DB,url.searchParams)},200,cors)
     if(url.pathname==='/stream/clip'){
       const write=request.method==='POST'
       if(!write&&request.method!=='GET')throw httpError(405,'Unsupported method.')

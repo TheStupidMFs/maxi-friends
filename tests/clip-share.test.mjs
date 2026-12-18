@@ -61,3 +61,33 @@ test('share uses real host, tags once, respects post permissions, archives once 
  await expireClips(env)
  assert.deepEqual(deleted,[archive])
 })
+
+test('gallery filters access and expiry, paginates tied dates, and searches by handle',async t=>{
+ const {listClips}=await import('../backend/clip-share.js')
+ const DB=memory(),db=DB.db,now=Date.now()
+ t.after(()=>db.close())
+ await ensureTables(DB)
+ db.exec(`CREATE TABLE employees(id INTEGER PRIMARY KEY,display_name,app_username,status);
+ INSERT INTO employees VALUES(2,'Creator','icyeuro','ACTIVE');
+ INSERT INTO creator_stream_channels(employee_id,live_input_uid) VALUES(2,'${input}');
+ INSERT INTO creator_stream_access(employee_id,status) VALUES(2,'approved');`)
+ const list=(o={})=>listClips(DB,new URLSearchParams(o),now)
+ assert.equal((await list()).items.length,0)
+ for(let i=1;i<=17;i++)db.prepare(`INSERT INTO mf_clip_shares(link,host,input,created,expires,state,archive) VALUES(?,2,?,?,?,?,?)`)
+   .run(clipLink({video,start:i,length:15}),input,i===16?now-604800000:now-10,i===17?now:now+10000,i===15?'processing':i===14?'temporary':'ready',i.toString(16).padStart(32,'0'))
+ const first=await list({q:'@ICYeuro'})
+ assert.equal(first.items.length,12)
+ assert.equal(first.items[0].url,clipLink({video,start:13,length:15}))
+ const last=await list({before:first.next})
+ assert.equal(last.items.length,1)
+ assert.equal(last.next,null)
+ assert.equal(last.items[0].url,clipLink({video,start:1,length:15}))
+ assert.equal((await list({q:'unknown'})).items.length,0)
+ await assert.rejects(list({before:'x'}),{status:400})
+ db.exec("UPDATE creator_stream_channels SET status='blocked'")
+ assert.equal((await list()).items.length,0)
+ db.exec("UPDATE creator_stream_channels SET status='ready';UPDATE creator_stream_access SET status='denied'")
+ assert.equal((await list()).items.length,0)
+ db.exec("UPDATE creator_stream_access SET status='approved';INSERT INTO creator_stream_profiles(employee_id,audience) VALUES(2,'Private')")
+ assert.equal((await list()).items.length,0)
+})

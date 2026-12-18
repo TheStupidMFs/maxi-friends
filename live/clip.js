@@ -1,4 +1,4 @@
-import {shareTools} from './share.js'
+import {shareTools} from './share.js?v=gallery1'
 import { modal } from '../moments/dialog.js'
 const uid = (x) => /^[a-f0-9]{32}$/i.test(x)
 export function source(channel) {
