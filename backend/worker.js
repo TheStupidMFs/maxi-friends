@@ -1,3 +1,4 @@
+import {resolveClip,expireClips} from './clip-share.js'
 import {expireMail} from './mail.js'
 import {postPreview} from './post-preview.js'
 import {scheduleFloor,publishDue} from './floor-schedule.js'
@@ -92,7 +93,7 @@ export default {
       const jobs = await Promise.allSettled([
         maintainStreams(env, Math.floor(event.scheduledTime / 60000)),
         publishDue(env,announceFloorPost),
-        auditStreams(env,Math.floor(event.scheduledTime/60000),ownedNfts)
+        auditStreams(env,Math.floor(event.scheduledTime/60000),ownedNfts), expireClips(env)
       ])
       observe('stream-maintenance',jobs[0].status==='fulfilled'?null:'maintenance-failed')
       if (jobs[1].status==='rejected') console.error('Scheduled Floor publication failed')
@@ -122,6 +123,13 @@ async function routeRequest(request, env, cors, ctx) {
     if(new URL(request.url).pathname.startsWith('/seasons/'))return seasons(request,env,cors,communityHooks())
     if(new URL(request.url).pathname.startsWith('/community/'))return community(request,env,cors,communityHooks())
     const url = new URL(request.url)
+    if(url.pathname==='/stream/clip'){
+      const write=request.method==='POST'
+      if(!write&&request.method!=='GET')throw httpError(405,'Unsupported method.')
+      if(write)await securityRateLimit(request,env,'clip-save',12,3600)
+      const link=write?(await readJson(request,1024)).clip:'https://maxifriends.com/live/clip/?id='+url.searchParams.get('id')
+      return json({success:true,...await resolveClip(env,link,write)},200,cors)
+    }
     if(url.pathname.startsWith('/p/'))return postPreview(request,url,env)
     // Pause the game service, including old clients and invite links. Keep all saves.
     if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
@@ -4201,12 +4209,18 @@ async function createFloorPost(request,env,cors){
   const me=await env.DB.prepare(`SELECT account_type FROM employees WHERE id=?`).bind(s.employee_id).first(),teamId=Number(b.teamId||0)||null
   let official=false;if(teamId){const access=await teamAccess(env.DB,teamId,s.employee_id);official=Boolean(access.canManage)}
   if(me?.account_type==='builder'&&!official)throw httpError(403,'Original Floor posts are for verified Stupid MF holders and official team accounts. You can still like, bookmark, watch and connect.')
-  const mediaUrl=floorImage(b.mediaDataUrl,httpError)||cleanOptionalHttps(b.mediaUrl,'Media link')
-  const body=cleanText(b.body,800,!mediaUrl),postType=['update','available','job','clock','ore','alpha'].includes(String(b.postType))?String(b.postType):'update'
+  const clip=b.clip?await resolveClip(env,b.clip,true):null
+  const mediaUrl=clip?b.clip:floorImage(b.mediaDataUrl,httpError)||cleanOptionalHttps(b.mediaUrl,'Media link')
+  const body=clip?['Clipped from '+clip.tag+' · '+clip.length+'s',cleanText(b.body,420)].filter(Boolean).join('\n'):cleanText(b.body,800,!mediaUrl),postType=clip?'update':['update','available','job','clock','ore','alpha'].includes(String(b.postType))?String(b.postType):'update'
+  if(clip){
+    const existing=await env.DB.prepare("SELECT id FROM maxi_floor_posts WHERE employee_id=? AND media_url=? AND status='active' AND created_at>=datetime('now','-5 minutes') LIMIT 1").bind(s.employee_id,mediaUrl).first()
+    if(existing)return json({success:true,id:existing.id,clip},200,cors)
+  }
   const result=await env.DB.prepare(`INSERT INTO maxi_floor_posts(employee_id,team_id,body,media_url,post_type,status,created_at,updated_at) VALUES(?,?,?,?,?,'active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`).bind(s.employee_id,teamId,body,mediaUrl,postType).run()
   const id=Number(result.meta?.last_row_id||0)
   await announceFloorPost(env,s.employee_id,body,id)
-  return json({success:true,id},201,cors)
+  if(clip&&!clip.tag.startsWith('@')&&clip.id!==s.employee_id)await notifyEmployees(env,[clip.id],'mention','Someone clipped your stream',body.slice(0,180),'post',id)
+  return json({success:true,id,clip:clip||undefined},201,cors)
 }
 async function announceFloorPost(env,owner,body,id){
   await ensurePeopleFollowTable(env.DB)

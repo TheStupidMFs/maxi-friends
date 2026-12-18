@@ -64,7 +64,12 @@
 
     body.append(heading, copy);
 
-    if (item.mediaUrl) {
+    if (/^https:\/\/maxifriends\.com\/live\/clip\/\?id=[a-f0-9]{32}\.\d+\.\d+$/.test(item.mediaUrl)) {
+      const link=document.createElement('a');
+      link.href=item.mediaUrl;
+      link.textContent='Watch clip';
+      body.append(link);
+    } else if (item.mediaUrl) {
       const media = document.createElement("img");
       media.className = "profile-post-media";
       media.src = item.mediaUrl;

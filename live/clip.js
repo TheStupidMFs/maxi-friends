@@ -1,3 +1,4 @@
+import {shareTools} from './share.js'
 import { modal } from '../moments/dialog.js'
 const uid = (x) => /^[a-f0-9]{32}$/i.test(x)
 export function source(channel) {
@@ -43,7 +44,7 @@ export function rangeFor({ edge, video, origin, timing }, length, back) {
   const root = origin + '/' + video + '/',
     query = '?time=' + start + 's&duration=' + length + 's'
   return {
-    name, timing,
+    name, timing, video, start,
     length,
     back,
     url: root + 'clip.mp4' + query + '&filename=' + name,
@@ -104,7 +105,7 @@ export async function fetchMovie(url, signal, retry) {
 
 // Stream a small preview independently from the full-resolution download.
 // Both the preview player and any optional file share belong to this edit only.
-function preview(panel, cut, signal, retry) {
+function preview(panel, cut, signal, retry, channel) {
   const get = (s) => panel.querySelector(s)
   panel.innerHTML = `<video controls playsinline muted preload="auto" aria-label="Clip preview"></video>
   <small data-state role="status">Loading preview…</small>
@@ -118,6 +119,7 @@ function preview(panel, cut, signal, retry) {
   // Keep the browser's native attachment download available even on a slow connection.
   save.href = cut.url
   save.download = cut.name
+  shareTools(panel,cut,channel,signal)
   let hls,
     local,
     loading,
@@ -150,35 +152,15 @@ function preview(panel, cut, signal, retry) {
     save.href = local
     save.removeAttribute('target')
     setNote('')
-    if (!navigator.share || !navigator.canShare || !window.File) return
-    try {
-      const files = [new File([blob], cut.name, { type: 'video/mp4' })]
-      if (!navigator.canShare({ files })) {
-        share.remove()
-        return
-      }
-      share.textContent = 'Share clip'
-      share.disabled = false
-      share.onclick = () =>
-        navigator.share({ files }).catch((e) => {
-          if (e.name !== 'AbortError') setNote('Download the MP4 to share it from your device.')
-        })
-      save.after(share)
-    } catch {
-      share.remove()
-    }
   }
-  const share = document.createElement('button')
   function prepare() {
     if (loading) return loading
-    share.disabled = true
     setNote('Preparing the MP4…')
     loading = fetchMovie(cut.url, signal, () => setNote('The MP4 isn’t ready yet. Retrying the same moment…'))
       .then(attach)
       .catch((e) => {
         if (signal.aborted) return
         loading = null
-        share.disabled = false
         setNote(
           e.status === 429
             ? 'Too many clip requests. Give it a minute before trying again.'
@@ -188,18 +170,6 @@ function preview(panel, cut, signal, retry) {
         )
       })
     return loading
-  }
-  function canShareVideo() {
-    try {
-      return navigator.share && navigator.canShare?.({ files: [new File([' '], cut.name, { type: 'video/mp4' })] })
-    } catch {
-      return false
-    }
-  }
-  if (canShareVideo()) {
-    share.textContent = 'Prepare to share'
-    share.onclick = prepare
-    save.after(share)
   }
   function loaded() {
     if (signal.aborted || !video.videoWidth) return
@@ -496,7 +466,7 @@ export function clip(channel,player) {
       const cut = rangeFor(shot, +len.value, +back.value)
       trim.hidden = true
       d.querySelector('header b').textContent = 'Clip preview'
-      preview(result, cut, active.signal, show)
+      preview(result, cut, active.signal, show,channel)
       get('[data-edit]').onclick = () => {
         d.querySelector('header b').textContent = 'Clip this moment'
         trim.hidden = false
