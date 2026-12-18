@@ -1,3 +1,4 @@
+import {mockMail} from './mock-mail.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
@@ -117,4 +118,20 @@ test('failed delivery allows retry, a resend cancels the old ticket and expired 
  db.exec('UPDATE mf_challenges SET expires=0')
  await assert.rejects(call('verify',1,second),{status:400})
  assert.equal(db.prepare('SELECT count(*) n FROM mf_logins').get().n,0)
+})
+
+test('only the first verified email sign-in sends a welcome',async t=>{
+ const {sent,env}=mockMail(t)
+ const {call,db}=fixture(env)
+ t.after(()=>db.close())
+ const email='new@example.com'
+ for(let i=0;i<2;i++){
+   const {ticket}=await call('code',1,{email})
+   assert.equal(sent.at(-1).from,env.LOGIN_FROM)
+   const code=sent.at(-1).text.match(/\d{8}/)[0]
+   await call('verify',1,{ticket,email,code})
+ }
+ assert.equal(sent.length,3)
+ assert.deepEqual(sent[1].to,[email])
+ assert.equal(sent[1].subject,'Welcome to Maxi Friends')
 })

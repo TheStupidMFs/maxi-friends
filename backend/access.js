@@ -1,3 +1,4 @@
+import {notice} from './mail.js'
 // Provider identities are isolated from wallet accounts. Never link by email.
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
 const setup=new WeakSet()
@@ -91,12 +92,15 @@ export async function access(req,url,env,cors,h){
   await q('INSERT OR IGNORE INTO mf_logins VALUES(?,?,?)',kind,identity,'member:'+crypto.randomUUID()).run()
   const {account}=await q('SELECT account FROM mf_logins WHERE kind=? AND subject=?',kind,identity).first()
   const number=h.createEmployeeNumber(account)
-  await q(`INSERT OR IGNORE INTO employees(employee_number,wallet_address,primary_nft_mint,primary_nft_name,primary_nft_image,display_name,department,position,bio,x_username,telegram_username,favorite_aisle,status,is_public,account_type,primary_intent,created_at,updated_at)
+  const created=await q(`INSERT OR IGNORE INTO employees(employee_number,wallet_address,primary_nft_mint,primary_nft_name,primary_nft_image,display_name,department,position,bio,x_username,telegram_username,favorite_aisle,status,is_public,account_type,primary_intent,created_at,updated_at)
    VALUES(?,?,'','NO MF YET','',?,'Builder','Builder','','','','','ACTIVE',0,'builder','',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,number,account,'Member '+number).run()
   const person=await q("SELECT id FROM employees WHERE wallet_address=? AND status='ACTIVE' AND account_type='builder'",account).first()
   if(!person)fail(403,'Account unavailable.')
   await db.batch([q('INSERT OR IGNORE INTO employee_stats(employee_id) VALUES(?)',person.id),q('INSERT OR IGNORE INTO builder_reward_progress(employee_id) VALUES(?)',person.id)])
-  return ok(await h.issueEmployeeSession(env,person.id,account))
+  const session=await h.issueEmployeeSession(env,person.id,account)
+  if(created.meta.changes&&kind==='email')await notice(env,h.ctx,'welcome-'+person.id,'Welcome to Maxi Friends',
+    'Clock in on the Floor, follow your favorite coins and say hello to the people watching them.','/','Visit the Floor',address)
+  return ok(session)
  }
  if(path==='cases'){
   const admin=await h.requireModerator(req,env)

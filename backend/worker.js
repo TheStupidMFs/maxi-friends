@@ -1,3 +1,4 @@
+import {expireMail} from './mail.js'
 import {postPreview} from './post-preview.js'
 import {scheduleFloor,publishDue} from './floor-schedule.js'
 import {tokenCommunity} from './token-community.js'
@@ -52,14 +53,14 @@ const ALLOWED_ORIGINS = [
 ]
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const cors = corsHeaders(request.headers.get('Origin') || '')
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
 
     const path=new URL(request.url).pathname
     const monitor=request.method==='POST' && (/^\/auth\/(session|challenge)$/.test(path)?'authentication':/^\/floor\//.test(path)?'social-write':'')
     try {
-      const response=await routeRequest(request, env, cors)
+      const response=await routeRequest(request, env, cors, ctx)
       if(monitor && response.ok)observe(monitor,null)
       return response
     } catch (error) {
@@ -99,6 +100,7 @@ export default {
       return
     }
     const work = Promise.all([
+      expireMail(env).catch(()=>console.warn('Email cleanup failed')),
       maintenance(env,communityHooks()).catch(()=>console.error('Season refresh failed')),
       refreshCommunity(env,communityHooks()).catch(()=>console.error('Community refresh failed')),
       runGather(env,{ensureNotificationTables}).catch(()=>console.error("Gather refresh failed")),
@@ -114,7 +116,7 @@ export default {
 function communityHooks(){
   return {portalRole,requireSession,optionalSession,readJson,json,securityRateLimit,ensureJobsTables,ensureNotificationTables,ensureDiscoveryTables,ensureV23Tables}
 }
-async function routeRequest(request, env, cors) {
+async function routeRequest(request, env, cors, ctx) {
     if(new URL(request.url).pathname==='/seasons/socket')return audioSocket(request,env)
     if(new URL(request.url).pathname.startsWith('/seasons/'))return seasons(request,env,cors,communityHooks())
     if(new URL(request.url).pathname.startsWith('/community/'))return community(request,env,cors,communityHooks())
@@ -123,13 +125,13 @@ async function routeRequest(request, env, cors) {
     // Pause the game service, including old clients and invite links. Keep all saves.
     if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
       return json({success:false,error:'Play is currently unavailable.'},410,cors)
-    if(url.pathname.startsWith('/token/stuck/'))return tokenCommunity(request,url,env,cors,{...communityHooks(),requireManager})
-    if(url.pathname.startsWith('/help/'))return support(request,url,env,cors,{...communityHooks(),requireManager,sha256,MANAGER_WALLET})
-    if(url.pathname.startsWith('/coffee/'))return coffee(request,url,env,cors,{requireManager,json,readJson,securityRateLimit})
+    if(url.pathname.startsWith('/token/stuck/'))return tokenCommunity(request,url,env,cors,{ctx,...communityHooks(),requireManager})
+    if(url.pathname.startsWith('/help/'))return support(request,url,env,cors,{ctx,...communityHooks(),requireManager,sha256,MANAGER_WALLET})
+    if(url.pathname.startsWith('/coffee/'))return coffee(request,url,env,cors,{ctx,requireManager,json,readJson,securityRateLimit})
     if(url.pathname.startsWith('/plus/'))return billing(request,url,env,cors,{requireSession,securityRateLimit,readJson,ownedNfts,json})
     if(url.pathname.startsWith('/boardroom/'))return boardroom(request,url,env,cors,{requireModerator,requireSession,optionalSession,json,readJson,securityRateLimit,ensureDiscoveryTables,ensureJobsTables,ensureTeamsTables})
     if(url.pathname.startsWith('/ideas/'))return ideas(request,url,env,cors,{requireSession,optionalSession,requireModerator,json,readJson,securityRateLimit,pacificDate})
-    if(url.pathname.startsWith('/access/'))return access(request,url,env,cors,{json,readJson,securityRateLimit,sha256,ensureMarketplaceAccounts,createEmployeeNumber,issueEmployeeSession,requireModerator,requireSession,portalRole})
+    if(url.pathname.startsWith('/access/'))return access(request,url,env,cors,{ctx,json,readJson,securityRateLimit,sha256,ensureMarketplaceAccounts,createEmployeeNumber,issueEmployeeSession,requireModerator,requireSession,portalRole})
     if(url.pathname.startsWith('/district/'))return district(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ownedNfts,sha256,ensureJobsTables,ensureConversation,ensureDiscoveryTables,pacificDate,ensureV23Tables})
     if(url.pathname.startsWith('/shift/'))return shift(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,pacificDate,ownedNfts,sha256,ensureDiscoveryTables,ensureJobsTables,ensureMaxiCalendarTables})
     // No new deposits. Keep status, confirmation of prior transfers, refunds and release available.
@@ -5939,12 +5941,12 @@ function escapeHtml(value) {
 async function sendManagerEmail(env, { subject, html }) {
   if (!env.RESEND_API_KEY) return false
   const from = env.NOTIFICATION_FROM || 'MAXI MART <onboarding@resend.dev>'
-  const to = env.NOTIFICATION_EMAIL || NOTIFICATION_EMAIL
+  const to = env.MANAGER_EMAIL || env.NOTIFICATION_EMAIL || NOTIFICATION_EMAIL
   try {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], subject, html }),
+      body: JSON.stringify({ from, to: [to], reply_to: env.SUPPORT_REPLY_TO, subject, html }),
     })
     if (!response.ok) console.warn('Resend notification failed', response.status, await response.text())
     return response.ok

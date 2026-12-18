@@ -81,13 +81,16 @@ function ticketForm(topic,question=''){
  <label>Subject<input name="subject" value="${safe(subject)}" minlength="3" maxlength="100" required></label>
  <label>Message<textarea name="message" minlength="5" maxlength="2400" required placeholder="What happened? What would you like us to do?">${safe(question)}</textarea></label>${warning}
  ${session?'<label class="check"><input type="checkbox" name="guest"> Send as a guest instead of using my account</label>':''}
- <p class="note">${session?'Signed-in tickets appear in My tickets. ':''}Guests must save a private code to return. No email is sent.</p>
+ <label>Email for updates (optional)<input type="email" name="email" maxlength="254" autocomplete="email" placeholder="you@example.com"></label>
+ <p class="note">Confirm by email to get reply and status updates for 90 days. You can turn them off anytime.</p>
+ <p class="note">${session?'Signed-in tickets appear in My tickets. ':''}Guests must save a private code to return.</p>
  <p role="alert" class="error"></p><div class="row"><button type="submit">Send ticket</button><a href="/support/">Cancel</a></div></form></section>`
  window.scrollTo(0,0)
- bind($('#create'),async({topic,subject,message,guest})=>{
-  const {ref,key}=await api('create',{topic,subject,message},!!guest)
+ bind($('#create'),async({topic,subject,message,guest,email})=>{
+  const {ref,key,requested}=await api('create',{topic,subject,message,email},!!guest)
   panel.innerHTML=`<section class="paper"><div class="kicker">Ticket sent</div><h2>We have your request.</h2>
    ${key?`<div class="key"><strong>Save this private code now.</strong> It’s the only way to return to this ticket. Anyone with the code can read and reply. Paste it in My tickets to check for a response.<code>${safe(ref+'.'+key)}</code><button id="copy">Copy code</button></div>`:'<p>Check My tickets for replies. We’ll also notify you in Alerts.</p>'}
+   ${email?'<p class="note">'+(requested?'Check your inbox and spam folder for a confirmation link. It expires in 24 hours. If it doesn’t arrive, check My tickets here.':'Email updates are unavailable. Check My tickets for replies.')+'</p>':''}
    <p role="alert" class="error"></p><button id="view">View ticket</button></section>`
   window.scrollTo(0,0)
   if(key)$('#copy').onclick=async e=>{
@@ -214,6 +217,25 @@ function inbox(){
   thread(null,null,ticketId).catch(async err=>{await load();showError(error,err)})
  }else load()
 }
-if(staff||params.has('tickets'))inbox()
+window.addEventListener('hashchange',()=>{if(/^#(confirm|stop)=/.test(location.hash))location.reload()})
+const preference=location.hash.match(/^#(confirm|stop)=([a-f0-9]{32})$/)
+if(preference&&!staff){
+ const [,action,token]=preference
+ history.replaceState(null,'',location.pathname)
+ const stop=action==='stop'
+ panel.innerHTML=`<section class="paper"><div class="kicker">Email preferences</div>
+ <h2>${stop?'Turn off these updates?':'Confirm email updates'}</h2>
+ <p>${stop?'This affects only the ticket or claim linked to this email.':'Get updates for this request for 90 days. Only confirm if you made the request.'}</p>
+ <button id="preference">${stop?'Turn off updates':'Confirm updates'}</button><p role="alert" class="error"></p></section>`
+ $('#preference').onclick=async event=>{
+   const button=event.currentTarget
+   button.disabled=true
+   try{
+     await api(action,{token},true)
+     panel.innerHTML=`<section class="paper"><h2>${stop?'Email updates turned off':'Email updates confirmed'}</h2>
+       <p>Check for any earlier updates on the site.</p><div class="row"><a href="?tickets=1">My tickets</a><a href="/c/stuck/">$STUCK community</a></div></section>`
+   }catch(err){button.disabled=false;showError($('#panel .error'),err)}
+ }
+}else if(staff||params.has('tickets'))inbox()
 else if(topics.includes(params.get('topic')))ticketForm(params.get('topic'))
 else assistant()
