@@ -1377,6 +1377,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
           ),
           access.owner && div('buttons',
             link('Support tickets' + (tickets.data?.open ? ' · ' + tickets.data.open + ' open' : ''), '/support/?desk=1', 'mx-yellow'),
+            link('Streaming applications', '/creator-studio/?review=1', 'mx-yellow'),
             link('Community claims', '/c/stuck/?review=1', 'mx-yellow'),
             link('Coffee waitlist', '/coffee/interest/', 'mx-yellow'),
           ),

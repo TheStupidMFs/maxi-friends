@@ -1,3 +1,5 @@
+import {accessFor,authorize,applications,auditInputs} from './broadcast.js'
+export const auditStreams=(env,minute,owned)=>auditInputs(env,minute,owned,cloudflare)
 import {observe} from './health.js'
 import {extras} from './social.js'
 import { handleMarketDataRoute } from './market-data.js'
@@ -18,6 +20,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   const marketResponse = await handleMarketDataRoute(request, url, env, cors, { json })
   if (marketResponse) return marketResponse
   const path = url.pathname
+  const securityLimit=()=>helpers.securityRateLimit(request,env,'broadcast-keys',20,600)
 
   if (path === '/market/trends' && request.method === 'GET') {
     await ensureMarketSocialTables(env.DB)
@@ -51,7 +54,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
         JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
         JOIN employees e ON e.id=c.employee_id
         LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id
-        WHERE c.status <> 'disabled' AND COALESCE(p.audience,'Everyone')='Everyone' AND (UPPER(COALESCE(p.title,'')) LIKE ? OR UPPER(COALESCE(p.category,'')) LIKE ?)
+        WHERE c.status NOT IN ('blocked','restricted','disabled') AND COALESCE(p.audience,'Everyone')='Everyone' AND (UPPER(COALESCE(p.title,'')) LIKE ? OR UPPER(COALESCE(p.category,'')) LIKE ?)
         ORDER BY c.updated_at DESC LIMIT 12`).bind(`%${symbol}%`, '%MARKET%').all(),
       env.DB.prepare(`SELECT e.id,e.display_name,e.app_username,e.primary_nft_image,d.headline,d.looking_for,a.employee_id avatar
         FROM maxi_market_watchlists w JOIN employees e ON e.id=w.employee_id
@@ -141,7 +144,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
        JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
        JOIN employees e ON e.id=c.employee_id
        LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id
-       WHERE c.status <> 'disabled' AND COALESCE(p.audience,'Everyone')='Everyone'
+       WHERE c.status NOT IN ('blocked','restricted','disabled') AND COALESCE(p.audience,'Everyone')='Everyone'
        ORDER BY c.updated_at DESC LIMIT 100`,
     ).all()
     const channels = await Promise.all((rows.results || []).map(row => checkChannel(row, env, httpError)))
@@ -211,18 +214,25 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     throw httpError(400, 'Choose a valid moderation action.')
   }
 
+  if(['/stream/creator/application','/admin/stream/applications'].includes(path)){
+    await ensureTables(env.DB)
+    return applications(request,path,env,cors,helpers,cloudflare)
+  }
   if (path === '/stream/creator/channel' && request.method === 'GET') {
     const session = await requireSession(request, env)
     await ensureTables(env.DB)
-    const access = await accessFor(env.DB, session, portalRole)
+    const access = await accessFor(env,session,helpers,true)
+    if(access.status!=='approved')return json({success:true,access,channel:null},200,cors)
     const channel = await channelFor(env.DB, session.employee_id)
+    if(['blocked','restricted'].includes(channel?.status))return json({success:true,access,channel:null,resume:true},200,cors)
     return json({ success: true, access, channel: channel ? await checkChannel(channel, env, httpError, true) : null }, 200, cors)
   }
 
   if (path === '/stream/creator/channel' && request.method === 'PATCH') {
     const session = await requireSession(request, env)
     await ensureTables(env.DB)
-    await requireApproved(env.DB, session, portalRole, httpError)
+    await securityLimit()
+    await authorize(env,session,helpers,cloudflare)
     const body = await readJson(request)
     const title = clean(body.title, 100)
     const category = clean(body.category, 40) || 'Live'
@@ -246,7 +256,8 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   if (path === '/stream/creator/channel/provision' && request.method === 'POST') {
     const session = await requireSession(request, env)
     await ensureTables(env.DB)
-    await requireApproved(env.DB, session, portalRole, httpError)
+    await securityLimit()
+    await authorize(env,session,helpers,cloudflare)
     let channel = await channelFor(env.DB, session.employee_id)
     if (channel) return json({ success: true, created: false, channel: publicChannel(channel) }, 200, cors)
 
@@ -279,7 +290,8 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   if (path === '/stream/creator/channel/credentials' && request.method === 'GET') {
     const session = await requireSession(request, env)
     await ensureTables(env.DB)
-    await requireApproved(env.DB, session, portalRole, httpError)
+    await securityLimit()
+    await authorize(env,session,helpers,cloudflare)
     const channel = await channelFor(env.DB, session.employee_id)
     if (!channel) throw httpError(404, 'Create your creator channel first.')
     const input = await cloudflare(env, `/stream/live_inputs/${channel.live_input_uid}`, {}, httpError)
@@ -289,7 +301,8 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   if (path === '/stream/creator/channel/rotate' && request.method === 'POST') {
     const session = await requireSession(request, env)
     await ensureTables(env.DB)
-    await requireApproved(env.DB, session, portalRole, httpError)
+    await securityLimit()
+    await authorize(env,session,helpers,cloudflare)
     const channel = await channelFor(env.DB, session.employee_id)
     if (!channel) throw httpError(404, 'Create your creator channel first.')
     const input = await cloudflare(env, `/stream/live_inputs/${channel.live_input_uid}/rotate_keys`, { method: 'POST' }, httpError)
@@ -298,7 +311,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   }
 
   if (path === '/admin/stream/creators' && request.method === 'GET') {
-    await requireModerator(request, env)
+    await helpers.requireManager(request, env)
     await ensureTables(env.DB)
     const rows = await env.DB.prepare(
       `SELECT e.id employee_id,e.display_name,e.employee_number,e.wallet_address,e.primary_nft_image,
@@ -312,24 +325,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     return json({ success: true, creators: rows.results || [] }, 200, cors)
   }
 
-  if (path === '/admin/stream/creators/approval' && request.method === 'POST') {
-    const moderator = await requireModerator(request, env)
-    await ensureTables(env.DB)
-    const body = await readJson(request)
-    const employeeId = Number(body.employeeId)
-    const status = String(body.status || '').toLowerCase()
-    if (!Number.isInteger(employeeId) || employeeId < 1) throw httpError(400, 'Valid creator required.')
-    if (!['approved', 'pending', 'denied'].includes(status)) throw httpError(400, 'Approval status is invalid.')
-    const exists = await env.DB.prepare('SELECT id FROM employees WHERE id=?').bind(employeeId).first()
-    if (!exists) throw httpError(404, 'Creator not found.')
-    await env.DB.prepare(
-      `INSERT INTO creator_stream_access(employee_id,status,approved_by,approved_at,updated_at)
-       VALUES(?,?,?,CASE WHEN ?='approved' THEN CURRENT_TIMESTAMP ELSE NULL END,CURRENT_TIMESTAMP)
-       ON CONFLICT(employee_id) DO UPDATE SET status=excluded.status,approved_by=excluded.approved_by,
-       approved_at=CASE WHEN excluded.status='approved' THEN CURRENT_TIMESTAMP ELSE NULL END,updated_at=CURRENT_TIMESTAMP`,
-    ).bind(employeeId, status, moderator.employee_id, status).run()
-    return json({ success: true, employeeId, status }, 200, cors)
-  }
+  if (path === '/admin/stream/creators/approval')throw httpError(410,'Review streaming applications in Manager Tools.')
 
   return null
 }
@@ -428,7 +424,7 @@ async function ensureChatTables(db) {
 
 async function chatChannel(db, uid) {
   if (!uid) return null
-  return db.prepare(`SELECT c.employee_id,c.live_input_uid,e.display_name FROM creator_stream_channels c JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved' JOIN employees e ON e.id=c.employee_id WHERE c.live_input_uid=? AND c.status<>'disabled'`).bind(uid).first()
+  return db.prepare(`SELECT c.employee_id,c.live_input_uid,e.display_name FROM creator_stream_channels c JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved' JOIN employees e ON e.id=c.employee_id WHERE c.live_input_uid=? AND c.status NOT IN ('blocked','restricted','disabled')`).bind(uid).first()
 }
 
 async function chatViewer(db, session, channel) {
@@ -446,34 +442,6 @@ function cleanChatMessage(value, httpError) {
   const message = String(value || '').replace(/[<>]/g, '').replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s{3,}/g, ' ').trim().slice(0, 280)
   if (!message) throw httpError(400, 'Write a message first.')
   return message
-}
-
-async function accessFor(db, session, portalRole) {
-  const role = await portalRole(db, session)
-  if (role === 'manager') return { status: 'approved', source: 'manager' }
-  const row = await db.prepare('SELECT status,approved_at,updated_at FROM creator_stream_access WHERE employee_id=?')
-    .bind(session.employee_id).first()
-  if (row) return row
-  const employee = await db.prepare('SELECT primary_nft_mint,status FROM employees WHERE id=?')
-    .bind(session.employee_id).first()
-  if (employee?.status === 'ACTIVE' && String(employee?.primary_nft_mint || '').trim()) {
-    return { status: 'approved', source: 'verified_holder' }
-  }
-  return { status: 'not_requested' }
-}
-
-async function requireApproved(db, session, portalRole, httpError) {
-  const access = await accessFor(db, session, portalRole)
-  if (access.status !== 'approved') throw httpError(403, 'Creator streaming access must be approved first.')
-  if (['manager', 'verified_holder'].includes(access.source)) {
-    await db.prepare(
-      `INSERT INTO creator_stream_access(employee_id,status,approved_by,approved_at,updated_at)
-       VALUES(?,'approved',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
-       ON CONFLICT(employee_id) DO UPDATE SET status='approved',approved_by=excluded.approved_by,
-       approved_at=COALESCE(creator_stream_access.approved_at,CURRENT_TIMESTAMP),updated_at=CURRENT_TIMESTAMP`,
-    ).bind(session.employee_id, session.employee_id).run()
-  }
-  return access
 }
 
 async function channelFor(db, employeeId) {

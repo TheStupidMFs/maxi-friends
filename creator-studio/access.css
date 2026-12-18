@@ -1,0 +1,24 @@
+
+.studio-grid[hidden],.connection-pill[hidden],#access-panel[hidden]{display:none!important}
+#access-panel{max-width:620px;margin:20px auto 120px;border:1px solid #e0e1e4;border-radius:19px;background:white;overflow:hidden;color:#121e39;font:15px/1.5 Inter,Arial,sans-serif;overflow-wrap:anywhere}
+#access-panel .gate-title{background:linear-gradient(120deg,#0d2d92,#174fe1);color:white;padding:22px 26px}
+#access-panel small{font-weight:800;letter-spacing:.1em}
+#access-panel .gate-title small{color:#ffdf47}
+#access-panel h2{font-size:clamp(22px,4vw,29px);margin:4px 0;letter-spacing:-.04em}
+#access-panel .gate-body{padding:22px 26px}
+#access-panel p{color:#51607a;margin:0 0 16px}
+#access-panel h3{font-size:18px;margin:8px 0}
+#access-panel button,#access-panel a{display:inline-flex;align-items:center;justify-content:center;border:0;padding:10px 14px;border-radius:10px;font-size:14px;color:#1539b9;font-weight:750;min-height:44px;cursor:pointer}
+#access-panel button{background:#1945d4;color:white}
+#access-panel button.secondary{background:#fff0ed;color:#a82314}
+#access-panel form+form{margin-top:22px;padding-top:22px;border-top:1px solid #d8dce3}
+#access-panel form label{display:block;font-weight:700;margin:14px 0}
+#access-panel input:not([type=checkbox]),#access-panel textarea{display:block;font:400 16px/1.45 Inter,Arial,sans-serif;width:100%;border:1px solid #bbc4d9;padding:11px;border-radius:10px;margin-top:6px;box-sizing:border-box;color:#121e39;background:white}
+#access-panel textarea{min-height:90px}
+#access-panel .owned,#access-panel .code-row{display:flex;align-items:center;gap:12px;font-size:14px}
+#access-panel .code-row{flex-wrap:wrap}
+#access-panel code{display:block;background:#edf3ff;border-radius:9px;padding:12px;font-weight:bold}
+#access-panel input[type=checkbox]{width:20px;min-width:20px;height:20px}
+#access-panel [role=alert]:empty{display:none}
+#access-panel [role=alert]{margin:10px 0;color:#aa2418}
+@media(max-width:480px){#access-panel .gate-body,#access-panel .gate-title{padding:17px}}

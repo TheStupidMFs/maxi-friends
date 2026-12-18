@@ -21,7 +21,7 @@ import {observe} from './health.js'
 import {ownedArtwork} from './collectibles.js'
 import {floorReview,floorImage} from './floor-tools.js'
 import { maintainStreams } from './live-only.js'
-import { handleCreatorStreamRoute } from './stream-backend.js'
+import { handleCreatorStreamRoute, auditStreams } from './stream-backend.js'
 
 // Maxi Mart Worker v0.14.0 — NFT-only career progression, paid-job XP and desktop-ready profile contracts,
 // plus workforce discovery, unique usernames, mutual-interest matching,
@@ -91,7 +91,8 @@ export default {
     if (event.cron === '* * * * *') {
       const jobs = await Promise.allSettled([
         maintainStreams(env, Math.floor(event.scheduledTime / 60000)),
-        publishDue(env,announceFloorPost)
+        publishDue(env,announceFloorPost),
+        auditStreams(env,Math.floor(event.scheduledTime/60000),ownedNfts)
       ])
       observe('stream-maintenance',jobs[0].status==='fulfilled'?null:'maintenance-failed')
       if (jobs[1].status==='rejected') console.error('Scheduled Floor publication failed')
@@ -141,7 +142,7 @@ async function routeRequest(request, env, cors, ctx) {
     if(url.pathname.startsWith("/shop/"))return shop(request,url,env,cors,{ensureConversation,ensureJobsTables,requireSession,json,readJson,securityRateLimit,sha256,manager:MANAGER_WALLET})
     if(url.pathname.startsWith("/gather/"))return gather(request,url,env,cors,{requireSession,optionalSession,json,readJson,securityRateLimit,ensureNotificationTables})
     const streamResponse = await handleCreatorStreamRoute(request, url, env, cors, {
-      requireSession, optionalSession, requireModerator, json, httpError, readJson, portalRole, securityRateLimit,
+      requireSession, optionalSession, requireModerator, json, httpError, readJson, portalRole, securityRateLimit, requireManager, ensureNotificationTables, ownedNfts, ctx,
     })
     if (streamResponse) return streamResponse
     if (url.pathname === '/' && request.method === 'GET') {
