@@ -136,3 +136,22 @@ test('new broadcasts use a bounded preview without moving the selected frame',as
  assert.match(rangeFor(anchor,15,0).url,/time=2s&duration=15s/)
  assert.throws(()=>rangeFor(anchor,30,0))
 })
+
+test('a rejected video rendition keeps the tap and tries the other resolution',async t=>{
+ let available=true
+ const master='#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=500\na.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=900\nb.m3u8'
+ t.mock.method(globalThis,'fetch',async url=>{
+   if(url.includes('duration='))return new Response(master,{headers})
+   if(available&&url.endsWith('/b.m3u8'))return new Response('#EXTINF:60,\nclip.ts')
+   return new Response('not ready',{status:400})
+ })
+ const clock={path:'/'+channel.uid+'/manifest/clip.ts',within:52,lag:6}
+ const get=()=>locate(channel,new AbortController().signal,clock)
+ const exact=await get()
+ assert.equal(exact.timing,'player')
+ assert.equal(exact.edge,4942)
+ available=false
+ const fallback=await get()
+ assert.equal(fallback.timing,'estimate')
+ assert.equal(fallback.edge,4944)
+})

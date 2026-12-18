@@ -385,16 +385,27 @@ export async function locate(channel,signal,clock){
   const {video}=metadata(channel,preview.headers)
   const recording=clock?.path?.match(/\/([a-f0-9]{32})\/video\//i)?.[1]
   if(recording&&recording!==video)throw Error('Recording changed')
-  let body=preview.body,base=url
-  if(body.includes('#EXT-X-STREAM-INF')){
-    const path=body.match(/#EXT-X-STREAM-INF:[^\n]*\n\s*([^#\s]+)/)?.[1]
-    if(!path)throw Error('No rendition')
+  if(!preview.body.includes('#EXT-X-STREAM-INF'))
+    return playbackWindow(channel,preview.headers,preview.body,clock,url)
+  // A rendition can trail the live master. Keep the original tap and recording
+  // while looking for the same fragment in another resolution.
+  const variants=[...preview.body.matchAll(/#EXT-X-STREAM-INF:[^\n]*\n\s*([^#\s]+)/g)]
+  if(!variants.length)throw Error('No rendition')
+  for(const [,path] of variants.slice(0,2)){
     const media=new URL(path,url)
     if(media.protocol!=='https:'||!['.cloudflarestream.com','.videodelivery.net'].some(d=>media.hostname.endsWith(d)))throw Error('Unexpected rendition')
-    base=media.href
-    body=await request(media.href,signal,12000,r=>r.text())
+    try{
+      const body=await request(media.href,signal,9000,r=>r.text())
+      return playbackWindow(channel,preview.headers,body,clock,media.href)
+    }catch(error){
+      if(signal.aborted||[401,403,429].includes(error.status)||error.message==='Outside preview')throw error
+    }
   }
-  return playbackWindow(channel,preview.headers,body,clock,base)
+  // The master still identifies the recording and its requested time range.
+  const {origin,offset}=metadata(channel,preview.headers)
+  const lag=Number.isFinite(clock?.lag)?clock.lag:0
+  if(lag>seconds)throw Error('Outside preview')
+  return {origin,video,edge:Math.floor(offset+seconds-lag),timing:clock?'estimate':'live'}
 }
 
 
