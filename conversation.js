@@ -1,3 +1,4 @@
+import {clipAttachment} from './live/share.js'
 // Floor conversations use the app's React instance and existing authenticated API.
 const drafts = new Map()
 const limit = 800
@@ -272,7 +273,7 @@ export function Conversation({React,post,icons,close,profile,avatar,people,Menti
         h('button',{'aria-label':'Close replies',disabled:busy,onClick:close},'×')),
       h('div',{className:'ft-scroll',ref:scroll},
         h('article',{className:'ft-item ft-original'},...identity(post,true),content(post),
-          post.mediaUrl&&h('button',{className:'ft-media','aria-label':'Expand image',onClick:()=>viewPhoto(post.mediaUrl)},
+          clipAttachment(h,post.mediaUrl)||post.mediaUrl&&h('button',{className:'ft-media','aria-label':'Expand image',onClick:()=>viewPhoto(post.mediaUrl)},
             h('img',{src:post.mediaUrl,alt:'Shared on the Floor'})),
           h('div',{className:'ft-actions'},actions.map(action=>{
             const [type,label,flag,counter]=action

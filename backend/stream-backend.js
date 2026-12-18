@@ -139,7 +139,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     await ensureTables(env.DB)
     const rows = await env.DB.prepare(
       `SELECT c.employee_id,c.live_input_uid,c.playback_hls,c.playback_dash,c.status,c.keys_rotated_at,
-              e.display_name,${authorImage},p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show,EXISTS(SELECT 1 FROM mf_studio_cast WHERE employee_id=c.employee_id) studio_cast,EXISTS(SELECT 1 FROM mf_plaza_cast WHERE employee_id=c.employee_id) plaza_cast
+              e.app_username,e.display_name,${authorImage},p.title,p.category,p.audience,p.notification_message,(SELECT starts_at FROM mf_show_times WHERE employee_id=c.employee_id) next_show,EXISTS(SELECT 1 FROM mf_studio_cast WHERE employee_id=c.employee_id) studio_cast,EXISTS(SELECT 1 FROM mf_plaza_cast WHERE employee_id=c.employee_id) plaza_cast
        FROM creator_stream_channels c
        JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
        JOIN employees e ON e.id=c.employee_id
@@ -552,7 +552,7 @@ function publicChannel(row, input = null) {
   const enabled = row.status !== 'disabled' && input?.enabled !== false
   const code = /^https:\/\/customer-([a-z0-9]+)\.cloudflarestream\.com\//i.exec(row.playback_hls || row.playback_dash || '')?.[1]
   return {
-    employeeId: Number(row.employee_id), uid: row.live_input_uid, displayName: row.display_name || '',
+    employeeId: Number(row.employee_id), uid: row.live_input_uid, username:row.app_username||'', displayName: row.display_name || '',
     avatarUrl: row.primary_nft_image || '', playbackHls: row.playback_hls || '', playbackDash: row.playback_dash || '',
     status: row.status || 'ready', inputState: !enabled ? 'disabled' : state || 'checking',
     isLive: enabled && ['connected', 'reconnected', 'live', 'active'].includes(state),

@@ -70,9 +70,9 @@ test('Declining and expiring invitations leave players in the Plaza',t=>{
 test('Casting requires an approved creator and explicit opt-in. The directory follows opt-out.',async t=>{
  const DB=memory()
  await ensureTables(DB)
- DB.db.exec(`CREATE TABLE employees(id INTEGER PRIMARY KEY,display_name TEXT,status TEXT,is_public INTEGER,primary_nft_image TEXT);
+ DB.db.exec(`CREATE TABLE employees(id INTEGER PRIMARY KEY,display_name TEXT,status TEXT,is_public INTEGER,primary_nft_image TEXT,app_username TEXT);
  CREATE TABLE maxi_profile_avatars(employee_id INTEGER);
- INSERT INTO employees VALUES(1,'Creator','ACTIVE',1,'');
+ INSERT INTO employees VALUES(1,'Creator','ACTIVE',1,'','creator');
  INSERT INTO creator_stream_channels(employee_id,live_input_uid) VALUES(1,'abc');
  INSERT INTO creator_stream_access(employee_id,status) VALUES(1,'pending');`)
  const env={DB,CLOUDFLARE_ACCOUNT_ID:'test',CLOUDFLARE_STREAM_API_TOKEN:'test'}
