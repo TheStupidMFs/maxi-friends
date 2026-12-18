@@ -65,3 +65,36 @@ export function byWallet(rows){
   }
   return [...wallets.values()].sort((a,b)=>b.volume-a.volume)
 }
+
+export function chartOptions(search){
+  const params=new URLSearchParams(search)
+  const advanced=params.get('view')==='advanced'
+  const range=params.get('range'),style=params.get('style'),wallet=params.get('wallet'),side=params.get('side')
+  return {advanced,range:Object.hasOwn(ranges,range)?range:'1d',
+    candles:style==='candles'||(advanced&&style!=='line'),
+    wallet:advanced&&address.test(wallet||'')?wallet:'',
+    side:advanced&&['Buy','Sell'].includes(side)?side:''}
+}
+export function chartLink({advanced,range,candles,wallet,side}){
+  const params=new URLSearchParams({asset:'stuck'})
+  if(advanced)params.set('view','advanced')
+  if(range!=='1d')params.set('range',range)
+  if(candles!==advanced)params.set('style',candles?'candles':'line')
+  if(advanced&&wallet)params.set('wallet',wallet)
+  if(advanced&&side)params.set('side',side)
+  return '/markets/?'+params
+}
+
+// Dollar volume per token, weighted by units across the visible sample.
+export function tradeSummary(rows){
+  const empty=()=>({count:0,volume:0,units:0,average:null})
+  const result={Buy:empty(),Sell:empty()}
+  for(const trade of rows){
+    const group=result[trade.side]
+    group.count++
+    group.volume+=trade.volume
+    group.units+=trade.amount
+    group.average=group.volume/group.units
+  }
+  return result
+}

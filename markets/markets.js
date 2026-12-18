@@ -911,7 +911,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       const node=$('#asset-detail')
       node.hidden=false
       node.textContent='Opening $STUCK…'
-      opening=import('./coin.js?v=communities1').then(({mountCoin})=>{
+      opening=marketModule('coin.js?v=wallet1').then(({mountCoin})=>{
         mountCoin({node,asset:state.activeAsset,state,watches,api,escapeHtml,money,percent,toast,contract,introduce})
       }).catch(()=>{
         node.innerHTML='<p>Could not open this market. <a href="/markets/">Back to Markets</a></p>'

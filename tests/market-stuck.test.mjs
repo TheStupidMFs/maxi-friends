@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {stuck,isPilot,readQuote,swaps,byWallet,day} from '../markets/stuck.js'
+import {stuck,isPilot,readQuote,swaps,byWallet,day,chartLink,chartOptions,tradeSummary} from '../markets/stuck.js'
 
 const mint=stuck.tokenAddress,sol='So11111111111111111111111111111111111111112'
 const now=Date.parse('2026-12-17T17:10:00Z')
@@ -47,4 +47,17 @@ test('invalid, anomalous, out-of-window or unrelated swaps never become chart ma
     {volume_in_usd:'NaN'},{price_to_in_usd:'0'},{to_token_address:mint.toLowerCase()},
     {from_token_address:mint},{from_token_address:wallet}]
   assert.deepEqual(swaps({data:bad.map((fields,i)=>event(String(i),fields))},now),[])
+})
+
+test('chart links restore exact wallet, range, view and trade side without accepting unsafe parameters',()=>{
+ const config={advanced:true,wallet,range:'7d',candles:false,side:'Sell'}
+ assert.deepEqual(chartOptions(new URL(chartLink(config),'https://maxifriends.com').search),config)
+ assert.deepEqual(chartOptions('?view=advanced&range=constructor&wallet=%22evil&side=unknown'),
+   {advanced:true,wallet:'',range:'1d',candles:true,side:''})
+ assert.equal(chartOptions('?wallet='+wallet).wallet,'')
+})
+test('wallet prices are weighted by token amount within each side',()=>{
+ const sample=tradeSummary([{side:'Buy',amount:10,volume:20},{side:'Buy',amount:30,volume:120}])
+ assert.deepEqual(sample.Buy,{count:2,volume:140,units:40,average:3.5})
+ assert.equal(sample.Sell.average,null)
 })

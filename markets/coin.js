@@ -1,6 +1,6 @@
 import {poolURL,poolHistory} from './pools.js?v=r1'
-import {publicData,getQuote,getSwaps,byWallet,ranges,day} from './stuck.js?v=2'
-import {plot} from './price-plot.js?v=2'
+import {publicData,getQuote,getSwaps,byWallet,tradeSummary,chartOptions,chartLink,ranges,day} from './stuck.js?v=3'
+import {plot} from './price-plot.js?v=3'
 
 const short=address=>address.slice(0,5)+'…'+address.slice(-5)
 const out='target="_blank" rel="noopener noreferrer"'
@@ -11,9 +11,8 @@ const group=(name,options)=>`<div class="cp-switch" role="group" aria-label="${n
 export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,percent,toast,contract,introduce}){
   const $=s=>node.querySelector(s)
   const key=asset.assetKey
-  const params=new URLSearchParams(location.search)
-  let advanced=params.get('view')==='advanced',range='1d',candles=advanced
-  let picked=null,wallet='',query='',side='',limit=12,swaps=null,swapError=false,swapTime=0
+  let {advanced,range,candles,wallet,side}=chartOptions(location.search)
+  let picked=null,query='',limit=12,swaps=null,swapError=false,swapTime=0
   let chartRequest=0,community,tab='Floor',series,historyError=false
   const cache=new Map()
   node.dataset.assetKey=key
@@ -42,7 +41,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
             ${group('style',[['line','Line'],['candles','Candles']])}
             ${group('range',Object.keys(ranges).map(k=>[k,k.toUpperCase()]))}
           </div>
-          <div class="cp-selection" hidden></div>
+          <div class="cp-selection" hidden></div><div class="cp-summary" hidden></div>
           <div class="cp-bucket" hidden></div>
           <div class="cp-plot">
             <output aria-live="off"></output>
@@ -55,10 +54,10 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       <aside class="cp-card cp-wallets" hidden>
         <div class="cp-row"><h2>Active wallets</h2><span class="cp-number"></span></div>
         <p class="cp-swap-status" role="status" hidden></p>
-        <p>Select a wallet to see its buys and sells on the chart.</p>
+        <p>Select a wallet to see trades on the chart. Ranked by recent volume.</p>
         <input type="search" aria-label="Search wallet address" placeholder="Search wallet address" autocomplete="off" spellcheck="false">
         <div class="cp-results"></div>
-        <div class="cp-tks"><b>TKS preview</b><p>Recent PumpSwap trades from GeckoTerminal. Full history, holders and fee details are pending TKS access.</p>
+        <div class="cp-tks"><b>Explore on TKS</b><p>This view uses recent PumpSwap trades from GeckoTerminal. Open TKS separately for more detail.</p>
           <a href="https://terminal.tks.zone/${asset.tokenAddress}" ${out}>Open TKS Terminal</a></div>
       </aside>
       <section class="cp-card cp-trades" hidden>
@@ -79,6 +78,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
   function view(){
     node.classList.toggle('advanced',advanced)
     pressed('view',advanced?'advanced':'overview')
+    pressed('range',range)
     pressed('style',candles?'candles':'line')
     $('.cp-trades').hidden=$('.cp-wallets').hidden=!advanced
     if(advanced&&!swaps)refreshSwaps()
@@ -149,6 +149,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
   function pick(timestamp){
     picked=timestamp===picked?null:timestamp
     side=''
+    window.history.replaceState(null,'',chartLink({advanced,range,candles,wallet,side}))
     limit=12
     renderTrades()
     draw()
@@ -167,7 +168,18 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       }
     }
     $('.cp-selection').hidden=!(advanced&&wallet)
-    if(advanced&&wallet)$('.cp-selection').innerHTML=`<a href="https://solscan.io/account/${wallet}" ${out}>${short(wallet)}</a> · ${markers.length} ${markers.length===1?'trade':'trades'} <button data-clear>Clear ×</button>`
+    $('.cp-summary').hidden=!(advanced&&wallet)
+    if(advanced&&wallet){
+      const rows=activeSwaps()
+      const summary=tradeSummary(rows)
+      $('.cp-summary').innerHTML=rows.length?`<div class="cp-metrics">${['Buy','Sell'].map(kind=>{
+        const data=summary[kind]
+        return `<div><b class="${kind}">${kind==='Buy'?'Bought':'Sold'} · ${data.count}</b><strong>${money(data.volume,data.volume>=10000)}</strong>
+          <span>Avg. price ${money(data.average)}</span></div>`
+      }).join('')}</div><div class="cp-row"><small>Reported swaps only · Past 24h</small><button data-jump>View trades</button></div>`:
+        '<p>'+(swaps?'No trades for this wallet in the latest sample.':swapError?'Wallet data unavailable. Try Refresh.':'Checking recent trades…')+'</p>'
+    }
+    if(advanced&&wallet)$('.cp-selection').innerHTML=`<a href="https://solscan.io/account/${wallet}" ${out}>${short(wallet)}</a><button data-copy-wallet>Copy address</button><button data-clear>Clear</button>`
     empty.hidden=!!series
     area.querySelector('svg').style.visibility=series?'visible':'hidden'
     $('.cp-source').textContent='GeckoTerminal · USD'
@@ -215,22 +227,25 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     walletList()
     pressed('side',side)
     const list=activeSwaps()
-    const volume=kind=>list.reduce((total,t)=>total+(t.side===kind?t.volume:0),0)
-    const buy=volume('Buy'),sell=volume('Sell')
-    $('.cp-flow').innerHTML=`<p>${swapError&&swaps?'Last fetched '+time(swapTime)+' · '+list.length+' swaps':swapError?'Trades unavailable':swaps?`${list.length} reported swaps · ~{picked!=null?"Selected interval, past 24h":"Past 24h"}${wallet?' · Selected wallet':''}`:'Loading trades…'}</p>`+
+    const totals=tradeSummary(list)
+    const buy=totals.Buy.volume,sell=totals.Sell.volume
+    const filtered=list.filter(t=>!side||side===t.side)
+    const count=side?`${filtered.length} ${side.toLowerCase()}${filtered.length===1?'':'s'} of ${list.length}`:list.length
+    const period=picked!=null?'Selected interval, past 24h':'Past 24h'
+    const caption=swaps?`${count} reported ${list.length===1?'swap':'swaps'} · ${period}${wallet?' · Selected wallet':''}${swapError?' · Last fetched '+time(swapTime):''}`:
+      swapError?'Trades unavailable':'Loading trades…'
+    $('.cp-flow').innerHTML=`<p>${caption}</p>`+
       (picked!=null||wallet?'<button data-clear>Show all trades ×</button>':'')+
       (list.length?`<div class="cp-row"><b class="Buy">Buys ${money(buy)}</b><b class="Sell">Sells ${money(sell)}</b></div>
         <div class="cp-meter"><div style="width:${100*buy/(buy+sell)}%"></div></div>`:'')
-    const filtered=list.filter(t=>!side||side===t.side)
     $('.cp-rows').innerHTML=filtered.length?`<div class="cp-tr"><span>Side</span><span>Wallet</span><span>Value</span><span>Price</span><span>Tx</span></div>`+
       filtered.slice(0,limit).map(t=>`<div class="cp-tr">
         <strong class="${t.side}">${t.side}</strong>
         <button data-wallet="${t.wallet}" title="${t.wallet}">${short(t.wallet)}</button>
-        <b>${money(t.volume)}</b><span>${money(t.price)}</span>
+        <b>${money(t.volume)}<small class="cp-unit">at ${money(t.price)}</small></b><span>${money(t.price)}</span>
         <a href="https://solscan.io/tx/${t.hash}" title="${esc(new Date(t.time).toLocaleString())} · Solscan" ${out}>${time(t.time)}</a></div>`).join('')+
       (filtered.length>limit?'<button class="cp-more" data-cp-more>Show more trades</button>':''):
-      (picked!=null||wallet?'<button data-clear>Show all trades ×</button>':'')+
-      (list.length?'<p>No trades match this filter.</p>':'')
+      (list.length?'<p>No trades match this filter.</p>':swaps&&wallet?'<p>No recent trades for the selected wallet.</p>':'')
   }
   let loading
   function refreshSwaps(){
@@ -240,13 +255,11 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       swapTime=Date.now()
       swapError=false
       if(!rows.length)picked=null
-      if(wallet&&!rows.some(t=>t.wallet===wallet))wallet=''
     }).catch(()=>{
       swapError=true
       if(swaps&&Date.now()-swapTime<15*60000)swaps=swaps.filter(t=>t.time>=Date.now()-day)
       else swaps=null
       if(!swaps?.length)picked=null
-      if(!swaps?.some(t=>t.wallet===wallet))wallet=''
     }).finally(()=>{
       loading=null
       renderTrades()
@@ -259,13 +272,13 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     if(b.disabled)return
     b.disabled=true
     b.textContent='Updating…'
-    await Promise.all([refreshQuote(),history(true),advanced&&refreshSwaps()])
-    b.disabled=false
-    b.textContent='Refresh'
+    try{await Promise.allSettled([refreshQuote(),history(true),advanced&&refreshSwaps()])}
+    finally{b.disabled=false;b.textContent='Refresh'}
   }
   function select(value){
     picked=null
     wallet=value
+    query=$('.cp-wallets input').value=''
     side=''
     limit=12
     renderTrades()
@@ -283,25 +296,28 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     if(d.view){
       advanced=d.view==='advanced'
       picked=null
-      const url=new URL(location.href)
-      if(advanced)url.searchParams.set('view','advanced')
-      else url.searchParams.delete('view')
-      window.history.replaceState(null,'',url)
+      if(!advanced){wallet='';side='';query=$('.cp-wallets input').value=''}
       view()
     }
     if('jump' in d)$('.cp-trades').scrollIntoView({block:'start'})
     if('reset' in d)pick(null)
-    if(d.range){picked=null;renderTrades();range=d.range;pressed('range',range);history()}
+    if(d.range){picked=null;limit=12;renderTrades();range=d.range;pressed('range',range);history()}
     if(d.style){candles=d.style==='candles';pressed('style',d.style);draw()}
     if(d.wallet)select(d.wallet)
     if('clear' in d)select('')
     if('side' in d){side=d.side;limit=12;renderTrades();draw()}
     if('cpMore' in d){limit+=25;renderTrades()}
+    if(d.view||d.range||d.style||d.wallet||'side' in d||'clear' in d||'reset' in d)
+      window.history.replaceState(null,'',chartLink({advanced,range,candles,wallet,side}))
     if('refresh' in d)refresh()
     if('retry' in d)refreshCommunity()
     if(d.community){tab=d.community;social()}
+    if('copyWallet' in d){
+      try{await navigator.clipboard.writeText(wallet);toast('Wallet address copied')}
+      catch{window.prompt('Copy wallet address',wallet)}
+    }
     if('share' in d){
-      const link=location.origin+'/markets/?asset=stuck'+(advanced?'&view=advanced':'')
+      const link=location.origin+chartLink({advanced,range,candles,wallet,side})
       try{await navigator.clipboard.writeText(link);toast('Market link copied')}
       catch{window.prompt('Copy this market link',link)}
     }
