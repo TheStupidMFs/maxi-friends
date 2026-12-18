@@ -132,3 +132,85 @@ test('claim notifies manager and only sends decision to a confirmed applicant',a
   assert.match(sent[2].subject,/approved/)
   assert.ok(!sent[2].html.includes(proof))
 })
+
+const paidConfig={CLAIM_CHECKOUT:'paid',CLAIM_KEY:'rk_live_mock',CLAIM_WEBHOOK_SECRET:'whsec_mock',CLAIM_TAX:'off'}
+test('paid reservation only activates once after a verified Stripe payment',async t=>{
+ const {call,DB,db}=fixture(t,paidConfig)
+ const a=await submit(call)
+ const body={id:a.id}
+ await call('checkout',body,2,409)
+ await call('review',approve(a),1)
+ await call('start',{},3,409)
+ await call('checkout',body,3,403)
+ await call('publish',{claim:a.id,revision:0,profile:demo},2,403)
+ assert.equal((await call('profile',undefined,2)).application.state,'reserved')
+ const order=db.prepare('SELECT * FROM token_orders').get()
+ const session={id:'cs_live_mock',mode:'payment',client_reference_id:String(a.id),status:'open',
+   metadata:{purpose:'stuck_activation',order:order.nonce},url:'https://checkout.stripe.com/test',livemode:true,currency:'usd',amount_subtotal:4999}
+ const requests=[]
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+   requests.push({url,init})
+   return Response.json(session)
+ })
+ for(let i=0;i<2;i++)assert.equal((await call('checkout',{...body,price:1},2)).url,session.url)
+ assert.equal(requests.filter(r=>r.init.method==='POST').length,1)
+ assert.equal(requests[0].init.body.get('line_items[0][price_data][unit_amount]'),'4999')
+ assert.equal(requests[0].init.body.get('mode'),'payment')
+ await call('review',{...body,decision:'released',reason:'A payment could be active'},1,409)
+ assert.equal((await call('status',body,2)).status,'waiting')
+ Object.assign(session,{status:'complete',payment_status:'paid',amount_total:4999,amount_subtotal:50})
+ await call('status',body,2,503)
+ assert.equal((await call('profile')).claimed,false)
+ session.amount_subtotal=4999
+ const {createHmac}=await import('node:crypto')
+ async function send(secret){
+   const raw=JSON.stringify({type:'checkout.session.completed',livemode:true,data:{object:session}})
+   const stamp=Math.floor(Date.now()/1000)
+   const hash=createHmac('sha256',secret).update(stamp+'.'+raw).digest('hex')
+   const req=new Request('https://test/token/stuck/webhook',{method:'POST',headers:{'Stripe-Signature':'t='+stamp+',v1='+hash},body:raw})
+   return (await worker.fetch(req,{...paidConfig,DB})).status
+ }
+ assert.equal(await send('wrong'),400)
+ for(let i=0;i<2;i++)assert.equal(await send(paidConfig.CLAIM_WEBHOOK_SECRET),204)
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM maxi_notifications WHERE title LIKE '%activated'").get().n,1)
+ assert.equal((await call('profile',undefined,2)).editor.claim,a.id)
+ assert.equal((await call('status',body,2)).status,'paid')
+ await call('publish',{claim:a.id,revision:0,profile:demo},2)
+})
+test('unstarted reservations can be released and incomplete paid configuration blocks new claims',async t=>{
+ const cfg={...paidConfig,CLAIM_KEY:''}
+ const {call}=fixture(t,cfg)
+ await call('start',{},2,503)
+ Object.assign(cfg,paidConfig)
+ const a=await submit(call)
+ await call('review',approve(a),1)
+ await call('review',{id:a.id,decision:'released',reason:'Requested release'},1)
+ await call('checkout',{id:a.id},2,409)
+ await call('start',{},3)
+})
+test('free pilot claims never open checkout and retain their terms if sales open later',async t=>{
+ const cfg={}
+ const {call}=fixture(t,cfg)
+ const a=await submit(call)
+ Object.assign(cfg,paidConfig)
+ await call('review',approve(a),1)
+ await call('checkout',{id:a.id},2,403)
+ assert.ok((await call('profile',undefined,2)).editor)
+})
+
+test('only managers can recheck a reservation and expired sessions permit release',async t=>{
+ const {call,db}=fixture(t,paidConfig)
+ const a=await submit(call)
+ await call('review',approve(a),1)
+ const {nonce}=db.prepare('SELECT nonce FROM token_orders').get()
+ const session={id:'cs_live_mock',mode:'payment',client_reference_id:String(a.id),status:'open',
+   metadata:{purpose:'stuck_activation',order:nonce},url:'https://checkout.stripe.com/test',livemode:true,currency:'usd',amount_subtotal:4999}
+ t.mock.method(globalThis,'fetch',async()=>Response.json(session))
+ await call('checkout',{id:a.id},2)
+ await call('reconcile',{id:a.id},2,403)
+ assert.equal((await call('reconcile',{id:a.id},1)).status,'waiting')
+ session.status='expired'
+ assert.equal((await call('reconcile',{id:a.id},1)).status,'expired')
+ await call('review',{id:a.id,decision:'released',reason:'Expired session'},1)
+ await call('start',{},3)
+})

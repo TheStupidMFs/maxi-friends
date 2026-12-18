@@ -162,3 +162,23 @@ body:has(#sheet[open]){overflow:hidden}
 @media(max-width:920px){
  body .market-topbar.social-header>a:first-child{margin-right:auto}
 }
+
+#sheet .claim-track{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:0 0 18px}
+.claim-track span{padding:7px 0;border-top:4px solid var(--border);font-size:12px;color:var(--muted);font-weight:700}
+.claim-track .reached{color:var(--accent);border-color:var(--accent)}
+.claim-track [aria-current]{border-color:#ffcf34}
+#sheet .claim-offer{background:linear-gradient(115deg,#132e93,#164ed8);color:white;padding:20px;border-radius:15px;font-size:14px}
+#sheet .claim-offer small{font-size:11px;color:#ffdf56;font-weight:800;letter-spacing:.09em}
+.claim-offer strong{display:block;font-size:clamp(21px,5vw,27px);letter-spacing:-.04em;margin:4px 0}
+#sheet .claim-next{margin-top:18px}
+#sheet .claim-next button{width:100%}
+#sheet ol{padding-left:21px;margin:12px 0}
+#sheet #error:not(:empty){position:sticky;bottom:0;background:#fff4ee;padding:12px 20px}
+#sheet .proof code{overflow-wrap:anywhere}
+@media(max-width:480px){
+ #sheet-content{padding:14px 16px 24px}
+ #sheet>header{padding:10px 16px}
+ #sheet .claim-offer{padding:16px}
+ #sheet .actions button{flex:1 1 auto}
+ #sheet h2{font-size:19px}
+}
