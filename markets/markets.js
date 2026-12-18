@@ -1,8 +1,4 @@
-import {stuck,isPilot,getQuote} from './stuck.js?v=2'
-import {terminal} from './terminal.js?v=overview1'
-import {overview, directorySnapshot} from './overview.js?v=1'
-import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
-(() => {
+export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{poolURL,poolHistory,sameAddress},marketModule){
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
   const TOKEN_KEY = 'maxi.employee.session.v1'
   const state = { assets: [], overview: null, trends: [], watchlist: new Set(), publicWatchlist: new Set(), watchItems: new Map(), dexAssets: [], history: new Map(), activeAsset: null, activeRange: '7d', query: '', sort: 'rank', watchOnly: false, mover: 'change24h' }
@@ -859,7 +855,23 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     const home=!slug()&&!new URLSearchParams(location.search).has("dex")
     if(home){
       drawMap=overview({state,assetHref,assetKey,escapeHtml,percent,money,relative,logo,toast,loadWeeks})
-      tools=terminal({money,percent,escapeHtml,state,assetHref})
+      // Advanced tabs have their own providers. They must not hold up spot quotes.
+      const nav=$('#tool-nav')
+      const pendingTab=event=>{
+        const tab=event.target.closest('[data-tool]')
+        if(tab){nav.dataset.pending=tab.dataset.tool;$('#level-notice').textContent='Opening market tools…'}
+      }
+      nav.addEventListener('click',pendingTab)
+      marketModule('terminal.js?v=overview1').then(({terminal})=>{
+        nav.removeEventListener('click',pendingTab)
+        tools=terminal({money,percent,escapeHtml,state,assetHref})
+        if(nav.dataset.pending)nav.querySelector('[data-tool="'+nav.dataset.pending+'"]')?.click()
+        tools.filter(!!state.query.trim()||state.watchOnly)
+      }).catch(()=>{
+        nav.removeEventListener('click',pendingTab)
+        nav.hidden=true
+        $('#level-notice').innerHTML='Advanced tools unavailable. <a href="">Try again</a>'
+      })
     }
     const heading=$('.news-hold')
     heading.classList.add('mf-news')
@@ -910,17 +922,46 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
       $('#asset-detail').textContent='Checking the contract…'
       opening=watches.then(openDetail)
     }
-    const read=path=>api(path,{signal:AbortSignal.timeout(16000)}).catch(()=>null)
+    const read=path=>api(path,{signal:AbortSignal.timeout(12000)}).catch(()=>null)
+    function paint(){
+      renderTape()
+      renderOverview()
+      renderMovers()
+      renderTrends()
+      renderAssets()
+    }
+    // A public preview never replaces a complete directory or decides a detail route.
+    let previewing=false
+    function preview(data,cached=false){
+      if(!home||state.watchOnly||state.query||(state.assets.length&&(!previewing||cached)))return
+      const batch=directorySnapshot(data)
+      if(!batch.assets.length)return
+      previewing=true
+      Object.assign(state,batch)
+      if(cached)state.assetsStale=true
+      paint()
+      $('#freshness').textContent=(cached?'Saved prices':'Market preview')+' · Updating price board…'
+    }
+    try{
+      const saved=JSON.parse(localStorage.getItem('maxi.market.overview.v1'))
+      const age=Date.now()-Date.parse(saved?.updatedAt)
+      if(age>=0&&age<3600000&&saved?.success&&Array.isArray(saved.assets)){
+        const assets=saved.assets.slice(0,10).filter(a=>a&&typeof a.name==='string'&&
+          typeof a.id==='string'&&/^[A-Za-z0-9-]+$/.test(a.id)&&/^[A-Z0-9]{1,12}$/.test(a.symbol))
+        preview({assets,source:'Saved overview',updatedAt:saved.updatedAt},true)
+      }
+    }catch{}
     // Keep each spot view on a single quote batch. Global figures have their own source and date.
     const globalRequest=read('/market/overview').then(data=>{
       state.overview=data
-      if(wireReady)renderOverview()
+      if(wireReady&&!previewing)renderOverview()
+      else preview(data)
     })
     read('/market/trends').then(data=>{
       state.trends=data?.trends||[]
       if(wireReady){renderTrends();renderAssets()}
     })
-    let lastCheck=0,checking=false,lastGlobal=Date.now()
+    let lastCheck=0,checking=false,lastGlobal=Date.now(),retry,failures=0
     async function quotes(initial=false){
       if(checking||(!initial&&(document.hidden||Date.now()-lastCheck<180000)))return
       checking=true
@@ -936,16 +977,26 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
         const batch=directorySnapshot(await read('/market/assets'))
         if(batch.assets.length){
           Object.assign(state,batch)
-        }else if(!state.assets.length){
-          await globalRequest
-          Object.assign(state,directorySnapshot(state.overview))
-        }else state.assetsStale=true
+          previewing=false
+          failures=0
+          clearTimeout(retry)
+        }else{
+          if(!state.assets.length){
+            await globalRequest
+            if(!state.assets.length)Object.assign(state,directorySnapshot(state.overview))
+          }
+          state.assetsStale=true
+          if(home){
+            clearTimeout(retry)
+            const delay=Math.min(60000,3000*2**Math.min(failures++,5))
+            retry=setTimeout(()=>{if(!document.hidden)quotes(true)},delay)
+          }
+        }
         for(const a of state.assets)applyWeek(a,state.history.get(historyKey(a,'7d')))
-        renderTape()
-        renderOverview()
-        renderMovers()
-        renderTrends()
-        renderAssets()
+        paint()
+        if(!batch.assets.length&&home&&!state.query){
+          $('#freshness').textContent=(state.assets.length?'Showing delayed prices':'Prices unavailable')+' · Retrying automatically'
+        }
       }finally{
         lastCheck=Date.now()
         checking=false
@@ -955,7 +1006,10 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     if(token())renderAssets()
     if(home){
       setInterval(()=>quotes(),30000)
-      document.addEventListener('visibilitychange',()=>quotes())
+      const resume=()=>{if(!document.hidden)quotes(failures>0)}
+      document.addEventListener('visibilitychange',resume)
+      window.addEventListener('online',resume)
+      window.addEventListener('pageshow',resume)
     }
     await (opening||openDetail())
     const pending=sessionStorage.getItem('mf.pendingWatch')
@@ -970,5 +1024,5 @@ import {poolURL,poolHistory,sameAddress} from './pools.js?v=r1'
     }
 
   }
-  start().catch((error) => { toast(error.message); renderTape() })
-})()
+  return start()
+}
