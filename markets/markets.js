@@ -915,7 +915,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     if (token()) $('#account-action').textContent = 'My profile'
     const dex=new URLSearchParams(location.search).get('dex')
     const mint=isPilot(slug(),dex)?stuck.tokenAddress:dex?.split(':')[0]==='solana'?dex.split(':')[1]:null
-    if(mint)marketModule('tks.js?v=desk4').then(m=>m.connect($('#asset-detail'),mint)).catch(()=>{})
+    if(mint)marketModule('tks.js?v=desk5').then(m=>m.connect($('#asset-detail'),mint)).catch(()=>{})
     const watches=loadWatchlist()
     let opening
     if(isPilot(slug(),dex)){
@@ -924,7 +924,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       const node=$('#asset-detail')
       node.hidden=false
       node.textContent='Opening $STUCK…'
-      opening=marketModule('coin.js?v=desk4').then(({mountCoin})=>{
+      opening=marketModule('coin.js?v=desk5').then(({mountCoin})=>{
         mountCoin({node,asset:state.activeAsset,state,watches,api,escapeHtml,money,percent,toast,contract,introduce})
       }).catch(()=>{
         node.innerHTML='<p>Could not open this market. <a href="/markets/">Back to Markets</a></p>'
