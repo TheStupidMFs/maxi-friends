@@ -94,3 +94,24 @@ test('Wallet checkout is private and preserves the card trial',async t=>{
  s.wallet_address='member:other'
  await assert.rejects(run('wallet-start',true),{status:403})
 })
+test('Private decline test charges immediately in sandbox and keeps failed checkout inactive',async t=>{
+ const {run,s}=setup()
+ await assert.rejects(run('decline-start'),{status:400})
+ let cs
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+  assert.equal(init.headers.Authorization,'Bearer rk_test_fixture')
+  if(init.body){
+   assert.equal(init.body.has('subscription_data[trial_period_days]'),false)
+   assert.equal(init.body.get('payment_method_types[0]'),'card')
+   assert.equal(init.body.get('cancel_url'),'https://maxifriends.com/membership/?decline=1&preview=cancel#plus')
+   cs={id:'cs_test_decline',client_reference_id:init.body.get('client_reference_id'),status:'open',payment_status:'unpaid',mode:'subscription',livemode:false,url:'https://checkout.stripe.com/test'}
+  }
+  return Response.json(cs)
+ })
+ assert.equal((await run('decline-start',true)).url,'https://checkout.stripe.com/test')
+ assert.deepEqual(await run('decline-status'),{success:true,status:'open'})
+ assert.equal((await run('wallet-status')).status,'ready')
+ assert.equal((await run('status')).status,'ready')
+ s.wallet_address='member:other'
+ await assert.rejects(run('decline-start',true),{status:403})
+})
