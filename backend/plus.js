@@ -1,4 +1,4 @@
-import {preview} from './monthly-preview.js'
+import {preview,privatePass} from './monthly-preview.js'
 import {reward} from './referral.js'
 // Direct Maxi Friends subscriptions only. Never use a marketplace or sandbox key.
 const prices = {
@@ -115,7 +115,7 @@ export async function entitlement(env,id,display=false){
   if(!env.PLUS_LIVE_KEY && env.PLUS_CHECKOUT!=='open' && !env.PLUS_WEBHOOK_SECRET)return null
   const row=await account(env,id)
   const open=salesOpen(env)
-  if(!row)return open?{active:false,manage:false,trial:true,open}:null
+  if(!row)return open?{active:false,manage:false,trial:true,open}:privatePass(env,id)
   try{
     // Only the display can reuse a recent signed-event refresh. Clock-in always reads Stripe.
     const cached=display && row.snapshot && row.refreshed>now()-30 && JSON.parse(row.snapshot)
