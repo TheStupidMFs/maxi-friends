@@ -55,11 +55,12 @@
   menu.setAttribute('aria-label','More destinations')
   const draw=path=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
   const serviceLinks='<a href="/support/">Help center</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/billing/">Billing</a>'
-  if(/^\/(?:markets|c\/stuck|district|membership|boardroom|boiler|seasons|community|shift|creator-studio)\/?$/.test(location.pathname))
+  if(/^\/(?:markets|c\/stuck|district|membership|desk|boardroom|boiler|seasons|community|shift|creator-studio)\/?$/.test(location.pathname))
     document.body.insertAdjacentHTML('beforeend','<nav class="mf-service-links" aria-label="Help and policies">'+serviceLinks+'</nav>')
   const destinations=[
     ['My profile','/profile',icons.Me],
     ['My Membership','/membership/',icons.Membership],
+    ['MAXI Desk','/desk/','M3 4h18v16H3zM3 10h18M11 10v10'],
     ['Help & support','/support/','M3 13v-2a9 9 0 0 1 18 0v5q0 5-6 5h-3M3 11h4v6H5q-2 0-2-2zM21 11h-4v6h3'],
     ['Inbox','/inbox',icons.Inbox],
     ['Notifications','/alerts','M5 10a7 7 0 1 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
@@ -299,7 +300,7 @@
       const extra=document.createElement('div')
       extra.className='mf-extra'
       extra.innerHTML=item('Membership','/membership/','My Membership')+
-        item('Watchlist','/markets/?watchlist=1')+
+        item('Watchlist','/markets/?watchlist=1')+item('Markets','/desk/','MAXI Desk')+
         item('Coffee','/coffee/','MAXI Coffee')+
         '<div class="nav-section">Community</div>'+
         item('Network','/district/','People &amp; teams')+

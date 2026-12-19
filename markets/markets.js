@@ -915,7 +915,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     if (token()) $('#account-action').textContent = 'My profile'
     const dex=new URLSearchParams(location.search).get('dex')
     const mint=isPilot(slug(),dex)?stuck.tokenAddress:dex?.split(':')[0]==='solana'?dex.split(':')[1]:null
-    if(mint)marketModule('tks.js?v=desk7').then(m=>m.connect($('#asset-detail'),mint)).catch(()=>{})
+    if(mint)marketModule('tks.js?v=desk8').then(m=>m.connect($('#asset-detail'),mint)).catch(()=>{})
     const watches=loadWatchlist()
     let opening
     if(isPilot(slug(),dex)){

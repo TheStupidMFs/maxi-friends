@@ -101,7 +101,7 @@ export async function shift(req,url,env,cors,h){
   const days=await rows('SELECT clock_in_date day FROM attendance WHERE employee_id=? AND clock_in_date<=? ORDER BY clock_in_date DESC',id,day)
   const person=await first('SELECT display_name name,employee_number number,is_public visible FROM employees WHERE id=?',id)
   const desk=await first('SELECT theme,note FROM shift_desk WHERE owner=?',id)
-  const ledger=await rows('SELECT entry,amount,day,created FROM shift_ledger WHERE owner=? ORDER BY created DESC LIMIT 30',id)
+  const ledger=await rows("SELECT CASE WHEN entry LIKE 'referral/%' THEN 'referral' ELSE entry END entry,amount,day,created FROM shift_ledger WHERE owner=? ORDER BY created DESC LIMIT 30",id)
   const unlocked=await rows("SELECT entry FROM shift_ledger WHERE owner=? AND entry LIKE 'style/%'",id)
   const punch=await first('SELECT amount FROM shift_ledger WHERE owner=? AND entry=?',id,'punch/'+day)
   return {...attendance(days.map(r=>r.day),day),person:{...person,id},desk:desk||{theme:'ink',note:''},balance:await balance(),ledger,styles:['ink',...unlocked.map(r=>r.entry.slice(6))],award:punch?.amount||0}

@@ -85,7 +85,7 @@ function bank(desk){
   const [kind,item]=entry.split('/')
   if(kind==='closet')return cosmetics.find(c=>c.key===item)?.title||'Profile design'
   if(kind==='item')return desk.catalogue.find(c=>c.key===item)?.name||'Store item'
-  return ({punch:'Morning Shift',style:item+' card',award:'Bounty won',reserve:'Bounty reserved',refund:'Bounty refunded'})[kind]||'MAXI Bucks'
+  return ({referral:'Member referral',punch:'Morning Shift',style:item+' card',award:'Bounty won',reserve:'Bounty reserved',refund:'Bounty refunded'})[kind]||'MAXI Bucks'
  }
  const history=state.ledger.map(r=>'<div class="row"><div><strong>'+e(receipt(r.entry))+'</strong>'+tag(date(r.day,{month:'short',day:'numeric',year:'numeric'}))+'</div><em class="'+(r.amount>0?'pos':'')+'">'+(r.amount>0?'+':'')+amount(r.amount)+'</em></div>').join('')
  const styles=Object.entries({ink:0,cobalt:25,rose:75,jade:125}).map(([k,v])=>'<div class="row"><strong>'+k[0].toUpperCase()+k.slice(1)+'</strong>'+(state.desk.theme===k?'Selected':'<button class="btn light" data-style="'+k+'">'+(state.styles.includes(k)?'Use':'Unlock · '+amount(v))+'</button>')+'</div>').join('')

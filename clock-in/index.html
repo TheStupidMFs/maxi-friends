@@ -29,7 +29,7 @@
       if (location.pathname==='/' && new URLSearchParams(location.search).get('signin')==='wallet') {
         if(!localStorage.getItem('maxi.employee.session.v1'))sessionStorage.setItem('maxi.guest.signin','1')
         const back=new URLSearchParams(location.search).get('back')||''
-        if(/^\/(markets|live|shift|membership|district|boiler|boardroom)\/?(\?|$)/.test(back))sessionStorage.setItem('maxi.auth.return',back)
+        if(/^\/(markets|live|shift|membership|desk|district|boiler|boardroom)\/?(\?|$)/.test(back))sessionStorage.setItem('maxi.auth.return',back)
         history.replaceState(history.state,'','/')
       }
       if (/^\/(?:work|quick-find|teams|inbox|profile|alerts|wallet|calendar|career|manager|holder-chat|clock-in|people\/\d+)\/$/.test(location.pathname))

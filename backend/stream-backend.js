@@ -1,3 +1,5 @@
+import {outputs} from './simulcast.js'
+import {entitlement} from './plus.js'
 import {accessFor,authorize,applications,auditInputs} from './broadcast.js'
 export const auditStreams=(env,minute,owned)=>auditInputs(env,minute,owned,cloudflare)
 import {observe} from './health.js'
@@ -218,6 +220,23 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     await ensureTables(env.DB)
     return applications(request,path,env,cors,helpers,cloudflare)
   }
+  if(path==='/stream/creator/outputs'&&['GET','POST'].includes(request.method)){
+    const session=await requireSession(request,env)
+    await securityLimit()
+    const body=request.method==='POST'?await readJson(request,512):null
+    const enabled=env.DESK_SIMULCAST==='open'
+    if(!enabled&&body?.action!=='remove')throw httpError(403,'Simulcasting is not enabled.')
+    await ensureTables(env.DB)
+    const channel=await channelFor(env.DB,session.employee_id)
+    if(!channel)throw httpError(404,'Create your creator channel first.')
+    if(body?.action==='add'){
+      await authorize(env,session,helpers,cloudflare)
+      if(!(await entitlement(env,session.employee_id))?.active && !(await helpers.ownedNfts(session.wallet_address,env.HELIUS_API_KEY)).length)
+        throw httpError(403,'Membership required.')
+    }
+    return json({success:true,outputs:await outputs(env,channel.live_input_uid,body,enabled)},200,cors)
+  }
+
   if (path === '/stream/creator/channel' && request.method === 'GET') {
     const session = await requireSession(request, env)
     await ensureTables(env.DB)

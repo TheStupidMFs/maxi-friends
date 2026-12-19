@@ -1,0 +1,224 @@
+const {api,esc:e,coin,coinImage,token,login}=window.MF
+const $=s=>document.querySelector(s)
+const session=token(),same=()=>session===token()
+const money=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:8})
+const titles={brief:'Daily brief',markets:'Watchlist',alerts:'Price alerts',wallets:'Wallet activity',network:'My network',studio:'Creator studio',news:'Market news',season:'My season',invites:'Refer a friend',communities:'Community tools'}
+const names=Object.keys(titles)
+const button=(act,label,i='',style='')=>`<button type="button" class="${style}" data-act="${act}" data-i="${e(i)}">${e(label)}</button>`
+const link=(url,label)=>`<a href="${e(url)}">${e(label)}</a>`
+const row=(a,b)=>`<div class="row"><span>${a}</span><strong>${b}</strong></div>`
+const numbers=obj=>'<div class="numbers">'+Object.entries(obj).map(([k,v])=>`<div><b>${e(v)}</b>${k}</div>`).join('')+'</div>'
+const fold=(label,body)=>`<details><summary>${label}</summary>${body}</details>`
+const form=(name,body,label)=>`<form data-form="${name}">${body}<button class="primary">${label}</button></form>`
+const input=(name,hint,len=28)=>`<input required name="${name}" aria-label="${hint}" placeholder="${hint}" maxlength="${len}" autocomplete="off">`
+const ref=new URLSearchParams(location.search).get('ref')||''
+const set=(id,html)=>{const el=$('#d-'+id);if(el&&same())el.innerHTML=html}
+let d,p,prices,watch,schedule,wallets,selected=-1,busy=false,lastSignature='',timer
+function notice(msg){
+ clearTimeout(timer)
+ $('#message').textContent=msg
+ if(msg)timer=setTimeout(()=>$('#message').textContent='',8000)
+}
+function preview(){
+ $('#board').innerHTML=`<section class="wide"><span class="kicker">MAXI+ / STUPID MF HOLDERS</span><h2>Your morning on Maxi.</h2><p>Clock in, see what moved, check your wallets and plan your next post. Arrange your Desk around the things you follow.</p><div class="actions">${session?'':button('login','Sign in','','primary')}<a class="btn" href="/membership/">My Membership</a></div></section>
+ <section><h2>Free</h2><p>Explore Markets, build a watchlist, join live chat and earn 25 MAXI Bucks per daily clock-in.</p>${link('/markets/','Explore markets')}</section>
+ <section><h2>MAXI+</h2><p>$4.99 monthly or $49.99 yearly. Includes Desk, saved dashboards, creator analytics, member referrals and 50 Bucks per daily clock-in.</p><small>Verified Stupid MF holders get Desk with their existing holder rate. Rewards don’t stack.</small>${link('/membership/','Check membership availability')}</section>`
+ if(d?.unavailable)notice('Membership verification is temporarily unavailable. Please reload.')
+}
+function invitation(){
+ if(!ref&&!d?.eligible)return
+ const valid=/^[a-f0-9]{12}$/i.test(ref)
+ $('#invite').innerHTML='<h2>Member invitation</h2><p>Accept within 24 hours of joining. Your inviter sees totals only and earns 50 MAXI Bucks once if you pay for MAXI+.</p>'+
+ (!session?button('login','Sign in to review'):d.eligible?form('accept',input('code','Invite code',12),'Accept invitation'):'<small>This account has already accepted an invite or is past the first day.</small>')
+ if(valid&&$('#invite input'))$('#invite input').value=ref
+}
+function arrange(){
+ for(const el of document.querySelectorAll('#d-news'))clearTimeout(el.newsTimer)
+ $('#board').innerHTML=p.order.filter(k=>!p.hidden.includes(k)).map(k=>`<section class="${k==='brief'?'wide':''}"><h2>${titles[k]}</h2><div id="d-${k}">Loading…</div></section>`).join('')
+ render()
+}
+function layout(){
+ $('#layout').innerHTML='<label><input type="checkbox" data-home="1" '+(localStorage.getItem('mf.deskAfter.'+d.owner)?'checked':'')+'> Offer Desk after clock-in on this device</label>'+p.order.map((k,i)=>`<div class="row"><label><input type="checkbox" data-show="${k}" ${p.hidden.includes(k)?'':'checked'}>${titles[k]}</label>${i?button('up','Up',i):''}${i<p.order.length-1?button('down','Down',i):''}</div>`).join('')+'<small>Changes save to your membership.</small>'
+}
+async function change(update,after){
+ if(busy||!same())throw Error('Wait for the previous save or reload your Desk.')
+ busy=true
+ try{
+  const next=structuredClone(p)
+  update(next)
+  const res=await api('/desk/save',{...next,version:d.version})
+  if(!same())return location.reload()
+  d.version=res.version;p=next
+  after?.()
+ }finally{busy=false}
+}
+const options=()=>'<select name="symbol" aria-label="Market">'+(prices?.assets||[]).filter(a=>Number(a.priceUsd)>0).map(a=>'<option>'+e(a.symbol)+'</option>').join('')+'</select>'
+const amount=hint=>`<input aria-label="${hint}" required type="number" step="any" min="0" name="amount" placeholder="${hint}">`
+const quote=s=>prices?.assets?.find(a=>a.symbol===s&&a.priceUsd>0)
+const pct=n=>Number.isFinite(n)?`<span class="${n>=0?'up':'down'}">${n>0?'+':''}${n.toFixed(2)}%</span>`:''
+function market(){
+ const tracked=watch?.items||[]
+ const list=p.boards[selected]?.coins.map(symbol=>({symbol}))||tracked
+ const items=list.length?list:(selected<0?['BTC','ETH','SOL'].map(symbol=>({symbol})):[])
+ const priced=items.filter(a=>!a.chainId).map(a=>quote(a.symbol)).filter(a=>Number.isFinite(a?.change24h))
+ const mover=priced.sort((a,b)=>Math.abs(b.change24h)-Math.abs(a.change24h))[0]
+ const hits=p.alerts.filter(x=>{const a=quote(x.symbol);return !prices?.stale&&a&&(x.side==='above'?a.priceUsd>=x.price:a.priceUsd<=x.price)})
+ const total=p.holdings.reduce((sum,x)=>sum+x.amount*(quote(x.symbol)?.priceUsd||0),0)
+ const complete=p.holdings.every(x=>quote(x.symbol))
+ set('brief',`<p>Welcome, <b>${e(d.name)}</b>. ${mover?e(mover.symbol)+' moved the most among your priced assets over 24h at '+pct(mover.change24h)+'.':'Open Markets to follow your first assets.'} ${hits.length?'<b>'+hits.length+' price conditions met.</b>':''}</p><div class="actions"><a class="btn primary" href="/">Visit the Floor</a><a class="btn" href="/seasons/#markets">Conviction analytics</a>${button('refresh','Refresh prices')}</div><small>${prices?((prices.stale?'Delayed · ':'')+'Market snapshot · '+new Date(prices.updatedAt).toLocaleString()):'Price data unavailable'} · ${d.holder?'Holder access':'MAXI+'}</small>`)
+ set('markets',`<div class="actions">${button('board','Watching',-1,selected===-1?'primary':'')}${p.boards.map((b,i)=>button('board',b.name,i,selected===i?'primary':'')).join('')}</div>
+ ${!tracked.length&&selected<0?'<small>'+(watch?'Starter markets':'Watchlist unavailable · starter markets')+'</small>':''}
+ ${items.map(x=>{const a=!x.chainId&&quote(x.symbol);return row('<a href="'+(x.chainId?'/markets/?dex='+encodeURIComponent(x.assetKey):coin(x.symbol))+'">'+coinImage(x)+e(x.symbol)+'</a>',a?money(a.priceUsd)+' '+pct(a.change24h):'Open chart')}).join('')}
+ <p>${link('/markets/?watchlist=1','Edit watchlist')}</p>${selected>=0?button('deleteBoard','Remove dashboard',selected):''}
+ ${fold('Save a market dashboard',form('board',input('name','Dashboard name',24)+input('coins','Tickers, e.g. BTC SOL',1500),'Save dashboard')+'<small>Up to eight dashboards of quoted assets.</small>')}
+ <h3>Private portfolio</h3>${p.holdings.length?'<b>'+(complete?money(total):'Incomplete prices')+'</b>':''}
+ ${p.holdings.map((x,i)=>row(e(x.amount)+' '+e(x.symbol),button('removeHolding','Remove',i))).join('')}
+ ${prices?fold('Add a holding',form('holding',options()+amount('Units'),'Add holding')):''}`)
+ set('alerts','<p>Checks USD prices every minute while Desk is visible. Up to 50 conditions.</p>'+p.alerts.map((x,i)=>row((hits.includes(x)?'<b class="up">Met · </b>':'')+e(x.symbol)+' '+x.side+' '+money(x.price),button('removeAlert','Remove',i))).join('')+
+ (prices?form('alert',options()+'<select name="side" aria-label="Direction"><option>above</option><option>below</option></select>'+amount('Price in USD'),'Save alert'):'<small>Refresh prices to add an alert.</small>'))
+}
+function walletPanel(){
+ const latest=wallets?.events?.[0]?.signature
+ if(latest&&lastSignature&&latest!==lastSignature)notice('New wallet activity. Review your tracked addresses.')
+ lastSignature=latest||lastSignature
+ set('wallets','<p>Public Solana addresses only. Activity checks while Desk is visible. Never enter a private key.</p>'+
+ (wallets?wallets.wallets.map((w,i)=>row(e(w.label||w.address.slice(0,8))+(w.unavailable?' · Unavailable':''),button('forget','Forget',i))).join('')+
+ wallets.events.slice(0,3).map(x=>row(link('https://solscan.io/tx/'+x.signature,(x.failed?'Failed · ':'')+(x.label||x.address.slice(0,8))),x.time?new Date(x.time).toLocaleString():'Recorded')).join(''):'<small>Wallet feed unavailable.</small>')+
+ form('wallet',input('address','Public address',44)+input('label','Private label'),'Track wallet'))
+}
+function network(){
+ set('network','<p>People who publicly follow markets on your list. Notes stay private.</p>'+
+ (d.people.length?d.people.map(x=>row(link('/people/'+x.id,x.name)+' · '+x.common+' shared',button('contact','Save contact',x.id))).join(''):link('/district/','Find people and teams'))+
+ p.contacts.map((x,i)=>fold('Contact · '+e(d.people.find(y=>y.id===x.id)?.name||'#'+x.id),link('/people/'+x.id,'View profile')+form('note','<input name="i" type="hidden" value="'+i+'"><input aria-label="Private note" name="note" placeholder="Private note" maxlength="240" value="'+e(x.note)+'">','Save note')+button('removeContact','Remove contact',i))).join(''))
+}
+function studio(){
+ set('studio',(d.stats?numbers({Posts:d.stats.posts,Likes:d.stats.likes,Replies:d.stats.replies})+'<small>Engagement on active posts from the past 30 days</small>':'<p>Stats unavailable</p>')+
+ (schedule?schedule.items.map(x=>row(e(x.body.slice(0,70)||'Photo')+'<small>'+x.state+' · '+new Date(x.due).toLocaleString()+'</small>',button('cancel','Cancel post',x.id))).join(''):'<small>Queue unavailable</small>')+
+ (d.holder?fold('Schedule a Floor post',form('post',input('body','Write a post',800)+'<input aria-label="Publish in local time" name="due" type="datetime-local" required>','Schedule')):'<p>Original Floor posts require a verified holder profile.</p>')+
+ '<p>'+link('/creator-studio/','Open Creator Studio')+' · '+link('/live/','Live & clips')+'</p>'+button('monitor','Open chat monitor')+'<small>Approved creators can monitor MAXI and Twitch side by side.</small>')
+}
+function extras(){
+ set('communities',(d.benefits||[]).map(x=>row(e(x.kind)+' member code',e(x.code))).join('')+'<div id="claim"></div><p>'+link('/c/stuck/','$STUCK community')+' · '+link('/markets/?asset=stuck&view=tks','Explore TKS')+' · '+link('/coffee/','MAXI Coffee')+'</p><h3>What should we add next?</h3><p>Save your interest. No purchase or reservation.</p>'+
+ Object.entries({pro:'Community Pro',relay:'Multistream & shared chat',coffee:'Coffee perks',merch:'Merch perks'}).map(([k,v])=>row(v,button('interest',p.interest.includes(k)?'Interested':'Interested?',k,p.interest.includes(k)?'primary':''))).join(''))
+}
+function render(){
+ market();network();studio();walletPanel();extras()
+ set('season','<p>'+e(d.season.name)+' · Day '+d.season.day+'</p><h3>'+(d.shifts>=7?'Seven shifts complete':'Clock in on seven days')+'</h3><p>'+d.shifts+' shifts this season</p><progress max="7" value="'+Math.min(d.shifts,7)+'"></progress><p>Seven clock-ins unlock a gold MAXI+ badge for this season.</p><label><input type="checkbox" id="badge" '+(p.badge?'checked':'')+'> Show MAXI+ badge on my profile</label><p>'+link('/seasons/#career','My MAXI ID')+' · '+link('/seasons/#store','Profile cosmetics')+'</p>')
+ set('invites',numbers({'Joined':d.refs.joined,'Paid':d.refs.paid,'Bucks':50*d.refs.paid})+'<p>Earn 50 MAXI Bucks once per friend after their first qualifying MAXI+ payment. Monthly and annual plans both count. No cash or billing credits.</p><code>'+d.code+'</code><div class="actions">'+button('copy','Copy invite link','','primary')+button('code','Copy code')+'</div><small>New accounts can accept within 24 hours. Trials and renewals don’t earn bonuses.</small>')
+ if($('#d-news'))window.MF.news($('#d-news'))
+ if($('#claim'))api('/token/stuck/profile').then(r=>{
+  const box=$('#claim')
+  if(!box||!r.editor||!same())return
+  box.innerHTML='<h3>$STUCK · Community Pro preview</h3><small>Last 7 days · Owner view</small>'+numbers({Mentions:r.editor.stats.mentions,Authors:r.editor.stats.authors,Team:r.members.filter(m=>m.accepted).length})+link('/c/stuck/','Manage community')
+ }).catch(()=>{})
+}
+async function refresh(){
+ const [a,b]=await Promise.all([api('/market/assets').catch(()=>null),api('/market/watchlist').catch(()=>null)])
+ prices=a;watch=b
+ if(!$('#d-markets details[open]')&&!$('#d-markets')?.contains(document.activeElement)&&!$('#d-alerts')?.contains(document.activeElement)&&!$('#d-alerts input')?.value)market()
+}
+async function activity(){
+ wallets=await api('/seasons/wallets').catch(()=>null)
+ if(!$('#d-wallets')?.contains(document.activeElement)&&![...document.querySelectorAll('#d-wallets input')].some(x=>x.value))walletPanel()
+}
+async function init(){
+ if(session)d=await api('/desk/home')
+ if(!same())return location.reload()
+ invitation()
+ if(!d?.active)return preview()
+ p=d.prefs;p.order=[...new Set([...p.order,...names])]
+ $('#tools').innerHTML=button('custom','Customize','','primary')+'<a class="btn" href="/membership/">Membership</a>'
+ arrange()
+ refresh();activity()
+ schedule=await api('/floor/scheduled').catch(()=>null)
+ if(!$('#d-studio')?.contains(document.activeElement))studio()
+ setInterval(()=>{if(!document.hidden&&same()){refresh();if($('#d-wallets'))activity()}},60000)
+}
+async function action(a,i){
+ const n=Number(i)
+ if(a==='monitor'){
+  const box=$('#monitor')
+  if(box.childElementCount){box.replaceChildren();return}
+  const {monitor}=await import('./studio.js')
+  await monitor(box,d.simulcast)
+  box.scrollIntoView({block:'center'})
+  return
+ }
+ if(a==='login')return login()
+ if(a==='custom'){layout();return $('#edit').showModal()}
+ if(a==='up'||a==='down')return change(x=>{
+  const [k]=x.order.splice(n,1);x.order.splice(n+(a==='up'?-1:1),0,k)
+ },()=>{layout();arrange()})
+ if(a==='refresh')return refresh()
+ if(a==='board'){selected=n;return market()}
+ if(a==='deleteBoard')return change(x=>x.boards.splice(n,1),()=>{selected=-1;market()})
+ if(a==='removeAlert')return change(x=>x.alerts.splice(n,1),market)
+ if(a==='removeHolding')return change(x=>x.holdings.splice(n,1),market)
+ if(a==='removeContact')return change(x=>x.contacts.splice(n,1),network)
+ if(a==='interest')return change(x=>{x.interest=x.interest.includes(i)?x.interest.filter(v=>v!==i):[...x.interest,i]},extras)
+ if(a==='contact'){
+  if(p.contacts.some(x=>x.id===n))return notice('Already saved.')
+  await change(x=>x.contacts.push({id:n,note:''}),network);return notice('Contact saved. Open the contact to add a private note.')
+ }
+ if(a==='copy'||a==='code'){
+  const value=a==='code'?d.code:location.origin+'/desk/?ref='+d.code
+  try{await navigator.clipboard.writeText(value);notice('Copied.')}catch{prompt('Copy this invitation',value)}
+ }
+ if(a==='forget'){await api('/seasons/wallets',{action:'forget',address:wallets.wallets[n].address});lastSignature='';await activity()}
+ if(a==='cancel'&&confirm('Cancel this scheduled post?')){
+  const item=schedule.items.find(x=>x.id===n)
+  await api('/floor/scheduled',{action:'cancel',id:n,revision:item.revision})
+  schedule=await api('/floor/scheduled');studio()
+ }
+}
+async function submit(k,v,f){
+ if(k==='accept'){await api('/desk/accept',{code:v.code});$('#invite').textContent='Invitation accepted.';history.replaceState(null,'','/desk/');return}
+ if(k==='wallet'){await api('/seasons/wallets',{action:'follow',...v});f.reset();await activity();walletPanel();return}
+ if(k==='post'){
+  f.dataset.key||=crypto.randomUUID()
+  await api('/floor/scheduled',{action:'create',key:f.dataset.key,body:v.body,due:new Date(v.due).getTime()})
+  schedule=await api('/floor/scheduled');studio();return notice('Post scheduled.')
+ }
+ if(k==='note'){await change(x=>x.contacts[v.i].note=v.note,network);return notice('Note saved.')}
+ if(k==='board'){
+  const coins=[...new Set(v.coins.trim().toUpperCase().split(/[ ,]+/))]
+  if(coins.some(s=>!quote(s)))throw Error('Choose tickers from the established market board.')
+  return change(x=>x.boards.push({coins,name:v.name}),()=>{selected=p.boards.length-1;market()})
+ }
+ if(!(Number(v.amount)>0))throw Error('Enter a positive amount.')
+ if(k==='holding')return change(x=>x.holdings.push({symbol:v.symbol,amount:Number(v.amount)}),market)
+ if(k==='alert')return change(x=>x.alerts.push({symbol:v.symbol,price:Number(v.amount),side:v.side}),market)
+}
+$('#desk').onclick=async ev=>{
+ const b=ev.target.closest('[data-act]')
+ if(!b)return
+ if(!same())return location.reload()
+ b.disabled=true
+ try{await action(b.dataset.act,b.dataset.i)}catch(err){if($('#edit').open)$('#edit').close();notice(err.message)}finally{b.disabled=false}
+}
+$('#desk').onsubmit=async ev=>{
+ const f=ev.target
+ if(!f.dataset.form)return
+ ev.preventDefault()
+ if(!same())return location.reload()
+ const b=f.querySelector('button')
+ b.disabled=true
+ try{await submit(f.dataset.form,Object.fromEntries(new FormData(f)),f)}catch(err){notice(err.message)}finally{b.disabled=false}
+}
+$('#board').onchange=ev=>{
+ if(ev.target.id!=='badge')return
+ change(x=>x.badge=ev.target.checked,()=>notice('Profile updated.')).catch(err=>{ev.target.checked=p.badge;notice(err.message)})
+}
+$('#layout').onchange=ev=>{
+ if(ev.target.dataset.home){
+  const key='mf.deskAfter.'+d.owner
+  if(ev.target.checked)localStorage.setItem(key,'1')
+  else localStorage.removeItem(key)
+  return
+ }
+ const k=ev.target.dataset.show
+ change(x=>{x.hidden=ev.target.checked?x.hidden.filter(t=>t!==k):[...x.hidden,k]},arrange).catch(err=>{layout();$('#edit').close();notice(err.message)})
+}
+window.addEventListener('storage',()=>{if(!same())location.reload()})
+window.addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})
+init().catch(err=>{$('#board').innerHTML='<p>'+e(err.message)+' '+button('login','Sign in again')+'</p>'})

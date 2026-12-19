@@ -14,3 +14,13 @@ This deployment stages the live integration with new sales closed. The sandbox b
 ## Support
 
 A full refund, dispute, failed renewal or paused subscription stops the subscriber reward when verified. A refund by itself does not cancel future billing. Review the subscription separately. If a subscriber becomes a holder, the member page links to billing and explains that renewal continues until canceled. Rewards never stack. A second punch cannot replace an award already recorded for a Pacific date. No holder license or NFT career XP is included in a subscription.
+
+## MAXI Desk rollout
+
+The Desk is available to a verified Stupid MF holder or active MAXI+ account, including its trial. Original Floor posts and stream approvals retain their separate eligibility checks. The optional profile badge turns gold at seven clock-ins in the current season. Wallet and price checks run in the open Desk tab.
+
+A member shares a Desk link or code. A new account accepts it during the first 24 hours before starting a subscription. The existing invitation attribution is respected. A signed invoice.paid event must match the current subscription invoice and pass the live charge checks. The first qualifying payment grants 50 MAXI Bucks through the existing ledger. This applies once per referred account across both intervals. Daily rates are unchanged. No recurring credit, cash payout or token conversion is configured. Before enabling checkout, review any refund reversal policy. Refunds after a completed bonus currently need manual review.
+
+Community Pro is an owner preview for the existing STUCK pilot. No new subscription is sold. DESK_COFFEE_CODE and DESK_MERCH_CODE are optional codes to be created with fulfillment providers first. No code means no offer. Interest selections are private preferences.
+
+DESK_SIMULCAST is unset. Keep forwarding closed until an operator confirms provider permissions, costs, key rotation, removal on membership expiry and end-to-end transmission on a test channel. The current adapter restricts outputs to Twitch and YouTube, never sends keys back to the client and permits removal after expiry. Chat monitoring uses separate MAXI and Twitch views. No cross-posting or Kick connection.

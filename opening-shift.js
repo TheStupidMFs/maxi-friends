@@ -183,6 +183,12 @@ export function offerShift({el, shift, today, date, recorder, punch, brief, vali
       dialog.classList.add('bell-rung')
       action.innerHTML = 'Daily brief <span aria-hidden="true"><i class="mi mi-next" aria-hidden="true"></i></span>'
       action.onclick = () => { close(); brief() }
+      try {
+        if (localStorage.getItem('mf.deskAfter.'+shift.person.id)) {
+          action.textContent = 'Open MAXI Desk'
+          action.onclick = () => { close(); location.assign('/desk/') }
+        }
+      } catch {}
       skip.textContent = 'Go to the Floor'
     } catch (error) {
       get('[role=alert]').textContent = error.message

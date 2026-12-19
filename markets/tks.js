@@ -214,7 +214,7 @@ function workspace(panel,mint,close,fallback,bridge){
     <div class="tk-row tk-section"><h3>Transactions</h3><input type="search" aria-label="Filter wallet" placeholder="Filter by wallet address"></div>
     <div class="tk-row tk-filter"><div><button data-kind="trades" aria-pressed="true">Trades</button><button data-kind="fees" aria-pressed="false">Pool fees</button></div>
     <button class="tk-clear" hidden>Clear filters</button></div>
-    <p class="tk-stats"></p><div class="tk-records"></div><button class="tk-more" hidden>Show more</button>
+    <p class="tk-flow" hidden></p><p class="tk-stats"></p><div class="tk-records"></div><button class="tk-more" hidden>Show more</button>
     <div class="tk-row tk-section"><button class="tk-expand" aria-expanded="false">Holder distribution</button>
     <a href="${origin+mint}" target="_blank" rel="noopener noreferrer">Full TKS terminal</a></div><div class="tk-holders" hidden role="status"></div>`
   const $=s=>panel.querySelector(s),date=$('[type=date]'),filter=$('[type=search]'),chart=$('.tk-chart')
@@ -233,6 +233,10 @@ function workspace(panel,mint,close,fallback,bridge){
     $('.tk-guide').hidden=true
     panel.prepend($('.tk-selection'))
   }
+  let premium=false
+  if(window.MF?.token?.())window.MF.api('/desk/access').then(res=>{
+    if(res.active&&panel.isConnected){premium=true;paint()}
+  }).catch(()=>{})
   let swaps=pilot
   function modes(){
     $('select').hidden=swaps
@@ -391,6 +395,17 @@ function workspace(panel,mint,close,fallback,bridge){
     $('.tk-stats').textContent=(pick!==null?clock(pick)+' UTC · ':'')+shown.length+
       (kind==='trades'?(shown.length===1?' trade':' trades')+' · Wallets '+new Set(shown.map(r=>r.from)).size:shown.length===1?' pool fee event':' pool fee events')+
       (q&&hits.length>300?' · Latest 300 markers':'')
+    const flow=$('.tk-flow')
+    flow.hidden=!premium||kind!=='trades'||!shown.length
+    if(!flow.hidden){
+      let buy=0,sell=0,largest=0
+      for(const r of shown){
+        if(r.side==='Buy')buy+=r.volume
+        else sell+=r.volume
+        largest=Math.max(largest,r.volume)
+      }
+      flow.textContent='MAXI+ · Filtered swaps in SOL · Bought '+money(buy)+' · Sold '+money(sell)+' · Net '+money(buy-sell)+' · Largest '+money(largest)
+    }
     $('.tk-records').innerHTML=shown.slice(0,limit).map(r=>{
       const units=bridge&&r.side?'Price '+money(r.price)+' SOL':r.raw?(decimals==null?r.raw+' raw units':money(r.raw/10**decimals)+' tokens'):''
       const amount=[r.volume?money(r.volume)+' SOL':'',units].filter(Boolean).join(bridge&&r.side?' · ':' + ')||'0 SOL'

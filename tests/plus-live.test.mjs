@@ -240,3 +240,22 @@ test('Checkout requires a current renewal agreement and records the offered term
  assert.equal(receipt.trial_days,7)
  assert.equal(receipt.terms_version,'2026-12-18')
 })
+
+test('Only a verified paid member invoice awards 50 once for either interval',async t=>{
+ const {DB,state,send,hook}=setup(t)
+ const {referralSchema}=await import('../backend/referral.js')
+ await referralSchema(DB)
+ DB.db.exec("INSERT INTO mf_member_refs VALUES(2,1,1,NULL)")
+ await send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'year'})
+ const event={type:'invoice.paid',data:{object:{customer,id:'in_QA'}}}
+ state.history=[plan('year')]
+ state.charge.refunded=true
+ await hook(event)
+ state.charge.refunded=false
+ await hook({type:'invoice.paid',data:{object:{customer,id:'in_other'}}})
+ assert.equal(DB.db.prepare('SELECT count(*) n FROM shift_ledger').get().n,0)
+ await hook(event);await hook(event)
+ state.history=[plan('month')]
+ await hook(event)
+ assert.equal(DB.db.prepare('SELECT sum(amount) n FROM shift_ledger WHERE owner=1').get().n,50)
+})
