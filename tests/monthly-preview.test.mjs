@@ -95,14 +95,19 @@ test('Wallet checkout is private and preserves the card trial',async t=>{
  await assert.rejects(run('wallet-start',true),{status:403})
 })
 test('Private decline test charges immediately in sandbox and keeps failed checkout inactive',async t=>{
- const {run,s}=setup()
+ const {run,s,DB}=setup()
+ await run('decline-status')
+ DB.db.exec("INSERT INTO decline_preview VALUES(3,'v2-rejected',unixepoch()+1500,NULL)")
  await assert.rejects(run('decline-start'),{status:400})
  let cs
  t.mock.method(globalThis,'fetch',async(url,init)=>{
   assert.equal(init.headers.Authorization,'Bearer rk_test_fixture')
   if(init.body){
    assert.equal(init.body.has('subscription_data[trial_period_days]'),false)
-   assert.equal(init.body.get('payment_method_types[0]'),'card')
+   assert.equal(init.body.has('payment_method_types[0]'),false)
+   assert.equal(init.body.get('allowed_payment_method_types[0]'),'card')
+   assert.notEqual(init.headers['Idempotency-Key'],'mf-preview-v2-rejected')
+   assert.ok(Number(init.body.get('expires_at'))>Date.now()/1000+1800)
    assert.equal(init.body.get('cancel_url'),'https://maxifriends.com/membership/?decline=1&preview=cancel#plus')
    cs={id:'cs_test_decline',client_reference_id:init.body.get('client_reference_id'),status:'open',payment_status:'unpaid',mode:'subscription',livemode:false,url:'https://checkout.stripe.com/test'}
   }
