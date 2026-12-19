@@ -1,4 +1,4 @@
-import {controls,windowFor} from './chart-tools.js?v=1'
+import {controls,windowFor} from './chart-tools.js?v=2'
 import {day,ranges} from './stuck.js?v=3'
 
 const green='#00845f',red='#ca3949',blue='#1849dc'
@@ -27,7 +27,7 @@ export function plot(node,series,markers,candles,money,onPick,picked,unit='USD')
     start+=offset
     Object.assign(toolkit,{maxZoom,offset:offset/full,width:right-left,left,top,bottom,
       render:()=>plot(node,series,original,candles,money,onPick,picked,unit)})
-    if(!markers.length&&toolkit.wallets&&!series.filtered)markers=(series.trades||[]).slice(-150)
+    if(!markers.length&&(series.individual||toolkit.wallets)&&!series.filtered)markers=(series.trades||[]).slice(-150)
     markers=markers.filter(m=>m.time>=start&&m.time<=start+duration)
   }
   const x=t=>left+(right-left)*(t-start)/duration
@@ -39,8 +39,8 @@ export function plot(node,series,markers,candles,money,onPick,picked,unit='USD')
   const high=Math.max(...bars.map(p=>p.high),...markers.map(t=>t.price))
   const pad=Math.max((high-low)*.08,high*.0001)
   const y=p=>top+(bottom-top)*(high+pad-p)/(high-low+pad*2)
-  const barW=Math.min(18,Math.max(1.4,(right-left)*stepMs/duration*.72))
-  const maxVol=Math.max(1,...bars.map(p=>p.volume))
+  const barW=series.individual?5:Math.min(18,Math.max(1.4,(right-left)*stepMs/duration*.72))
+  const maxVol=Math.max(1e-18,...bars.map(p=>p.volume))
   const parts=[`<defs><linearGradient id="price-fill-${unit}" x2="0" y2="1"><stop stop-color="#3f74ff" stop-opacity=".24"/><stop offset="1" stop-color="#3f74ff" stop-opacity="0"/></linearGradient></defs>`]
   const closeY=y(latest.close)
   for(let i=0;i<=4;i++){
@@ -66,13 +66,18 @@ export function plot(node,series,markers,candles,money,onPick,picked,unit='USD')
     const prev=segments.at(-1)?.at(-1)
     if(!prev||p.timestamp-prev.timestamp>stepMs*1.5){
       segments.push([])
-      if(prev)parts.push(line(x(prev.timestamp),y(prev.close),x(p.timestamp),y(candles?p.open:p.close),'#8195b7','stroke-dasharray="3 4" stroke-width="1.4"'))
+      if(prev&&!candles){
+        const from=x(prev.timestamp),to=x(p.timestamp),py=y(prev.close)
+        parts.push(line(from,py,to,py,'#7793cd','stroke-dasharray="3 4" stroke-width="1.8"'),
+          line(to,py,to,y(p.close),blue,'stroke-width="2" opacity=".65"'))
+      }
     }
     segments.at(-1).push(p)
     const px=x(p.timestamp),c=p.close>=p.open?green:red
     const height=(p.volume||0)/maxVol*31
     parts.push(line(px,h-22,px,h-22-height,c,`stroke-width="${barW}" opacity=".42"`))
-    if(candles)parts.push(line(px,y(p.high),px,y(p.low),c),
+    if(candles&&p.high===p.low)parts.push(`<circle cx="${px}" cy="${y(p.close)}" r="4" fill="#365997" stroke="white"/>`)
+    else if(candles)parts.push(line(px,y(p.high),px,y(p.low),c),
       line(px,y(p.open),px,y(p.close)+(p.close===p.open?1:0),c,`stroke-width="${barW}"`))
   }
   if(!candles){
@@ -94,7 +99,7 @@ export function plot(node,series,markers,candles,money,onPick,picked,unit='USD')
       <circle r="10" fill="${m.side==='Buy'?green:red}" stroke="white" stroke-width="1.6"/>
       <text text-anchor="middle" y="4" style="fill:white;font-weight:800">${m.side[0]}</text></g>`)
   }
-  svg.innerHTML=parts.join('')+'<g class="probe"></g>'
+  svg.innerHTML=parts.join('')+'<g class="probe" pointer-events="none"></g>'
   const probe=svg.querySelector('.probe')
   const items=[...bars.map(p=>({...p,time:p.timestamp})),...markers].sort((a,b)=>a.time-b.time)
   let current=items.length-1
@@ -103,7 +108,7 @@ export function plot(node,series,markers,candles,money,onPick,picked,unit='USD')
     const p=items[i],px=x(p.time),py=y(p.price)
     probe.innerHTML=active?line(px,4,px,h-20,blue,'stroke-dasharray="3 3"')+line(0,py,right,py,blue,'stroke-dasharray="3 3"')+
       `<circle cx="${px}" cy="${py}" r="${p.side?12:5}" stroke="${blue}" stroke-width="2" fill="${p.side?'none':'white'}"/>`:''
-    const stats=p.side?`${p.side} · ${money(p.volume)} at ${money(p.price)}`:candles?
+    const stats=p.side&&unit==="SOL"?p.side+" · "+money(p.volume)+" SOL at "+money(p.price)+" SOL":candles&&!p.side&&p.high===p.low?money(p.close)+' '+unit+' · Single price':p.side?`${p.side} · ${money(p.volume)} at ${money(p.price)}`:candles?
       `O ${money(p.open)}   H ${money(p.high)}   L ${money(p.low)}   C ${money(p.close)}`:
       `${money(p.price)}   Vol ${money(p.volume)}`
     readout.textContent=stamp(p.time,false,unit==='SOL')+' · '+stamp(p.time,true,unit==='SOL')+'   '+stats
@@ -125,6 +130,7 @@ export function plot(node,series,markers,candles,money,onPick,picked,unit='USD')
   svg.onpointerleave=e=>{if(e.pointerType==='mouse')inspect(items.length-1,false)}
   svg.onblur=()=>inspect(items.length-1,false)
   if(toolkit){
+    toolkit.individual=series.individual
     toolkit.toValue=(px,py)=>[start+(px-left)*duration/(right-left),high+pad-(py-top)*(high-low+2*pad)/(bottom-top)]
     toolkit.decorate({start,end:start+duration,x,y,posts:root.chartPosts||[],markers})
   }

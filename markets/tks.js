@@ -1,5 +1,5 @@
 import {origin,address,solPools,liveLine,readDay,bars} from './tks-data.js?v=1'
-import {plot} from './price-plot.js?v=desk3'
+import {plot} from './price-plot.js?v=desk4'
 
 const short=s=>s.slice(0,5)+'…'+s.slice(-5)
 const stamp=t=>new Date(t).toISOString().slice(0,10)
@@ -111,7 +111,7 @@ export function connect(node,mint){
       nav.querySelector('[data-view="'+(node.classList.contains('advanced')?'advanced':'overview')+'"]')?.setAttribute('aria-pressed','true')
     }
     if(node.classList.contains('cp')){
-      node.querySelector('[data-view=overview]').setAttribute('aria-pressed',String(!yes))
+      node.querySelector('[data-view=overview]').setAttribute('aria-pressed',String(!yes&&!node.classList.contains('advanced')))
       node.querySelector('[data-view=advanced]').setAttribute('aria-pressed',String(!yes&&node.classList.contains('advanced')))
     }
     if(remember){
@@ -132,7 +132,7 @@ export function connect(node,mint){
       button=document.createElement('button')
       button.textContent='TKS'
       button.className='tk-toggle'
-      button.onclick=()=>{button.textContent=node.classList.contains('cp')?'SOL · TKS':'TKS';activate(true,true)}
+      button.onclick=()=>{button.textContent=node.classList.contains('cp')?'TKS trades':'TKS';activate(true,true)}
       const desk=workspace(panel,mint,()=>activate(false,true),()=>{
         if(active&&node.querySelector('.premium-chart-panel')){
           activate(false)
@@ -163,11 +163,11 @@ export function connect(node,mint){
       anchor.after(nav)
     }
     if(anchor.matches('.cp-nav')){
-      button.textContent='SOL · TKS'
+      button.textContent='TKS trades'
       node.querySelector('.cp-grid').prepend(panel)
       panel.querySelector('.tk-close').hidden=true
-      panel.querySelector('.tk-brand').textContent='Solana swaps · TKS'
-      panel.querySelector('.tk-tools').before(node.querySelector('[data-wide]').cloneNode(true))
+      panel.querySelector('.tk-brand').textContent='Trade explorer'
+      panel.querySelector('.tk-intro').before(node.querySelector('[data-wide]').cloneNode(true))
       node.onfloorupdate=()=>panel?.dispatchEvent(new Event('floor-update'))
     }else nav.after(panel)
     const choice=new URLSearchParams(location.search).get('view')||requested
@@ -195,14 +195,15 @@ export function connect(node,mint){
 function workspace(panel,mint,close,fallback){
   panel.innerHTML=`<div class="tk-row"><strong class="tk-brand">${icon} Powered by TKS</strong>
     <button class="tk-close">Standard chart</button></div>
-    <div class="tk-row tk-tools"><div><button data-mode="line" aria-pressed="true">Line</button><button data-mode="candles" aria-pressed="false">Candles</button></div>
+    <p class="tk-intro">TKS shows who bought and sold in SOL. For USD, select Price.</p>
+    <div class="tk-row tk-tools"><div><button data-mode="swaps" aria-pressed="false">Trades</button><button data-mode="line" aria-pressed="true">Line</button><button data-mode="candles" aria-pressed="false">Candles</button></div>
     <select aria-label="Candle interval"><option value="1">1 min</option><option value="5">5 min</option><option value="15" selected>15 min</option><option value="30">30 min</option><option value="60">1 hour</option><option value="240">4 hours</option></select>
     <input aria-label="Trading day UTC" type="date"><button class="tk-today">Today</button></div>
-    <div class="tk-row"><h2>Swap price <small>SOL</small></h2><span class="tk-status" role="status"></span></div>
-    <div class="tk-chart"><output></output><svg tabindex="0" role="img" aria-label="Swap chart in SOL. Use arrow keys to inspect each interval and Enter to filter trades."></svg></div>
-    <p class="tk-empty"></p>
+    <div class="tk-row"><strong class="tk-count"></strong><span class="tk-status" role="status"></span></div>
+    <p class="tk-guide"></p><div class="tk-chart"><output></output><svg tabindex="0" role="img" aria-label="Swap chart in SOL. Use arrow keys to inspect each interval and Enter to filter trades."></svg></div>
+    <div class="tk-selection" hidden></div><p class="tk-empty"></p>
     <div class="tk-row tk-foot"><span class="tk-range"></span><button class="tk-first" hidden>Earliest day</button><button class="tk-retry" hidden>Retry</button></div>
-    <div class="tk-row tk-section"><h3>Pool activity</h3><input type="search" aria-label="Filter wallet" placeholder="Find a wallet"></div>
+    <div class="tk-row tk-section"><h3>Transactions</h3><input type="search" aria-label="Filter wallet" placeholder="Filter by wallet address"></div>
     <div class="tk-row tk-filter"><div><button data-kind="trades" aria-pressed="true">Trades</button><button data-kind="fees" aria-pressed="false">Pool fees</button></div>
     <button class="tk-clear" hidden>Clear filters</button></div>
     <p class="tk-stats"></p><div class="tk-records"></div><button class="tk-more" hidden>Show more</button>
@@ -214,6 +215,12 @@ function workspace(panel,mint,close,fallback){
   let current=now(),follow=true,kind='trades',candles=false,pick=null,limit=10
   const records=new Map()
   const pilot=mint==='E3jahqz3Gk3Tc5wzwjzNxGUw2Rs3ZyVkXLwaCtsepump'
+  let swaps=pilot
+  function modes(){
+    $('select').hidden=swaps
+    for(const b of panel.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===(swaps?'swaps':candles?'candles':'line')))
+  }
+  modes()
   const rolling=()=>pilot&&follow
   if(pilot)$('.tk-today').textContent='Last 24h'
   function setDay(t,live=false,automatic=false){
@@ -309,24 +316,52 @@ function workspace(panel,mint,close,fallback){
     const trades=rows.filter(r=>r.side)
     const q=filter.value.trim()
     const match=r=>!q||r.from.includes(q)||r.to.includes(q)
-    const step=Number($('select').value)*60000
+    const step=swaps?1:Number($('select').value)*60000
     const hits=trades.filter(match)
     const shown=(kind==='trades'?hits:rows.filter(r=>r.fee&&match))
       .filter(r=>pick===null||Math.floor(r.time/step)*step===pick).reverse()
+    const buys=trades.filter(r=>r.side==='Buy').length
+    $('.tk-count').textContent=trades.length?buys+' buy'+(buys===1?'':'s')+' · '+(trades.length-buys)+' sell'+(trades.length-buys===1?'':'s')+' · '+new Set(trades.map(r=>r.from)).size+(new Set(trades.map(r=>r.from)).size===1?' wallet':' wallets'):''
+    $('.tk-guide').textContent=!trades.length?'':swaps?'Tap a buy (B) or sell (S) to see who traded. Dotted spans show gaps between trades.':
+      candles?'Tap a candle to see its trades. A dot means the price stayed the same.':'Tap a price point to see trades in that interval.'
+    const selection=$('.tk-selection')
+    selection.hidden=pick===null
+    if(pick!==null){
+      selection.replaceChildren()
+      const label=document.createElement('b')
+      label.textContent=clock(pick)+' UTC · '+shown.length+' matching '+(shown.length===1?'record':'records')
+      const see=document.createElement('button')
+      see.textContent='View details'
+      see.onclick=()=>$('.tk-filter').scrollIntoView({block:'center'})
+      const clear=document.createElement('button')
+      clear.textContent='Clear'
+      clear.onclick=()=>{pick=null;paint()}
+      selection.append(label)
+      if(shown.length===1&&shown[0].side){
+        const r=shown[0],account=document.createElement('button')
+        label.textContent=clock(r.time)+' UTC · '+r.side+' · '+money(r.volume)+' SOL'
+        account.dataset.account=r.from
+        account.textContent='Filter '+short(r.from)
+        selection.append(account)
+      }
+      selection.append(see,clear)
+    }
     $('.tk-status').textContent=!online?'Connecting to TKS…':loading?'Loading day…':failed?'Partial history':rolling()?'Last 24h · UTC':'Connected · UTC'
     $('.tk-retry').hidden=!failed
-    $('.tk-range').textContent=(auto&&current<now()?'Showing '+stamp(current)+' · ':'')+'SOL pools · UTC · Dashes indicate gaps'+(first?' · First record '+stamp(first):'')
+    $('.tk-range').textContent=(auto&&current<now()?'Showing '+stamp(current)+' · ':'')+'Source: TKS · SOL pools · UTC'+(first?' · First record '+stamp(first):'')
     $('.tk-first').hidden=!first||floor(first)===current
     $('.tk-empty').hidden=!!trades.length
     $('.tk-empty').textContent=failed?'Try another day or use the standard chart.':loading||!online?'Checking available trades…':'No direct SOL swaps for this day yet. Try another date or the full terminal.'
     chart.hidden=!trades.length
     if(trades.length){
-      plot(chart,{points:bars(trades,step),range:'1d',stepMs:step,asOf,session:current+(rolling()?1:0),trades,filtered:!!q},
-        q?hits.slice(-300):[],candles,money,t=>{pick=pick===t?null:t;limit=10;paint()},pick,'SOL')
+      plot(chart,{individual:swaps,points:bars(trades,step),range:'1d',stepMs:step,asOf,session:current+(rolling()?1:0),trades,filtered:!!q},
+        q?hits.slice(-300):[],candles,money,t=>{pick=pick===t?null:t;kind='trades';limit=10;paint();if(pick!==null)selection.scrollIntoView({block:'nearest'})},pick,'SOL')
     }
+    modes()
+    for(const b of panel.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===kind))
     $('.tk-clear').hidden=!q&&pick===null
     $('.tk-stats').textContent=(pick!==null?clock(pick)+' UTC · ':'')+shown.length+
-      (kind==='trades'?(shown.length===1?' trade':' trades')+' · Paying wallets '+new Set(shown.map(r=>r.from)).size:shown.length===1?' pool fee event':' pool fee events')+
+      (kind==='trades'?(shown.length===1?' trade':' trades')+' · Wallets '+new Set(shown.map(r=>r.from)).size:shown.length===1?' pool fee event':' pool fee events')+
       (q&&hits.length>300?' · Latest 300 markers':'')
     $('.tk-records').innerHTML=shown.slice(0,limit).map(r=>{
       const units=r.raw?(decimals==null?r.raw+' raw units':money(r.raw/10**decimals)+' tokens'):''
@@ -352,10 +387,10 @@ function workspace(panel,mint,close,fallback){
     if(!b)return
     const {account,mode,kind:next}=b.dataset
     if(account){filter.value=account;pick=null;limit=10;chart.scrollIntoView({block:'center'})}
-    else if(mode)candles=mode==='candles'
-    else if(next){kind=next;limit=10}
+    else if(mode){swaps=mode==='swaps';candles=mode==='candles';pick=null}
+    else if(next){kind=next;pick=null;limit=10}
     else return
-    for(const control of panel.querySelectorAll('[data-mode],[data-kind]')){
+    for(const control of panel.querySelectorAll('[data-kind]')){
       control.setAttribute('aria-pressed',String(control.dataset.mode?control.dataset.mode===(candles?'candles':'line'):control.dataset.kind===kind))
     }
     paint()
