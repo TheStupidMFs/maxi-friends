@@ -1,7 +1,8 @@
 import {aggregate,postTime} from './chart-tools.js?v=3'
 import {poolURL,poolHistory} from './pools.js?v=r1'
 import {publicData,getQuote,getSwaps,byWallet,tradeSummary,chartOptions,chartLink,ranges,day} from './stuck.js?v=3'
-import {plot} from './price-plot.js?v=desk5'
+import {mountChart} from './trading.js?v=1'
+import {bars} from './tks-data.js?v=1'
 
 const short=address=>address.slice(0,5)+'…'+address.slice(-5)
 const out='target="_blank" rel="noopener noreferrer"'
@@ -13,7 +14,11 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
   const $=s=>node.querySelector(s)
   const key=asset.assetKey
   let {advanced,range,candles,wallet,side}=chartOptions(location.search)
-  let factor=1,overlay=false
+  const params=new URLSearchParams(location.search)
+  if(!params.has('style'))candles=true
+  if(!params.has('range')&&!advanced&&params.get('view')!=='tks')range='7d'
+  let tape,sol=false,solStep=15
+  let factor=1
   let picked=null,query='',limit=12,swaps=null,swapError=false,swapTime=0
   let chartRequest=0,community,tab='Floor',series,historyError=false
   const cache=new Map()
@@ -42,7 +47,8 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     <div class="cp-grid">
       <div class="cp-main">
         <section class="cp-card premium-chart-panel">
-          <div class="cp-chart-title"><strong>Price <span>USD</span></strong><select aria-label="Price interval" class="cp-interval"></select>
+          <div class="cp-chart-title"><strong>$STUCK</strong><div class="cp-switch tv-units"><button data-unit="USD" aria-pressed="true">USD</button><button data-unit="SOL" hidden>SOL</button></div><select aria-label="Price interval" class="cp-interval"></select>
+            <select class="sol-step cp-interval" hidden aria-label="SOL interval"><option value="1">1 min</option><option value="5">5 min</option><option value="15" selected>15 min</option><option value="60">1 hr</option><option value="240">4 hr</option></select>
             <button data-wide aria-pressed="false"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg><span>Expand</span></button></div>
           <div class="cp-row cp-controls">
             ${group('style',[['line','Line'],['candles','Candles']])}
@@ -52,10 +58,17 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
           <div class="cp-bucket" hidden></div>
           <div class="cp-plot">
             <output aria-live="off"></output>
-            <svg tabindex="0" role="img" aria-label="STUCK price in US dollars. Use left and right arrows to inspect prices."></svg>
+            <div class="tv-box"><div class="tv-host" tabindex="0" aria-label="STUCK chart. Arrow keys inspect candles, Enter selects an interval."></div><div class="tv-layer"></div></div>
+            <div class="tv-tools">
+              <button data-tv="in" aria-label="Zoom in">+</button><button data-tv="out" aria-label="Zoom out">−</button><button data-tv="fit">Fit</button>
+              <button data-tv="spacing">Compact</button><button data-tv="draw" aria-expanded="false">Draw</button>
+              <button data-tv="level" hidden>Level</button><button data-tv="trend" hidden>Trend</button><button data-tv="undo" hidden>Undo</button>
+              <button data-tv="posts" hidden>Posts</button>
+            </div><div class="tv-note" role="status"></div><div class="tv-detail"></div>
             <div class="cp-empty" hidden></div>
           </div>
           <div class="cp-foot cp-row"><span class="cp-source"></span><button data-refresh>Refresh</button></div>
+          <div class="tv-credit"><a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts&trade;</a> · Copyright (с) 2025 TradingView, Inc.</div>
         </section>
       </div>
       <aside class="cp-card cp-wallets" hidden>
@@ -64,7 +77,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
         <p>Select a wallet to see trades on the chart. Ranked by recent volume.</p>
         <input type="search" aria-label="Search wallet address" placeholder="Search wallet address" autocomplete="off" spellcheck="false">
         <div class="cp-results"></div>
-        <div class="cp-tks"><b>Explore on TKS</b><p>This view uses recent PumpSwap trades from GeckoTerminal. Select TKS for on-chain activity when available.</p>
+        <div class="cp-tks"><b>Explore on TKS</b><p>This view uses recent PumpSwap trades from GeckoTerminal. Turn on TKS for Solana trades on this chart.</p>
           <a href="https://terminal.tks.zone/${asset.tokenAddress}" ${out}>Open TKS Terminal</a></div>
       </aside>
       <section class="cp-card cp-trades" hidden>
@@ -81,8 +94,18 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       </section>
       </div>
     </div>
-    <footer>Quotes from <a ${out} href="https://dexscreener.com/solana/${asset.pairAddress}">DEX Screener</a> · Chart and trades from <a ${out} href="https://www.geckoterminal.com/solana/pools/${asset.pairAddress}">GeckoTerminal</a>. Data may be delayed.</footer>`
+    <footer>Quotes from <a ${out} href="https://dexscreener.com/solana/${asset.pairAddress}">DEX Screener</a> · USD prices from <a ${out} href="https://www.geckoterminal.com/solana/pools/${asset.pairAddress}">GeckoTerminal</a>. Solana swaps from <a href="https://terminal.tks.zone/" ${out}>TKS</a>. Data may be delayed.</footer>`
 
+  const updateChart=mountChart(node)
+  node.updateTape=data=>{
+    const first=!tape
+    tape=data
+    if(!data)sol=false
+    else if(first&&params.get('unit')==='SOL')sol=true
+    else if(data.historical||(!series&&historyError&&data.trades.length))sol=true
+    draw()
+  }
+  $('.sol-step').onchange=e=>{solStep=Number(e.target.value);draw()}
   let imageVersion=0
   function image(el,src){
     if(!src)return
@@ -119,7 +142,6 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
   }
   intervalOptions()
   $('.cp-interval').onchange=e=>{factor=Number(e.target.value);picked=null;renderTrades();draw()}
-  $('.cp-plot').addEventListener('chart-trades',()=>{overlay=true;if(!swaps)refreshSwaps()})
   function pressed(name,value){
     node.querySelectorAll('[data-'+name+']').forEach(b=>b.setAttribute('aria-pressed',b.dataset[name]===value))
   }
@@ -192,7 +214,12 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       (picked==null||t.time>=picked&&t.time<picked+series.stepMs*factor))
   }
   function linkForView(){
-    return chartLink({advanced,range,candles,wallet,side})+(advanced?'':'&view=overview')
+    const url=new URL(chartLink({advanced,range,candles,wallet,side}),location.origin)
+    url.searchParams.set('range',range)
+    url.searchParams.set('style',candles?'candles':'line')
+    if(sol)url.searchParams.set('unit','SOL')
+    if(!advanced)url.searchParams.set('view',tape?'tks':'overview')
+    return url.pathname+url.search
   }
   function pick(timestamp){
     picked=timestamp===picked?null:timestamp
@@ -238,21 +265,27 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       <div class="cp-row"><span>Low<b>${money(lo)}</b></span><span>High<b>${money(hi)}</b></span></div>
       <p>Last close · ${money(last)}</p>`
     }
-    empty.hidden=!!series
-    area.querySelector('svg').style.visibility=series?'visible':'hidden'
-    $('.cp-source').textContent='GeckoTerminal · USD'
-    if(!series){
-      area.querySelector('output').textContent=''
-      empty.textContent=historyError?'Chart unavailable for this range. Try another range or refresh.':'Loading chart…'
+    const native=sol&&tape
+    const stepMs=native?solStep*60000:series?.stepMs*factor
+    const points=native?bars(tape.trades,stepMs):!series?[]:factor===1?series.points:aggregate(series.points,stepMs)
+    $('.cp-interval').hidden=!!native
+    $('.sol-step').hidden=!native
+    $('[data-unit=SOL]').hidden=!tape
+    pressed('unit',native?'SOL':'USD')
+    $('[data-range]').parentElement.hidden=!!native
+    node.classList.toggle('tv-sol',!!native)
+    card.hidden=!!native||!series
+    area.classList.toggle('waiting',!points.length)
+    empty.hidden=!!points.length
+    $('.cp-source').textContent=native?'TKS · SOL swaps · '+tape.period:'GeckoTerminal · USD'+(series?' · '+(historyError?'Last good update ':'Updated ')+time(series.asOf):'')
+    if(!points.length){
+      empty.textContent=native?'No SOL swaps available. Try USD or another date.':historyError?'Chart unavailable. Try another range or refresh.':'Loading chart…'
       return
     }
-    const step={'1d':'15m','7d':'1h','30d':'4h','1y':'1d'}[range]
-    $('.cp-source').textContent=`${step} · GeckoTerminal · ${series.partial&&!candles?'Dotted spans have no reported price · ':''}Fetched ${time(series.asOf)}`
-    if(historyError)$('.cp-source').textContent='Refresh failed · Last fetched '+time(series.asOf)
-    const stepMs=series.stepMs*factor
-    const points=factor===1?series.points:aggregate(series.points,stepMs)
-    const data={...series,points,stepMs,trades:[...(swaps||[])].reverse(),filtered:advanced&&!!(wallet||picked!=null)}
-    plot(area,data,markers,candles,money,advanced&&!wallet&&swaps?.length?pick:null,picked)
+    updateChart({points,stepMs,unit:native?'SOL':'USD',range:native?'day':range,candles,
+      session:native?tape.period:'',
+      tks:!!tape,markers:tape?tape.hits:markers,
+      pick:tape?t=>tape.select(t,stepMs):advanced&&!wallet&&swaps?.length?pick:null})
   }
   async function history(force=false){
     const request=++chartRequest,selection=range
@@ -333,7 +366,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     if(b.disabled)return
     b.disabled=true
     b.textContent='Updating…'
-    try{await Promise.allSettled([refreshQuote(),history(true),(advanced||overlay)&&refreshSwaps()])}
+    try{await Promise.allSettled([refreshQuote(),history(true),advanced&&refreshSwaps()])}
     finally{b.disabled=false;b.textContent='Refresh'}
   }
   function select(value){
@@ -360,7 +393,13 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
         btn.setAttribute('aria-pressed',String(wide))
         btn.querySelector('span').textContent=wide?'Collapse':'Expand'
       })
-      if(wide)b.scrollIntoView({block:'center'})
+      if(wide){$('.cp-main').scrollTop=0;b.focus({preventScroll:true})}
+      else b.scrollIntoView({block:'center'})
+    }
+    if(d.unit){
+      sol=d.unit==='SOL'
+      if(!sol&&tape?.historical)tape.today()
+      draw()
     }
     if(d.view){
       advanced=d.view==='advanced'
@@ -377,7 +416,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     if('clear' in d)select('')
     if('side' in d){side=d.side;limit=12;renderTrades();draw()}
     if('cpMore' in d){limit+=25;renderTrades()}
-    if(d.view||d.range||d.style||d.wallet||'side' in d||'clear' in d||'reset' in d)
+    if(d.unit||d.view||d.range||d.style||d.wallet||'side' in d||'clear' in d||'reset' in d)
       window.history.replaceState(null,'',linkForView())
     if('refresh' in d)refresh()
     if('retry' in d)refreshCommunity()
@@ -392,11 +431,14 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       catch{window.prompt('Copy this market link',link)}
     }
   })
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&node.classList.contains('cp-wide'))$('[data-wide]').click()
+  })
   watches.then(watch)
   stats()
   view()
   refresh()
   refreshCommunity()
-  new ResizeObserver(draw).observe($('.cp-plot svg'))
-  setInterval(()=>{if(!document.hidden&&!node.querySelector('input:focus,svg:focus,svg:hover')&&!wallet&&picked==null)refresh()},90000)
+  node.onfloorupdate=draw
+  setInterval(()=>{if(!document.hidden&&!node.querySelector('input:focus,.tv-host:focus,.tv-host:hover')&&!wallet&&picked==null)refresh()},90000)
 }

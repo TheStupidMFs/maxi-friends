@@ -99,6 +99,20 @@ export function connect(node,mint){
   let requested=new URLSearchParams(location.search).get('view')
   let active=false,listed=false,panel,nav,button,open,disconnect,available=false,symbol=''
   const activate=(yes,remember=false)=>{
+    if(node.updateTape){
+      node.querySelector('[data-view=overview]').setAttribute('aria-pressed',String(!yes&&!node.classList.contains('advanced')))
+      active=yes
+      panel.hidden=!yes
+      button.setAttribute('aria-pressed',String(yes))
+      if(yes)open()
+      else node.updateTape(null)
+      if(remember){
+        const url=new URL(location.href)
+        url.searchParams.set('view',yes?'tks':'overview')
+        history.replaceState(null,'',url)
+      }
+      return
+    }
     active=yes
     node.classList.toggle('tk-active',yes)
     panel.hidden=!yes
@@ -138,20 +152,21 @@ export function connect(node,mint){
           activate(false)
           button.textContent='Retry TKS'
         }
-      })
+      },node.updateTape?node:null)
       open=desk.open
       disconnect=desk.disconnect
     }
-    if(anchor.matches('.cp-nav')){
+    if(node.updateTape){
       nav=anchor
+      button.textContent='TKS trades'
       nav.insertBefore(button,nav.querySelector('a'))
+      node.querySelector('.premium-chart-panel').after(panel)
+      button.onclick=()=>{
+        if(!active&&node.classList.contains('advanced'))nav.querySelector('[data-view=overview]').click()
+        activate(!active,true)
+      }
       nav.addEventListener('click',e=>{
-        const target=e.target.closest('[data-view]')
-        if(target){
-          if(active)target.dataset.fromTks='yes'
-          requested=target.dataset.view
-          activate(false)
-        }
+        if(e.target.closest('[data-view]')&&active)activate(false)
       })
     }else{
       nav=document.createElement('div')
@@ -161,17 +176,10 @@ export function connect(node,mint){
       button.textContent='TKS chart'
       nav.append(button)
       anchor.after(nav)
+      nav.after(panel)
     }
-    if(anchor.matches('.cp-nav')){
-      button.textContent='TKS trades'
-      node.querySelector('.cp-grid').prepend(panel)
-      panel.querySelector('.tk-close').hidden=true
-      panel.querySelector('.tk-brand').textContent='Trade explorer'
-      panel.querySelector('.tk-intro').before(node.querySelector('[data-wide]').cloneNode(true))
-      node.onfloorupdate=()=>panel?.dispatchEvent(new Event('floor-update'))
-    }else nav.after(panel)
     const choice=new URLSearchParams(location.search).get('view')||requested
-    activate(available?active:choice==='tks'||(!choice&&!node.dataset.exploring))
+    activate(available?active:choice==='tks'||(!choice&&!node.dataset.exploring&&!node.classList.contains('advanced')))
     available=true
   }
   new MutationObserver(attach).observe(node,{childList:true})
@@ -192,7 +200,7 @@ export function connect(node,mint){
   },()=>{})
 }
 
-function workspace(panel,mint,close,fallback){
+function workspace(panel,mint,close,fallback,bridge){
   panel.innerHTML=`<div class="tk-row"><strong class="tk-brand">${icon} Powered by TKS</strong>
     <button class="tk-close">Standard chart</button></div>
     <p class="tk-intro">TKS shows who bought and sold in SOL. For USD, select Price.</p>
@@ -215,6 +223,16 @@ function workspace(panel,mint,close,fallback){
   let current=now(),follow=true,kind='trades',candles=false,pick=null,limit=10
   const records=new Map()
   const pilot=mint==='E3jahqz3Gk3Tc5wzwjzNxGUw2Rs3ZyVkXLwaCtsepump'
+  let selectionStep=1
+  if(bridge){
+    $('.tk-chart').remove()
+    $('.tk-close').textContent='Hide trades'
+    $('.tk-brand').textContent='TKS · On-chain trades'
+    $('.tk-intro').textContent='Tap a marker to see swaps in that candle. Choose a wallet to filter its trades. Historical dates use SOL.'
+    $('.tk-tools div').hidden=true
+    $('.tk-guide').hidden=true
+    panel.prepend($('.tk-selection'))
+  }
   let swaps=pilot
   function modes(){
     $('select').hidden=swaps
@@ -316,7 +334,7 @@ function workspace(panel,mint,close,fallback){
     const trades=rows.filter(r=>r.side)
     const q=filter.value.trim()
     const match=r=>!q||r.from.includes(q)||r.to.includes(q)
-    const step=swaps?1:Number($('select').value)*60000
+    const step=bridge?selectionStep:swaps?1:Number($('select').value)*60000
     const hits=trades.filter(match)
     const shown=(kind==='trades'?hits:rows.filter(r=>r.fee&&match))
       .filter(r=>pick===null||Math.floor(r.time/step)*step===pick).reverse()
@@ -339,7 +357,7 @@ function workspace(panel,mint,close,fallback){
       selection.append(label)
       if(shown.length===1&&shown[0].side){
         const r=shown[0],account=document.createElement('button')
-        label.textContent=clock(r.time)+' UTC · '+r.side+' · '+money(r.volume)+' SOL'
+        label.textContent=clock(r.time)+' UTC · '+r.side+' · '+money(r.volume)+' SOL at '+money(r.price)+' SOL per token'
         account.dataset.account=r.from
         account.textContent='Filter '+short(r.from)
         selection.append(account)
@@ -353,7 +371,17 @@ function workspace(panel,mint,close,fallback){
     $('.tk-empty').hidden=!!trades.length
     $('.tk-empty').textContent=failed?'Try another day or use the standard chart.':loading||!online?'Checking available trades…':'No direct SOL swaps for this day yet. Try another date or the full terminal.'
     chart.hidden=!trades.length
-    if(trades.length){
+    if(bridge){
+      if(selectionStep!==1&&pick!==null&&!shown.length)selection.querySelector('b').textContent=stamp(pick)+' · '+clock(pick)+' UTC · No matching records in this TKS window'
+      bridge.updateTape({trades,hits,period:rolling()?'Last 24h':stamp(current),historical:!rolling(),
+        today:()=>setDay(now(),true),
+        select:(t,size)=>{
+          pick=pick===t&&selectionStep===size?null:t
+          selectionStep=size
+          kind='trades';limit=10;paint()
+          if(pick!=null)selection.scrollIntoView({block:'center'})
+        }})
+    }else if(trades.length){
       plot(chart,{individual:swaps,points:bars(trades,step),range:'1d',stepMs:step,asOf,session:current+(rolling()?1:0),trades,filtered:!!q},
         q?hits.slice(-300):[],candles,money,t=>{pick=pick===t?null:t;kind='trades';limit=10;paint();if(pick!==null)selection.scrollIntoView({block:'nearest'})},pick,'SOL')
     }
@@ -364,8 +392,8 @@ function workspace(panel,mint,close,fallback){
       (kind==='trades'?(shown.length===1?' trade':' trades')+' · Wallets '+new Set(shown.map(r=>r.from)).size:shown.length===1?' pool fee event':' pool fee events')+
       (q&&hits.length>300?' · Latest 300 markers':'')
     $('.tk-records').innerHTML=shown.slice(0,limit).map(r=>{
-      const units=r.raw?(decimals==null?r.raw+' raw units':money(r.raw/10**decimals)+' tokens'):''
-      const amount=[r.volume?money(r.volume)+' SOL':'',units].filter(Boolean).join(' + ')||'0 SOL'
+      const units=bridge&&r.side?'Price '+money(r.price)+' SOL':r.raw?(decimals==null?r.raw+' raw units':money(r.raw/10**decimals)+' tokens'):''
+      const amount=[r.volume?money(r.volume)+' SOL':'',units].filter(Boolean).join(bridge&&r.side?' · ':' + ')||'0 SOL'
       const wallet=r.fee?r.to:r.from
       return `<div><b class="${r.side||''}">${r.side||r.fee}</b><button data-account="${wallet}" title="${wallet}">${short(wallet)}</button>
         <span>${amount}</span><a href="https://solscan.io/tx/${r.signature}" target="_blank" rel="noopener noreferrer" aria-label="View transaction at ${clock(r.time)} UTC">${clock(r.time)}</a></div>`
@@ -379,14 +407,14 @@ function workspace(panel,mint,close,fallback){
   $('.tk-retry').onclick=load
   $('.tk-close').onclick=close
   $('select').onchange=()=>{pick=null;paint()}
-  filter.oninput=()=>{limit=10;paint()}
+  filter.oninput=()=>{pick=null;limit=10;paint()}
   $('.tk-more').onclick=()=>{limit+=25;paint()}
   $('.tk-clear').onclick=()=>{filter.value='';pick=null;limit=10;paint()}
   panel.addEventListener('click',e=>{
     const b=e.target.closest('button')
     if(!b)return
     const {account,mode,kind:next}=b.dataset
-    if(account){filter.value=account;pick=null;limit=10;chart.scrollIntoView({block:'center'})}
+    if(account){filter.value=account;pick=null;limit=10;(bridge?.querySelector('.tv-host')||chart).scrollIntoView({block:'center'})}
     else if(mode){swaps=mode==='swaps';candles=mode==='candles';pick=null}
     else if(next){kind=next;pick=null;limit=10}
     else return

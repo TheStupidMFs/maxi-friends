@@ -873,7 +873,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         if(tab){nav.dataset.pending=tab.dataset.tool;$('#level-notice').textContent='Opening market tools…'}
       }
       nav.addEventListener('click',pendingTab)
-      marketModule('terminal.js?v=cream1').then(({terminal})=>{
+      marketModule('terminal.js?v=unified1').then(({terminal})=>{
         nav.removeEventListener('click',pendingTab)
         tools=terminal({money,percent,escapeHtml,state,assetHref})
         if(nav.dataset.pending)nav.querySelector('[data-tool="'+nav.dataset.pending+'"]')?.click()
@@ -915,7 +915,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     if (token()) $('#account-action').textContent = 'My profile'
     const dex=new URLSearchParams(location.search).get('dex')
     const mint=isPilot(slug(),dex)?stuck.tokenAddress:dex?.split(':')[0]==='solana'?dex.split(':')[1]:null
-    if(mint)marketModule('tks.js?v=desk6').then(m=>m.connect($('#asset-detail'),mint)).catch(()=>{})
+    if(mint)marketModule('tks.js?v=desk7').then(m=>m.connect($('#asset-detail'),mint)).catch(()=>{})
     const watches=loadWatchlist()
     let opening
     if(isPilot(slug(),dex)){
@@ -924,7 +924,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       const node=$('#asset-detail')
       node.hidden=false
       node.textContent='Opening $STUCK…'
-      opening=marketModule('coin.js?v=desk6').then(({mountCoin})=>{
+      opening=marketModule('coin.js?v=desk7').then(({mountCoin})=>{
         mountCoin({node,asset:state.activeAsset,state,watches,api,escapeHtml,money,percent,toast,contract,introduce})
       }).catch(()=>{
         node.innerHTML='<p>Could not open this market. <a href="/markets/">Back to Markets</a></p>'
