@@ -51,6 +51,7 @@ function render(member,balance,award){
   $('#intro').textContent=preview?
    'Preview · '+tier.range+' · '+tier.finish+'. '+(member?'Your membership stays the same.':'Sign in to load your card and balance.'):
    count?count+' verified Stupid MF'+(count===1?'':'s')+' on this account. Each one unlocks a business license.':
+   member.preview?'Test card only. Your real account and MAXI Bucks balance are unchanged.':
    member.plus?'Your subscription includes 50 MAXI Bucks per daily clock-in.':
    'Your free membership includes a profile, a watchlist and access to the community.'
   $('#bucks').textContent=Number.isFinite(balance)?balance.toLocaleString('en-US'):'—'
@@ -61,7 +62,8 @@ function render(member,balance,award){
   const daily=rate?(preview?'Sample rate · ':award?'Earned today · +':'Clock in for ')+(preview?rate:award||rate)+' MAXI Bucks'+(preview?' per day. ':award?' · Resets at midnight PT. ':' today. '):''
   $('#perk').textContent=daily+(preview?'':
    count?'Manage your businesses from MAXI HQ. Refresh after a change in your collection.':
-   member.plus?'Manage your subscription below.':
+   member.preview?'Test billing is available above.':
+   member.plus?'Manage your subscription above.':
    'Hold a Stupid MF? Sign in with the wallet that holds it to see your holder card.')
   $('#manage').textContent=!member?'Sign in':preview?'Show my card':'Manage membership'
   $('#manage').onclick=!member?signIn:preview?()=>show(active):manage
@@ -125,7 +127,13 @@ async function start(){
   window.MFAccount.connect(auth.walletAddress)
   member=getMembership(verified)
   member.dailyBucks=verified.dailyBucks
-  if(verified.plus){
+  if(verified.monthlyPreview&&!member.count&&!verified.plus?.manage){
+   const {monthlyPreview}=await import('./preview.js?v=1')
+   if(await monthlyPreview()){
+    member.preview=true
+    Object.assign(tiers[0],{title:'MAXI+ test member',stamp:'TEST',label:'MAXI+',range:'Sandbox',finish:'Cobalt plus'})
+   }
+  }else if(verified.plus){
    if(verified.plus.unavailable&&!member.count)member.dailyBucks=null
    billingPanel(verified.plus,member.count)
    if(verified.plus.active&&!member.count){
