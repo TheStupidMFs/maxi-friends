@@ -17,7 +17,7 @@ async function stripe(env,path,body,key){
  if(key)headers['Idempotency-Key']='mf-preview-'+key
  const response=await fetch('https://api.stripe.com/v1/'+path,{
   method:body?'POST':'GET',body:body?new URLSearchParams(body):undefined,
-  headers,redirect:'error',signal:AbortSignal.timeout(6000)
+  headers,redirect:'manual',signal:AbortSignal.timeout(6000)
  })
  if(!response.ok)invalid()
  const data=await response.json()
@@ -65,10 +65,12 @@ export async function preview(request,env,cors,h){
   await db.prepare('DELETE FROM monthly_preview WHERE owner=? AND attempt=?').bind(owner,row.attempt).run()
  }
  if(action!=='start')return ok({status:'ready'})
+ // Unsaved attempts from the old Worker never reached Stripe. Rotate those
+ // once so a retry still has the minimum 30 minutes left at creation.
  const time=now()
  await db.prepare(`INSERT INTO monthly_preview(owner,attempt,expires) VALUES(?,?,?)
  ON CONFLICT(owner) DO UPDATE SET attempt=excluded.attempt,expires=excluded.expires
- WHERE monthly_preview.checkout IS NULL AND monthly_preview.expires<=?`).bind(owner,crypto.randomUUID(),time+2100,time).run()
+ WHERE monthly_preview.checkout IS NULL AND (monthly_preview.expires<=? OR monthly_preview.attempt NOT LIKE 'v2-%')`).bind(owner,'v2-'+crypto.randomUUID(),time+2100,time).run()
  row=await read()
  if(!row||row.checkout)fail(409,'Refresh to resume your test.')
  const cs=await stripe(env,'checkout/sessions',{mode:'subscription',payment_method_collection:'always',
