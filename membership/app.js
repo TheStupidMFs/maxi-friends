@@ -94,6 +94,28 @@ function render(member,balance,award){
  renderTools()
  $('.top').hidden=$('#benefits').hidden=false
 }
+function showPlans(){
+ const panel=$('#plus')
+ if(panel.hidden){
+  panel.hidden=false
+  panel.querySelector('.eyebrow span').textContent='Membership plans'
+  $('#plus-title').textContent='$4.99 monthly or $49.99 yearly'
+  panel.querySelector('p').textContent='Get a MAXI+ card and 50 MAXI Bucks per daily clock-in. New subscribers get a 7-day free trial.'
+  const note=panel.querySelector('.plus-note')
+  if(session)note.textContent='Checkout is currently closed. You can keep using your free account.'
+  else{
+   const button=document.createElement('button')
+   button.textContent='Sign in to check availability'
+   button.onclick=signIn
+   panel.querySelector('.plus-choices').append(button)
+  }
+ }
+}
+function jumpToPlan(){
+ if(location.hash==='#holder-options')$('#holder-options').open=true
+ if(['#plus','#holder-options'].includes(location.hash))$(location.hash).scrollIntoView({block:'start'})
+}
+window.addEventListener('hashchange',jumpToPlan)
 async function start(){
  let member,balance,award
  let person={name:'Maxi Friend',handle:'@maxifriends',number:'DEMO',image:'/assets/maxi-touch.png'}
@@ -111,12 +133,15 @@ async function start(){
     member.plus=true
    }
   }
+  if(!member.count)showPlans()
   balance=state?.balance
   award=state?.award
   const p=auth.profile
   person={name:p.displayName?.trim()||'Maxi Friend',handle:p.username?'@'+p.username.replace(/^@/,''):'Maxi Friends',
    number:p.employeeNumber||'—',image:p.avatarUrl||p.nftImage||''}
  }
+ if(!session)showPlans()
+ jumpToPlan()
  await prepare(person)
  if(window.MFAccount.current()&&token()===session)render(member,balance,award)
 }
