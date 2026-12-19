@@ -32,6 +32,30 @@ export function postTime(raw){
   return Date.parse(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(raw)?raw.replace(' ','T')+'Z':raw)
 }
 
+// Project timestamps onto observed bars. Keep an inverse for saved drawings.
+export function candleAxis(rows,step,ratio,offset){
+  const n=rows.length,span=n/ratio,first=offset*n
+  const times=rows.map(r=>r.timestamp)
+  function position(t){
+    let lo=0,hi=n
+    while(lo<hi){
+      const mid=(lo+hi)>>1
+      if(times[mid]<=t)lo=mid+1
+      else hi=mid
+    }
+    const i=lo-1
+    if(i<0)return (t-times[0])/step
+    return i+(t-times[i])/(i+1<n?times[i+1]-times[i]:step)
+  }
+  function timeAt(f){
+    const index=first+span*f-.5
+    const i=clamp(Math.floor(index),0,n-1)
+    return times[i]+(index-i)*(i+1<n?times[i+1]-times[i]:step)
+  }
+  const visible=rows.slice(Math.max(0,Math.ceil(first-.5)),Math.floor(first+span-.5)+1)
+  return {visible,span,timeAt,fraction:t=>(position(t)+.5-first)/span}
+}
+
 const instances=new WeakMap()
 export function controls(node,svg,unit){
   if(instances.has(node))return instances.get(node)
@@ -41,6 +65,7 @@ export function controls(node,svg,unit){
   bar.innerHTML=`<div class="kit-buttons">
     <button data-act="in" aria-label="Zoom in">+</button><button data-act="out" aria-label="Zoom out">−</button>
     <button data-act="reset">Fit</button>
+    <button data-act="spacing" aria-pressed="true" title="Skip intervals without candles">Compact</button>
     <button data-act="tools" aria-expanded="false">Draw</button>
     <button data-act="level" aria-pressed="false">Level</button>
     <button data-act="trend" aria-pressed="false">Trend</button>
@@ -67,7 +92,7 @@ export function controls(node,svg,unit){
     lines=lines.slice(-40)
     try{localStorage.setItem(key,JSON.stringify(lines))}catch{}
   }
-  const s={ratio:1,offset:0,posts:true,wallets:false}
+  const s={compact:true,ratio:1,offset:0,posts:true,wallets:false}
   instances.set(node,s)
   function zoom(ratio,pivot=.5,shift=0){
     const next=clamp(ratio,1,s.maxZoom)
@@ -79,6 +104,7 @@ export function controls(node,svg,unit){
     const a=e.target.dataset.act
     if(!a)return
     if(a==='in'||a==='out'||a==='reset')return zoom(a==='reset'?1:s.ratio*(a==='in'?2:.5))
+    if(a==='spacing')s.compact=!s.compact
     if(a==='tools'){setTools(button(a).getAttribute('aria-expanded')!=='true');mode='';anchor=null}
     if(a==='level'||a==='trend'){mode=mode===a?'':a;anchor=null}
     if(a==='undo'){if(!anchor){lines.pop();save()}mode='';anchor=null}
@@ -152,9 +178,12 @@ export function controls(node,svg,unit){
     button('out').disabled=button('reset').disabled=s.ratio<=1
     button('in').disabled=s.ratio>=s.maxZoom
     for(const n of ['level','trend','posts','wallets'])button(n).setAttribute('aria-pressed',String(mode===n||!!s[n]))
+    button('spacing').hidden=!s.candles
+    button('spacing').setAttribute('aria-pressed',String(s.compact))
     const help=bar.querySelector('.kit-help')
     help.textContent=mode?(anchor?'Choose the trend endpoint.':mode==='level'?'Tap a price to draw a horizontal level.':'Tap two points to draw a trend line.')+' Saved on this device.':
       s.ratio>1?s.ratio.toFixed(1)+'× · Drag to pan. Fit restores the full range.':'Pinch or use + to zoom. Drag when zoomed.'
+    if(s.candles&&!mode)help.textContent=(s.compact?'Compact skips intervals without candles. ':'Full timeline shows gaps. ')+help.textContent
     if(s.wallets&&!s.individual)help.textContent+=' '+markers.length+' trade markers in view.'
     const clipId='drawing-'+unit
     const art=lines.map(([a,b])=>b?

@@ -1,7 +1,7 @@
-import {aggregate,postTime} from './chart-tools.js?v=2'
+import {aggregate,postTime} from './chart-tools.js?v=3'
 import {poolURL,poolHistory} from './pools.js?v=r1'
 import {publicData,getQuote,getSwaps,byWallet,tradeSummary,chartOptions,chartLink,ranges,day} from './stuck.js?v=3'
-import {plot} from './price-plot.js?v=desk4'
+import {plot} from './price-plot.js?v=desk5'
 
 const short=address=>address.slice(0,5)+'…'+address.slice(-5)
 const out='target="_blank" rel="noopener noreferrer"'
@@ -247,7 +247,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       return
     }
     const step={'1d':'15m','7d':'1h','30d':'4h','1y':'1d'}[range]
-    $('.cp-source').textContent=`${step} · GeckoTerminal · ${series.partial?'Dotted spans have no reported price · ':''}Fetched ${time(series.asOf)}`
+    $('.cp-source').textContent=`${step} · GeckoTerminal · ${series.partial&&!candles?'Dotted spans have no reported price · ':''}Fetched ${time(series.asOf)}`
     if(historyError)$('.cp-source').textContent='Refresh failed · Last fetched '+time(series.asOf)
     const stepMs=series.stepMs*factor
     const points=factor===1?series.points:aggregate(series.points,stepMs)

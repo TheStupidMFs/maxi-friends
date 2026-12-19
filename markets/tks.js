@@ -1,5 +1,5 @@
 import {origin,address,solPools,liveLine,readDay,bars} from './tks-data.js?v=1'
-import {plot} from './price-plot.js?v=desk4'
+import {plot} from './price-plot.js?v=desk5'
 
 const short=s=>s.slice(0,5)+'…'+s.slice(-5)
 const stamp=t=>new Date(t).toISOString().slice(0,10)
@@ -323,7 +323,7 @@ function workspace(panel,mint,close,fallback){
     const buys=trades.filter(r=>r.side==='Buy').length
     $('.tk-count').textContent=trades.length?buys+' buy'+(buys===1?'':'s')+' · '+(trades.length-buys)+' sell'+(trades.length-buys===1?'':'s')+' · '+new Set(trades.map(r=>r.from)).size+(new Set(trades.map(r=>r.from)).size===1?' wallet':' wallets'):''
     $('.tk-guide').textContent=!trades.length?'':swaps?'Tap a buy (B) or sell (S) to see who traded. Dotted spans show gaps between trades.':
-      candles?'Tap a candle to see its trades. A dot means the price stayed the same.':'Tap a price point to see trades in that interval.'
+      candles?'Tap a candle to see its trades. A flat bar means a single price.':'Tap a price point to see trades in that interval.'
     const selection=$('.tk-selection')
     selection.hidden=pick===null
     if(pick!==null){
