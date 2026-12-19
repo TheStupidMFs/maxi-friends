@@ -118,3 +118,10 @@ footer{margin-top:36px}
 #plus output:empty{display:none}
 @media(max-width:900px){#plus:not([hidden]){grid-template-columns:1fr}#plus button{min-width:0;padding:13px 9px;font-size:.83rem}#plus .plus-choices{gap:8px}#plus strong{font-size:clamp(.95rem,4.2vw,1.2rem)}}
 @media(max-width:370px){#plus .plus-choices{flex-direction:column}#plus button{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px}}
+
+#plus,#holder-options{scroll-margin-top:90px}
+#holder-options{background:#fffef9;border:1px solid var(--rule);border-radius:16px;padding:17px 20px;margin:14px 0 22px;line-height:1.5}
+#holder-options summary{font-weight:750;cursor:pointer;color:var(--blue)}
+#holder-options p{max-width:72ch;font-size:15px}
+#holder-options a{text-decoration:underline;color:var(--blue);font-weight:bold}
+#plus .plus-choices:empty{display:none}
