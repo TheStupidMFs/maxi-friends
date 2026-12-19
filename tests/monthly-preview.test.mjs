@@ -1,0 +1,62 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {memory} from './memory-db.js'
+import {billing} from '../backend/plus.js'
+import {canPreview} from '../backend/monthly-preview.js'
+function setup(){
+ const DB=memory()
+ DB.db.exec(`CREATE TABLE mf_logins(kind,subject,account);
+ INSERT INTO mf_logins VALUES('email','93972838c0adefadc90798e2d59a39f6ad8d749c58d70ed65c205218e42102bb','member:tester')`)
+ const env={DB,PLUS_CHECKOUT:'closed',PLUS_TEST_KEY:'rk_test_fixture'}
+ const s={account_type:'builder',employee_id:3,wallet_address:'member:tester'}
+ const h={requireSession:()=>s,securityRateLimit(){},readJson:r=>r.json(),json:x=>x}
+ const run=(action='status',agree=false)=>billing(new Request('https://worker.example/plus/preview',{method:'POST',
+  headers:{Origin:'https://maxifriends.com'},body:JSON.stringify({action,agree})}),new URL('https://worker.example/plus/preview'),env,{},h)
+ return {s,env,DB,run}
+}
+test('Only the verified email identity can start a private trial and only while sales are closed',async()=>{
+ const {s,env,run}=setup()
+ assert.equal(await canPreview(env,s),true)
+ await assert.rejects(run('start'),{status:400})
+ env.PLUS_TEST_KEY='rk_live_fixture'
+ await assert.rejects(run('start',true),{status:409})
+ env.PLUS_CHECKOUT='open'
+ await assert.rejects(run(),{status:403})
+ env.PLUS_CHECKOUT='closed'
+ env.DB.db.exec("INSERT INTO mf_logins VALUES('email','9117be57c53c2c554424315ce2120c5b6923587534c3772223c00b662a81302d','member:support')")
+ s.wallet_address='member:support'
+ await assert.rejects(run('start',true),{status:403})
+ s.wallet_address='member:somebody'
+ await assert.rejects(run('start',true),{status:403})
+})
+test('Sandbox session resumes and only a matching test subscription confirms the preview',async t=>{
+ const {run,DB}=setup()
+ const cs={id:'cs_test_abc',livemode:false,status:'open',mode:'subscription',url:'https://checkout.stripe.com/c/pay/cs_test_abc'}
+ let creates=0
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+  assert.equal(init.headers.Authorization,'Bearer rk_test_fixture')
+  if(init.body){
+   creates++
+   cs.client_reference_id=init.body.get('client_reference_id')
+   assert.equal(init.body.get('subscription_data[trial_period_days]'),'7')
+   assert.equal(init.body.get('line_items[0][price]'),'price_1Un6jKRUQk8zDRLtYKjcDdv6')
+   assert.equal(init.body.get('success_url'),'https://maxifriends.com/membership/?preview=return#plus')
+  }
+  return Response.json(cs)
+ })
+ assert.equal((await run()).status,'ready')
+ assert.equal((await run('start',true)).url,cs.url)
+ assert.equal((await run('start',true)).url,cs.url)
+ assert.equal(creates,1)
+ cs.livemode=true
+ await assert.rejects(run(),{status:409})
+ cs.livemode=false;cs.status='complete';cs.customer='cus_mock'
+ cs.subscription={customer:cs.customer,livemode:false,status:'trialing',trial_end:Math.floor(Date.now()/1000)+3600,
+  metadata:{preview:'other'},items:{data:[{quantity:1,price:{id:'price_1Un6jKRUQk8zDRLtYKjcDdv6',unit_amount:499,livemode:false,currency:'usd',recurring:{interval:'month',interval_count:1}}}]}}
+ await assert.rejects(run(),{status:409})
+ cs.subscription.metadata.preview=cs.client_reference_id
+ assert.equal((await run()).active,true)
+ cs.subscription.status='canceled'
+ assert.equal((await run()).active,false)
+ assert.deepEqual(DB.db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(x=>x.name),['mf_logins','monthly_preview'])
+})
