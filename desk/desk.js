@@ -1,6 +1,12 @@
 const {api,esc:e,coin,coinImage,token,login}=window.MF
 const $=s=>document.querySelector(s)
 const session=token(),same=()=>session===token()
+if(!session){
+ const account=$('#account')
+ account.textContent='Sign in'
+ account.href='/'
+ account.onclick=event=>{event.preventDefault();login()}
+}
 const money=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:8})
 const titles={brief:'Daily brief',markets:'Watchlist',alerts:'Price alerts',wallets:'Wallet activity',network:'My network',studio:'Creator studio',news:'Market news',season:'My season',invites:'Refer a friend',communities:'Community tools'}
 const names=Object.keys(titles)
@@ -136,11 +142,13 @@ async function init(){
 }
 async function action(a,i){
  const n=Number(i)
+ if(a==='closeMonitor')return $('#monitor').replaceChildren()
  if(a==='monitor'){
   const box=$('#monitor')
   if(box.childElementCount){box.replaceChildren();return}
   const {monitor}=await import('./studio.js')
   await monitor(box,d.simulcast)
+  box.insertAdjacentHTML('afterbegin',button('closeMonitor','Close chat monitor'))
   box.scrollIntoView({block:'center'})
   return
  }
