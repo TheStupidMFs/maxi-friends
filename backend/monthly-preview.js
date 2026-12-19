@@ -33,13 +33,14 @@ export async function preview(request,env,cors,h){
  await h.securityRateLimit(request,env,'preview-'+owner,12,60)
  const {action:command,agree}=await h.readJson(request,512)||{}
  const wallet=typeof command==='string'&&command.startsWith('wallet-')
- const action=wallet?command.slice(7):command
- const back=wallet?home+'?wallet=1':home
- const resultUrl=back+(wallet?'&':'?')+'preview='
+ const decline=typeof command==='string'&&command.startsWith('decline-')
+ const action=decline?command.slice(8):wallet?command.slice(7):command
+ const back=decline?home+'?decline=1':wallet?home+'?wallet=1':home
+ const resultUrl=back+(wallet||decline?'&':'?')+'preview='
  if(!['status','start','portal'].includes(action)||action==='start'&&agree!==true)fail(400,'Review the test plan first.')
  const ok=data=>h.json({success:true,...data},200,cors)
  // The private wallet run must never replace the original card trial.
- const table=wallet?'wallet_preview':'monthly_preview'
+ const table=decline?'decline_preview':wallet?'wallet_preview':'monthly_preview'
  const db=env.DB
  await db.prepare(`CREATE TABLE IF NOT EXISTS ${table}(owner INTEGER PRIMARY KEY, attempt TEXT UNIQUE, expires INTEGER, checkout TEXT)`).run()
  const read=()=>db.prepare(`SELECT * FROM ${table} WHERE owner=?`).bind(owner).first()
@@ -80,7 +81,8 @@ export async function preview(request,env,cors,h){
  row=await read()
  if(!row||row.checkout)fail(409,'Refresh to resume your test.')
  const cs=await stripe(env,'checkout/sessions',{mode:'subscription',payment_method_collection:'always',
-  'line_items[0][price]':monthly,'line_items[0][quantity]':'1','subscription_data[trial_period_days]':'7',
+  'line_items[0][price]':monthly,'line_items[0][quantity]':'1',
+  ...(decline?{'payment_method_types[0]':'card'}:{'subscription_data[trial_period_days]':'7'}),
   'subscription_data[metadata][preview]':row.attempt,client_reference_id:row.attempt,
   success_url:resultUrl+'return#plus',cancel_url:resultUrl+'cancel#plus',expires_at:row.expires
  },row.attempt)
