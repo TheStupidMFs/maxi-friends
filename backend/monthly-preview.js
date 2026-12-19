@@ -11,6 +11,16 @@ export async function canPreview(env,s){
  return !!await env.DB.prepare("SELECT 1 FROM mf_logins WHERE kind='email' AND subject=? AND account=?")
   .bind(tester,s.wallet_address).first()
 }
+// Operator-approved, nonrenewing pass. No Stripe sandbox event, payment,
+// URL parameter or client claim can activate real benefits.
+export async function privatePass(env,id){
+ const until=Date.parse('2026-12-21T00:00:00-08:00')/1000
+ if(env.PLUS_CHECKOUT!=='closed'||id!==25||now()>=until)return null
+ const verified=await env.DB.prepare(`SELECT 1 FROM employees e JOIN mf_logins m ON m.account=e.wallet_address
+  WHERE e.id=? AND e.status='ACTIVE' AND e.account_type='builder' AND e.wallet_address LIKE 'member:%'
+  AND m.kind='email' AND m.subject=?`).bind(id,tester).first()
+ return verified?{active:true,privatePass:true,until,manage:false,open:false,ending:true,trial:false}:null
+}
 async function stripe(env,path,body,key){
  if(!/^rk_test_[a-zA-Z0-9]+$/.test(env.PLUS_TEST_KEY||''))fail(409,'Add the restricted Stripe sandbox key in Cloudflare to start testing.')
  const headers={Authorization:'Bearer '+env.PLUS_TEST_KEY,'Stripe-Version':'2026-11-18.endive'}
