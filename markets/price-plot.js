@@ -11,20 +11,24 @@ export function plot(node,series,markers,candles,money,onPick,picked,unit='USD')
   const svg=node.querySelector('svg'),readout=node.querySelector('output')
   const w=svg.clientWidth,h=svg.clientHeight
   if(!w||!h)return
-  const left=12,right=w-80,top=18,bottom=h-64
+  const left=10,right=w-92,top=15,bottom=h-66
   const duration=ranges[range]*day,start=asOf-duration
   const x=t=>left+(right-left)*(t-start)/duration
   const bars=points.filter(p=>p.timestamp>=start)
+  if(!bars.length){svg.replaceChildren();readout.textContent='No activity in this range';return}
+  const latest=bars.at(-1)
   const low=Math.min(...bars.map(p=>p.low),...markers.map(t=>t.price))
   const high=Math.max(...bars.map(p=>p.high),...markers.map(t=>t.price))
   const pad=Math.max((high-low)*.08,high*.0001)
   const y=p=>top+(bottom-top)*(high+pad-p)/(high-low+pad*2)
-  const barW=Math.max(1,(right-left)*stepMs/duration*.74)
+  const barW=Math.min(18,Math.max(1.4,(right-left)*stepMs/duration*.72))
   const maxVol=Math.max(1,...bars.map(p=>p.volume))
   const parts=[`<defs><linearGradient id="price-fill-${unit}" x2="0" y2="1"><stop stop-color="#3f74ff" stop-opacity=".24"/><stop offset="1" stop-color="#3f74ff" stop-opacity="0"/></linearGradient></defs>`]
+  const closeY=y(latest.close)
   for(let i=0;i<=4;i++){
     const price=high+pad-i*(high-low+2*pad)/4
-    parts.push(line(0,y(price),right,y(price),'#e6eaf1'),`<text x="${w-1}" y="${y(price)+4}" text-anchor="end">${money(price)}</text>`)
+    parts.push(line(0,y(price),right,y(price),'#e8edf4','stroke-dasharray="3 4"'))
+    if(Math.abs(y(price)-closeY)>18)parts.push(`<text x="${w-1}" y="${y(price)+4}" text-anchor="end">${money(price)}</text>`)
   }
   const ticks=w<450?3:5
   for(let i=0;i<ticks;i++){
@@ -35,7 +39,18 @@ export function plot(node,series,markers,candles,money,onPick,picked,unit='USD')
   if(picked!=null){
     parts.push(line(x(picked),top,x(picked),h-21,blue,'opacity=".14" stroke-width="'+Math.max(8,barW+4)+'"'))
   }
+  const color=candles?(latest.close>=latest.open?green:red):blue
+  parts.push(line(0,closeY,right,closeY,color,'opacity=".48" stroke-dasharray="4 4"'),
+    `<rect x="${right+3}" y="${closeY-11}" width="89" height="22" fill="${color}" rx="5"/>
+     <text x="${right+47}" y="${closeY+4}" text-anchor="middle" style="fill:white;font-weight:700">${money(latest.close)}</text>`)
+  const segments=[]
   for(const p of bars){
+    const prev=segments.at(-1)?.at(-1)
+    if(!prev||p.timestamp-prev.timestamp>stepMs*1.5){
+      segments.push([])
+      if(prev)parts.push(line(x(prev.timestamp),y(prev.close),x(p.timestamp),y(candles?p.open:p.close),'#8195b7','stroke-dasharray="3 4" stroke-width="1.4"'))
+    }
+    segments.at(-1).push(p)
     const px=x(p.timestamp),c=p.close>=p.open?green:red
     const height=(p.volume||0)/maxVol*31
     parts.push(line(px,h-22,px,h-22-height,c,`stroke-width="${barW}" opacity=".42"`))
@@ -43,10 +58,17 @@ export function plot(node,series,markers,candles,money,onPick,picked,unit='USD')
       line(px,y(p.open),px,y(p.close)+(p.close===p.open?1:0),c,`stroke-width="${barW}"`))
   }
   if(!candles){
+    for(const bars of segments){
+    if(bars.length===1){
+      parts.push(`<circle cx="${x(bars[0].timestamp)}" cy="${y(bars[0].close)}" r="3" fill="${blue}"/>`)
+      continue
+    }
     const path=bars.map(p=>x(p.timestamp)+' '+y(p.close)).join(' L')
-    const last=bars.at(-1)
     parts.push(`<path d="M${path} V${bottom} H${x(bars[0].timestamp)} Z" fill="url(#price-fill-${unit})"/>
-      <path d="M${path}" stroke="${blue}" fill="none" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M${path}" stroke="${blue}" fill="none" stroke-width="2.5" stroke-linejoin="round"/>`)
+    }
+    const last=latest
+    parts.push(`<circle cx="${x(last.timestamp)}" cy="${y(last.close)}" r="8" fill="${blue}" opacity=".15"/>
       <circle cx="${x(last.timestamp)}" cy="${y(last.close)}" r="4" fill="${blue}"/>`)
   }
   for(const m of markers){

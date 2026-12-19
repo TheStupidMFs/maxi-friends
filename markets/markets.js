@@ -675,6 +675,17 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       mark=segments.map(a=>a.length===1?`<circle cx="${a[0][0]}" cy="${a[0][1]}" r="3" fill="#1539d1"/>`:
         `<polygon points="${a[0][0]},250 ${a.join(' ')} ${a.at(-1)[0]},250" fill="url(#market-fill)"/><polyline points="${a.join(' ')}"></polyline>`).join('')
     }
+    // Keep the time scale intact. Dashes denote missing samples, never new candles.
+    if(data.hasCandles&&data.stepMs){
+      const guides=[]
+      for(let i=1;i<data.points.length;i++){
+        const p=data.points[i],prev=data.points[i-1]
+        if(p.timestamp-prev.timestamp>data.stepMs*1.5)
+          guides.push(`<line x1="${xs[i-1]}" y1="${y(prev.price)}" x2="${xs[i]}" y2="${y(candles?p.open:p.price)}" stroke="#8998b5" stroke-width="1.5" stroke-dasharray="4 5"/>`)
+      }
+      const lastY=y(data.points.at(-1).price)
+      mark=guides.join('')+mark+`<line x1="0" y1="${lastY}" x2="760" y2="${lastY}" stroke="#1148c9" opacity=".45" stroke-dasharray="3 4"/>`
+    }
     const caption=data.hasCandles?({300000:'5 min',900000:'15 min',3600000:'1 hour',14400000:'4 hours',21600000:'6 hours',86400000:'1 day'}[data.stepMs]||''):'Sampled prices'
     const mode=candles?'Candles':'Line'
     node.innerHTML=`<div class="mf-mode"><span>${caption}${data.partial?' · Gaps or partial coverage':''}</span>
@@ -904,7 +915,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     if (token()) $('#account-action').textContent = 'My profile'
     const dex=new URLSearchParams(location.search).get('dex')
     const mint=isPilot(slug(),dex)?stuck.tokenAddress:dex?.split(':')[0]==='solana'?dex.split(':')[1]:null
-    if(mint)marketModule('tks.js?v=1').then(m=>m.connect($('#asset-detail'),mint)).catch(()=>{})
+    if(mint)marketModule('tks.js?v=desk2').then(m=>m.connect($('#asset-detail'),mint)).catch(()=>{})
     const watches=loadWatchlist()
     let opening
     if(isPilot(slug(),dex)){
@@ -913,7 +924,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       const node=$('#asset-detail')
       node.hidden=false
       node.textContent='Opening $STUCK…'
-      opening=marketModule('coin.js?v=tks1').then(({mountCoin})=>{
+      opening=marketModule('coin.js?v=desk2').then(({mountCoin})=>{
         mountCoin({node,asset:state.activeAsset,state,watches,api,escapeHtml,money,percent,toast,contract,introduce})
       }).catch(()=>{
         node.innerHTML='<p>Could not open this market. <a href="/markets/">Back to Markets</a></p>'

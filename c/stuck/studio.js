@@ -81,6 +81,7 @@ export function controls({state,api,route,reload,button,person,copy,tell,listed}
         <p>Represent the project? Confirm access through your public Maxi profile.</p>
         <ol><li>Generate a one-time code for your account.</li><li>Post the code on a listed project channel.</li><li>Send the link to Maxi Friends for review.</li></ol>
         <p>Once approved, you’ll be listed as manager and can update the branding, pin announcements, invite teammates and list open roles.</p>
+        <maxi-coverage></maxi-coverage>
         <small>Claiming grants page access only. It does not verify the token or grant access to funds.</small>
         <div class="claim-next">
         ${state.data.viewer&&(!state.data.visible||!state.data.handle)?'<a href="/profile">Set a username and make your profile public to continue</a>':state.data.viewer?button('start','Generate code','primary'):button('login','Sign in to claim','primary')}</div>`)
@@ -128,6 +129,7 @@ export function controls({state,api,route,reload,button,person,copy,tell,listed}
           <b>${c.fee?(c.state==='approved'?'Paid activation':'$49.99 activation'):'Free pilot'}</b>
           ${person({...c,id:c.applicant},'@'+(c.handle||'')+' · '+c.role)}
           <a href="${e(c.proof)}" ${out}>Inspect proof</a>
+          ${c.state==="approved"?"<maxi-coverage handoff></maxi-coverage>":"<maxi-coverage></maxi-coverage>"}
           ${c.state==='pending'?`<div class="proof"><code>${e(c.code)}</code></div>
           <label class="check"><input type="checkbox" name="checked"> I confirmed the code, username and channel.</label>
           <button type="submit" class="primary" name="approved" value="${e(c.code)}">${c.fee?'Approve proof and reserve':'Approve manager'}</button>`:''}

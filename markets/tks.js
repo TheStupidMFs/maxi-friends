@@ -1,9 +1,9 @@
 import {origin,address,solPools,liveLine,readDay,bars} from './tks-data.js?v=1'
-import {plot} from './price-plot.js?v=tks1'
+import {plot} from './price-plot.js?v=desk2'
 
 const short=s=>s.slice(0,5)+'…'+s.slice(-5)
 const stamp=t=>new Date(t).toISOString().slice(0,10)
-const money=x=>Number(x.toPrecision(5)).toString()
+const money=x=>Number(x.toPrecision(5)).toLocaleString('en-US',{maximumFractionDigits:15})
 const day=86400000
 const floor=t=>Math.floor(t/day)*day
 const now=()=>floor(Date.now())
@@ -208,7 +208,7 @@ function workspace(panel,mint,close,fallback){
     limit=10
     clearTimeout(dayTimer)
     request++
-    if(automatic)dayTimer=setTimeout(load,600)
+    if(automatic){loading=true;dayTimer=setTimeout(load,600)}
     else load()
   }
   async function load(){
@@ -222,7 +222,15 @@ function workspace(panel,mint,close,fallback){
       const bytes=await res.arrayBuffer()
       if(id!==request)return
       if(bytes.byteLength>16000000)throw Error()
-      for(const row of readDay(bytes,pools))if(!records.has(row.id))records.set(row.id,row)
+      for(const row of readDay(bytes,pools)){
+        if(floor(row.time)===current&&!records.has(row.id))records.set(row.id,row)
+      }
+      // A quiet UTC morning should not hide the previous session's last swaps.
+      if(auto&&follow&&!records.size&&first&&floor(first)<current&&pools.size){
+        setDay(current-day,false,true)
+        paint()
+        return
+      }
     }catch{if(id===request)failed=true}
     if(id===request){
       loading=false
@@ -250,7 +258,7 @@ function workspace(panel,mint,close,fallback){
         const row=liveLine(encoded,pools.get(key))
         if(!row)continue
         const bucket=floor(row.time)
-        if(auto&&bucket<=now()&&((!records.size&&bucket<current&&!syncing)||(syncing&&bucket>current))){
+        if(auto&&bucket<=now()&&((!records.size&&bucket<current)||(syncing&&bucket>current))){
           setDay(bucket,bucket===now(),true)
         }
         if(floor(row.time)!==current)continue
@@ -272,7 +280,7 @@ function workspace(panel,mint,close,fallback){
       .filter(r=>pick===null||Math.floor(r.time/step)*step===pick).reverse()
     $('.tk-status').textContent=!online?'Connecting to TKS…':loading?'Loading day…':failed?'History unavailable':'Connected · UTC'
     $('.tk-retry').hidden=!failed
-    $('.tk-range').textContent='Direct SOL pools · UTC'+(first?' · First record '+stamp(first):'')
+    $('.tk-range').textContent=(auto&&current<now()?'Showing '+stamp(current)+' · ':'')+'SOL pools · UTC · Dashes indicate gaps'+(first?' · First record '+stamp(first):'')
     $('.tk-first').hidden=!first||floor(first)===current
     $('.tk-empty').hidden=!!trades.length
     $('.tk-empty').textContent=failed?'Try another day or use the standard chart.':loading||!online?'Checking available trades…':'No direct SOL swaps for this day yet. Try another date or the full terminal.'
@@ -283,7 +291,7 @@ function workspace(panel,mint,close,fallback){
     }
     $('.tk-clear').hidden=!q&&pick===null
     $('.tk-stats').textContent=(pick!==null?clock(pick)+' UTC · ':'')+shown.length+
-      (kind==='trades'?' trades · '+new Set(shown.map(r=>r.from)).size+' paying wallets':' pool fee events')+
+      (kind==='trades'?(shown.length===1?' trade':' trades')+' · Paying wallets '+new Set(shown.map(r=>r.from)).size:shown.length===1?' pool fee event':' pool fee events')+
       (q&&hits.length>300?' · Latest 300 markers':'')
     $('.tk-records').innerHTML=shown.slice(0,limit).map(r=>{
       const units=r.raw?(decimals==null?r.raw+' raw units':money(r.raw/10**decimals)+' tokens'):''
