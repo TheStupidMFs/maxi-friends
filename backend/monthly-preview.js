@@ -31,12 +31,18 @@ export async function preview(request,env,cors,h){
  const owner=Number(s.employee_id)
  if(!Number.isSafeInteger(owner)||owner<1)fail(403,'Sign in again.')
  await h.securityRateLimit(request,env,'preview-'+owner,12,60)
- const {action,agree}=await h.readJson(request,512)||{}
+ const {action:command,agree}=await h.readJson(request,512)||{}
+ const wallet=typeof command==='string'&&command.startsWith('wallet-')
+ const action=wallet?command.slice(7):command
+ const back=wallet?home+'?wallet=1':home
+ const resultUrl=back+(wallet?'&':'?')+'preview='
  if(!['status','start','portal'].includes(action)||action==='start'&&agree!==true)fail(400,'Review the test plan first.')
  const ok=data=>h.json({success:true,...data},200,cors)
+ // The private wallet run must never replace the original card trial.
+ const table=wallet?'wallet_preview':'monthly_preview'
  const db=env.DB
- await db.prepare('CREATE TABLE IF NOT EXISTS monthly_preview(owner INTEGER PRIMARY KEY, attempt TEXT UNIQUE, expires INTEGER, checkout TEXT)').run()
- const read=()=>db.prepare('SELECT * FROM monthly_preview WHERE owner=?').bind(owner).first()
+ await db.prepare(`CREATE TABLE IF NOT EXISTS ${table}(owner INTEGER PRIMARY KEY, attempt TEXT UNIQUE, expires INTEGER, checkout TEXT)`).run()
+ const read=()=>db.prepare(`SELECT * FROM ${table} WHERE owner=?`).bind(owner).first()
  let row=await read()
  if(row?.checkout){
   const cs=await stripe(env,'checkout/sessions/'+row.checkout+'?expand[]=subscription')
@@ -48,7 +54,7 @@ export async function preview(request,env,cors,h){
      price?.id!==monthly||price.livemode!==false||price.unit_amount!==499||price.currency!=='usd'||
      price.recurring?.interval!=='month'||price.recurring.interval_count!==1)invalid()
    if(action==='portal'){
-    const result=await stripe(env,'billing_portal/sessions',{customer:cs.customer,return_url:home+'#plus'})
+    const result=await stripe(env,'billing_portal/sessions',{customer:cs.customer,return_url:back+'#plus'})
     if(!result.url?.startsWith('https://billing.stripe.com/'))invalid()
     return ok({url:result.url})
    }
@@ -62,25 +68,25 @@ export async function preview(request,env,cors,h){
    return ok({url:cs.url})
   }
   if(cs.status!=='expired')invalid()
-  await db.prepare('DELETE FROM monthly_preview WHERE owner=? AND attempt=?').bind(owner,row.attempt).run()
+  await db.prepare(`DELETE FROM ${table} WHERE owner=? AND attempt=?`).bind(owner,row.attempt).run()
  }
  if(action!=='start')return ok({status:'ready'})
  // Unsaved attempts from the old Worker never reached Stripe. Rotate those
  // once so a retry still has the minimum 30 minutes left at creation.
  const time=now()
- await db.prepare(`INSERT INTO monthly_preview(owner,attempt,expires) VALUES(?,?,?)
+ await db.prepare(`INSERT INTO ${table}(owner,attempt,expires) VALUES(?,?,?)
  ON CONFLICT(owner) DO UPDATE SET attempt=excluded.attempt,expires=excluded.expires
- WHERE monthly_preview.checkout IS NULL AND (monthly_preview.expires<=? OR monthly_preview.attempt NOT LIKE 'v2-%')`).bind(owner,'v2-'+crypto.randomUUID(),time+2100,time).run()
+ WHERE ${table}.checkout IS NULL AND (${table}.expires<=? OR ${table}.attempt NOT LIKE 'v2-%')`).bind(owner,'v2-'+crypto.randomUUID(),time+2100,time).run()
  row=await read()
  if(!row||row.checkout)fail(409,'Refresh to resume your test.')
  const cs=await stripe(env,'checkout/sessions',{mode:'subscription',payment_method_collection:'always',
   'line_items[0][price]':monthly,'line_items[0][quantity]':'1','subscription_data[trial_period_days]':'7',
   'subscription_data[metadata][preview]':row.attempt,client_reference_id:row.attempt,
-  success_url:home+'?preview=return#plus',cancel_url:home+'?preview=cancel#plus',expires_at:row.expires
+  success_url:resultUrl+'return#plus',cancel_url:resultUrl+'cancel#plus',expires_at:row.expires
  },row.attempt)
  if(!/^cs_test_[a-zA-Z0-9]+$/.test(cs.id)||cs.mode!=='subscription'||cs.status!=='open'||
     cs.client_reference_id!==row.attempt||!cs.url?.startsWith('https://checkout.stripe.com/'))invalid()
- const saved=await db.prepare('UPDATE monthly_preview SET checkout=? WHERE owner=? AND attempt=?').bind(cs.id,owner,row.attempt).run()
+ const saved=await db.prepare(`UPDATE ${table} SET checkout=? WHERE owner=? AND attempt=?`).bind(cs.id,owner,row.attempt).run()
  if(!saved.meta.changes)invalid()
  return ok({url:cs.url})
 }
