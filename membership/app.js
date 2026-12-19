@@ -128,7 +128,7 @@ async function start(){
   member=getMembership(verified)
   member.dailyBucks=verified.dailyBucks
   if(verified.monthlyPreview&&!member.count&&!verified.plus?.manage){
-   const {monthlyPreview}=await import('./preview.js?v=2')
+   const {monthlyPreview}=await import('./preview.js?v=3')
    if(await monthlyPreview()){
     member.preview=true
     Object.assign(tiers[0],{title:'MAXI+ test member',stamp:'TEST',label:'MAXI+',range:'Sandbox',finish:'Cobalt plus'})
