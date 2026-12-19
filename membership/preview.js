@@ -1,16 +1,17 @@
 // This panel never calls the live Checkout endpoint or grants real benefits.
 export async function monthlyPreview(){
+ const wallet=new URLSearchParams(location.search).get('wallet')==='1'
  const panel=document.querySelector('#plus')
  const title=panel.querySelector('h2'),copy=panel.querySelector('p'),choices=panel.querySelector('.plus-choices')
  const note=panel.querySelector('small'),output=panel.querySelector('output')
  const session=window.MF.token()
  const current=()=>window.MFAccount.current()&&window.MF.token()===session
  panel.hidden=false
- panel.querySelector('.eyebrow span').textContent='Private test'
+ panel.querySelector('.eyebrow span').textContent=wallet?'Private Apple Pay test':'Private test'
  title.textContent='7 days free, then $4.99/month'
- copy.textContent='Stripe sandbox · Use a test card only. No real charges or account rewards.'
+ copy.textContent=wallet?'Stripe sandbox · Choose Apple Pay in Safari. Confirm only in test mode. No real charges or rewards.':'Stripe sandbox · Use a test card only. No real charges or account rewards.'
  note.after(choices)
- const call=(action,agree)=>window.MF.api('/plus/preview',{action,agree})
+ const call=(action,agree)=>window.MF.api('/plus/preview',{action:wallet?'wallet-'+action:action,agree})
  const button=(label,run)=>{
   const b=document.createElement('button')
   b.type='button';b.textContent=label;choices.append(b)
@@ -44,7 +45,7 @@ export async function monthlyPreview(){
   label.className='mf-renew';agree.type='checkbox';agree.autocomplete='off'
   label.append(agree,'I understand this simulates automatic monthly renewal after the free trial.')
   note.append(label)
-  button(state.status==='open'?'Resume monthly test':'Test monthly signup',()=>{
+  button(state.status==='open'?'Resume monthly test':wallet?'Test Apple Pay':'Test monthly signup',()=>{
    if(!agree.checked){agree.focus();output.textContent='Check the box to continue.';return}
    return redirect('start')
   })
