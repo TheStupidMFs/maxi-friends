@@ -51,6 +51,7 @@ function render(member,balance,award){
   $('#intro').textContent=preview?
    'Preview · '+tier.range+' · '+tier.finish+'. '+(member?'Your membership stays the same.':'Sign in to load your card and balance.'):
    count?count+' verified Stupid MF'+(count===1?'':'s')+' on this account. Each one unlocks a business license.':
+   member.privatePass?'Your daily rate is 50 MAXI Bucks. Earlier rewards stay the same.':
    member.preview?'Test card only. Your real account and MAXI Bucks balance are unchanged.':
    member.plus?'Your subscription includes 50 MAXI Bucks per daily clock-in.':
    'Your free membership includes a profile, a watchlist and access to the community.'
@@ -62,6 +63,7 @@ function render(member,balance,award){
   const daily=rate?(preview?'Sample rate · ':award?'Earned today · +':'Clock in for ')+(preview?rate:award||rate)+' MAXI Bucks'+(preview?' per day. ':award?' · Resets at midnight PT. ':' today. '):''
   $('#perk').textContent=daily+(preview?'':
    count?'Manage your businesses from MAXI HQ. Refresh after a change in your collection.':
+   member.privatePass?'One reward per Pacific day.':
    member.preview?'Test billing is available above.':
    member.plus?'Manage your subscription above.':
    'Hold a Stupid MF? Sign in with the wallet that holds it to see your holder card.')
@@ -127,8 +129,33 @@ async function start(){
   window.MFAccount.connect(auth.walletAddress)
   member=getMembership(verified)
   member.dailyBucks=verified.dailyBucks
-  if(verified.monthlyPreview&&!member.count&&!verified.plus?.manage){
-   const {monthlyPreview}=await import('./preview.js?v=3')
+  if(verified.plus?.privatePass && verified.plus.active && !member.count){
+   member.privatePass=member.plus=true
+   Object.assign(tiers[0],{title:'MAXI+ benefits test',stamp:'MAXI+',label:'MAXI+',range:'Private pass',finish:'Cobalt plus'})
+   const panel=$('#plus')
+   panel.hidden=false
+   panel.querySelector('.eyebrow span').textContent='Private pass'
+   $('#plus-title').textContent='MAXI+ benefits active'
+   panel.querySelector('p').textContent='Try MAXI Desk, market analytics and exclusive profile designs. This pass ends at midnight PT after December 20 and won’t renew.'
+   panel.querySelector('.plus-note').textContent=state?.active?
+    'Already clocked in today. See your reward in Bucks history.':
+    'Clock in on the Floor for 50 MAXI Bucks. This changes your real balance.'
+   const choices=panel.querySelector('.plus-choices')
+   choices.style.flexWrap='wrap'
+   for(const [label,path] of [['Open MAXI Desk','/desk/'],['Profile store','/seasons/#store'],['Analytics','/seasons/#markets'],[state?.active?'Bucks history':'Go to Floor',state?.active?'/shift/#bank':'/']]){
+    const btn=document.createElement('button')
+    btn.type='button'
+    btn.textContent=label
+    btn.onclick=()=>location.assign(path)
+    choices.append(btn)
+   }
+   const params=new URLSearchParams(location.search)
+   if(params.has('wallet')||params.has('decline')||params.has('preview')||params.has('billing')){
+    const {monthlyPreview}=await import('./preview.js?v=4')
+    await monthlyPreview(true)
+   }
+  }else if(verified.monthlyPreview&&!member.count&&!verified.plus?.manage){
+   const {monthlyPreview}=await import('./preview.js?v=4')
    if(await monthlyPreview()){
     member.preview=true
     Object.assign(tiers[0],{title:'MAXI+ test member',stamp:'TEST',label:'MAXI+',range:'Sandbox',finish:'Cobalt plus'})

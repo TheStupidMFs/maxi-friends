@@ -1,5 +1,5 @@
 // This panel never calls the live Checkout endpoint or grants real benefits.
-export async function monthlyPreview(){
+export async function monthlyPreview(pass=false){
  const decline=new URLSearchParams(location.search).get('decline')==='1'
  const wallet=new URLSearchParams(location.search).get('wallet')==='1'
  const panel=document.querySelector('#plus')
@@ -11,6 +11,7 @@ export async function monthlyPreview(){
  panel.querySelector('.eyebrow span').textContent=decline?'Private decline test':wallet?'Private Apple Pay test':'Private test'
  title.textContent=decline?'$4.99 today in test mode':'7 days free, then $4.99/month'
  copy.textContent=decline?'Stripe sandbox · Choose Card and enter 4000 0000 0000 0002 to simulate a decline. No real charges or rewards.':wallet?'Stripe sandbox · Choose Apple Pay in Safari. Confirm only in test mode. No real charges or rewards.':'Stripe sandbox · Use a test card only. No real charges or account rewards.'
+ if(pass)copy.textContent='Separate sandbox billing. Your private benefits pass stays active through December 20.'
  note.after(choices)
  const call=(action,agree)=>window.MF.api('/plus/preview',{action:decline?'decline-'+action:wallet?'wallet-'+action:action,agree})
  const button=(label,run)=>{
