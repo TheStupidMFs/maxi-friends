@@ -1,3 +1,4 @@
+import {preview} from './monthly-preview.js'
 import {reward} from './referral.js'
 // Direct Maxi Friends subscriptions only. Never use a marketplace or sandbox key.
 const prices = {
@@ -165,6 +166,7 @@ async function webhook(request,env){
 export async function billing(request,url,env,cors,h){
   if(request.method!=='POST')fail(405,'POST required.')
   if(url.pathname==='/plus/webhook')return webhook(request,env)
+  if(url.pathname==='/plus/preview')return preview(request,env,cors,h)
   if(!keyReady(env) || !['/plus/checkout','/plus/portal'].includes(url.pathname))fail(404,'Unavailable.')
   if(![site,'https://www.maxifriends.com'].includes(request.headers.get('Origin')))fail(403,'Open My Membership on Maxi Friends.')
   const session=await h.requireSession(request,env)
@@ -215,3 +217,4 @@ export async function billing(request,url,env,cors,h){
     fail(409,'Refresh your membership before continuing.')
   return redirect(checkout,'checkout.stripe.com')
 }
+
