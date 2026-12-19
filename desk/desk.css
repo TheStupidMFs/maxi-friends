@@ -51,3 +51,5 @@
 #desk #monitor:empty{display:none}
 #desk #d-news[hidden]{display:block}
 #desk #d-news[hidden]::before{content:"No headlines available right now."}
+
+#desk #monitor [data-act=closeMonitor]{grid-column:1/-1;justify-self:end}
