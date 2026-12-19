@@ -1,5 +1,6 @@
 // This panel never calls the live Checkout endpoint or grants real benefits.
 export async function monthlyPreview(){
+ const decline=new URLSearchParams(location.search).get('decline')==='1'
  const wallet=new URLSearchParams(location.search).get('wallet')==='1'
  const panel=document.querySelector('#plus')
  const title=panel.querySelector('h2'),copy=panel.querySelector('p'),choices=panel.querySelector('.plus-choices')
@@ -7,11 +8,11 @@ export async function monthlyPreview(){
  const session=window.MF.token()
  const current=()=>window.MFAccount.current()&&window.MF.token()===session
  panel.hidden=false
- panel.querySelector('.eyebrow span').textContent=wallet?'Private Apple Pay test':'Private test'
- title.textContent='7 days free, then $4.99/month'
- copy.textContent=wallet?'Stripe sandbox · Choose Apple Pay in Safari. Confirm only in test mode. No real charges or rewards.':'Stripe sandbox · Use a test card only. No real charges or account rewards.'
+ panel.querySelector('.eyebrow span').textContent=decline?'Private decline test':wallet?'Private Apple Pay test':'Private test'
+ title.textContent=decline?'$4.99 today in test mode':'7 days free, then $4.99/month'
+ copy.textContent=decline?'Stripe sandbox · Choose Card and enter 4000 0000 0000 0002 to simulate a decline. No real charges or rewards.':wallet?'Stripe sandbox · Choose Apple Pay in Safari. Confirm only in test mode. No real charges or rewards.':'Stripe sandbox · Use a test card only. No real charges or account rewards.'
  note.after(choices)
- const call=(action,agree)=>window.MF.api('/plus/preview',{action:wallet?'wallet-'+action:action,agree})
+ const call=(action,agree)=>window.MF.api('/plus/preview',{action:decline?'decline-'+action:wallet?'wallet-'+action:action,agree})
  const button=(label,run)=>{
   const b=document.createElement('button')
   b.type='button';b.textContent=label;choices.append(b)
@@ -43,9 +44,9 @@ export async function monthlyPreview(){
   }
   const label=document.createElement('label'),agree=document.createElement('input')
   label.className='mf-renew';agree.type='checkbox';agree.autocomplete='off'
-  label.append(agree,'I understand this simulates automatic monthly renewal after the free trial.')
+  label.append(agree,decline?'Simulate a monthly payment now, without a free trial.':'I understand this simulates automatic monthly renewal after the free trial.')
   note.append(label)
-  button(state.status==='open'?'Resume monthly test':wallet?'Test Apple Pay':'Test monthly signup',()=>{
+  button(decline?'Test declined payment':state.status==='open'?'Resume monthly test':wallet?'Test Apple Pay':'Test monthly signup',()=>{
    if(!agree.checked){agree.focus();output.textContent='Check the box to continue.';return}
    return redirect('start')
   })
