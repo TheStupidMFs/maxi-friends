@@ -94,9 +94,9 @@ export function radar(el,rows,coin,info){
   pending=true
   const [a,b]=await Promise.allSettled([api('/market/radar'),api('/gather/outlook')])
   pending=false;loading=false;last=Date.now()
-  failed=!a.value
-  if(a.value)snapshot=a.value
-  opinion=b.value
+  failed=!Array.isArray(a.value?.items)||!Number.isInteger(a.value.accounts)||!Number.isFinite(new Date(a.value.at).getTime())
+  if(!failed)snapshot=a.value
+  opinion=Array.isArray(b.value?.items)?b.value:null
   render()
  }
  update(rows)

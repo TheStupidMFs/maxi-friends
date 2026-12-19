@@ -201,12 +201,17 @@
   }
   // Only curated entries use symbols. DEX tokens always resolve by chain and contract.
   const marks={BTC:'btc-bitcoin',ETH:'eth-ethereum',SOL:'sol-solana',XRP:'xrp-xrp',USDC:'usdc-usd-coin',USDT:'usdt-tether',ADA:'ada-cardano',DOGE:'doge-dogecoin',BNB:'bnb-binance-coin',LINK:'link-chainlink',DOT:'dot-polkadot',AVAX:'avax-avalanche'}
+  // Pinned listing artwork keyed by mint, so lookalike tickers never inherit it.
+  const tokenLogos=new Map([
+    ['solana:E3jahqz3Gk3Tc5wzwjzNxGUw2Rs3ZyVkXLwaCtsepump','/assets/tokens/stuck.jpg'],
+    ['solana:FHzrKc8hyaTcozwESTwLeZvGrZRYdkXCZxAWB7kQNibT','/assets/tokens/yap.jpg']
+  ])
   function coinImage(asset,trustSource=true){
     const label=Array.from(String(asset.symbol||'').replace(/[^\p{L}\p{N}]/gu,'')).slice(0,2).join('').toUpperCase()||'·'
     const mark='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#e9efff"/><text x="20" y="26" font-family="sans-serif" font-size="16" text-anchor="middle" font-weight="bold" fill="#1246b0">'+label+'</text></svg>')
-    const key=asset.chainId?asset.chainId+':'+asset.tokenAddress:''
+    const key=asset.chainId&&asset.tokenAddress?asset.chainId+':'+asset.tokenAddress:tokenLogos.has(asset.assetKey)?asset.assetKey:''
     const known=!key&&Object.hasOwn(marks,asset.symbol)?'https://static.coinpaprika.com/coin/'+marks[asset.symbol]+'/logo.png':''
-    const src=trustSource&&/^https:\/\//i.test(asset.image||'')?asset.image:known
+    const src=tokenLogos.get(key)||(trustSource&&/^https:\/\//i.test(asset.image||'')?asset.image:known)
     return `<img class="mf-token" alt="" width="32" height="32" data-mark="${mark}" style="background-image:url(${mark})!important;background-size:cover!important" loading="${['BTC','ETH','SOL'].includes(asset.symbol)?'eager':'lazy'}" decoding="async" referrerpolicy="no-referrer" data-key="${esc(key)}" data-fallback="${esc(known)}" data-text="${label}" src="${esc(src||mark)}">`
   }
   const iconRequests=new Map()

@@ -1,5 +1,5 @@
 import {positioning} from './positioning.js?v=p8'
-import {radar} from './radar.js?v=r1'
+import {radar} from './radar.js?v=cream1'
 import {markets,returns,checkLevels} from './metrics.js?v=t1'
 
 async function info(type,params={}){
@@ -65,7 +65,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
    if(!body.querySelector('.tk-directory')){
     body.innerHTML='<section class="tk-directory">Checking TKS markets…</section>'
     const panel=body.firstChild
-    import('./tks.js?v=1').then(m=>m.directory(panel)).catch(()=>panel.textContent='TKS is unavailable. Try Spot.')
+    import('./tks.js?v=desk6').then(m=>m.directory(panel)).catch(()=>panel.textContent='TKS is unavailable. Try Spot.')
    }
    return
   }
@@ -168,9 +168,9 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
    const points=returns(series,coins,interval,end,period)
    const vals=points.flatMap(p=>p.values),high=Math.max(...vals),low=Math.min(...vals)
    const x=i=>i*600/(points.length-1),y=v=>high===low?100:183-(v-low)*166/(high-low)
-   const paths=coins.map((c,j)=>'<polyline stroke="'+(j?'#ffdb55':'#5de2ff')+'" points="'+points.map((p,i)=>x(i)+','+y(p.values[j])).join(' ')+'"/>').join('')
+   const paths=coins.map((c,j)=>'<polyline stroke="'+(j?'#a44505':'#1745c8')+'" points="'+points.map((p,i)=>x(i)+','+y(p.values[j])).join(' ')+'"/>').join('')
    const delta=points.at(-1).values[0]-points.at(-1).values[1]
-   box.innerHTML='<div id="readout"></div><svg viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="'+coin+' and '+peer+' percentage returns from the first shared close"><path d="M0 '+y(0)+'H600" stroke="#ffffff70" stroke-dasharray="4 5"/>'+paths+'<path id="cursor" stroke="white"/></svg><input id="scrub" type="range" aria-label="Inspect comparison at a closing time" min="0" max="'+(points.length-1)+'" value="'+(points.length-1)+'"><p><b>'+coin+' − '+peer+' · '+(delta>0?'+':'')+delta.toFixed(2)+' percentage points</b><br>'+stamp(points[0].t+1)+' – '+stamp(points.at(-1).t+1)+' · '+interval+' closes. Both start at 0%. Drag to inspect.</p><button class="share-chart">Copy comparison link</button>'
+   box.innerHTML='<div id="readout"></div><svg viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="'+coin+' and '+peer+' percentage returns from the first shared close"><path d="M0 '+y(0)+'H600" stroke="#998f80" stroke-dasharray="4 5"/>'+paths+'<path id="cursor" stroke="#28241e"/></svg><input id="scrub" type="range" aria-label="Inspect comparison at a closing time" min="0" max="'+(points.length-1)+'" value="'+(points.length-1)+'"><p><b>'+coin+' − '+peer+' · '+(delta>0?'+':'')+delta.toFixed(2)+' percentage points</b><br>'+stamp(points[0].t+1)+' – '+stamp(points.at(-1).t+1)+' · '+interval+' closes. Both start at 0%. Drag to inspect.</p><button class="share-chart">Copy comparison link</button>'
    box.querySelector('.share-chart').onclick=async ev=>{
     const b=ev.currentTarget
     try{await navigator.clipboard.writeText(url.href);b.textContent='Link copied'}catch{b.textContent=url.href;b.style.overflowWrap='anywhere'}
