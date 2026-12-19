@@ -1,6 +1,7 @@
+import {aggregate,postTime} from './chart-tools.js?v=1'
 import {poolURL,poolHistory} from './pools.js?v=r1'
 import {publicData,getQuote,getSwaps,byWallet,tradeSummary,chartOptions,chartLink,ranges,day} from './stuck.js?v=3'
-import {plot} from './price-plot.js?v=desk2'
+import {plot} from './price-plot.js?v=desk3'
 
 const short=address=>address.slice(0,5)+'…'+address.slice(-5)
 const out='target="_blank" rel="noopener noreferrer"'
@@ -12,6 +13,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
   const $=s=>node.querySelector(s)
   const key=asset.assetKey
   let {advanced,range,candles,wallet,side}=chartOptions(location.search)
+  let factor=1,overlay=false
   let picked=null,query='',limit=12,swaps=null,swapError=false,swapTime=0
   let chartRequest=0,community,tab='Floor',series,historyError=false
   const cache=new Map()
@@ -24,20 +26,23 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
   node.innerHTML=`<div class="cp-row cp-back"><a href="/markets/">Markets</a>
     <button data-share>Copy link</button></div>
     <header class="cp-head">
+      <img alt="" class="token-cover" referrerpolicy="no-referrer" src="https://cdn.dexscreener.com/cms/images/mrbHw7Rn3Vj6UL2o?width=1500&amp;height=500&amp;quality=95&amp;format=auto">
       <div class="cp-token"><span class="cp-icon">S</span><div><h1>$STUCK</h1><b>Stuck to 5M</b></div></div>
       <div class="cp-price"><strong>—</strong><span>Checking price…</span></div>
       <div class="cp-watch"><button data-watch-large data-watch="${key}" disabled>Checking watchlist…</button><p></p></div>
       <div class="cp-contract">Solana · PumpSwap · Unverified ${contract(asset)}</div>
     </header>
+    <div class="token-news" hidden><b>Team update</b><span></span></div>
     <div class="cp-stats"></div>
     <nav class="cp-nav" aria-label="Market view">
-      <button data-view="overview">Overview</button><button data-view="advanced"><svg width="15" height="18" viewBox="0 0 15 18" aria-hidden="true"><path d="M9 0 0 11h6l-1 7L15 7H9z" fill="currentColor"/></svg>Advanced</button>
+      <button data-view="overview">USD · Gecko</button>
+      <button data-view="advanced">Wallets</button>
       <a class="cp-community" href="/c/stuck/">Community</a>
     </nav>
     <div class="cp-grid">
       <div class="cp-main">
         <section class="cp-card premium-chart-panel">
-          <div class="cp-chart-title"><strong>Price <span>USD</span></strong>
+          <div class="cp-chart-title"><strong>Price <span>USD</span></strong><select aria-label="Price interval" class="cp-interval"></select>
             <button data-wide aria-pressed="false"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg><span>Expand</span></button></div>
           <div class="cp-row cp-controls">
             ${group('style',[['line','Line'],['candles','Candles']])}
@@ -72,18 +77,56 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
         <div class="cp-row"><h2>$STUCK on Maxi</h2><a class="cp-post" href="/?discuss=STUCK">Post a take</a></div>
         ${group('community',[['Floor','The Floor'],['People','People'],['Live','Live'],['Calls','Convictions']])}
         <div class="cp-feed">Checking the Floor…</div>
-        <a class="cp-hub" href="/c/stuck/">Visit $STUCK community<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></a>
+        <div class="token-about"></div><a class="cp-hub" href="/c/stuck/">Visit $STUCK community<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></a>
       </section>
       </div>
     </div>
     <footer>Quotes from <a ${out} href="https://dexscreener.com/solana/${asset.pairAddress}">DEX Screener</a> · Chart and trades from <a ${out} href="https://www.geckoterminal.com/solana/pools/${asset.pairAddress}">GeckoTerminal</a>. Data may be delayed.</footer>`
 
+  let imageVersion=0
+  function image(el,src){
+    if(!src)return
+    const version=++imageVersion
+    const img=new Image()
+    img.referrerPolicy='no-referrer'
+    img.alt=''
+    img.onload=()=>{if(version===imageVersion)el.replaceChildren(img)}
+    img.src=src
+  }
+  node.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.cp-main,.cp-nav'))node.dataset.exploring='1'
+  })
+  const cover=$('.token-cover')
+  cover.onerror=()=>cover.hidden=true
+  cover.onload=()=>cover.hidden=false
+  image($('.cp-icon'),'https://cdn.dexscreener.com/cms/images/q4K-PJoRTAMzzIbK?width=800&height=800&quality=95&format=auto')
+  function identity(p={}){
+    if(p.banner)cover.src=p.banner
+    if(p.logo)image($('.cp-icon'),p.logo)
+    $('.token-news').hidden=!p.announcement
+    $('.token-news span').textContent=p.announcement||''
+    const links=[['Website',p.website],['X',p.x],['Telegram',p.telegram]].filter(([,v])=>/^https:\/\//.test(v||''))
+    $('.token-about').innerHTML='<b>About $STUCK</b><p>'+esc(p.bio||'Stuck to 5M · Solana · PumpSwap')+'</p>'+
+      links.map(([label,href])=>'<a '+out+' href="'+esc(href)+'">'+label+'</a>').join('')
+  }
+  identity({website:'https://tks.zone/stuck',x:'https://x.com/_thekonrad',telegram:'https://t.me/StuckTo5m'})
+  api('/token/stuck/profile',{signal:AbortSignal.timeout(10000)}).then(d=>{if(d.profile)identity(d.profile)}).catch(()=>{})
+  const intervals={'1d':[15,30,60,240],'7d':[60,240,720,1440],'30d':[240,720,1440],'1y':[1440,10080]}
+  function intervalOptions(){
+    const choices=intervals[range]
+    factor=1
+    $('.cp-interval').innerHTML=choices.map(n=>'<option value="'+n/choices[0]+'">'+(n<60?n+' min':n<1440?n/60+' hr':n/1440+'d')+'</option>').join('')
+  }
+  intervalOptions()
+  $('.cp-interval').onchange=e=>{factor=Number(e.target.value);picked=null;renderTrades();draw()}
+  $('.cp-plot').addEventListener('chart-trades',()=>{overlay=true;if(!swaps)refreshSwaps()})
   function pressed(name,value){
     node.querySelectorAll('[data-'+name+']').forEach(b=>b.setAttribute('aria-pressed',b.dataset[name]===value))
   }
   function view(){
     node.classList.toggle('advanced',advanced)
     pressed('view',advanced?'advanced':'overview')
+    $('[data-view=overview]').setAttribute('aria-pressed','true')
     pressed('range',range)
     pressed('style',candles?'candles':'line')
     $('.cp-trades').hidden=$('.cp-wallets').hidden=!advanced
@@ -126,7 +169,10 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     social()
     try{community=await api('/market/community?asset=STUCK&key='+encodeURIComponent(key),{signal:AbortSignal.timeout(12000)})}
     catch{community={error:true}}
+    node.chartPosts=(community.posts||[]).map(p=>({...p,time:postTime(p.createdAt)})).filter(p=>Number.isSafeInteger(p.id)&&Number.isFinite(p.time))
     social()
+    node.onfloorupdate?.()
+    draw()
   }
   function stats(){
     $('.cp-stats').innerHTML=[['Market cap',asset.marketCapUsd],['Liquidity',asset.liquidityUsd],['24h volume',asset.volume24hUsd]].map(([k,v])=>
@@ -136,13 +182,6 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     try{
       Object.assign(asset,await getQuote())
       $('.cp-price').innerHTML=`<strong>${money(asset.priceUsd)}</strong><span class="${asset.change24h>0?'Buy':asset.change24h<0?'Sell':''}">${percent(asset.change24h)} · 24h</span>`
-      if(asset.image&&!$('.cp-icon img')){
-        const img=new Image()
-        img.referrerPolicy='no-referrer'
-        img.alt=''
-        img.onload=()=>$('.cp-icon').replaceChildren(img)
-        img.src=asset.image
-      }
       stats()
     }catch{
       $('.cp-price span').textContent=asset.updatedAt?'Last quote · '+time(asset.updatedAt):'Quote unavailable'
@@ -150,12 +189,15 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
   }
   function activeSwaps(){
     return (swaps||[]).filter(t=>(!wallet||t.wallet===wallet)&&
-      (picked==null||t.time>=picked&&t.time<picked+series.stepMs))
+      (picked==null||t.time>=picked&&t.time<picked+series.stepMs*factor))
+  }
+  function linkForView(){
+    return chartLink({advanced,range,candles,wallet,side})+(advanced?'':'&view=overview')
   }
   function pick(timestamp){
     picked=timestamp===picked?null:timestamp
     side=''
-    window.history.replaceState(null,'',chartLink({advanced,range,candles,wallet,side}))
+    window.history.replaceState(null,'',linkForView())
     limit=12
     renderTrades()
     draw()
@@ -207,7 +249,10 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     const step={'1d':'15m','7d':'1h','30d':'4h','1y':'1d'}[range]
     $('.cp-source').textContent=`${step} · GeckoTerminal · ${series.partial?'Dashed gaps · ':''}Fetched ${time(series.asOf)}`
     if(historyError)$('.cp-source').textContent='Refresh failed · Last fetched '+time(series.asOf)
-    plot(area,series,markers,candles,money,advanced&&!wallet&&swaps?.length?pick:null,picked)
+    const stepMs=series.stepMs*factor
+    const points=factor===1?series.points:aggregate(series.points,stepMs)
+    const data={...series,points,stepMs,trades:[...(swaps||[])].reverse(),filtered:advanced&&!!(wallet||picked!=null)}
+    plot(area,data,markers,candles,money,advanced&&!wallet&&swaps?.length?pick:null,picked)
   }
   async function history(force=false){
     const request=++chartRequest,selection=range
@@ -288,7 +333,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     if(b.disabled)return
     b.disabled=true
     b.textContent='Updating…'
-    try{await Promise.allSettled([refreshQuote(),history(true),advanced&&refreshSwaps()])}
+    try{await Promise.allSettled([refreshQuote(),history(true),(advanced||overlay)&&refreshSwaps()])}
     finally{b.disabled=false;b.textContent='Refresh'}
   }
   function select(value){
@@ -311,26 +356,29 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     const d=b.dataset
     if('wide' in d){
       const wide=node.classList.toggle('cp-wide')
-      b.setAttribute('aria-pressed',String(wide))
-      b.querySelector('span').textContent=wide?'Collapse':'Expand'
-      if(wide)$('.cp-chart-title').scrollIntoView({block:'start'})
+      node.querySelectorAll('[data-wide]').forEach(btn=>{
+        btn.setAttribute('aria-pressed',String(wide))
+        btn.querySelector('span').textContent=wide?'Collapse':'Expand'
+      })
+      if(wide)b.scrollIntoView({block:'center'})
     }
     if(d.view){
-      advanced=d.view==='advanced'
+      advanced=d.view==='advanced'&&(!advanced||b.dataset.fromTks==='yes')
+      delete b.dataset.fromTks
       picked=null
       if(!advanced){wallet='';side='';query=$('.cp-wallets input').value=''}
       view()
     }
     if('jump' in d)$('.cp-trades').scrollIntoView({block:'start'})
     if('reset' in d)pick(null)
-    if(d.range){picked=null;limit=12;renderTrades();range=d.range;pressed('range',range);history()}
+    if(d.range){picked=null;limit=12;renderTrades();range=d.range;intervalOptions();pressed('range',range);history()}
     if(d.style){candles=d.style==='candles';pressed('style',d.style);draw()}
     if(d.wallet)select(d.wallet)
     if('clear' in d)select('')
     if('side' in d){side=d.side;limit=12;renderTrades();draw()}
     if('cpMore' in d){limit+=25;renderTrades()}
     if(d.view||d.range||d.style||d.wallet||'side' in d||'clear' in d||'reset' in d)
-      window.history.replaceState(null,'',chartLink({advanced,range,candles,wallet,side}))
+      window.history.replaceState(null,'',linkForView())
     if('refresh' in d)refresh()
     if('retry' in d)refreshCommunity()
     if(d.community){tab=d.community;social()}
@@ -339,7 +387,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       catch{window.prompt('Copy wallet address',wallet)}
     }
     if('share' in d){
-      const link=node.classList.contains("tk-active")?location.href:location.origin+chartLink({advanced,range,candles,wallet,side})
+      const link=node.classList.contains("tk-active")?location.href:location.origin+linkForView()
       try{await navigator.clipboard.writeText(link);toast('Market link copied')}
       catch{window.prompt('Copy this market link',link)}
     }
