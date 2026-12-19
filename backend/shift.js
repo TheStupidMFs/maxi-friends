@@ -1,3 +1,4 @@
+import {canPreview} from './monthly-preview.js'
 import {entitlement} from './plus.js'
 import {hq} from './hq.js'
 // Morning Shift uses the portal's Pacific attendance row as its only clock authority.
@@ -132,7 +133,8 @@ export async function shift(req,url,env,cors,h){
   const shops=await rows('SELECT * FROM shift_business WHERE owner=?',id)
   const plus=await entitlement(env,id,true)
   if(plus && session.account_type!=='builder')plus.open=false
-  return ok({plus,dailyBucks:Math.max(rateForCount(owned.length),plus?.active?50:0),licenses:owned.map(n=>{
+  const preview=!owned.length&&!plus?.manage&&await canPreview(env,session)
+  return ok({...(preview?{monthlyPreview:true}:{}),plus,dailyBucks:Math.max(rateForCount(owned.length),plus?.active?50:0),licenses:owned.map(n=>{
    const shop=shops.find(b=>b.license===n.key)
    return {...n,store:shop?{...JSON.parse(shop.content),published:!!shop.published}:null}
   })})
@@ -205,3 +207,4 @@ export async function shift(req,url,env,cors,h){
  }
  fail(404,'Shift action unavailable.')
 }
+
