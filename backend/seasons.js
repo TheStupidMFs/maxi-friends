@@ -4,7 +4,7 @@ import {entitlement} from './plus.js'
 import {calendar,medals} from '../seasons/rules.js'
 import {day,summary} from '../community/rules.js'
 import {storeTables,store,worn,tasks,sponsors,expireTasks} from './season-store.js'
-import {marketTables,markets,wallets,briefing} from './season-markets.js'
+import {marketTables,markets,wallets,briefing,addressOK} from './season-markets.js'
 import {audio,voiceTable} from './season-voice.js'
 
 const schema=[
@@ -110,7 +110,8 @@ async function career(ctx){
  const history=await read(q('SELECT season,points,place FROM sx_finish WHERE person=? ORDER BY season DESC',who))
  const joined=!!await q('SELECT 1 FROM sx_join WHERE person=? AND season=?',who,s.n).first()
  const calls=summary(await read(q('SELECT result,coin,days FROM cm_calls WHERE owner=?',who)))
- const premium=own?plus:await hasPlus(env,who)
+ const premium=own?plus:await hasPlus(env,who)||!!(ctx.lookup&&await ctx.lookup(who))
+
  const outfits=await worn(q,read,who,premium)
  const display=await q('SELECT items FROM sx_display WHERE person=?',who).first()
  return ok({p,stats,display:display?.items.split(',')||['projects','launches','endorsements'],joined,history:history.map(row=>({...row,badge:medals(row.points)})),calls,worn:outfits,own})
@@ -179,10 +180,16 @@ export async function seasons(request,env,cors,h){
  const me=id?await q("SELECT is_public,display_name FROM employees WHERE id=? AND status='ACTIVE'",id).first():null
  if(id&&!me)fail(403,'Account unavailable.')
  const mod=!!(id&&['season','social','sponsors','audio'].includes(path)&&!['ping','visit','prefs','speak','vote','ticket'].includes(b.action)&&['manager','admin','supervisor'].includes(await h.portalRole(db,session)))
- const plus=!!(id&&['store','markets','career'].includes(path)&&await hasPlus(env,id))
+ const plus=!!(id&&['store','markets','career','wallets'].includes(path)&&(await hasPlus(env,id)||
+  (h.ownedNfts&&addressOK(session.wallet_address)&&(await h.ownedNfts(session.wallet_address,env.HELIUS_API_KEY)).length)))
  const ok=data=>h.json({success:true,viewer:id,plus,s,now,...data},200,{...cors,'Cache-Control':'private, no-store'})
  const publicOnly=()=>{if(!id||!me.is_public)fail(403,'A public profile is required.')}
- const ctx={db,q,id,s,write,b,me,now,ok,read,access,visible,str,num,fail,plus,mod,publicOnly,env,params,session}
+ const lookup=async who=>{
+  if(!h.ownedNfts)return false
+  const account=await q("SELECT wallet_address FROM employees WHERE id=?",who).first()
+  return addressOK(account?.wallet_address)&&(await h.ownedNfts(account.wallet_address,env.HELIUS_API_KEY)).length
+ }
+ const ctx={lookup,db,q,id,s,write,b,me,now,ok,read,access,visible,str,num,fail,plus,mod,publicOnly,env,params,session}
  if(path==='settings'&&!write&&id)return ok(await q('SELECT visits,online FROM sx_prefs WHERE person=?',id).first()||{})
  if(path==='brief'&&!write)return ok(await briefing(ctx))
  if(path==='pulse'&&!write)return headlines(ctx)

@@ -1,3 +1,5 @@
+import {entitlement} from './plus.js'
+import {calendar} from '../seasons/rules.js'
 import {layout} from '../profile-layout.js'
 import {attendance,words} from './shift.js'
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
@@ -26,6 +28,20 @@ export async function showcase({req,env,h,id,get,param,first,query,rows,blocked,
   const pin=await pinned(style?.pin)
   if(style&&!pin)style.pin=0
   const result={owner,mine,visible:!!user.is_public,joined:user.joined,style,pin:pin||null}
+  // Badge visibility is opt-in. Never include private Desk settings in public profiles.
+  if(await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE name='mf_desk' AND type='table'").first()){
+    const badge=await first("SELECT 1 FROM mf_desk WHERE owner=? AND json_extract(settings,'$.badge')=1",owner)
+    if(badge){
+      const account=await first('SELECT wallet_address FROM employees WHERE id=?',owner)
+      const active=(await entitlement(env,owner,true))?.active||
+        (h.ownedNfts&&account?.wallet_address&&(await h.ownedNfts(account.wallet_address,env.HELIUS_API_KEY).catch(()=>[])).length)
+      if(active){
+        const season=calendar(Date.now())
+        const {n}=await first('SELECT count(*) n FROM attendance WHERE employee_id=? AND clock_in_date BETWEEN ? AND ?',owner,season.from,season.through)
+        result.memberBadge=n>=7?'gold':'blue'
+      }
+    }
+  }
   if(mine||style?.showStreak){
     const today=h.pacificDate()
     const days=await rows('SELECT clock_in_date day FROM attendance WHERE employee_id=? AND clock_in_date<=? ORDER BY clock_in_date DESC',owner,today)

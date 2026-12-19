@@ -32,14 +32,15 @@ export async function wallets(ctx){
   if(!addressOK(b.address))fail(400,'Enter a public Solana address only.')
   if(b.action==='forget')await q('DELETE FROM sx_watch WHERE owner=? AND address=?',id,b.address).run()
   else if(b.action==='follow'){
-   const result=await q('INSERT OR IGNORE INTO sx_watch SELECT ?,?,? WHERE (SELECT count(*) FROM sx_watch WHERE owner=?)<6',id,b.address,str(b.label,28),id).run()
-   if(!result.meta.changes)fail(409,'Already followed or six addresses saved.')
+   const result=await q('INSERT OR IGNORE INTO sx_watch SELECT ?,?,? WHERE (SELECT count(*) FROM sx_watch WHERE owner=?)<?',id,b.address,str(b.label,28),id,ctx.plus?50:6).run()
+   if(!result.meta.changes)fail(409,ctx.plus?'Already followed or 50 addresses saved.':'Already followed or six addresses saved.')
   }else fail(400,'Choose a wallet action.')
   return ok({})
  }
  const wallets=await read(q('SELECT address,label FROM sx_watch WHERE owner=? ORDER BY label',id))
  if(params.get('list')==='1')return ok({wallets})
- const results=await Promise.allSettled(wallets.map(w=>movements(env,w.address)))
+ const results=[]
+ for(let i=0;i<wallets.length;i+=5)results.push(...await Promise.allSettled(wallets.slice(i,i+5).map(w=>movements(env,w.address))))
  return ok({wallets:wallets.map((w,i)=>({...w,unavailable:results[i].status==='rejected'})),
   events:results.flatMap((r,i)=>(r.value||[]).map(x=>({...x,...wallets[i]}))).sort((a,b)=>b.time-a.time)})
 }

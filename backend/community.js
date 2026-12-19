@@ -242,7 +242,7 @@ export async function community(request,env,cors,h){
  const ok=data=>h.json({success:true,viewer:id,...data},200,{...cors,'Cache-Control':'private, no-store'})
  if(write)await h.securityRateLimit(request,env,'community-write',60,600)
  const b=write?await h.readJson(request,4096):{}
- if(path==='circles')return ok(await circleRoute({limit:write&&b.action==='create'&&(await entitlement(env,id,true))?.active?24:12,db,q,id,write,b,params,now,fail,safeId,read,accessible,visible}))
+ if(path==='circles')return ok(await circleRoute({limit:write&&b.action==='create'&&((await entitlement(env,id,true))?.active||(h.ownedNfts&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(session.wallet_address)&&(await h.ownedNfts(session.wallet_address,env.HELIUS_API_KEY)).length))?24:12,db,q,id,write,b,params,now,fail,safeId,read,accessible,visible}))
  if(!write){
   if(path==='radar')return ok(await radar(q,id,now))
   if(path==='activity')return ok(await activity(q,id,now))

@@ -65,7 +65,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
    if(!body.querySelector('.tk-directory')){
     body.innerHTML='<section class="tk-directory">Checking TKS markets…</section>'
     const panel=body.firstChild
-    import('./tks.js?v=desk7').then(m=>m.directory(panel)).catch(()=>panel.textContent='TKS is unavailable. Try Spot.')
+    import('./tks.js?v=desk8').then(m=>m.directory(panel)).catch(()=>panel.textContent='TKS is unavailable. Try Spot.')
    }
    return
   }

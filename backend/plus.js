@@ -1,3 +1,4 @@
+import {reward} from './referral.js'
 // Direct Maxi Friends subscriptions only. Never use a marketplace or sandbox key.
 const prices = {
   month: {id:'price_1UnAKwDqO8aTQfC5BXIVvViq', cents:499},
@@ -77,7 +78,7 @@ async function paidInFull(env,invoice,customer,cents){
     charge.currency==='usd' && charge.amount_captured>=cents && charge.amount_refunded<charge.amount_captured
 }
 
-async function lookup(env,row){
+async function lookup(env,row,event){
   const list=await stripe(env,'subscriptions?customer='+row.customer+'&status=all&limit=100&expand[]=data.latest_invoice')
   if(!Array.isArray(list.data) || list.has_more)unavailable()
   const history=list.data.filter(s=>s.metadata?.project==='maxi_plus')
@@ -95,11 +96,13 @@ async function lookup(env,row){
   const ending=!!sub.cancel_at_period_end || (sub.cancel_at!=null && sub.cancel_at<=through)
   const active=until>now() && !sub.pause_collection && (trial ||
     (sub.status==='active' && await paidInFull(env,sub.latest_invoice,row.customer,prices[plan].cents)))
+  if(active && !trial && event?.type==='invoice.paid' && event.data.object.id===sub.latest_invoice.id)
+    await reward(env.DB,row.owner,sub.latest_invoice.id)
   return {active,manage:true,trial:false,plan,until,ending,status:sub.status}
 }
 
-async function refresh(env,row){
-  const state=await lookup(env,row)
+async function refresh(env,row,event){
+  const state=await lookup(env,row,event)
   // Compare revisions so a delayed read cannot overwrite a newer webhook update.
   await env.DB.prepare(`UPDATE maxi_plus_accounts SET snapshot=?,refreshed=?,used=MAX(used,?),
     revision=revision+1 WHERE owner=? AND revision=?`)
@@ -154,7 +157,7 @@ async function webhook(request,env){
     await install(env.DB)
     const row=await env.DB.prepare(`UPDATE maxi_plus_accounts SET revision=revision+1,snapshot=NULL
       WHERE customer=? RETURNING *`).bind(object.customer).first()
-    if(row)await refresh(env,row)
+    if(row)await refresh(env,row,event)
   }
   return new Response(null,{status:204})
 }

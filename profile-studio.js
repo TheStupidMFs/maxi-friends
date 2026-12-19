@@ -136,6 +136,12 @@ function createProfile(page,identity,data,own){
  if(preview)top.innerHTML=link('/profile','Back to my profile')
  else if(own)top.innerHTML=data.visible?link(publicPath,'View as visitor'):'<span>Private profile</span>'
  if(data.visible)top.innerHTML+=btn('share',icon('share'),'aria-label="Share profile"')
+ if(data.memberBadge){
+  const badge=document.createElement('span')
+  badge.textContent='MAXI+'
+  badge.style.cssText='font:900 12px Arial;border-radius:8px;padding:6px 9px;white-space:nowrap;'+(data.memberBadge==='gold'?'background:#ffdb45;color:#10182e':'background:#153ec6;color:white')
+  top.prepend(badge)
+ }
  $('.profile-nav').append(top)
  const tools=document.createElement('div')
  tools.className='ps-tools'

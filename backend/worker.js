@@ -1,3 +1,4 @@
+import {desk} from './desk.js'
 import {resolveClip,expireClips,listClips as publicClips} from './clip-share.js'
 import {expireMail} from './mail.js'
 import {postPreview} from './post-preview.js'
@@ -116,7 +117,7 @@ export default {
 
 // Routing table (v0.7.0+: split out of fetch() so thrown errors are caught and returned as JSON).
 function communityHooks(){
-  return {portalRole,requireSession,optionalSession,readJson,json,securityRateLimit,ensureJobsTables,ensureNotificationTables,ensureDiscoveryTables,ensureV23Tables}
+  return {ownedNfts,portalRole,requireSession,optionalSession,readJson,json,securityRateLimit,ensureJobsTables,ensureNotificationTables,ensureDiscoveryTables,ensureV23Tables}
 }
 async function routeRequest(request, env, cors, ctx) {
     if(new URL(request.url).pathname==='/seasons/socket')return audioSocket(request,env)
@@ -138,6 +139,7 @@ async function routeRequest(request, env, cors, ctx) {
     if(url.pathname.startsWith('/token/stuck/'))return tokenCommunity(request,url,env,cors,{ctx,...communityHooks(),requireManager})
     if(url.pathname.startsWith('/help/'))return support(request,url,env,cors,{ctx,...communityHooks(),requireManager,sha256,MANAGER_WALLET})
     if(url.pathname.startsWith('/coffee/'))return coffee(request,url,env,cors,{ctx,requireManager,json,readJson,securityRateLimit})
+    if(url.pathname.startsWith('/desk/'))return desk(request,url,env,cors,communityHooks())
     if(url.pathname.startsWith('/plus/'))return billing(request,url,env,cors,{requireSession,securityRateLimit,readJson,ownedNfts,json})
     if(url.pathname.startsWith('/boardroom/'))return boardroom(request,url,env,cors,{requireModerator,requireSession,optionalSession,json,readJson,securityRateLimit,ensureDiscoveryTables,ensureJobsTables,ensureTeamsTables})
     if(url.pathname.startsWith('/ideas/'))return ideas(request,url,env,cors,{requireSession,optionalSession,requireModerator,json,readJson,securityRateLimit,pacificDate})
