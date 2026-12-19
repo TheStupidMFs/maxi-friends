@@ -120,3 +120,52 @@ test('Private decline test charges immediately in sandbox and keeps failed check
  s.wallet_address='member:other'
  await assert.rejects(run('decline-start',true),{status:403})
 })
+
+test('Private pass only applies to the verified tester before expiry, and cannot stack daily rewards',async t=>{
+ const {entitlement}=await import('../backend/plus.js')
+ const {recordPunch,shift}=await import('../backend/shift.js')
+ const {desk}=await import('../backend/desk.js')
+ const {store}=await import('../backend/season-store.js')
+ const {DB,env,s}=setup()
+ const id=25
+ s.employee_id=id
+ env.PLUS_LIVE_KEY='rk_live_fixture'
+ const end=Date.parse('2026-12-21T00:00:00-08:00')
+ t.mock.method(Date,'now',()=>end-90000000)
+ t.mock.method(globalThis,'fetch',()=>assert.fail('No billing calls expected'))
+ DB.db.exec(`CREATE TABLE employees(id INTEGER PRIMARY KEY,account_type,wallet_address,status,display_name,created_at);
+ INSERT INTO employees VALUES(25,'builder','member:tester','ACTIVE','QA',CURRENT_TIMESTAMP),(26,'builder','member:other','ACTIVE','Other',CURRENT_TIMESTAMP);
+ CREATE TABLE attendance(employee_id,clock_in_date,xp_earned,PRIMARY KEY(employee_id,clock_in_date));
+ CREATE TABLE sx_wear(owner,slot,item,PRIMARY KEY(owner,slot));`)
+ const h={requireSession:()=>s,securityRateLimit(){},json:d=>d,ownedNfts:()=>[],pacificDate:()=>'2026-12-19'}
+ const member=()=>shift({method:'GET'},new URL('https://example.org/shift/member'),env,{},h)
+ const openDesk=()=>desk({method:'GET'},new URL('https://example.org/desk/access'),env,{},h)
+ const wear=async()=>store({id,write:true,b:{action:'equip',item:'prism'},plus:!!(await entitlement(env,id))?.active,
+  q:(sql,...a)=>DB.prepare(sql).bind(...a),read:q=>q.all().results,ok:x=>x,fail:()=>{throw Error('Denied')}})
+ assert.equal(await entitlement(env,26),null)
+ DB.db.exec("UPDATE employees SET wallet_address='member:other' WHERE id=25")
+ assert.equal(await entitlement(env,id),null)
+ DB.db.exec("UPDATE employees SET wallet_address='member:tester' WHERE id=25")
+ const access=await member()
+ assert.equal(access.dailyBucks,50)
+ assert.equal(access.plus.privatePass,true)
+ assert.equal(access.plus.open,false)
+ assert.equal((await openDesk()).active,true)
+ assert.equal((await wear()).worn.Plate,'prism')
+ const punch=async day=>recordPunch(DB,id,day,0,[],(await entitlement(env,id)).active)
+ await recordPunch(DB,id,'2026-12-19',0,[],false)
+ await punch('2026-12-19')
+ Date.now.mock.mockImplementation(()=>end-3600000)
+ await punch('2026-12-20')
+ await punch('2026-12-20')
+ assert.deepEqual(DB.db.prepare("SELECT amount FROM shift_ledger ORDER BY day").all().map(r=>r.amount),[25,50])
+ assert.equal(DB.db.prepare('SELECT sum(xp_earned) n FROM attendance').get().n,0)
+ assert.equal(DB.db.prepare('SELECT count(*) n FROM maxi_plus_accounts').get().n,0)
+ env.PLUS_CHECKOUT='open'
+ assert.equal(await entitlement(env,id),null)
+ env.PLUS_CHECKOUT='closed'
+ Date.now.mock.mockImplementation(()=>end)
+ assert.equal((await member()).dailyBucks,25)
+ assert.equal((await openDesk()).active,false)
+ await assert.rejects(wear(),/Denied/)
+})
