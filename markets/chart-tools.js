@@ -41,6 +41,7 @@ export function controls(node,svg,unit){
   bar.innerHTML=`<div class="kit-buttons">
     <button data-act="in" aria-label="Zoom in">+</button><button data-act="out" aria-label="Zoom out">−</button>
     <button data-act="reset">Fit</button>
+    <button data-act="tools" aria-expanded="false">Draw</button>
     <button data-act="level" aria-pressed="false">Level</button>
     <button data-act="trend" aria-pressed="false">Trend</button>
     <button data-act="undo">Undo</button>
@@ -53,6 +54,12 @@ export function controls(node,svg,unit){
   detail.className='kit-detail'
   bar.before(pins,detail)
   const button=name=>bar.querySelector('[data-act="'+name+'"]')
+  const toggles=['level','trend','undo']
+  const setTools=open=>{
+    button('tools').setAttribute('aria-expanded',String(open))
+    for(const a of toggles)button(a).hidden=!open
+  }
+  setTools(false)
   const touches=new Map()
   let lines=[],mode='',anchor=null,drag=null,skip=false,popup=null
   try{lines=JSON.parse(localStorage.getItem(key)||'[]').filter(r=>Array.isArray(r)&&[1,2].includes(r.length)&&r.every(valid)).slice(-40)}catch{}
@@ -72,6 +79,7 @@ export function controls(node,svg,unit){
     const a=e.target.dataset.act
     if(!a)return
     if(a==='in'||a==='out'||a==='reset')return zoom(a==='reset'?1:s.ratio*(a==='in'?2:.5))
+    if(a==='tools'){setTools(button(a).getAttribute('aria-expanded')!=='true');mode='';anchor=null}
     if(a==='level'||a==='trend'){mode=mode===a?'':a;anchor=null}
     if(a==='undo'){if(!anchor){lines.pop();save()}mode='';anchor=null}
     if(a==='posts'||a==='wallets'){
@@ -147,7 +155,7 @@ export function controls(node,svg,unit){
     const help=bar.querySelector('.kit-help')
     help.textContent=mode?(anchor?'Choose the trend endpoint.':mode==='level'?'Tap a price to draw a horizontal level.':'Tap two points to draw a trend line.')+' Saved on this device.':
       s.ratio>1?s.ratio.toFixed(1)+'× · Drag to pan. Fit restores the full range.':'Pinch or use + to zoom. Drag when zoomed.'
-    if(s.wallets)help.textContent+=' '+markers.length+' trade markers in view.'
+    if(s.wallets&&!s.individual)help.textContent+=' '+markers.length+' trade markers in view.'
     const clipId='drawing-'+unit
     const art=lines.map(([a,b])=>b?
       `<line x1="${x(a[0])}" y1="${y(a[1])}" x2="${x(b[0])}" y2="${y(b[1])}"/>`:
@@ -156,6 +164,8 @@ export function controls(node,svg,unit){
       <g pointer-events="none" stroke="#8b45db" stroke-width="2.2" clip-path="url(#${clipId})">${art}${anchor?`<circle cx="${x(anchor[0])}" cy="${y(anchor[1])}" r="5" fill="white"/>`:''}</g>`)
     const groups=[]
     const shown=posts.filter(p=>p.time>=start&&p.time<=end).sort((a,b)=>a.time-b.time)
+    button('wallets').hidden=!!s.individual
+    button('posts').hidden=!posts.length
     button('posts').textContent='Posts · '+shown.length
     pins.replaceChildren()
     detail.replaceChildren()

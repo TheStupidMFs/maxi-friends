@@ -1,7 +1,7 @@
-import {aggregate,postTime} from './chart-tools.js?v=1'
+import {aggregate,postTime} from './chart-tools.js?v=2'
 import {poolURL,poolHistory} from './pools.js?v=r1'
 import {publicData,getQuote,getSwaps,byWallet,tradeSummary,chartOptions,chartLink,ranges,day} from './stuck.js?v=3'
-import {plot} from './price-plot.js?v=desk3'
+import {plot} from './price-plot.js?v=desk4'
 
 const short=address=>address.slice(0,5)+'…'+address.slice(-5)
 const out='target="_blank" rel="noopener noreferrer"'
@@ -35,7 +35,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     <div class="token-news" hidden><b>Team update</b><span></span></div>
     <div class="cp-stats"></div>
     <nav class="cp-nav" aria-label="Market view">
-      <button data-view="overview">USD · Gecko</button>
+      <button data-view="overview">Price</button>
       <button data-view="advanced">Wallets</button>
       <a class="cp-community" href="/c/stuck/">Community</a>
     </nav>
@@ -126,7 +126,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
   function view(){
     node.classList.toggle('advanced',advanced)
     pressed('view',advanced?'advanced':'overview')
-    $('[data-view=overview]').setAttribute('aria-pressed','true')
+
     pressed('range',range)
     pressed('style',candles?'candles':'line')
     $('.cp-trades').hidden=$('.cp-wallets').hidden=!advanced
@@ -247,7 +247,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       return
     }
     const step={'1d':'15m','7d':'1h','30d':'4h','1y':'1d'}[range]
-    $('.cp-source').textContent=`${step} · GeckoTerminal · ${series.partial?'Dashed gaps · ':''}Fetched ${time(series.asOf)}`
+    $('.cp-source').textContent=`${step} · GeckoTerminal · ${series.partial?'Dotted spans have no reported price · ':''}Fetched ${time(series.asOf)}`
     if(historyError)$('.cp-source').textContent='Refresh failed · Last fetched '+time(series.asOf)
     const stepMs=series.stepMs*factor
     const points=factor===1?series.points:aggregate(series.points,stepMs)
@@ -363,7 +363,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       if(wide)b.scrollIntoView({block:'center'})
     }
     if(d.view){
-      advanced=d.view==='advanced'&&(!advanced||b.dataset.fromTks==='yes')
+      advanced=d.view==='advanced'
       delete b.dataset.fromTks
       picked=null
       if(!advanced){wallet='';side='';query=$('.cp-wallets input').value=''}
