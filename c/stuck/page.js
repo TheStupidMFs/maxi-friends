@@ -7,7 +7,7 @@ const out='target="_blank" rel="noopener noreferrer nofollow"'
 const route='/token/stuck/',market='/markets/?asset=stuck'
 const listed={
   banner:'https://cdn.dexscreener.com/cms/images/mrbHw7Rn3Vj6UL2o?width=1500&height=500&quality=95&format=auto',
-  logo:'https://cdn.dexscreener.com/cms/images/q4K-PJoRTAMzzIbK?width=800&height=800&quality=95&format=auto',
+  logo:'/assets/tokens/stuck.jpg',
   website:'https://tks.zone/stuck',x:'https://x.com/_thekonrad',telegram:'https://t.me/StuckTo5m',
   theme:'blue',bio:'',announcement:'',jobs:[]
 }

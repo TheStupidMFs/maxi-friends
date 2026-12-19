@@ -71,7 +71,7 @@ export function directory(panel){
       if(!(name+' '+mint).toLowerCase().includes(q))continue
       const a=document.createElement('a')
       a.href='/markets/?dex=solana%3A'+mint+'&view=tks'
-      a.innerHTML=icon+'<span><strong></strong><small></small></span><b>View chart</b>'
+      a.innerHTML=window.MF.coinImage({chainId:'solana',tokenAddress:mint,symbol:name})+'<span><strong></strong><small></small></span><b>View chart</b>'
       a.querySelector('strong').textContent=name?'$'+name:'Solana token'
       a.querySelector('small').textContent=short(mint)
       a.title=mint

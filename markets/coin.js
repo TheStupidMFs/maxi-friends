@@ -99,7 +99,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
   const cover=$('.token-cover')
   cover.onerror=()=>cover.hidden=true
   cover.onload=()=>cover.hidden=false
-  image($('.cp-icon'),'https://cdn.dexscreener.com/cms/images/q4K-PJoRTAMzzIbK?width=800&height=800&quality=95&format=auto')
+  image($('.cp-icon'),'/assets/tokens/stuck.jpg')
   function identity(p={}){
     if(p.banner)cover.src=p.banner
     if(p.logo)image($('.cp-icon'),p.logo)
