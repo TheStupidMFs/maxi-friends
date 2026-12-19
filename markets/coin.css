@@ -221,3 +221,46 @@
  .cp-tr{grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 55px}
  .cp-tr button{font-size:10px}
 }
+
+/* Shared market detail layout */
+.cp .cp-rail{display:grid;gap:16px;min-width:0}
+.cp-rail>*{min-width:0}
+.cp-chart-title,.cp-hub,.cp-chart-title button{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.cp-chart-title{margin-bottom:10px;scroll-margin-top:88px}
+.cp-chart-title strong{font-size:21px;letter-spacing:-.04em}
+.cp-chart-title strong span{font-size:12px;color:#667187;letter-spacing:.06em;margin-left:4px}
+.cp-chart-title button{font-size:13px;border:1px solid #d8dfed;padding:0 12px;border-radius:10px}
+.cp-chart-title button:hover,.cp-hub:hover{background:#e5edff}
+.cp-hub{border-top:1px solid #e6eaf2;padding:14px 0 0;margin-top:16px;font-size:13px}
+.cp .cp-range-card{background:linear-gradient(110deg,#0b225e,#1345c5);color:white;border:none}
+.cp .cp-range-card h2,.cp .cp-range-card b{color:white}
+.cp-range-card .cp-row>b{font-size:13px;border-radius:7px;padding:4px 8px;background:#ffffff26}
+.cp-range-card span{color:#d3e2ff;font-size:12px}
+.cp-range-card span:last-child{text-align:right}
+.cp-range-card span b{display:block;font-size:15px}
+.cp-range-card p{font-size:13px;color:#edf3ff;border-top:1px solid #ffffff35;margin:14px 0 0;padding-top:10px}
+.cp-track{height:5px;background:linear-gradient(90deg,#84adff,#ffe371);border-radius:5px;position:relative;margin:20px 6px 10px}
+.cp-track i{position:absolute;top:50%;width:14px;height:14px;background:#ffda38;border:3px solid white;box-shadow:0 0 0 2px #15367580;border-radius:50%;transform:translate(-50%,-50%)}
+.cp-plot output,.tk-chart output{background:#f4f7fc;padding:9px 12px;border-radius:9px;color:#304462;line-height:1.6;margin:12px 0 6px}
+.cp-plot svg text,.tk-chart svg text{font-variant-numeric:tabular-nums}
+.cp-plot svg{height:clamp(290px,25vw,370px)}
+.cp-wide:not(.tk-active) .cp-main{grid-column:1/-1}
+.cp-wide:not(.tk-active) .cp-wallets{grid-column:auto;grid-row:auto}
+.cp-wide .cp-plot svg{height:clamp(300px,52vh,680px)}
+.cp.tk-active .cp-range-card{display:none}
+@media(min-width:981px){
+ .cp-wide .cp-rail{grid-column:1/-1;grid-template-columns:1fr 2fr;align-items:start}
+ .cp-wide.advanced .cp-grid{grid-template-columns:1fr 2fr}
+ .cp-wide.tk-active .cp-rail{display:block}
+ .cp-stats{border-top:1px solid #132c591c;border-bottom:1px solid #132c591c;padding:12px 0;margin:16px 0 8px}
+ .cp-stats div{flex:1}
+}
+@media(max-width:620px){
+ .cp-plot svg{height:256px}
+ .cp-chart-title{margin:0 0 8px}
+ .cp-plot output{font-size:11px;padding:8px;min-height:49px}
+ .cp-range-card span b{font-size:13px}
+ .cp .cp-range-card{padding:16px}
+ .cp-chart-title button{min-height:40px}
+ .cp-wide .cp-plot svg{height:48vh}
+}

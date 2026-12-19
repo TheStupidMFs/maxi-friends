@@ -182,3 +182,7 @@ body:has(#sheet[open]){overflow:hidden}
  #sheet .actions button{flex:1 1 auto}
  #sheet h2{font-size:19px}
 }
+maxi-coverage{display:grid;gap:6px;padding:14px 16px;font-size:14px;line-height:1.45;color:#52607a;background:#f0f5ff;border:1px solid #dae4ff;border-radius:14px;margin:14px 0 0;overflow-wrap:anywhere}
+maxi-coverage strong{color:#16377c}
+maxi-coverage[data-status=listed] strong:before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#07865a}
+maxi-coverage a{color:#123ec5;font-weight:750;padding:5px 0}

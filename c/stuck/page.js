@@ -1,5 +1,5 @@
 import {stuck,getQuote} from '/markets/stuck.js?v=2'
-import {controls} from './studio.js?v=claim3'
+import {controls} from './studio.js?v=coverage1'
 
 const {esc:e,api,login,token}=window.MF
 const $=s=>document.querySelector(s)
@@ -67,7 +67,7 @@ function identity(){
     ${button('claim',claim?.state==='pending'?'View pending request':claim?.state==='draft'?'Resume claim':'Claim community','gold')}`
   else if(d?.claimed&&!d.manager)options='<p>Community editing is paused while the manager profile is unavailable.</p>'
   if(m?.accepted)options+=button('leave','Leave team','text')
-  $('#manage').innerHTML=options?`<section class="panel">${options}</section>`:''
+  $('#manage').innerHTML=options?`<section class="panel">${options}<maxi-coverage></maxi-coverage></section>`:''
 }
 function feed(){
   const {room:r,tab,profile:p,data}=state
@@ -100,7 +100,7 @@ const fmt=n=>n==null?'—':new Intl.NumberFormat('en-US',{style:'currency',curre
 async function price(){
   $('#market').innerHTML='<b>$STUCK · USD</b><p>Checking the market…</p>'
   const q=await getQuote().catch(()=>null)
-  $('#market').innerHTML=`<div class="hub-row"><b>$STUCK · USD</b><a href="${market}&amp;view=advanced">Advanced</a></div>`+(q?
+  $('#market').innerHTML=`<div class="hub-row"><b>$STUCK · USD</b><a href="${market}&amp;view=tks">TKS chart</a></div>`+(q?
     `<div class="line"><strong>${'$'+Number(q.priceUsd.toPrecision(4)).toLocaleString('en-US',{maximumFractionDigits:14})}</strong>
     ${Number.isFinite(q.change24h)?`<b class="${q.change24h<0?'loss':'gain'}">${q.change24h>0?'+':''}${q.change24h.toFixed(2)}% · 24h</b>`:''}</div>
     <div class="hub-row"><div><small>Market cap</small>${fmt(q.marketCapUsd)}</div><div><small>Liquidity</small>${fmt(q.liquidityUsd)}</div><div><small>24h volume</small>${fmt(q.volume24hUsd)}</div></div>
