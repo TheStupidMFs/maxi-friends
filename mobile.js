@@ -126,7 +126,76 @@
   $('#v6later').onclick=()=>{if(!localStorage.getItem(key))localStorage.setItem(key,'Floor');panel.close()}
  }
  document.addEventListener('maxi:preferences',()=>{if(hub)welcome();else if(account)getHub().then(()=>{if(hub&&!panel.open)welcome()}).catch(()=>location.assign('/profile'));else signIn()})
- async function getHub(){
+ // Email and Google accounts start with a generated six-digit member name.
+ const placeholder=name=>/^Member [0-9]{6}$/.test(name)
+ const setupKey=()=> 'mf.setup.v1.'+hub.me.code
+ async function setupProfile(automatic=false){
+  const version=revision
+  const {profile:p}=await api('/auth/me')
+  if(token()!==account||version!==revision)return
+  if(automatic&&(panel.open||menu.open||p.displayName!=='Member '+p.employeeNumber))return
+  const onboarding=automatic||(!hub.wallet&&placeholder(p.displayName))
+  if(automatic)document.querySelector('.opening-shift[open]')?.close()
+  draw(onboarding?'Make it yours':'Edit profile',`
+   <div style="color:#143fce;font-weight:750">${onboarding?'1 of 2 · Your profile':'Your profile'}</div>
+   <form>
+    <label>Display name<input name="display" required maxlength="24" autocomplete="nickname" placeholder="What should we call you?"></label>
+    <label>Username<input name="handle" ${onboarding||p.username?"required":""} pattern="@?[a-zA-Z0-9_]{3,20}" maxlength="21" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="@yourname"></label>
+    <small>Use 3–20 letters, numbers or underscores.</small>
+    <label><input type="checkbox" name="visible"> Make my profile public</label>
+    <small>Leave this off to keep your profile private. This also controls your published résumé and spaces.</small>
+    <button>${onboarding?'Save &amp; see membership options':'Save changes'}</button>
+   </form>`+btn('v6skip','Finish later','soft'))
+  const form=panel.querySelector('form'),fields=form.elements
+  fields.display.value=onboarding?'':p.displayName
+  fields.handle.value=p.username||''
+  fields.visible.checked=!!hub.me.visible
+  const skip=()=>{sessionStorage.setItem(setupKey(),'later');panel.close()}
+  $('#v6skip').onclick=$('#v6x').onclick=skip
+  const step=revision
+  panel.addEventListener('close',()=>{
+   if(revision===step)sessionStorage.setItem(setupKey(),'later')
+  },{once:true})
+  form.onsubmit=event=>{
+   event.preventDefault()
+   const save=form.querySelector('button')
+   if(save.disabled||account!==token())return
+   const name=fields.display.value.trim(),username=fields.handle.value.trim().replace(/^@/,'').toLowerCase()
+   if(!name||name==='Member '+p.employeeNumber)return note('Enter a display name.')
+   const visible=fields.visible.checked
+   action(save,async()=>{
+    const current=()=>token()===account&&panel.open&&revision===step
+    if(username!==(p.username||'')){
+     const {headline,skills,availability,rateLabel,portfolioUrl,lookingFor}=p
+     try{await api('/profile/discovery',{username,headline,skills,availability,rateLabel,portfolioUrl,lookingFor})}
+     catch(err){if(/already taken/i.test(err.message))throw Error('That username is taken. Try another.');throw err}
+     if(!current())return
+     p.username=username
+    }
+    try{await api('/access/profile',{name,public:visible})}
+    catch{throw Error('Retry to save your display name and privacy settings.')}
+    if(!current())return
+    hub.me.name=name;hub.me.visible=visible
+    sessionStorage.removeItem(setupKey())
+    if(!onboarding)return location.reload()
+    draw('Welcome, @'+username,`
+     <div style="color:#143fce;font-weight:750">2 of 2 · Membership</div>
+     <p>Stay free for 25 MAXI Bucks per daily clock-in or upgrade anytime in My Membership.</p>`+
+     link('/membership/#plus','MAXI+ · $4.99/month','See availability and the $49.99 yearly plan. Earn 50 MAXI Bucks per daily clock-in.')+
+     link('/membership/#holder-options','Stupid MFs NFT','See holder benefits and how to sign in with your wallet.')+
+     btn('v6free','Continue free')+
+     link('/profile','Add a photo and bio'))
+    let following=false
+    for(const a of panel.querySelectorAll('a'))a.onclick=()=>{
+     following=true
+     if(a.pathname===location.pathname){location.hash=a.hash;location.reload()}
+    }
+    panel.addEventListener('close',()=>{if(!following)location.reload()},{once:true})
+    $('#v6free').onclick=()=>panel.close()
+   })
+  }
+ }
+ async function getHub(initial=false){
   const result=await api('/access/hub')
   if(token()!==account)return
   hub=result
@@ -138,6 +207,13 @@
    menu.querySelector('nav a[href="/career"]').after(entry)
   }
   if(localStorage.getItem(goalKey())==="Play")localStorage.setItem(goalKey(),"Markets")
+  if(initial&&!hub.wallet&&placeholder(hub.me.name)&&!sessionStorage.getItem(setupKey())&&!panel.open&&!menu.open){
+   await setupProfile(true)
+  }
+  if(panel.open&&sessionStorage.getItem('mf.invite')){
+   panel.addEventListener('close',()=>getHub().catch(()=>{}),{once:true})
+   return
+  }
   const invite=sessionStorage.getItem('mf.invite')
   if(invite&&(invite===hub.me.code||!hub.eligible))sessionStorage.removeItem('mf.invite')
   if(invite&&invite!==hub.me.code&&hub.eligible&&!panel.open){
@@ -154,11 +230,8 @@
   }catch(err){draw('Account unavailable','<p>'+e(err.message)+'</p>')}
  })
  function profile(){
-  draw('My account','<form><label>Display name<input name="name" maxlength="24" required value="'+e(hub.me.name)+'"></label><label><input type="checkbox" name="visible" '+(hub.me.visible?'checked':'')+'> Public profile</label><button>Save profile</button></form><p>Profile visibility also controls your published résumé and spaces.</p>'+link('/shift/#membership','Membership',hub.wallet?'Check licenses and manage businesses':'Builder account · Separate from wallet memberships')+link('/shift/#bank','MAXI ID','Attendance, rewards and finishes')+link('/alerts','Alerts & preferences')+btn('v6goal','Personalize my Floor','soft')+btn('v6copy','Invite a friend · '+hub.count+' accepted','soft')+(hub.moderator?btn('v6cases','Past reports','soft')+link('/boiler/?reports=1','Boiler Room reports')+link('/manager','Manager panel'):'')+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger'))
-  const f=panel.querySelector('form')
-  f.onsubmit=ev=>{ev.preventDefault();action(f.querySelector('button'),async()=>{
-   await api('/access/profile',{name:f.elements.name.value,public:f.elements.visible.checked});location.reload()
-  })}
+  draw('My account',btn('v6edit','Edit name, username and privacy','soft')+link('/profile','My profile','Photo, bio and profile layout')+link('/membership/','My Membership','MAXI+ monthly, yearly and NFT options')+link('/shift/#bank','MAXI ID','Attendance, rewards and finishes')+link('/alerts','Alerts & preferences')+btn('v6goal','Personalize my Floor','soft')+btn('v6copy','Invite a friend · '+hub.count+' accepted','soft')+(hub.moderator?btn('v6cases','Past reports','soft')+link('/boiler/?reports=1','Boiler Room reports')+link('/manager','Manager panel'):'')+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger'))
+  $('#v6edit').onclick=ev=>action(ev.target,()=>setupProfile())
   $('#v6goal').onclick=welcome
   $('#v6copy').onclick=async()=>{
    const url=location.origin+'/?invite='+hub.me.code
@@ -227,7 +300,7 @@
  const adjust=()=>document.body.classList.toggle('v6typing',!!window.visualViewport&&visualViewport.height<innerHeight*.76&&document.activeElement?.matches('textarea,input,[contenteditable]'))
  window.visualViewport?.addEventListener('resize',adjust)
  window.addEventListener('mf:alerts-read',refresh)
- if(account){getHub().catch(()=>{}).finally(refresh);setInterval(refresh,15000);document.addEventListener('visibilitychange',refresh)}
+ if(account){getHub(true).catch(()=>{}).finally(refresh);setInterval(refresh,15000);document.addEventListener('visibilitychange',refresh)}
  else if(incoming&&!sessionStorage.getItem('maxi.guest.signin'))signIn()
  let last=''
  setInterval(()=>{
