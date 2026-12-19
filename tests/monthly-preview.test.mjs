@@ -77,3 +77,20 @@ test('A failed legacy start retries with fresh expiry and never follows a Stripe
  assert.notEqual(attempts[0],'legacy')
  assert.equal(attempts[0],attempts[1])
 })
+test('Wallet checkout is private and preserves the card trial',async t=>{
+ const {run,DB,s}=setup()
+ await run()
+ DB.db.exec("INSERT INTO monthly_preview VALUES(3,'original',0,'cs_test_original')")
+ await assert.rejects(run('wallet-start'),{status:400})
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+  assert.equal(init.headers.Authorization,'Bearer rk_test_fixture')
+  assert.equal(init.body.get('success_url'),'https://maxifriends.com/membership/?wallet=1&preview=return#plus')
+  return Response.json({id:'cs_test_wallet',client_reference_id:init.body.get('client_reference_id'),status:'open',mode:'subscription',livemode:false,url:'https://checkout.stripe.com/test'})
+ })
+ assert.equal((await run('wallet-status')).status,'ready')
+ assert.equal((await run('wallet-start',true)).url,'https://checkout.stripe.com/test')
+ assert.equal(DB.db.prepare('SELECT checkout FROM monthly_preview').get().checkout,'cs_test_original')
+ assert.equal(DB.db.prepare('SELECT checkout FROM wallet_preview').get().checkout,'cs_test_wallet')
+ s.wallet_address='member:other'
+ await assert.rejects(run('wallet-start',true),{status:403})
+})
