@@ -1,0 +1,95 @@
+/* $STUCK market workspace */
+.cp{--panel-gap:16px}
+.cp .cp-head{position:relative;isolation:isolate;overflow:hidden;background:#101e44;color:white;border-radius:19px;padding:24px;gap:10px 28px}
+.cp .token-cover{position:absolute;inset:0 0 0 auto;width:70%;height:100%;object-fit:cover;object-position:50% 45%;z-index:-2}
+.cp .cp-head:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0c1940 30%,#0c1940ed 43%,#0c194058 70%,#081435df 100%);z-index:-1}
+.cp .cp-head :is(h1,.cp-price strong){color:white}
+.cp .cp-head :is(.cp-token b,.cp-contract,.cp-watch p){color:#dbe4fa}
+.cp .cp-head .cp-contract button,.cp .cp-head .profile-option{color:#ffe36d}
+.cp .cp-head .cp-icon{border:2px solid #ffffff9e}
+.cp .cp-head [data-watch-large].active{background:white;color:#133289}
+.cp .cp-watch p{max-width:230px}
+.cp .cp-stats{background:#fff;border:1px solid #e1e4eb;border-radius:14px;padding:14px 18px;margin:10px 0}
+.cp .cp-stats div{justify-content:center}
+.cp .token-news{display:flex;align-items:baseline;gap:14px;padding:12px 18px;background:#fff4b6;border-radius:12px;margin-top:10px;overflow-wrap:anywhere}
+.cp .token-news b{flex:none}
+.cp .token-about{margin-top:16px;padding-top:16px;border-top:1px solid #e5eaf2}
+.cp .token-about p{color:#475875;margin:6px 0 10px;line-height:1.5;white-space:pre-line}
+.cp .token-about a{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;margin:0 6px 5px 0;background:#eef3ff;font-size:13px;border-radius:9px}
+.cp .cp-nav{gap:8px;border:0;margin:14px 0;align-items:center}
+.cp .cp-nav button,.cp .cp-nav .cp-community{padding:10px 14px;font-size:14px;border:1px solid #dfe3eb;border-radius:11px;background:white;min-height:42px;white-space:nowrap}
+.cp .cp-nav [aria-pressed=true]{color:white;background:#123dcc;border-color:#123dcc}
+.cp .cp-nav [data-view=advanced]{order:2}
+.cp .cp-nav .cp-community{order:3;margin-left:auto}
+.cp .cp-nav [data-view=advanced][aria-pressed=true]{background:#e8efff;color:#113aae}
+.cp .cp-chart-title{justify-content:flex-start;gap:10px}
+.cp .cp-interval{font:600 13px Arial,sans-serif;border-radius:9px;color:#1b3357;background:white;padding:8px;border:1px solid #d9e1ee;min-height:38px}
+.cp [data-wide]{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;margin-left:auto;color:#163fc1}
+.cp .cp-plot,.cp .tk-chart{position:relative;min-width:0}
+.cp .tk-chart svg,.cp .cp-plot svg{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.cp .tk-panel{margin:0;padding:18px 20px}
+.cp .tk-panel>.tk-row:first-child{display:inline-flex;min-height:42px}
+.cp .tk-panel>[data-wide]{float:right}
+.cp .tk-panel .tk-tools{clear:both;margin-top:10px;padding-top:10px}
+.cp .tk-panel .tk-chart output{white-space:pre-wrap;overflow-wrap:anywhere}
+.cp .tk-panel .tk-tools input{width:162px}
+.cp.tk-active:not(.cp-wide) .cp-grid{display:grid}
+.cp.tk-active .cp-rail{align-self:start}
+.cp.tk-active.cp-wide .cp-grid{display:grid;grid-template-columns:1fr}
+.cp.tk-active .tk-panel{grid-column:1}
+.cp.tk-active.cp-wide .tk-chart svg{height:52vh}
+.cp .kit-buttons{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:12px}
+.cp .chart-kit .kit-buttons button{border:1px solid #dbe3ef;padding:0 11px;min-height:37px;min-width:37px;font:700 12px Arial,sans-serif;border-radius:9px;color:#25385d;background:white}
+.cp .kit-buttons button:nth-child(-n+2){font-size:18px}
+.cp .kit-buttons button:disabled{opacity:.45;cursor:default}
+.cp .kit-buttons button[aria-pressed=true],.cp .kit-buttons button:hover:not(:disabled){background:#edf3ff;color:#113fc9;border-color:#9fb9ff}
+.cp .kit-help{font-size:12px;line-height:1.5;color:#5d6980;margin:8px 0}
+.cp .kit-pins{position:relative;height:32px;border-top:1px solid #e3e9f3;margin-top:5px;background:#f8faff;border-radius:8px}
+.cp .kit-pins button{position:absolute;top:2px;transform:translateX(-40%);background:#ffdc40;color:#182849;min-height:28px;width:28px;padding:0;border:0;border-radius:10px;font-size:12px}
+.cp .kit-detail:not(:empty){max-height:180px;overflow:auto;display:grid;gap:6px;padding:12px;background:#fff9e3;overflow-wrap:anywhere}
+.cp .kit-detail a{padding:7px;font-size:13px;white-space:pre-line}
+@media(max-width:980px){
+ .cp .cp-head{gap:8px 16px;padding:16px}
+ .cp .cp-head:before{background:linear-gradient(90deg,#0c1940 30%,#0c194078 100%),linear-gradient(0deg,#0c1940b8,transparent)}
+ .cp .cp-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:620px){
+ .cp .cp-head{gap:6px 4px;padding:14px 12px}
+ .cp .cp-watch p{max-width:100%}
+ .cp .cp-stats{padding:12px 8px}
+ .cp .cp-stats div{gap:3px;padding:0 0 0 8px;font-size:11px}
+ .cp .cp-stats div:first-child{padding:0}
+ .cp .cp-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:10px 0}
+ .cp .cp-nav:has(.tk-toggle){grid-template-columns:1.2fr 1fr .9fr 1.15fr}
+ .cp .cp-nav button,.cp .cp-nav .cp-community{font-size:12px;justify-content:center;text-align:center;padding:11px 2px;width:100%;margin:0}
+ .cp .token-news{display:grid;gap:3px;font-size:13px}
+ .cp .cp-interval{font-size:14px}
+ .cp .chart-kit .kit-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .cp .chart-kit .kit-buttons button{padding:0 2px;min-height:40px;font-size:12px}
+ .cp .tk-panel{padding:12px 10px}
+ .cp .tk-panel .tk-tools input{width:100%}
+ .cp .tk-panel .tk-brand{font-size:13px}
+ .cp .tk-panel .tk-tools{display:grid;grid-template-columns:minmax(0,1fr) auto}
+}
+@media(max-width:375px){
+ .cp .cp-nav button,.cp .cp-nav .cp-community{font-size:10px}
+ .cp .cp-head [data-watch-large]{font-size:10px;padding:9px 6px}
+ .cp .cp-token{gap:5px}
+ .cp .cp-token h1{font-size:19px}
+ .cp [data-wide]{padding:5px 8px}
+ .cp .cp-stats div b{font-size:13px}
+}
+.cp .cp-price span:not(.Buy):not(.Sell){color:#2b405b}
+.cp [data-wide],.cp .cp-chart-title strong{white-space:nowrap}
+.cp .cp-plot output{min-height:40px}
+.cp .tk-panel .tk-status{font-weight:600}
+.cp .cp-plot:has(.cp-empty:not([hidden])) :is(.kit-pins,.kit-detail,.chart-kit){display:none}
+@media(max-width:375px){
+ .cp .cp-chart-title strong{font-size:16px}
+ .cp .cp-chart-title strong span{display:none}
+ .cp .cp-chart-title{gap:4px}
+ .cp .cp-interval{padding:7px 4px}
+}
+.cp .tk-panel .tk-today[aria-pressed=true]{color:#0a37be;background:#edf3ff;border-color:#afc3f6}
+.cp .tk-panel .tk-today{white-space:nowrap}
+.cp .cp-watch p{text-shadow:0 1px 3px #071434}

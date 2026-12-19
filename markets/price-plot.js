@@ -1,3 +1,4 @@
+import {controls,windowFor} from './chart-tools.js?v=1'
 import {day,ranges} from './stuck.js?v=3'
 
 const green='#00845f',red='#ca3949',blue='#1849dc'
@@ -12,9 +13,26 @@ export function plot(node,series,markers,candles,money,onPick,picked,unit='USD')
   const w=svg.clientWidth,h=svg.clientHeight
   if(!w||!h)return
   const left=10,right=w-92,top=15,bottom=h-66
-  const duration=ranges[range]*day,start=asOf-duration
+  const original=markers
+  const root=node.closest('.cp')
+  const toolkit=root?controls(node,svg,unit):null
+  const full=ranges[range]*day
+  let duration=full,start=asOf-full
+  if(toolkit){
+    const id=range+':'+stepMs+(unit==='SOL'?':'+(series.session??asOf):'')
+    if(id!==toolkit.id)Object.assign(toolkit,{id,ratio:1,offset:0})
+    const maxZoom=Math.max(1,Math.min(64,full/(stepMs*3)))
+    duration=full/toolkit.ratio
+    const offset=windowFor(full,duration,toolkit.offset*full,points.map(p=>p.timestamp-start))
+    start+=offset
+    Object.assign(toolkit,{maxZoom,offset:offset/full,width:right-left,left,top,bottom,
+      render:()=>plot(node,series,original,candles,money,onPick,picked,unit)})
+    if(!markers.length&&toolkit.wallets&&!series.filtered)markers=(series.trades||[]).slice(-150)
+    markers=markers.filter(m=>m.time>=start&&m.time<=start+duration)
+  }
   const x=t=>left+(right-left)*(t-start)/duration
-  const bars=points.filter(p=>p.timestamp>=start)
+  const bars=points.filter(p=>p.timestamp+stepMs>start&&p.timestamp<=start+duration)
+    .map(p=>p.timestamp<start?{...p,timestamp:start}:p)
   if(!bars.length){svg.replaceChildren();readout.textContent='No activity in this range';return}
   const latest=bars.at(-1)
   const low=Math.min(...bars.map(p=>p.low),...markers.map(t=>t.price))
@@ -33,7 +51,7 @@ export function plot(node,series,markers,candles,money,onPick,picked,unit='USD')
   const ticks=w<450?3:5
   for(let i=0;i<ticks;i++){
     const t=start+duration*i/(ticks-1)
-    parts.push(`<text x="${i===0?0:x(t)}" text-anchor="${!i?'start':i===ticks-1?'end':'middle'}" y="${h-5}">${stamp(t,range==='1d',unit==='SOL')}</text>`)
+    parts.push(`<text x="${i===0?0:x(t)}" text-anchor="${!i?'start':i===ticks-1?'end':'middle'}" y="${h-5}">${stamp(t,duration<=day,unit==='SOL')}</text>`)
   }
   parts.push(`<text x="${w-2}" y="${h-29}" text-anchor="end">Vol ${unit}</text>`)
   if(picked!=null){
@@ -96,7 +114,7 @@ export function plot(node,series,markers,candles,money,onPick,picked,unit='USD')
     const near=p=>p.side&&dist(p)<15?dist(p)-20:Math.abs(x(p.time)-e.clientX+left)
     inspect(items.reduce((j,p,i)=>near(p)<near(items[j])?i:j,0))
   }
-  const bucket=item=>item.side?Math.floor(item.time/stepMs)*stepMs:item.time
+  const bucket=item=>Math.floor(item.time/stepMs)*stepMs
   svg.onclick=onPick?()=>onPick(bucket(items[current])):null
   svg.onkeydown=e=>{
     if(e.key==='Enter'&&onPick){e.preventDefault();onPick(bucket(items[current]));return}
@@ -106,6 +124,10 @@ export function plot(node,series,markers,candles,money,onPick,picked,unit='USD')
   }
   svg.onpointerleave=e=>{if(e.pointerType==='mouse')inspect(items.length-1,false)}
   svg.onblur=()=>inspect(items.length-1,false)
+  if(toolkit){
+    toolkit.toValue=(px,py)=>[start+(px-left)*duration/(right-left),high+pad-(py-top)*(high-low+2*pad)/(bottom-top)]
+    toolkit.decorate({start,end:start+duration,x,y,posts:root.chartPosts||[],markers})
+  }
   const selected=items.findIndex(p=>p.time===picked)
   inspect(selected>=0?selected:current,false)
 }
