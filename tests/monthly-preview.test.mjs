@@ -34,6 +34,7 @@ test('Sandbox session resumes and only a matching test subscription confirms the
  const cs={id:'cs_test_abc',livemode:false,status:'open',mode:'subscription',url:'https://checkout.stripe.com/c/pay/cs_test_abc'}
  let creates=0
  t.mock.method(globalThis,'fetch',async(url,init)=>{
+  assert.equal(init.redirect,'manual')
   assert.equal(init.headers.Authorization,'Bearer rk_test_fixture')
   if(init.body){
    creates++
@@ -59,4 +60,20 @@ test('Sandbox session resumes and only a matching test subscription confirms the
  cs.subscription.status='canceled'
  assert.equal((await run()).active,false)
  assert.deepEqual(DB.db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(x=>x.name),['mf_logins','monthly_preview'])
+})
+test('A failed legacy start retries with fresh expiry and never follows a Stripe redirect',async t=>{
+ const {run,DB}=setup()
+ await run()
+ DB.db.exec("INSERT INTO monthly_preview VALUES(3,'legacy',unixepoch()+300,NULL)")
+ const attempts=[]
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+  assert.equal(init.redirect,'manual')
+  assert.ok(Number(init.body.get('expires_at'))>Date.now()/1000+1800)
+  attempts.push(init.body.get('client_reference_id'))
+  return Response.redirect('https://example.org/',307)
+ })
+ await assert.rejects(run('start',true),{status:409})
+ await assert.rejects(run('start',true),{status:409})
+ assert.notEqual(attempts[0],'legacy')
+ assert.equal(attempts[0],attempts[1])
 })

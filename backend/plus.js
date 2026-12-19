@@ -23,7 +23,7 @@ async function stripe(env,path,params,key){
   if(key)headers['Idempotency-Key']=key
   const response = await fetch('https://api.stripe.com/v1/'+path,{
     method:params?'POST':'GET',headers,body:params?new URLSearchParams(params):undefined,
-    signal:AbortSignal.timeout(5000),redirect:'error'
+    signal:AbortSignal.timeout(5000),redirect:'manual'
   })
   if(!response.ok)unavailable()
   const result = await response.json()

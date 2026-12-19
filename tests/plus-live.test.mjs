@@ -25,6 +25,7 @@ function setup(t){
  t.mock.method(globalThis,'fetch',async (href,init)=>{
   const url=new URL(href)
   assert.equal(url.origin,'https://api.stripe.com')
+  assert.equal(init.redirect,'manual')
   assert.equal(init.headers.Authorization,'Bearer rk_live_fixture')
   const path=url.pathname.slice(4)
   state.calls.push(path)
@@ -259,3 +260,4 @@ test('Only a verified paid member invoice awards 50 once for either interval',as
  await hook(event)
  assert.equal(DB.db.prepare('SELECT sum(amount) n FROM shift_ledger WHERE owner=1').get().n,50)
 })
+
