@@ -4,7 +4,7 @@ const tester='93972838c0adefadc90798e2d59a39f6ad8d749c58d70ed65c205218e42102bb'
 const monthly='price_1Un6jKRUQk8zDRLtYKjcDdv6'
 const home='https://maxifriends.com/membership/'
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
-const invalid=()=>fail(409,'Unable to verify the sandbox session. Check the test key and retry.')
+const invalid=()=>fail(409,'Unable to verify this sandbox session. Refresh My Membership and retry.')
 const now=()=>Math.floor(Date.now()/1000)
 export async function canPreview(env,s){
  if(env.PLUS_CHECKOUT!=='closed'||s.account_type!=='builder'||!s.wallet_address?.startsWith('member:'))return false
@@ -19,7 +19,11 @@ async function stripe(env,path,body,key){
   method:body?'POST':'GET',body:body?new URLSearchParams(body):undefined,
   headers,redirect:'manual',signal:AbortSignal.timeout(6000)
  })
- if(!response.ok)invalid()
+ if(!response.ok){
+  if(response.status===401||response.status===403)fail(409,'Stripe denied access to the sandbox. Check the test key permissions.')
+  if(response.status===400)fail(409,'Stripe rejected the sandbox request. Check the Stripe request log.')
+  invalid()
+ }
  const data=await response.json()
  if(data.livemode!==false)invalid()
  return data
@@ -72,17 +76,18 @@ export async function preview(request,env,cors,h){
   await db.prepare(`DELETE FROM ${table} WHERE owner=? AND attempt=?`).bind(owner,row.attempt).run()
  }
  if(action!=='start')return ok({status:'ready'})
- // Unsaved attempts from the old Worker never reached Stripe. Rotate those
- // once so a retry still has the minimum 30 minutes left at creation.
+ // Stripe cached the rejected v2 decline request. Rotate only unsaved
+ // attempts with obsolete parameters, preserving completed and open sessions.
+ const prefix=decline?'v3-':'v2-'
  const time=now()
  await db.prepare(`INSERT INTO ${table}(owner,attempt,expires) VALUES(?,?,?)
  ON CONFLICT(owner) DO UPDATE SET attempt=excluded.attempt,expires=excluded.expires
- WHERE ${table}.checkout IS NULL AND (${table}.expires<=? OR ${table}.attempt NOT LIKE 'v2-%')`).bind(owner,'v2-'+crypto.randomUUID(),time+2100,time).run()
+ WHERE ${table}.checkout IS NULL AND (${table}.expires<=? OR ${table}.attempt NOT LIKE ?)`).bind(owner,prefix+crypto.randomUUID(),time+2100,time,prefix+'%').run()
  row=await read()
  if(!row||row.checkout)fail(409,'Refresh to resume your test.')
  const cs=await stripe(env,'checkout/sessions',{mode:'subscription',payment_method_collection:'always',
   'line_items[0][price]':monthly,'line_items[0][quantity]':'1',
-  ...(decline?{'payment_method_types[0]':'card'}:{'subscription_data[trial_period_days]':'7'}),
+  ...(decline?{'allowed_payment_method_types[0]':'card'}:{'subscription_data[trial_period_days]':'7'}),
   'subscription_data[metadata][preview]':row.attempt,client_reference_id:row.attempt,
   success_url:resultUrl+'return#plus',cancel_url:resultUrl+'cancel#plus',expires_at:row.expires
  },row.attempt)
