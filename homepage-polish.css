@@ -5,8 +5,30 @@
   padding-top: 18px;
 }
 
-/* The document is the only vertical scroller. */
-.parity-shell .sidebar,
+/* The sticky desktop menu scrolls independently of the feed. */
+@media (min-width: 921px) {
+  .parity-shell .sidebar {
+    align-self: start;
+    box-sizing: border-box;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 16px;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: #969ba5 transparent;
+  }
+  .parity-shell .sidebar > * { flex-shrink: 0; }
+  .parity-shell .sidebar::-webkit-scrollbar { width: 7px; }
+  .parity-shell .sidebar::-webkit-scrollbar-thumb {
+    background: #969ba5;
+    border-radius: 8px;
+  }
+}
+
 .parity-shell .discovery-rail {
   align-self: start;
   height: auto;
