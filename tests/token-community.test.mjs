@@ -25,8 +25,8 @@ function fixture(t,env={}){
   const call=async(path,body,id,status=200)=>{
     const headers={'Content-Type':'application/json',Origin:'https://maxifriends.com'}
     if(id)headers.Authorization='Bearer sample-'+id
-    const request=new Request('https://test/token/stuck/'+path,{method:body?'POST':'GET',headers,body:JSON.stringify(body)})
-    const res=await worker.fetch(request,{DB,...env})
+    const request=new Request('https://test/token/'+(path.startsWith('community/')?path:'stuck/'+path),{method:body?'POST':'GET',headers,body:JSON.stringify(body)})
+    const res=await worker.fetch(request,{DB,CLAIM_CHECKOUT:'free-pilot',...env})
     const data=await res.json()
     assert.equal(res.status,status,JSON.stringify(data))
     assert.equal(res.headers.get('Cache-Control'),'no-store')
@@ -213,4 +213,113 @@ test('only managers can recheck a reservation and expired sessions permit releas
  assert.equal((await call('reconcile',{id:a.id},1)).status,'expired')
  await call('review',{id:a.id,decision:'released',reason:'Expired session'},1)
  await call('start',{},3)
+})
+
+const tokenA='0x'+'ab'.repeat(20),tokenB='0x'+'bc'.repeat(20)
+const route=(call,key='base:'+tokenA,test=false)=>(path,...args)=>
+ call('community/'+path+'?asset='+encodeURIComponent(key)+(test?'&sandbox=1':''),...args)
+function simulateServices(t){
+ const orders=[]
+ const status={liquidity:5000}
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+  if(url.startsWith('https://api.dexscreener.com/')){
+   return Response.json({pairs:[tokenA,tokenB].map(address=>({
+    chainId:'base',pairAddress:'0x'+'01'.repeat(20),baseToken:{name:'Same name',symbol:'MATCH',address},
+    priceUsd:'0.001',liquidity:{usd:status.liquidity},info:{socials:[{url:'https://x.com/project'}]}
+   }))})
+  }
+  assert.ok(url.startsWith('https://api.stripe.com/v1/checkout/sessions'))
+  const body=init.body
+  if(body){
+   orders.push({body,auth:init.headers.Authorization})
+   const live=init.headers.Authorization.startsWith('Bearer rk_live_')
+   status.session={id:live?'cs_live_fixture':'cs_test_fixture',mode:'payment',client_reference_id:body.get('client_reference_id'),
+    metadata:Object.fromEntries(['purpose','asset','order'].map(k=>[k,body.get('metadata['+k+']')])),
+    currency:'usd',amount_subtotal:4999,status:'open',livemode:live,url:'https://checkout.stripe.com/fixture'}
+  }
+  return Response.json(status.session)
+ })
+ return {orders,status}
+}
+
+test('contract-specific proof review, same-symbol identities, threshold, one-time payment and editor isolation',async t=>{
+ const {call}=fixture(t,paidConfig)
+ const {orders,status}=simulateServices(t)
+ const a=route(call),b=route(call,'base:'+tokenB)
+ await route(call,'solana:'+tokenA)('profile',undefined,2,422)
+ await route(call,'MATCH')('profile',undefined,2,400)
+ status.liquidity=4999
+ await a('start',{},2,422)
+ status.liquidity=5000
+ const {code}=await a('start',{},2)
+ assert.equal((await route(call,'base:0x'+'AB'.repeat(20))('start',{},2)).code,code)
+ const request={code,role:'Lead',proof:'https://x.com/project/status/98765'}
+ await a('submit',{...request,proof:'https://x.com.example.com/project/status/98765'},2,400)
+ await a('submit',{...request,proof:'https://x.com/other/status/98765'},2,400)
+ await b('submit',request,2,409)
+ await a('submit',request,2)
+ const app=(await a('profile',undefined,2)).application
+ await a('review',approve(app),2,403)
+ await b('review',approve(app),1,409)
+ await a('review',approve(app),1)
+ const body={id:app.id}
+ await b('checkout',body,2,403)
+ await a('checkout',body,2)
+ await a('checkout',body,2)
+ assert.equal(orders.length,1)
+ assert.equal(orders[0].body.get('mode'),'payment')
+ assert.equal(orders[0].body.get('line_items[0][price_data][unit_amount]'),'4999')
+ assert.equal(orders[0].body.get('metadata[asset]'),'base:'+tokenA)
+ assert.ok(orders[0].body.get('success_url').includes('asset=base%3A'+tokenA))
+ Object.assign(status.session,{status:'complete',payment_status:'paid',amount_total:4999})
+ status.session.metadata.asset='base:'+tokenB
+ await a('status',body,2,503)
+ assert.equal((await a('profile')).claimed,false)
+ status.session.metadata.asset='base:'+tokenA
+ assert.equal((await a('status',body,2)).status,'paid')
+ await a('publish',{claim:app.id,revision:0,profile:demo},2)
+ assert.equal((await a('profile')).profile.bio,'Hello')
+ assert.equal((await b('profile')).claimed,false)
+ await b('publish',{claim:app.id,revision:0,profile:demo},2,403)
+})
+
+test('private test account, strict test key and session, sandbox return and reset never grant public ownership',async t=>{
+ const config={CLAIM_CHECKOUT:'preview',PLUS_CHECKOUT:'closed',PLUS_TEST_KEY:'rk_test_mock',CLAIM_KEY:'rk_live_unused'}
+ const {call,db}=fixture(t,config)
+ const {orders,status}=simulateServices(t)
+ db.exec("CREATE TABLE mf_logins(account,kind,subject); UPDATE employee_sessions SET wallet_address='member:preview' WHERE employee_id=3")
+ const source=await (await import('node:fs/promises')).readFile(new URL('../backend/monthly-preview.js',import.meta.url),'utf8')
+ db.prepare("INSERT INTO mf_logins VALUES('member:preview','email',?)").run(source.match(/const tester='([^']+)'/)[1])
+ const a=route(call),trial=route(call,'base:'+tokenA,true)
+ await a('start',{},3,409)
+ await call('start',{},3,409)
+ await trial('start',{},2,403)
+ await trial('profile',undefined,undefined,403)
+ assert.equal((await a('profile',undefined,3)).tester,true)
+ assert.equal((await a('profile',undefined,2)).tester,false)
+ await a('simulate',{},3,409)
+ const {code}=await trial('start',{},3)
+ await trial('simulate',{code},3)
+ const {id}=(await trial('profile',undefined,3)).application
+ await trial('publish',{claim:id,revision:0,profile:demo},3,403)
+ await trial('checkout',{id},3)
+ const {body,auth}=orders[0]
+ assert.equal(auth,'Bearer rk_test_mock')
+ assert.equal(body.get('automatic_tax[enabled]'),'false')
+ assert.ok(body.get('success_url').includes('sandbox=1&claim=1&return=paid'))
+ assert.equal(body.get('line_items[0][price_data][unit_amount]'),'4999')
+ Object.assign(status.session,{livemode:true,status:'complete',payment_status:'paid',amount_total:4999})
+ await trial('status',{id},3,503)
+ status.session.livemode=false
+ await trial('status',{id},3)
+ await trial('publish',{claim:id,revision:0,profile:demo},3)
+ await trial('invite',{claim:id,handle:'creator',role:'Artist'},3,403)
+ assert.equal((await trial('profile',undefined,3)).profile.bio,'Hello')
+ assert.equal((await a('profile')).claimed,false)
+ assert.equal(db.prepare('SELECT count(*) n FROM maxi_notifications').get().n,0)
+ await trial('reset',{},3)
+ assert.equal((await trial('profile',undefined,3)).claimed,false)
+ config.PLUS_TEST_KEY='rk_live_wrong'
+ await trial('start',{},3,503)
+ assert.equal(orders.length,1)
 })
