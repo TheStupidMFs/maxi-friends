@@ -36,6 +36,38 @@ async function stripe(env,path,body,key,test=false){
   return s
 }
 
+const billingEvents=new Set(['charge.refunded','refund.created','refund.updated','refund.failed','charge.refund.updated',
+  'charge.dispute.created','charge.dispute.updated','charge.dispute.closed','charge.dispute.funds_withdrawn','charge.dispute.funds_reinstated'])
+const messages={
+  refunded:'Your payment was fully refunded. Studio access has ended.',
+  lost:'The payment dispute was lost. Studio access has ended.',
+  dispute:'A payment dispute is open. Your work is saved. Editing will resume if the dispute is won.',
+  pending_refund:'Your refund is processing. Your work is saved and editing is paused.',
+  paid:'Your payment is confirmed. You can edit your community again.'
+}
+// Re-read Stripe on every signal. A delayed event must never undo a newer decision.
+async function billingState(env,test,intent,total){
+  const list=async resource=>{
+    const response=await fetch('https://api.stripe.com/v1/'+resource+'?payment_intent='+intent+'&limit=100',{
+      headers:{Authorization:'Bearer '+(test?env.PLUS_TEST_KEY:env.CLAIM_KEY),'Stripe-Version':'2026-11-18.endive'},
+      redirect:'manual',signal:AbortSignal.timeout(6500)}).catch(unavailable)
+    if(!response.ok)unavailable()
+    const result=await response.json()
+    if(result.has_more!==false||!Array.isArray(result.data)||result.data.some(x=>x.payment_intent!==intent||x.currency!=='usd'||(x.livemode!=null&&x.livemode!==!test)))unavailable()
+    return result.data
+  }
+  const [refunds,disputes]=await Promise.all([list('refunds'),list('disputes')])
+  let complete=0,pending=0
+  for(const r of refunds){
+    if(!Number.isSafeInteger(r.amount)||r.amount<0)unavailable()
+    if(r.status==='succeeded')complete+=r.amount
+    else if(!['failed','canceled'].includes(r.status))pending+=r.amount
+  }
+  if(complete>=total)return 'refunded'
+  if(disputes.some(d=>d.status==='lost'))return 'lost'
+  if(disputes.some(d=>!['won','warning_closed','prevented'].includes(d.status)))return 'dispute'
+  return complete+pending>=total?'pending_refund':'paid'
+}
 // One reservation per mint. A redirect alone never grants edit access.
 async function settle(env,h,order,s){
   const db=env.DB
@@ -46,30 +78,50 @@ async function settle(env,h,order,s){
     return 'expired'
   }
   if(s.status!=='complete'||s.payment_status!=='paid'||s.amount_total<4999||!Number.isSafeInteger(s.amount_total))return 'waiting'
-  const test=isTest(order)
+  const test=isTest(order),intent=s.payment_intent
+  if(!/^pi_[A-Za-z0-9]+$/.test(intent))unavailable()
+  const q=(sql,...args)=>db.prepare(sql).bind(...args)
+  await q('INSERT OR IGNORE INTO claim_payments(claim,intent) VALUES(?,?)',order.claim,intent).run()
+  const saved=await q('SELECT * FROM claim_payments WHERE claim=? AND intent=?',order.claim,intent).first()
+  if(!saved)unavailable()
+  const outcome=await billingState(env,test,intent,s.amount_total)
+  const state=outcome==='paid'?'approved':outcome==='lost'||outcome==='refunded'?outcome:'reserved'
   const name=order.asset===stuck.assetKey?'$STUCK':'$'+(order.symbol||'Token')
   if(!test)await h.ensureNotificationTables(db)
+  const first=!saved.outcome&&outcome==='paid'
+  const title=name+(first?' community activated':' community payment update')
+  const message=first?'Your studio is ready.':messages[outcome]
+  // Commit only if the snapshot is current. Closed, revoked and reset claims stay closed.
   const results=await db.batch([
-    db.prepare(`UPDATE token_claims SET state='approved' WHERE id=? AND state='reserved'
-      AND EXISTS (SELECT 1 FROM token_orders WHERE claim=? AND session=? AND paid IS NULL)`).bind(order.claim,order.claim,s.id),
-    db.prepare('UPDATE token_orders SET paid=? WHERE claim=? AND changes()=1').bind(Date.now(),order.claim),
-    ...(test?[]:[db.prepare(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type)
-      SELECT applicant,'team_update',?,'Your studio is ready.',?
-      FROM token_claims WHERE id=? AND changes()=1`).bind(name+' community activated',order.asset===stuck.assetKey?'stuck_community':'token_community',order.claim)])
+    q(`UPDATE claim_payments SET outcome=?,version=version+1 WHERE claim=? AND version=? AND EXISTS
+      (SELECT 1 FROM token_claims c JOIN token_orders o ON o.claim=c.id WHERE c.id=? AND c.state IN ('approved','reserved') AND o.session=?)`,
+      outcome,order.claim,saved.version,order.claim,s.id),
+    q('UPDATE token_orders SET paid=COALESCE(paid,?) WHERE claim=? AND changes()=1',Date.now(),order.claim),
+    q("UPDATE token_claims SET state=?,reason=? WHERE id=? AND changes()=1 AND ?<>?",state,outcome==='paid'?'':message,order.claim,saved.outcome||'',outcome),
+    ...(test?[]:[q(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type)
+      SELECT applicant,'team_update',?,?,? FROM token_claims WHERE id=? AND changes()=1`,title,message,order.asset===stuck.assetKey?'stuck_community':'token_community',order.claim)])
   ])
-  if(!test&&results[0].meta.changes)await updateSubscriber(env,h.ctx,'claim-'+order.code,'active',
-    name+' community activated','Your community studio is ready.',pageFor(order.asset)+'claim=1')
-  return 'paid'
+  if(!results[0].meta.changes)fail(409,'Payment status changed. Please refresh.')
+  if(!test&&results[2].meta.changes&&first)await updateSubscriber(env,h.ctx,'claim-'+order.code,'active',title,message,pageFor(order.asset)+'claim=1')
+  return outcome
 }
 const lookup=`SELECT o.*,c.code,c.applicant,c.state,c.asset,(SELECT json_extract(listing,'$.symbol') FROM community_assets WHERE asset=c.asset) AS symbol FROM token_orders o JOIN token_claims c ON c.id=o.claim WHERE `
-export async function claimWebhook(request,env,h){
+export async function claimWebhook(request,env,h,test=false){
   if(request.method!=='POST')fail(405,'POST required.')
-  if(!ready(env))unavailable()
-  const event=await verifyEvent(request,env.CLAIM_WEBHOOK_SECRET)
+  const secret=test?env.CLAIM_TEST_WEBHOOK_SECRET:env.CLAIM_WEBHOOK_SECRET
+  if(test?!canPay(env,true)||!secret:!ready(env))unavailable()
+  const event=await verifyEvent(request,secret,!test)
   const s=event.data.object
-  if(['checkout.session.completed','checkout.session.expired'].includes(event.type)&&sessionId.test(s.id)&&['stuck_activation','community_activation'].includes(s.metadata?.purpose)){
-    const order=await env.DB.prepare(lookup+'o.session=?').bind(s.id).first()
-    if(order&&!isTest(order)&&!order.paid)await settle(env,h,order,await stripe(env,'/'+s.id))
+  let order
+  if(billingEvents.has(event.type)&&/^pi_[A-Za-z0-9]+$/.test(s.payment_intent)){
+    order=await env.DB.prepare(lookup+'o.claim=(SELECT claim FROM claim_payments WHERE intent=?)').bind(s.payment_intent).first()
+  }else if(['checkout.session.completed','checkout.session.expired','checkout.session.async_payment_succeeded'].includes(event.type)&&
+    (test?/^cs_test_[a-zA-Z0-9]+$/:sessionId).test(s.id)&&['community_test','stuck_activation','community_activation'].includes(s.metadata?.purpose)){
+    order=await env.DB.prepare(lookup+'o.session=?').bind(s.id).first()
+  }
+  if(order&&isTest(order)===test&&['approved','reserved'].includes(order.state)){
+    const outcome=await settle(env,h,order,await stripe(env,'/'+order.session,null,null,test))
+    if(outcome==='waiting'&&event.type!=='checkout.session.expired')unavailable()
   }
   return new Response(null,{status:204})
 }
@@ -79,7 +131,10 @@ export async function checkout(env,h,id,claim,check,asset){
   if(!order||order.asset!==asset)fail(403,'Only the approved applicant can activate this community.')
   const test=isTest(order)
   const home='https://maxifriends.com'+pageFor(identity(order))+(test?'sandbox=1&':'')+'claim=1'
-  if(order.paid)return {status:'paid'}
+  if(order.paid){
+    if(!['approved','reserved'].includes(order.state))fail(409,'This activation has ended.')
+    return {status:await settle(env,h,order,await stripe(env,'/'+order.session,null,null,test))}
+  }
   if(order.state!=='reserved')fail(409,'This claim is no longer reserved.')
   if(order.session){
     const session=await stripe(env,'/'+order.session,null,null,test)
