@@ -111,7 +111,7 @@ function change(s,b,day){
 }
 export async function memberTest({req,env,h,session,day,ok}){
  const id=Number(session.employee_id)
- if(id!==25||!(await canPreview(env,session)))fail(403,'This test is private.')
+ if(![25,27].includes(id)||!(await canPreview(env,session)))fail(403,'This test is private.')
  if(!['GET','POST'].includes(req.method))fail(405,'Unsupported request.')
  const db=env.DB
  await h.securityRateLimit(req,env,'member-test-'+id,100,60)

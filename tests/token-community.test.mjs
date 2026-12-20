@@ -564,3 +564,25 @@ test('a delayed payment event cannot undo manual revocation',async t=>{
  assert.equal(await send('checkout.session.completed',status.session),204)
  assert.equal((await get()).application.state,'revoked')
 })
+
+test('Google tester can rehearse a claim, but cannot review, publish, or start public checkout',async t=>{
+ const {call,db}=fixture(t,{CLAIM_CHECKOUT:'preview',PLUS_CHECKOUT:'closed',PLUS_TEST_KEY:'rk_test_mock'})
+ simulateServices(t)
+ db.exec(`ALTER TABLE employees ADD COLUMN wallet_address;
+ INSERT INTO employees(id,status,primary_nft_name,account_type,display_name,app_username,is_public,wallet_address)
+ VALUES(27,'ACTIVE','','builder','Solo','solo',1,'member:solo');
+ CREATE TABLE mf_logins(account,kind,subject);
+ INSERT INTO mf_logins VALUES('member:solo','google','test');
+ UPDATE employee_sessions SET employee_id=27,wallet_address='member:solo' WHERE employee_id=3`)
+ db.prepare("UPDATE employee_sessions SET token_hash=? WHERE employee_id=27").run(createHash('sha256').update('sample-27').digest('hex'))
+ const trial=route(call,'base:'+tokenA,true),regular=route(call)
+ assert.equal((await regular('profile',undefined,27)).tester,true)
+ await regular('start',{},27,409)
+ const {code}=await trial('start',{},27)
+ await trial('queue',undefined,27,403)
+ await trial('simulate',{code},27)
+ const {id}=(await trial('profile',undefined,27)).application
+ await trial('publish',{claim:id,revision:0,profile:demo},27,403)
+ await trial('checkout',{id},27)
+ assert.equal((await regular('profile')).claimed,false)
+})

@@ -42,6 +42,10 @@ function setup(t){
    return ok({data:[{invoice:'in_QA',livemode:true,status:'paid',payment:{payment_intent:{
      customer,livemode:true,status:'succeeded',id:'pi_QA',latest_charge:'ch_QA'}}}]})
   }
+  if(path==='disputes'){
+   assert.equal(url.searchParams.get('charge'),'ch_QA')
+   return ok({has_more:false,data:state.disputes||[]})
+  }
   if(path==='charges/ch_QA')return ok({id:'ch_QA',customer,paid:true,captured:true,refunded:false,disputed:false,
    amount_captured:4999,amount_refunded:0,currency:'usd',payment_intent:'pi_QA',...state.charge})
   if(path==='checkout/sessions'){
@@ -277,4 +281,37 @@ test('Emergency Floor pause preserves a verified MAXI+ subscription and fails cl
  assert.ok((await emailWriter(env,s)).created_at)
  state.history[0].status='canceled'
  assert.equal((await emailWriter(env,s)).paused,true)
+})
+
+for(const interval of ['month','year'])test(interval+' renewal failure, retry, dispute webhooks, refund and checkout shutdown',async t=>{
+ const {env,send,hook,state}=setup(t)
+ await send('checkout',{renewal:'2026-12-18',trialDays:7,plan:interval})
+ const sub=plan(interval)
+ state.history=[sub]
+ const check=async active=>assert.equal((await entitlement(env,2,true)).active,active)
+ await check(true)
+ sub.status='past_due'
+ await hook({type:'invoice.payment_failed'})
+ await check(false)
+ sub.status='active'
+ await hook({type:'invoice.paid'})
+ await check(true)
+ env.PLUS_CHECKOUT='closed'
+ await assert.rejects(send('checkout',{plan:interval}),{status:403})
+ const dispute={charge:'ch_QA',payment_intent:'pi_QA',livemode:true,currency:'usd'}
+ state.charge.disputed=true
+ for(const status of ['needs_response','lost','won']){
+  state.disputes=[{...dispute,status}]
+  await hook({type:status==='needs_response'?'charge.dispute.created':'charge.dispute.closed',data:{object:dispute}})
+  await check(status==='won')
+ }
+ state.disputes[0].charge='ch_other'
+ await hook()
+ await check(false)
+ state.disputes[0].charge='ch_QA'
+ state.charge.refunded=true
+ await hook({type:'charge.refunded'})
+ await hook({type:'invoice.paid'})
+ await check(false)
+ await send('portal')
 })

@@ -1,3 +1,4 @@
+import {paidInFull} from './plus-payment.js'
 import {preview,privatePass} from './monthly-preview.js'
 import {reward} from './referral.js'
 // Direct Maxi Friends subscriptions only. Never use a marketplace or sandbox key.
@@ -63,22 +64,6 @@ function planFor(price){
   return plan
 }
 
-// The invoice can still say "paid" after a refund. Check the underlying charge.
-async function paidInFull(env,invoice,customer,cents){
-  if(invoice?.livemode!==true || invoice.customer!==customer || invoice.currency!=='usd' ||
-    invoice.status!=='paid' || !(invoice.amount_paid>=cents) || !/^in_[a-zA-Z0-9]+$/.test(invoice.id))return false
-  const list=await stripe(env,'invoice_payments?invoice='+invoice.id+'&status=paid&expand[]=data.payment.payment_intent')
-  if(list.has_more || list.data?.length!==1)unavailable()
-  const entry=list.data[0], intent=entry.payment?.payment_intent
-  if(entry.invoice!==invoice.id || entry.livemode!==true || entry.status!=='paid' ||
-    !intent || intent.livemode!==true || intent.customer!==customer || intent.status!=='succeeded' ||
-    !/^ch_[a-zA-Z0-9]+$/.test(intent.latest_charge))unavailable()
-  const charge=await stripe(env,'charges/'+intent.latest_charge)
-  return charge.livemode===true && charge.customer===customer && charge.payment_intent===intent.id &&
-    charge.id===intent.latest_charge && charge.paid===true && charge.captured===true && charge.refunded===false && charge.disputed===false &&
-    charge.currency==='usd' && charge.amount_captured>=cents && charge.amount_refunded<charge.amount_captured
-}
-
 async function lookup(env,row,event){
   const list=await stripe(env,'subscriptions?customer='+row.customer+'&status=all&limit=100&expand[]=data.latest_invoice')
   if(!Array.isArray(list.data) || list.has_more)unavailable()
@@ -96,7 +81,7 @@ async function lookup(env,row,event){
   const until=Math.min(through,sub.cancel_at??through)
   const ending=!!sub.cancel_at_period_end || (sub.cancel_at!=null && sub.cancel_at<=through)
   const active=until>now() && !sub.pause_collection && (trial ||
-    (sub.status==='active' && await paidInFull(env,sub.latest_invoice,row.customer,prices[plan].cents)))
+    (sub.status==='active' && await paidInFull(path=>stripe(env,path),sub.latest_invoice,row.customer,prices[plan].cents,true,unavailable)))
   if(active && !trial && event?.type==='invoice.paid' && event.data.object.id===sub.latest_invoice.id)
     await reward(env.DB,row.owner,sub.latest_invoice.id)
   return {active,manage:true,trial:false,plan,until,ending,status:sub.status}
@@ -154,10 +139,16 @@ async function webhook(request,env){
   const event=await verifyEvent(request,env.PLUS_WEBHOOK_SECRET)
   const object=event.data.object
   // Treat signed events as a signal to re-read Stripe. No event directly credits a member.
-  if(/^cus_[a-zA-Z0-9]+$/.test(object.customer)){
+  let customer=object.customer
+  if(/^charge[.]dispute[.]/.test(event.type)&&/^ch_[a-zA-Z0-9]+$/.test(object.charge)){
+    const charge=await stripe(env,'charges/'+object.charge)
+    if(charge.id!==object.charge||charge.livemode!==true)unavailable()
+    customer=charge.customer
+  }
+  if(/^cus_[a-zA-Z0-9]+$/.test(customer)){
     await install(env.DB)
     const row=await env.DB.prepare(`UPDATE maxi_plus_accounts SET revision=revision+1,snapshot=NULL
-      WHERE customer=? RETURNING *`).bind(object.customer).first()
+      WHERE customer=? RETURNING *`).bind(customer).first()
     if(row)await refresh(env,row,event)
   }
   return new Response(null,{status:204})

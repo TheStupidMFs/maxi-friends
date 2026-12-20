@@ -229,3 +229,73 @@ test('Annual sandbox checkout is isolated, resumable and validates the yearly su
  assert.equal((await run('annual-portal')).url,'https://billing.stripe.com/test')
  assert.equal(DB.db.prepare('SELECT count(*) n FROM monthly_preview').get().n,0)
 })
+
+test('Google tester is bound to active employee and login, independent from email billing and real rewards',async t=>{
+ const {DB,s,env,run}=setup()
+ DB.db.exec(`CREATE TABLE employees(id,status,account_type,wallet_address);
+ INSERT INTO employees VALUES(27,'ACTIVE','builder','member:solo');
+ INSERT INTO mf_logins VALUES('google','g1','member:solo'),('google','g2','member:other')`)
+ const email={...s}
+ Object.assign(s,{employee_id:27,wallet_address:'member:solo'})
+ const {privatePass}=await import('../backend/monthly-preview.js')
+ assert.equal(await privatePass(env,27),null)
+ const ids=new Set()
+ t.mock.method(globalThis,'fetch',async(url,{headers,body})=>{
+  assert.equal(headers.Authorization,'Bearer rk_test_fixture')
+  assert.equal(body.get('subscription_data[trial_period_days]'),'7')
+  const attempt=body.get('client_reference_id')
+  ids.add(attempt)
+  return Response.json({client_reference_id:attempt,id:'cs_test_'+ids.size,mode:'subscription',status:'open',livemode:false,url:'https://checkout.stripe.com/test'})
+ })
+ assert.equal((await run()).status,'ready')
+ await run('start',true)
+ await run('annual-start',true)
+ Object.assign(s,email)
+ assert.equal((await run()).status,'ready')
+ await run('start',true)
+ assert.equal(ids.size,3)
+ Object.assign(s,{employee_id:27,wallet_address:'member:other'})
+ await assert.rejects(run(),{status:403})
+ Object.assign(s,{employee_id:28,wallet_address:'member:solo',app_username:'solo'})
+ await assert.rejects(run(),{status:403})
+ s.employee_id=27
+ env.PLUS_CHECKOUT='open'
+ await assert.rejects(run(),{status:403})
+ env.PLUS_CHECKOUT='closed'
+ DB.db.exec("UPDATE employees SET status='SUSPENDED'")
+ await assert.rejects(run(),{status:403})
+ DB.db.exec("UPDATE employees SET status='ACTIVE';UPDATE mf_logins SET kind='email' WHERE account='member:solo'")
+ await assert.rejects(run(),{status:403})
+})
+
+test('Paid Google preview respects current invoice, full refund and sandbox read failures',async t=>{
+ const {DB,run,s}=setup()
+ DB.db.exec(`CREATE TABLE employees(id,status,account_type,wallet_address);
+ INSERT INTO employees VALUES(27,'ACTIVE','builder','member:solo');
+ INSERT INTO mf_logins VALUES('google','g1','member:solo')`)
+ Object.assign(s,{employee_id:27,wallet_address:'member:solo'})
+ await run('decline-status')
+ DB.db.exec("INSERT INTO decline_preview VALUES(27,'qa',unixepoch()+2000,'cs_test_qa')")
+ const customer='cus_QA',livemode=false
+ const price={id:'price_1Un6jKRUQk8zDRLtYKjcDdv6',currency:'usd',unit_amount:499,livemode,recurring:{interval:'month',interval_count:1}}
+ const charge={id:'ch_QA',livemode,customer,payment_intent:'pi_QA',currency:'usd',paid:true,captured:true,refunded:false,disputed:false,amount_captured:499,amount_refunded:0}
+ let denied=false
+ t.mock.method(globalThis,'fetch',async(url,{headers})=>{
+  assert.equal(headers.Authorization,'Bearer rk_test_fixture')
+  const path=new URL(url).pathname.slice(4)
+  if(path==='checkout/sessions/cs_test_qa')return Response.json({id:'cs_test_qa',livemode,customer,mode:'subscription',client_reference_id:'qa',status:'complete',subscription:{
+   metadata:{preview:'qa'},customer,livemode,status:'active',latest_invoice:'in_QA',items:{data:[{quantity:1,price,current_period_end:Date.now()/1000+86400}]}}})
+  if(path==='invoices/in_QA')return Response.json({id:'in_QA',customer,livemode,status:'paid',currency:'usd',amount_paid:499})
+  if(path==='invoice_payments')return Response.json({object:'list',has_more:false,data:[{invoice:'in_QA',livemode,status:'paid',payment:{payment_intent:{livemode,customer,id:'pi_QA',status:'succeeded',latest_charge:'ch_QA'}}}]})
+  if(path==='charges/ch_QA')return denied?new Response('',{status:403}):Response.json(charge)
+  throw Error(path)
+ })
+ assert.equal((await run('decline-status')).active,true)
+ charge.refunded=true
+ assert.equal((await run('decline-status')).active,false)
+ denied=true
+ const state=await run('decline-status')
+ assert.equal(state.active,false)
+ assert.equal(state.manage,true)
+ assert.match(state.status,/unavailable/)
+})

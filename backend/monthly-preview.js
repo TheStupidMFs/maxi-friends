@@ -1,4 +1,5 @@
-// One verified email identity in mf_logins. No URL parameter grants access.
+import {paidInFull} from './plus-payment.js'
+// Billing previews only. Neither a public handle nor a URL grants access.
 // Kept separate from live membership tables, referral credit and daily rewards.
 const tester='93972838c0adefadc90798e2d59a39f6ad8d749c58d70ed65c205218e42102bb'
 const monthly='price_1Un6jKRUQk8zDRLtYKjcDdv6'
@@ -9,6 +10,11 @@ const invalid=()=>fail(409,'Unable to verify this sandbox session. Refresh My Me
 const now=()=>Math.floor(Date.now()/1000)
 export async function canPreview(env,s){
  if(env.PLUS_CHECKOUT!=='closed'||s.account_type!=='builder'||!s.wallet_address?.startsWith('member:'))return false
+ if(Number(s.employee_id)===27){
+  return !!await env.DB.prepare(`SELECT 1 FROM employees e JOIN mf_logins m ON m.account=e.wallet_address
+    WHERE e.id=27 AND e.status='ACTIVE' AND e.account_type='builder'
+    AND m.kind='google' AND m.account=?`).bind(s.wallet_address).first()
+ }
  return !!await env.DB.prepare("SELECT 1 FROM mf_logins WHERE kind='email' AND subject=? AND account=?")
   .bind(tester,s.wallet_address).first()
 }
@@ -37,7 +43,7 @@ async function stripe(env,path,body,key){
   invalid()
  }
  const data=await response.json()
- if(data.livemode!==false)invalid()
+ if(data.livemode!==false&&!(data.object==='list'&&Array.isArray(data.data)&&data.data.every(x=>x.livemode===false)))invalid()
  return data
 }
 export async function preview(request,env,cors,h){
@@ -78,7 +84,21 @@ export async function preview(request,env,cors,h){
     return ok({url:result.url})
    }
    const until=Math.min(sub.status==='trialing'?sub.trial_end:item.current_period_end,sub.cancel_at??Infinity)
-   return ok({status:sub.status,active:['trialing','active'].includes(sub.status)&&!sub.pause_collection&&until>now(),
+   let active=['trialing','active'].includes(sub.status)&&!sub.pause_collection&&until>now()
+   let status=sub.status
+   if(active&&status==='active'){
+    try{
+     if(!/^in_[a-zA-Z0-9]+$/.test(sub.latest_invoice))invalid()
+     const invoice=await stripe(env,'invoices/'+sub.latest_invoice)
+     if(invoice.id!==sub.latest_invoice)invalid()
+     active=await paidInFull(path=>stripe(env,path),invoice,cs.customer,plan.cents,false,invalid)
+     if(!active)status='payment not eligible'
+    }catch{
+     active=false
+     status='payment verification unavailable. Check sandbox read permissions before retrying'
+    }
+   }
+   return ok({status,active,
     until:Number.isFinite(until)?until:null,ending:!!(sub.cancel_at_period_end||sub.cancel_at),manage:true})
   }
   if(cs.status==='open'){
