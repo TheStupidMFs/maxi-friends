@@ -1,6 +1,6 @@
 import {headquarters} from './headquarters.js?v=hq1'
 import {stuck,getQuote} from '/markets/stuck.js?v=2'
-import {controls} from './studio.js?v=hq1'
+import {controls} from './studio.js?v=claims2'
 
 const {esc:e,login,token}=window.MF
 const $=s=>document.querySelector(s)
@@ -10,7 +10,7 @@ const generic=location.pathname.startsWith('/c/token/')
 const key=generic?params.get('asset'):stuck.assetKey
 const sandbox=params.get('sandbox')==='1'
 const route=generic?'/token/community/':'/token/stuck/'
-const suffix='?'+new URLSearchParams({...(generic?{asset:key}:{}),...(sandbox?{sandbox:'1'}:{})})
+const suffix='?'+new URLSearchParams({...(generic?{asset:key}:{}),...(sandbox?{sandbox:'1',...(params.has('review')?{review:'1'}:{})}:{})})
 const api=(path,body)=>MF.api(path.startsWith(route)?path+suffix:path,body)
 const market=generic?'/markets/?dex='+encodeURIComponent(key):'/markets/?asset=stuck'
 let first
@@ -90,10 +90,12 @@ function identity(){
     ${button('claim',claim?.state==='pending'?'View pending request':claim?.state==='draft'?'Resume claim':'Claim community','gold')}`
   else if(d?.claimed&&!d.manager)options='<p>Community editing is paused while the manager profile is unavailable.</p>'
   if(d&&!d.claimed&&!d.reserved&&(!claim||!['pending','draft'].includes(claim.state)))options='<h2>Represent '+e(ticker)+'?</h2><p>Open your headquarters on Maxi Friends. Reach followers on the Floor, share milestones, host events and recruit your team.</p><p><b>$49.99 once after approval</b></p>'+button('claim',sandbox?'Test community claim':d.open?'Claim community':'Claim information','gold')
+  if(claim?.state==='reserved'&&['pending_refund','dispute'].includes(claim.billing))options='<h2>Editing paused</h2><p>'+e(claim.reason)+'</p>'+button('claim','View payment status','soft')
+  if(['refunded','lost'].includes(claim?.state)&&!d.claimed&&!d.reserved)options='<h2>Activation ended</h2><p>'+e(claim.reason)+'</p><a href="/support/?topic=Markets">Contact support</a>'+button('claim','Start a new claim','soft')
   if(d?.tester&&!sandbox)options+='<a class="primary" href="'+page+'sandbox=1&claim=1">Test community claim</a>'
   if(sandbox){
     options='<small>PRIVATE TEST · NO LIVE PAYMENT</small>'+options
-    if(d?.editor)options+=button('resetTest','Reset private test','soft')
+    if(d?.editor)options+=button('refreshPayment','Check test payment','soft')+button('resetTest','Reset private test','soft')
   }
   if(m?.accepted)options+=button('leave','Leave team','text')
   hq.draw()
@@ -194,6 +196,11 @@ $('#community').onclick=async event=>{
       identity()
       tell(state.watch?'Added to your private watchlist':'Removed from watchlist')
       activity()
+    }
+    if(action==='refreshPayment'){
+      const result=await api(route+'status',{id:state.data.editor.claim})
+      await reload()
+      tell(result.status==='paid'?'Test payment confirmed.':'Test payment updated. See your access status.')
     }
     if(action==='resetTest'&&confirm('Clear this private test studio so you can test again?')){
       await api(route+'reset',{});location.replace(home+'claim=1')
