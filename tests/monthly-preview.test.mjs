@@ -169,3 +169,45 @@ test('Private pass only applies to the verified tester before expiry, and cannot
  assert.equal((await openDesk()).active,false)
  await assert.rejects(wear(),/Denied/)
 })
+test('Annual sandbox checkout is isolated, resumable and validates the yearly subscription',async t=>{
+ const {run,DB,s}=setup()
+ await assert.rejects(run('annual-start'),{status:400})
+ const original=s.wallet_address
+ s.wallet_address='member:other'
+ await assert.rejects(run('annual-start',true),{status:403})
+ s.wallet_address=original
+ const price='price_1Un6k4RUQk8zDRLt3oPQqCYi'
+ const back='https://maxifriends.com/membership/?annual=1'
+ const cs={id:'cs_test_year',livemode:false,status:'open',mode:'subscription',url:'https://checkout.stripe.com/c/pay/cs_test_year'}
+ let creates=0
+ t.mock.method(globalThis,'fetch',async(url,{body,headers})=>{
+  assert.equal(headers.Authorization,'Bearer rk_test_fixture')
+  if(url.endsWith('billing_portal/sessions')){
+   assert.equal(body.get('customer'),'cus_year')
+   assert.equal(body.get('return_url'),back+'#plus')
+   return Response.json({livemode:false,url:'https://billing.stripe.com/test'})
+  }
+  if(body){
+   creates++
+   assert.equal(body.get('line_items[0][price]'),price)
+   assert.equal(body.get('subscription_data[trial_period_days]'),'7')
+   assert.equal(body.get('success_url'),back+'&preview=return#plus')
+   assert.equal(body.get('cancel_url'),back+'&preview=cancel#plus')
+   cs.client_reference_id=body.get('client_reference_id')
+  }
+  return Response.json(cs)
+ })
+ assert.equal((await run('annual-start',true)).url,cs.url)
+ assert.equal((await run('annual-start',true)).url,cs.url)
+ assert.equal(creates,1)
+ assert.equal((await run()).status,'ready')
+ cs.status='complete';cs.customer='cus_year'
+ const item={quantity:1,price:{id:price,unit_amount:4999,currency:'usd',livemode:false,recurring:{interval:'month',interval_count:1}}}
+ cs.subscription={livemode:false,customer:cs.customer,metadata:{preview:cs.client_reference_id},items:{data:[item]},
+  status:'trialing',trial_end:Math.floor(Date.now()/1000)+604800}
+ await assert.rejects(run('annual-status'),{status:409})
+ item.price.recurring.interval='year'
+ assert.equal((await run('annual-status')).active,true)
+ assert.equal((await run('annual-portal')).url,'https://billing.stripe.com/test')
+ assert.equal(DB.db.prepare('SELECT count(*) n FROM monthly_preview').get().n,0)
+})
