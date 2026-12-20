@@ -27,7 +27,7 @@ export function mountChart(root){
     cursor=t
     output.textContent=date(t*1000)+' UTC   '+(model.candles?
       ['open','high','low','close'].map(k=>k[0].toUpperCase()+' '+number(p[k])).join('   '):
-      number(p.close)+' '+model.unit+'   Vol '+number(p.volume||0))
+      number(p.close)+' '+model.unit+(Number.isFinite(p.volume)?'   Vol '+number(p.volume):''))
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(paint)}
   function paint(){
@@ -36,7 +36,8 @@ export function mountChart(root){
     const width=scale.width(),height=host.clientHeight-scale.height()
     const frag=document.createDocumentFragment()
     function xy([t,p]){
-      const x=scale.timeToCoordinate(Math.floor(t/model.stepMs)*model.stepMs/1000)
+      const sample=model.byTime.has(t/1000)?t:Math.floor(t/model.stepMs)*model.stepMs
+      const x=scale.timeToCoordinate(sample/1000)
       const y=series.priceToCoordinate(p)
       return x==null||y==null?null:[x,y]
     }
@@ -110,7 +111,7 @@ export function mountChart(root){
       lines=[]
       try{lines=JSON.parse(localStorage.getItem(key)||'[]').filter(l=>Array.isArray(l)&&l.length>0&&l.length<=2&&l.every(a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite))).slice(-40)}catch{}
     }
-    model={...next,byTime:new Map(points.map(p=>[p.timestamp/1000,p])),groups:buckets(next.markers,stepMs),social:buckets(root.chartPosts||[],stepMs)}
+    model={...next,byTime:new Map(points.map(p=>[p.timestamp/1000,p])),groups:buckets(next.markers,stepMs),social:buckets(root.chartPosts||[],next.alignedPosts?1:stepMs)}
     if(style!==candles){
       if(series)chart.removeSeries(series)
       style=candles
@@ -187,7 +188,8 @@ export function mountChart(root){
   })
   chart.subscribeCrosshairMove(e=>{if(ticks.length)read(e.time||ticks.at(-1).time)})
   scale.subscribeVisibleLogicalRangeChange(schedule)
-  new ResizeObserver(schedule).observe(host)
+  const observer=new ResizeObserver(schedule)
+  observer.observe(host)
   for(const ev of ['pointermove','wheel','pointerup','dblclick'])host.addEventListener(ev,schedule)
   host.onkeydown=e=>{
     if(!model)return
@@ -198,6 +200,13 @@ export function mountChart(root){
       const times=[...model.byTime.keys()]
       read(times[times.indexOf(cursor)+(e.key==='ArrowLeft'?-1:1)]??cursor)
     }
+  }
+  update.destroy=()=>{
+    observer.disconnect()
+    for(const ev of ['pointermove','wheel','pointerup','dblclick'])host.removeEventListener(ev,schedule)
+    scale.unsubscribeVisibleLogicalRangeChange(schedule)
+    cancelAnimationFrame(frame)
+    chart.remove()
   }
   return update
 }

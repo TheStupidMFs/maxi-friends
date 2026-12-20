@@ -1,7 +1,7 @@
 export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{poolURL,poolHistory,sameAddress},marketModule){
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
   const TOKEN_KEY = 'maxi.employee.session.v1'
-  const state = { assets: [], overview: null, trends: [], watchlist: new Set(), publicWatchlist: new Set(), watchItems: new Map(), dexAssets: [], history: new Map(), activeAsset: null, activeRange: '7d', query: '', sort: 'rank', watchOnly: false, mover: 'change24h' }
+  const state = { assets: [], overview: null, trends: [], watchlist: new Set(), publicWatchlist: new Set(), watchItems: new Map(), dexAssets: [], history: new Map(), activeAsset: null, activeRange: '7d', chartMode:'candles', query: '', sort: 'rank', watchOnly: false, mover: 'change24h' }
   const $ = (selector) => document.querySelector(selector)
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
   const finite = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
@@ -597,7 +597,8 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       heading.insertAdjacentHTML('afterend','<p class="empty-copy">Ticker discussion can include different tokens with the same symbol. Check the contract.</p>')
     }
     const stats=[['Market cap',money(asset.marketCapUsd,true)],['24h volume',money(asset.volume24hUsd,true)],['7 days',percent(asset.change7d)],['Liquidity',money(asset.liquidityUsd,true)]].filter(x=>x[1]!=='—')
-    if(stats.length)side.insertAdjacentHTML('afterbegin','<section class="asset-panel mf-stats">'+stats.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</section>')
+    if(stats.length)$('#asset-detail .asset-detail-header').insertAdjacentHTML('afterend',
+      '<div class="desk-stats">'+stats.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>')
     if(community){
       const news=document.createElement('section')
       news.className='mf-news asset-panel'
@@ -642,7 +643,38 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     const posts = community?.posts || []
     const live = community?.live || []
     node.innerHTML = `<header class="asset-detail-header"><div><a href="/markets/" class="back-markets">Markets</a><div class="asset-title">${logo(asset)}<div><h1>${escapeHtml(asset.name)}</h1><p>$${escapeHtml(asset.symbol)}${finite(asset.rank) ? ` · Rank #${asset.rank}` : ''}</p></div></div></div><div class="asset-price"><b>${money(asset.priceUsd)}</b><span class="${direction(asset.change24h)}">${percent(asset.change24h)} · 24h</span></div></header><div class="asset-detail-grid"><div><section class="asset-panel premium-chart-panel"><div class="chart-heading"><div><h2>Price history</h2></div><div class="chart-ranges" role="group" aria-label="Chart timeframe">${['1d','7d','30d','1y'].map((range) => `<button type="button" data-chart-range="${range}" class="${range === state.activeRange ? 'active' : ''}">${range.toUpperCase()}</button>`).join('')}</div></div><div id="history-chart" class="history-chart" aria-live="polite"><div class="chart-loading">Loading ${state.activeRange.toUpperCase()} market history…</div></div></section><section class="asset-panel conversation"><span class="asset-eyebrow">MARKET CONVERSATION</span><h2>Maxis talking about $${escapeHtml(asset.symbol)}</h2>${posts.length ? posts.map((post) => `<article tabindex="-1" id="talk-${Number(post.id)}">${post.avatarUrl ? `<a href="${post.employeeId ? `/people/${Number(post.employeeId)}` : '/search'}"><img src="${escapeHtml(post.avatarUrl)}" alt="${escapeHtml(post.author)} profile"></a>` : '<span class="asset-mark">MF</span>'}<div><a href="${post.employeeId ? `/people/${Number(post.employeeId)}` : '/search'}"><b>${escapeHtml(post.author)}</b></a><time>${formatDate(post.createdAt)}</time><p>${linkTags(post.body)}</p><a href="/?post=${Number(post.id)}">Open on Floor</a></div></article>`).join('') : `<p class="empty-copy">No Maxis are talking about this asset yet. Start the conversation on the Floor with $${escapeHtml(asset.symbol)}.</p>`}</section></div><aside class="detail-side"><section class="asset-panel"><button type="button" class="watch-large ${state.watchlist.has(assetKey(asset)) ? 'active' : ''}" data-watch-large data-watch="${escapeHtml(assetKey(asset))}">${state.watchlist.has(assetKey(asset)) ? 'WATCHING' : 'ADD TO WATCHLIST'}</button><p class="empty-copy">Private by default. Maxi Friends never publishes your watchlist automatically.</p></section><section class="asset-panel"><span class="asset-eyebrow">MEET THE MAXIS</span><h2>${Number(community?.watchCount || 0)} watching</h2><div class="people-here"></div></section><section class="asset-panel"><span class="asset-eyebrow">LIVE MARKET CREATORS</span><h2>${live.length ? `${live.length} live now` : 'No one is live.'}</h2>${live.length ? live.map((channel) => `<a class="mover-row" href="/live/?channel=${encodeURIComponent(channel.uid)}"><b>${escapeHtml(channel.displayName)}<span> · ${escapeHtml(channel.title || channel.category)}</span></b><strong class="down">LIVE</strong></a>`).join('') : '<p class="empty-copy">No one is live on this market right now.</p>'}</section><section class="asset-panel"><span class="asset-eyebrow">DATA SOURCE</span><p class="empty-copy">${escapeHtml(asset.source || state.assetsSource || 'Market provider')} · ${relative(asset.updatedAt || state.assetsUpdatedAt)}. Values may be delayed.</p></section></aside></div>`
+    node.classList.add('market-desk')
+    node.removeAttribute('aria-live')
     node.dataset.assetKey=assetKey(asset)
+    node.querySelector('#history-chart').removeAttribute('aria-live')
+    node.querySelector('.chart-loading').setAttribute('role','status')
+    const title=node.querySelector('.chart-heading h2')
+    title.textContent='$'+asset.symbol+' / USD'
+    const expand=document.createElement('button')
+    expand.type='button'
+    expand.className='desk-expand'
+    expand.textContent='Expand'
+    expand.onclick=()=>{
+      const panel=expand.closest('.premium-chart-panel')
+      if(panel.parentElement.tagName==='DIALOG')return panel.parentElement.close()
+      const dialog=document.createElement('dialog')
+      dialog.className='market-desk desk-full'
+      dialog.setAttribute('aria-label',asset.symbol+' price chart')
+      panel.placeholder=document.createComment('Chart')
+      panel.before(panel.placeholder)
+      document.body.append(dialog)
+      dialog.append(panel)
+      expand.textContent='Exit'
+      dialog.onclose=()=>{
+        panel.placeholder.replaceWith(panel)
+        dialog.remove()
+        expand.textContent='Expand'
+        expand.focus({preventScroll:true})
+      }
+      dialog.showModal()
+      expand.focus()
+    }
+    node.querySelector('.chart-heading').append(expand)
     node.dataset.symbol=asset.symbol
     room(asset,community)
     introduce(asset,community)
@@ -652,9 +684,11 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     }
   }
 
+  let plot,chartPending=false
   function renderHistory(data) {
     const node = $('#history-chart')
     if (!node || !data?.points?.length) return
+    chartPending=false
     const stats=data.stats, xs=xPositions(data), candles=data.hasCandles&&state.chartMode==='candles'
     const max=candles?stats.highUsd:Math.max(...data.points.map(p=>p.price))
     const min=candles?stats.lowUsd:Math.min(...data.points.map(p=>p.price))
@@ -707,6 +741,11 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     }
     node.querySelector('svg').after(dates)
     chartControls(node,data)
+    const request=state.chartRequest
+    marketModule('spot-chart.js?v=1').then(({mountSpot})=>{
+      if(!dates.isConnected||request!==state.chartRequest)return
+      plot=mountSpot(node,data,state,assetKey(state.activeAsset))
+    }).catch(()=>{}) // The accessible SVG remains usable if the chart module fails.
     if(data.offline)addRetry(node,state.activeAsset,data.range)
   }
 
@@ -778,13 +817,14 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
   }
   async function loadHistory(asset, range = state.activeRange) {
     const request=state.chartRequest=Symbol()
+    plot?.destroy();plot=null;chartPending=true
     state.activeRange = range
     document.querySelectorAll('[data-chart-range]').forEach((button) => button.classList.toggle('active', button.dataset.chartRange === range))
     const key=historyKey(asset,range)
     const node = $('#history-chart')
     const previous=state.history.get(key)
     if(previous && !previous.offline && Date.now()-previous.fetchedAt<180000)return renderHistory(previous)
-    if (node) node.innerHTML = `<div class="chart-loading">Loading ${range.toUpperCase()} market history…</div>`
+    if (node) node.innerHTML = `<div class="chart-loading" role="status">Loading ${range.toUpperCase()} market history…</div>`
     try {
       const data=await priceHistory(asset,range)
       if(request!==state.chartRequest)return
@@ -844,12 +884,14 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     }
     renderAssetDetail(asset)
     loadHistory(asset)
-    const panel=$('.premium-chart-panel')
+    const panel=document.querySelector('.desk-full .premium-chart-panel')||$('.premium-chart-panel')
     try { renderAssetDetail(asset, await api(`/market/community?asset=${encodeURIComponent(asset.symbol)}&key=${encodeURIComponent(assetKey(asset))}`,{signal:AbortSignal.timeout(14500)})) } catch { renderAssetDetail(asset, {unavailable:true}) }
     // Keep chart interactions intact while community data arrives.
-    $('.premium-chart-panel').replaceWith(panel)
+    const fresh=$('#asset-detail .premium-chart-panel')
+    fresh.replaceWith(panel.closest('dialog')?panel.placeholder:panel)
     const cached=state.history.get(historyKey(asset,state.activeRange))
-    if(cached&&state.posts.length)renderHistory(cached)
+    if(cached&&state.posts.length&&plot)plot.refreshPosts()
+    else if(cached&&state.posts.length&&!chartPending)renderHistory(cached)
   }
 
   let tools
