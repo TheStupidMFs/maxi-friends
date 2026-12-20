@@ -190,7 +190,7 @@ function render(page){
  const same=page===view&&dlg.open
  view=page
  let body=''
- if(page==='guide')body=`<input type="search" placeholder="Search features or try “jobs”" aria-label="Find features" maxlength="80" value="${esc(query)}"><div class="chips">${btn('bot',icon('bot')+' Ask MAXI','pill')}${btn('steps','Steps '+progress()+'/6','pill')}${btn('setup','Interests','pill')}${btn('usage','Activity','pill')}</div>`+
+ if(page==='guide')body=`<input type="search" placeholder="Search features or try “jobs”" aria-label="Find features" maxlength="80" value="${esc(query)}"><div class="chips">${btn('bot',icon('bot')+' Ask MAXI','pill')}${btn('steps','Steps '+progress()+'/6','pill')}${btn('setup','Interests','pill')}${btn('usage','Activity','pill')}</div><a class="text" href="/member-test/">Test membership levels</a><div></div>`+
  (s.pins.length?section('Pinned',chips(s.pins)):'')+(s.recent.length?section('Recent',chips(s.recent)):'')+
  section('Discover','<small>Star a feature to pin it here.</small><div id="matches">'+results()+'</div>')
  if(page==='setup')body=`<p>Pick as many as you like. This changes your local shortcuts.</p><div class="wrap">${Object.keys(interests).map(k=>btn('like:'+k,(s.likes.includes(k)?icon('check'):'')+k,'pill',`aria-pressed="${s.likes.includes(k)}"`)).join('')}</div>`+section('Your shortcuts',chips(picks()))+`<div class="wrap section">${btn('finish','Done','cta')}${btn('skip','Skip','text')}</div>`

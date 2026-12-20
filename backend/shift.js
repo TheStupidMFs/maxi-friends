@@ -1,3 +1,4 @@
+import {memberTest} from './member-test.js'
 import {canPreview} from './monthly-preview.js'
 import {entitlement} from './plus.js'
 import {hq} from './hq.js'
@@ -91,6 +92,7 @@ export async function shift(req,url,env,cors,h){
   return ok({profile:JSON.parse(person.content||'null'),credits:await endorsements(target),businesses})
  }
  const session=await h.requireSession(req,env),id=Number(session.employee_id),day=h.pacificDate()
+ if(path==='member-test')return memberTest({req,env,h,session,day,ok})
  const body=get?{}:await h.readJson(req,path==='business'?30000:7000)
  if(!get){
   if(req.method!=='POST'||!body)fail(400,'Invalid request.')
