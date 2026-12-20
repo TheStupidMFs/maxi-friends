@@ -213,7 +213,7 @@ async function recordPunch(el){
   if(!el.isConnected)return claim
   render(el)
   el.classList.add('bell-rung')
-  document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Opening bell',text:claim.streak+'-day streak · +'+claim.award+' MAXI Bucks'}}))
+  document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Opening bell',text:claim.streak+'-day streak · '+(claim.award?'+'+claim.award+' MAXI Bucks':'Upgrade to start earning MAXI Bucks')}}))
   const chip=$('.sidebar .profile-chip small')
   if(chip)chip.textContent='ON SHIFT'
   return claim
@@ -247,8 +247,10 @@ async function init(el){
  if(identity){
   const [shift,pref,list]=await Promise.all([api('/shift/state').catch(()=>null),api('/ideas/focus').catch(()=>null),watch()])
   if(v!==version||token()!==identity||!el.isConnected)return
+  if(shift?.person?.id)import('/floor-blocks.js?v=1').then(m=>m.install(el,identity,shift.person.id)).catch(()=>{})
   state=shift;focus=pref?.focus;watched=list||[]
-  if(shift?.person?.id===25)import('/member-test/floor.js?v=2').then(m=>m.attach(identity)).catch(()=>{})
+  if(shift?.person?.id===25&&!['open','paused'].includes(shift.emailFloor))import('/member-test/floor.js?v=2').then(m=>m.attach(identity)).catch(()=>{})
+  else if(['open','paused'].includes(shift?.emailFloor))import('/email-floor.js?v=1').then(m=>m.attach(identity,shift.emailFloor)).catch(()=>{})
   document.dispatchEvent(new CustomEvent('maxi:rank',{detail:{focus,watched}}))
  }
  loadedDay=day()

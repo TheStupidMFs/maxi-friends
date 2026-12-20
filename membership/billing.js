@@ -58,7 +58,7 @@ export function billingPanel(plus,count){
  }else{
   status.textContent=plus.trial?'7 days free':'Welcome back'
   title.textContent='Double your daily reward.'
-  message.textContent='Earn 50 MAXI Bucks instead of 25 and get a MAXI+ subscriber card. One reward per Pacific day. MAXI Bucks have no cash value.'
+  message.textContent='Earn 50 MAXI Bucks per daily clock-in and get a MAXI+ subscriber card. One reward per Pacific day. MAXI Bucks have no cash value.'
   action('Monthly','checkout','month')
   action('Yearly · 16% off','checkout','year')
   note.textContent=(plus.trial?'First 7 days free. Then your plan renews':'Your plan starts today and renews')+

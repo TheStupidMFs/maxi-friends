@@ -180,7 +180,7 @@
     if(!onboarding)return location.reload()
     draw('Welcome, @'+username,`
      <div style="color:#143fce;font-weight:750">2 of 2 · Membership</div>
-     <p>Stay free for 25 MAXI Bucks per daily clock-in or upgrade anytime in My Membership.</p>`+
+     <p>Post with a verified email when available. Upgrade to MAXI+ or verify a Stupid MF NFT to start earning MAXI Bucks.</p>`+
      link('/membership/#plus','MAXI+ · $4.99/month','See availability and the $49.99 yearly plan. Earn 50 MAXI Bucks per daily clock-in.')+
      link('/membership/#holder-options','Stupid MFs NFT','See holder benefits and how to sign in with your wallet.')+
      btn('v6free','Continue free')+

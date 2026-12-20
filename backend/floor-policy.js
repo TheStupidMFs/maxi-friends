@@ -62,3 +62,21 @@ export async function floorSwitch(request,env,cors,h){
  }
  return h.json({success:true,revision:row.id,released:released(env),forced:paused(env),paused:paused(env)||!!row.paused},200,cors)
 }
+
+export async function manageBlocks(request,env,cors,h){
+ const s=await h.requireSession(request,env),db=env.DB,id=Number(s.employee_id)
+ await db.prepare(socialTable).run()
+ if(request.method==='POST'){
+  await h.securityRateLimit(request,env,'floor-block-'+id,30,60)
+  const data=await h.readJson(request)
+  const peer=h.positiveId(data?.peer,'Choose a member.')
+  if(peer===id||typeof data?.blocked!=='boolean')fail(400,'Choose another member.')
+  if(data.blocked){
+   const saved=await db.prepare("INSERT OR REPLACE INTO world_social(player,peer,state) SELECT ?,id,'block' FROM employees WHERE id=? AND status='ACTIVE'").bind(id,peer).run()
+   if(!saved.meta.changes)fail(404,'Member not found.')
+  }else await db.prepare("DELETE FROM world_social WHERE player=? AND peer=? AND state='block'").bind(id,peer).run()
+ }
+ const {results}=await db.prepare(`SELECT b.peer,e.display_name name FROM world_social b
+   LEFT JOIN employees e ON e.id=b.peer WHERE b.player=? AND b.state='block' ORDER BY b.peer`).bind(id).all()
+ return h.json({success:true,items:results},200,cors)
+}

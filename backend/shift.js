@@ -1,3 +1,4 @@
+import {emailWriter} from './floor-policy.js'
 import {memberTest} from './member-test.js'
 import {canPreview} from './monthly-preview.js'
 import {entitlement} from './plus.js'
@@ -25,7 +26,7 @@ export function dailyBucks(nfts){
  return rateForCount(count)
 }
 function rateForCount(count){
- return count>=10?100:count>=5?80:count>=3?65:count>=1?50:25
+ return count>=10?100:count>=5?80:count>=3?65:count>=1?50:0
 }
 export async function recordPunch(db,id,today,xp,verified,plus=false){
  await install(db)
@@ -109,11 +110,14 @@ export async function shift(req,url,env,cors,h){
   const punch=await first('SELECT amount FROM shift_ledger WHERE owner=? AND entry=?',id,'punch/'+day)
   return {...attendance(days.map(r=>r.day),day),person:{...person,id},desk:desk||{theme:'ink',note:''},balance:await balance(),ledger,styles:['ink',...unlocked.map(r=>r.entry.slice(6))],award:punch?.amount||0}
  }
- if(path==='state'&&get)return ok(await state())
+ if(path==='state'&&get){
+  const writer=await emailWriter(env,session,true).catch(()=>null)
+  return ok({...await state(),emailFloor:writer?.paused?'paused':writer?'open':'closed'})
+ }
  if(path==='claim'&&!get){
   // New punches already paid atomically. Recover pre-rollout attendance at its original rate.
   const result=await query(`INSERT OR IGNORE INTO shift_ledger(owner,entry,amount,day,created)
-   SELECT employee_id,?,CASE WHEN xp_earned>0 THEN 50 ELSE 25 END,clock_in_date,?
+   SELECT employee_id,?,CASE WHEN xp_earned>0 THEN 50 ELSE 0 END,clock_in_date,?
    FROM attendance WHERE employee_id=? AND clock_in_date=?`,'punch/'+day,Date.now(),id,day).run()
   const value=await state()
   if(!value.active)fail(403,'Clock in first.')

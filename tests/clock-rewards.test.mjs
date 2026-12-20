@@ -5,7 +5,7 @@ import {dailyBucks,recordPunch,install} from '../backend/shift.js'
 
 const nfts=count=>Array.from({length:count},(_,i)=>({mint:'verified-'+i}))
 test('Only distinct verified collection items increase daily rewards',()=>{
- for(const [n,rate] of [[0,25],[1,50],[2,50],[3,65],[4,65],[5,80],[9,80],[10,100],[30,100]]){
+ for(const [n,rate] of [[0,0],[1,50],[2,50],[3,65],[4,65],[5,80],[9,80],[10,100],[30,100]]){
   const list=nfts(n)
   assert.equal(dailyBucks([...list,...list,{}]),rate)
  }
@@ -24,7 +24,7 @@ test('Atomic clock-in awards once, locks the first rate and resets on the next P
  await recordPunch(DB,1,state.day,1,nfts(3))
  assert.equal((await call(1,'state')).balance,145)
  await recordPunch(DB,2,state.day,0,[])
- assert.equal((await call(2,'claim',{plus:true})).award,25)
+ assert.equal((await call(2,'claim',{plus:true})).award,0)
 })
 test('Attendance and reward roll back together when a ledger write fails',async()=>{
  const {DB,state}=fixture()

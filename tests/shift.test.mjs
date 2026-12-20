@@ -23,7 +23,7 @@ test('Atomic issuance and spending, capped per member regardless of NFT count',a
  punch();punch(2,0)
  await Promise.all([call(1,'claim',{}),call(1,'claim',{amount:999})])
  assert.equal((await call(1,'state')).balance,50)
- assert.equal((await call(2,'claim',{holder:true})).balance,25)
+ assert.equal((await call(2,'claim',{holder:true})).balance,0)
  await assert.rejects(call(1,'style',{theme:'rose'}),{status:409})
  await Promise.all([call(1,'style',{theme:'cobalt'}),call(1,'style',{theme:'cobalt'})])
  assert.equal((await call(1,'state')).balance,25)

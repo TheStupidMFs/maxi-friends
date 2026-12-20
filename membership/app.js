@@ -20,7 +20,7 @@ function signIn(event){
  login()
 }
 function render(member,balance,award){
- const rates=[member?.plus?50:25,50,65,80,100]
+ const rates=[member?.plus?50:0,50,65,80,100]
  const active=member?.level
  const current=tiers[active]
  let selected
@@ -54,7 +54,7 @@ function render(member,balance,award){
    member.privatePass?'Your daily rate is 50 MAXI Bucks. Earlier rewards stay the same.':
    member.preview?'Test card only. Your real account and MAXI Bucks balance are unchanged.':
    member.plus?'Your subscription includes 50 MAXI Bucks per daily clock-in.':
-   'Your free membership includes a profile, a watchlist and access to the community.'
+   'Your free membership includes a profile and a watchlist. Upgrade to start earning MAXI Bucks.'
   $('#bucks').textContent=Number.isFinite(balance)?balance.toLocaleString('en-US'):'—'
   $('#bucks + span').textContent=member?'Your MAXI Bucks balance':'MAXI Bucks balance'
   $('#licenses').textContent=count

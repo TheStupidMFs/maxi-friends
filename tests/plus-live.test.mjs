@@ -197,7 +197,7 @@ test('No configuration means no public checkout or billing data, including on th
  }
  const {call}=fixture()
  assert.equal((await call(2,'member')).plus,null)
- assert.equal((await call(2,'member')).dailyBucks,25)
+ assert.equal((await call(2,'member')).dailyBucks,0)
 })
 
 test('The membership response exposes benefits only and keeps billing available to upgraded holders',async t=>{
@@ -261,3 +261,20 @@ test('Only a verified paid member invoice awards 50 once for either interval',as
  assert.equal(DB.db.prepare('SELECT sum(amount) n FROM shift_ledger WHERE owner=1').get().n,50)
 })
 
+
+test('Emergency Floor pause preserves a verified MAXI+ subscription and fails closed on expiration',async t=>{
+ const {emailWriter}=await import('../backend/floor-policy.js')
+ const {env,DB,state,send}=setup(t)
+ await send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'year'})
+ state.history=[plan('year')]
+ DB.db.exec(`ALTER TABLE employees ADD COLUMN created_at TEXT;
+ UPDATE employees SET wallet_address='member:paid',created_at=CURRENT_TIMESTAMP WHERE id=2;
+ CREATE TABLE IF NOT EXISTS mf_logins(kind,subject,account);
+ INSERT INTO mf_logins VALUES('email','test','member:paid')`)
+ const s={employee_id:2,account_type:'builder',wallet_address:'member:paid'}
+ env.FLOOR_EMAIL_RELEASE='open'
+ env.FLOOR_EMAIL_PAUSED='yes'
+ assert.ok((await emailWriter(env,s)).created_at)
+ state.history[0].status='canceled'
+ assert.equal((await emailWriter(env,s)).paused,true)
+})

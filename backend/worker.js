@@ -1,3 +1,4 @@
+import {manageBlocks,floorSwitch,emailWriter,firstDay,checkLink,blocked,visible,socialTable,sameBody,recent,pauseMessage} from './floor-policy.js'
 import {desk} from './desk.js'
 import {resolveClip,expireClips,listClips as publicClips} from './clip-share.js'
 import {expireMail} from './mail.js'
@@ -401,6 +402,8 @@ async function routeRequest(request, env, cors, ctx) {
     }
     if (url.pathname === '/floor/scheduled' && ['GET','POST'].includes(request.method))
       return scheduleFloor(request,url,env,cors,{requireSession,readJson,httpError,positiveId,securityRateLimit,ensureV23Tables,json})
+    if(url.pathname==='/floor/blocks' && ['GET','POST'].includes(request.method))return manageBlocks(request,env,cors,{requireSession,positiveId,securityRateLimit,readJson,json})
+    if(url.pathname==='/admin/floor-switch' && ['GET','POST'].includes(request.method))return floorSwitch(request,env,cors,{requireSession,isPlatformOwner,readJson,json})
     if (url.pathname === '/floor/comments' && ['GET','POST'].includes(request.method)) return floorReplies(request, env, cors)
     if (url.pathname === '/floor/posts' && request.method === 'GET') return listFloorPosts(request, env, cors)
     if (url.pathname === '/floor/posts' && request.method === 'POST') return createFloorPost(request, env, cors)
@@ -4041,6 +4044,10 @@ async function followDiscoveryProfile(request,env,cors){
   const s=await requireSession(request,env),b=await readJson(request);await ensurePeopleFollowTable(env.DB)
   const target=positiveId(b.targetEmployeeId,'Choose a profile.');if(target===Number(s.employee_id))throw httpError(400,'You already receive your own activity.')
   const following=Boolean(b.following),notifications=following&&Boolean(b.notifications)
+  if(following){
+    await env.DB.prepare(socialTable).run()
+    if(await blocked(env.DB,s.employee_id,target))throw httpError(404,'Profile unavailable.')
+  }
   if(following)await env.DB.prepare(`INSERT INTO maxi_people_follows(follower_employee_id,target_employee_id,notifications,created_at,updated_at) VALUES(?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT(follower_employee_id,target_employee_id) DO UPDATE SET notifications=excluded.notifications,updated_at=CURRENT_TIMESTAMP`).bind(s.employee_id,target,notifications?1:0).run()
   else await env.DB.prepare(`DELETE FROM maxi_people_follows WHERE follower_employee_id=? AND target_employee_id=?`).bind(s.employee_id,target).run()
   return json({success:true,following,notifications},200,cors)
@@ -4097,9 +4104,12 @@ async function ensureV23Tables(db) {
     `CREATE TABLE IF NOT EXISTS maxi_work_rep(employee_id INTEGER PRIMARY KEY,score INTEGER NOT NULL DEFAULT 0,reliability INTEGER NOT NULL DEFAULT 0,communication INTEGER NOT NULL DEFAULT 0,delivery INTEGER NOT NULL DEFAULT 0,collaboration INTEGER NOT NULL DEFAULT 0,leadership INTEGER NOT NULL DEFAULT 0,response_rate INTEGER NOT NULL DEFAULT 0,repeat_collaborators INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
     `CREATE TABLE IF NOT EXISTS maxi_whale_status(employee_id INTEGER PRIMARY KEY,tier TEXT NOT NULL DEFAULT '',valuation_band TEXT NOT NULL DEFAULT '',public_badge INTEGER NOT NULL DEFAULT 0,verified_at TEXT,expires_at TEXT,methodology_version TEXT NOT NULL DEFAULT 'v1',updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
     `CREATE TABLE IF NOT EXISTS maxi_team_verification_orders(id TEXT PRIMARY KEY,team_id INTEGER NOT NULL,owner_employee_id INTEGER NOT NULL,route TEXT NOT NULL,amount_usdc TEXT NOT NULL DEFAULT '49',payment_reference TEXT NOT NULL UNIQUE,payment_signature TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending_payment',review_note TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
+    socialTable,
     `CREATE TABLE IF NOT EXISTS maxi_floor_posts(id INTEGER PRIMARY KEY AUTOINCREMENT,employee_id INTEGER NOT NULL,team_id INTEGER,body TEXT NOT NULL,media_url TEXT NOT NULL DEFAULT '',post_type TEXT NOT NULL DEFAULT 'update',status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
+    'CREATE INDEX IF NOT EXISTS mf_post_writer_time ON maxi_floor_posts(employee_id,created_at)',
     `CREATE INDEX IF NOT EXISTS idx_floor_posts_live ON maxi_floor_posts(status,created_at)`,
     `CREATE TABLE IF NOT EXISTS mf_floor_replies(id INTEGER PRIMARY KEY AUTOINCREMENT,post_id INTEGER NOT NULL,employee_id INTEGER NOT NULL,body TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
+    'CREATE INDEX IF NOT EXISTS mf_reply_writer_time ON mf_floor_replies(employee_id,post_id,created_at)',
     `CREATE INDEX IF NOT EXISTS mf_reply_post ON mf_floor_replies(post_id,id)`,
     `CREATE TABLE IF NOT EXISTS maxi_floor_likes(employee_id INTEGER NOT NULL,post_id INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(employee_id,post_id))`,
     `CREATE INDEX IF NOT EXISTS idx_floor_likes_post ON maxi_floor_likes(post_id,created_at)`,
@@ -4202,17 +4212,29 @@ async function listFloorPosts(request,env,cors){
   const followingFilter=mine?' AND p.employee_id=?':followingOnly?` AND (p.employee_id=? OR EXISTS(SELECT 1 FROM maxi_people_follows f2 WHERE f2.follower_employee_id=? AND f2.target_employee_id=p.employee_id))`:``
   const statement=env.DB.prepare(`SELECT p.id,p.body,p.created_at,p.employee_id,p.team_id,p.post_type,
     CASE WHEN substr(p.media_url,1,11)='data:image/' THEN 'data:image/' ELSE p.media_url END media_url,
-    e.display_name,e.app_username,e.is_public,e.status author_status,e.primary_nft_image,e.account_type,a.employee_id avatar_data,t.name team_name,t.ticker,(SELECT COUNT(*) FROM mf_floor_replies WHERE post_id=p.id) reply_count,(SELECT COUNT(*) FROM maxi_floor_likes l WHERE l.post_id=p.id) like_count,(SELECT 1 FROM maxi_floor_likes l WHERE l.employee_id=? AND l.post_id=p.id) liked,(SELECT COUNT(*) FROM maxi_floor_reposts r WHERE r.post_id=p.id) repost_count,(SELECT 1 FROM maxi_floor_reposts r WHERE r.employee_id=? AND r.post_id=p.id) reposted,(SELECT 1 FROM maxi_floor_bookmarks b WHERE b.employee_id=? AND b.post_id=p.id) bookmarked,(SELECT 1 FROM maxi_people_follows f WHERE f.follower_employee_id=? AND f.target_employee_id=p.employee_id) following FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_teams t ON t.id=p.team_id WHERE p.status='active'${followingFilter}${requested?" AND p.id=?":""} ORDER BY p.created_at DESC,p.id DESC LIMIT 80`)
+    e.display_name,e.app_username,e.is_public,e.status author_status,e.primary_nft_image,e.account_type,a.employee_id avatar_data,t.name team_name,t.ticker,(SELECT COUNT(*) FROM mf_floor_replies r WHERE post_id=p.id AND ${visible('r.employee_id','?')}) reply_count,(SELECT COUNT(*) FROM maxi_floor_likes l WHERE l.post_id=p.id) like_count,(SELECT 1 FROM maxi_floor_likes l WHERE l.employee_id=? AND l.post_id=p.id) liked,(SELECT COUNT(*) FROM maxi_floor_reposts r WHERE r.post_id=p.id) repost_count,(SELECT 1 FROM maxi_floor_reposts r WHERE r.employee_id=? AND r.post_id=p.id) reposted,(SELECT 1 FROM maxi_floor_bookmarks b WHERE b.employee_id=? AND b.post_id=p.id) bookmarked,(SELECT 1 FROM maxi_people_follows f WHERE f.follower_employee_id=? AND f.target_employee_id=p.employee_id) following FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_teams t ON t.id=p.team_id WHERE p.status='active' AND ${visible('p.employee_id','?')}${followingFilter}${requested?" AND p.id=?":""} ORDER BY p.created_at DESC,p.id DESC LIMIT 80`)
   const filterArgs=mine?[viewerId]:followingOnly?[viewerId,viewerId]:[]
   if(requested)filterArgs.push(requested)
-  const r=await statement.bind(viewerId,viewerId,viewerId,viewerId,...filterArgs).all()
+  const r=await statement.bind(...Array(8).fill(viewerId),...filterArgs).all()
   return json({success:true,items:(r.results||[]).map(x=>({id:Number(x.id),body:x.body,mediaUrl:x.media_url?.startsWith('data:image/')?mediaBase+'?post='+x.id:x.media_url||'',type:x.post_type,author:x.display_name,username:x.app_username||'',authorEmployeeId:Number(x.employee_id),employeeId:Number(x.employee_id),avatarUrl:!x.is_public||x.author_status!=='ACTIVE'?'':x.avatar_data?mediaBase+"?avatar="+x.employee_id:(x.primary_nft_image||''),isHolder:x.account_type!=='builder',mine:Number(x.employee_id)===Number(viewerId),following:Boolean(x.following),teamId:x.team_id?Number(x.team_id):null,teamName:x.team_name||'',ticker:x.ticker||'',commentCount:Number(x.reply_count||0),liked:Boolean(x.liked),likeCount:Number(x.like_count||0),reposted:Boolean(x.reposted),repostCount:Number(x.repost_count||0),bookmarked:Boolean(x.bookmarked),createdAt:x.created_at}))},200,cors)
 }
 async function createFloorPost(request,env,cors){
   const s=await requireSession(request,env),b=await readJson(request,1_210_000);await ensureV23Tables(env.DB);await securityRateLimit(request,env,'floor-post',12,3600)
   const me=await env.DB.prepare(`SELECT account_type FROM employees WHERE id=?`).bind(s.employee_id).first(),teamId=Number(b.teamId||0)||null
   let official=false;if(teamId){const access=await teamAccess(env.DB,teamId,s.employee_id);official=Boolean(access.canManage)}
-  if(me?.account_type==='builder'&&!official)throw httpError(403,'Original Floor posts are for verified Stupid MF holders and official team accounts. You can still like, bookmark, watch and connect.')
+  if(b.action||b.revision!==undefined||b.private)throw httpError(400,'Private drafts cannot be published here.')
+  let restricted=false
+  if(me?.account_type==='builder'&&!official){
+    const member=await emailWriter(env,s)
+    if(!member)throw httpError(403,'Original email posts are not available for this account yet.')
+    if(member.paused)throw httpError(403,pauseMessage)
+    if(teamId)throw httpError(403,'Only team managers can post for a team.')
+    restricted=firstDay(member)
+    if(restricted){
+      checkLink(String(b.body||''))
+      if(b.mediaUrl||b.clip)throw httpError(403,'External media unlocks after 24 hours.')
+    }
+  }
   const clip=b.clip?await resolveClip(env,b.clip,true):null
   const mediaUrl=clip?b.clip:floorImage(b.mediaDataUrl,httpError)||cleanOptionalHttps(b.mediaUrl,'Media link')
   const body=clip?['Clipped from '+clip.tag+' · '+clip.length+'s',cleanText(b.body,420)].filter(Boolean).join('\n'):cleanText(b.body,800,!mediaUrl),postType=clip?'update':['update','available','job','clock','ore','alpha'].includes(String(b.postType))?String(b.postType):'update'
@@ -4220,7 +4242,17 @@ async function createFloorPost(request,env,cors){
     const existing=await env.DB.prepare("SELECT id FROM maxi_floor_posts WHERE employee_id=? AND media_url=? AND status='active' AND created_at>=datetime('now','-5 minutes') LIMIT 1").bind(s.employee_id,mediaUrl).first()
     if(existing)return json({success:true,id:existing.id,clip},200,cors)
   }
-  const result=await env.DB.prepare(`INSERT INTO maxi_floor_posts(employee_id,team_id,body,media_url,post_type,status,created_at,updated_at) VALUES(?,?,?,?,?,'active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`).bind(s.employee_id,teamId,body,mediaUrl,postType).run()
+  const result=await env.DB.prepare(`INSERT INTO maxi_floor_posts(employee_id,team_id,body,media_url,post_type,status,created_at,updated_at)
+    SELECT ?,?,?,?,?,'active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
+    WHERE NOT EXISTS (SELECT 1 FROM maxi_floor_posts WHERE employee_id=? AND ${recent}
+      AND status='active' AND team_id IS ? AND ${sameBody} AND coalesce(media_url,'')=?)
+    AND (?=0 OR (SELECT count(*) FROM maxi_floor_posts WHERE employee_id=? AND created_at>=datetime('now','-1 day'))<5)`)
+    .bind(s.employee_id,teamId,body,mediaUrl,postType,s.employee_id,teamId,body,mediaUrl||'',Number(restricted),s.employee_id).run()
+  if(!result.meta.changes){
+    if(restricted && (await env.DB.prepare("SELECT COUNT(*) n FROM maxi_floor_posts WHERE employee_id=? AND created_at>=datetime('now','-1 day')").bind(s.employee_id).first()).n>=5)
+      throw httpError(429,'Five posts in your first day. Replies are still open.')
+    throw httpError(409,'You already shared that post recently.')
+  }
   const id=Number(result.meta?.last_row_id||0)
   await announceFloorPost(env,s.employee_id,body,id)
   if(clip&&!clip.tag.startsWith('@')&&clip.id!==s.employee_id)await notifyEmployees(env,[clip.id],'mention','Someone clipped your stream',body.slice(0,180),'post',id)
@@ -4228,7 +4260,7 @@ async function createFloorPost(request,env,cors){
 }
 async function announceFloorPost(env,owner,body,id){
   await ensurePeopleFollowTable(env.DB)
-  const followers=await env.DB.prepare(`SELECT follower_employee_id FROM maxi_people_follows WHERE target_employee_id=? AND notifications=1`).bind(owner).all()
+  const followers=await env.DB.prepare(`SELECT follower_employee_id FROM maxi_people_follows WHERE target_employee_id=? AND notifications=1 AND ${visible('follower_employee_id','?')}`).bind(owner,owner,owner).all()
   const author=await env.DB.prepare(`SELECT display_name FROM employees WHERE id=?`).bind(owner).first()
   await notifyEmployees(env,(followers.results||[]).map(x=>Number(x.follower_employee_id)),'person_update',`${author?.display_name||'A builder'} posted an update`,body.slice(0,180),'post',id)
   await notifyMentions(env,owner,body,'post',id)
@@ -4243,18 +4275,19 @@ async function deleteFloorPost(request,env,cors){
   await env.DB.prepare(`UPDATE maxi_floor_posts SET status='deleted',updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(postId).run()
   return json({success:true},200,cors)
 }
-async function activeFloorPost(db,postId){
+async function activeFloorPost(db,postId,viewer){
   const post=await db.prepare(`SELECT id,employee_id,body FROM maxi_floor_posts WHERE id=? AND status='active'`).bind(postId).first()
-  if(!post)throw httpError(404,'That post is no longer on the Floor.')
+  if(!post||viewer&&await blocked(db,viewer,post.employee_id))throw httpError(404,'That post is no longer on the Floor.')
   return post
 }
 async function toggleFloorLike(request,env,cors){
   const s=await requireSession(request,env),b=await readJson(request);await ensureV23Tables(env.DB)
-  const postId=positiveId(b.postId,'Choose a post.'),liked=Boolean(b.liked),post=await activeFloorPost(env.DB,postId)
-  if(liked)await env.DB.prepare(`INSERT OR IGNORE INTO maxi_floor_likes(employee_id,post_id) VALUES(?,?)`).bind(s.employee_id,postId).run()
+  const postId=positiveId(b.postId,'Choose a post.'),liked=Boolean(b.liked),post=await activeFloorPost(env.DB,postId,s.employee_id)
+  let inserted
+  if(liked)inserted=await env.DB.prepare(`INSERT OR IGNORE INTO maxi_floor_likes(employee_id,post_id) VALUES(?,?)`).bind(s.employee_id,postId).run()
   else await env.DB.prepare(`DELETE FROM maxi_floor_likes WHERE employee_id=? AND post_id=?`).bind(s.employee_id,postId).run()
   const countRow=await env.DB.prepare(`SELECT COUNT(*) count FROM maxi_floor_likes WHERE post_id=?`).bind(postId).first()
-  if(liked&&Number(post.employee_id)!==Number(s.employee_id)){
+  if(inserted?.meta.changes&&Number(post.employee_id)!==Number(s.employee_id)){
     const actor=await env.DB.prepare(`SELECT display_name FROM employees WHERE id=?`).bind(s.employee_id).first()
     await notifyEmployees(env,[Number(post.employee_id)],'floor_like',`${actor?.display_name||'A Maxi'} liked your post`,String(post.body||'').slice(0,180),'post',postId)
   }
@@ -4262,11 +4295,12 @@ async function toggleFloorLike(request,env,cors){
 }
 async function toggleFloorRepost(request,env,cors){
   const s=await requireSession(request,env),b=await readJson(request);await ensureV23Tables(env.DB)
-  const postId=positiveId(b.postId,'Choose a post.'),reposted=Boolean(b.reposted),post=await activeFloorPost(env.DB,postId)
-  if(reposted)await env.DB.prepare(`INSERT OR IGNORE INTO maxi_floor_reposts(employee_id,post_id) VALUES(?,?)`).bind(s.employee_id,postId).run()
+  const postId=positiveId(b.postId,'Choose a post.'),reposted=Boolean(b.reposted),post=await activeFloorPost(env.DB,postId,s.employee_id)
+  let inserted
+  if(reposted)inserted=await env.DB.prepare(`INSERT OR IGNORE INTO maxi_floor_reposts(employee_id,post_id) VALUES(?,?)`).bind(s.employee_id,postId).run()
   else await env.DB.prepare(`DELETE FROM maxi_floor_reposts WHERE employee_id=? AND post_id=?`).bind(s.employee_id,postId).run()
   const countRow=await env.DB.prepare(`SELECT COUNT(*) count FROM maxi_floor_reposts WHERE post_id=?`).bind(postId).first()
-  if(reposted&&Number(post.employee_id)!==Number(s.employee_id)){
+  if(inserted?.meta.changes&&Number(post.employee_id)!==Number(s.employee_id)){
     const actor=await env.DB.prepare(`SELECT display_name FROM employees WHERE id=?`).bind(s.employee_id).first()
     await notifyEmployees(env,[Number(post.employee_id)],'floor_repost',`${actor?.display_name||'A Maxi'} reposted your post`,String(post.body||'').slice(0,180),'post',postId)
   }
@@ -4274,6 +4308,7 @@ async function toggleFloorRepost(request,env,cors){
 }
 async function toggleFloorBookmark(request,env,cors){
   const s=await requireSession(request,env),b=await readJson(request);await ensureV23Tables(env.DB);const postId=positiveId(b.postId,'Choose a post.'),saved=Boolean(b.saved)
+  if(saved)await activeFloorPost(env.DB,postId,s.employee_id)
   if(saved)await env.DB.prepare(`INSERT OR IGNORE INTO maxi_floor_bookmarks(employee_id,post_id) VALUES(?,?)`).bind(s.employee_id,postId).run();else await env.DB.prepare(`DELETE FROM maxi_floor_bookmarks WHERE employee_id=? AND post_id=?`).bind(s.employee_id,postId).run()
   return json({success:true,saved},200,cors)
 }
@@ -4997,11 +5032,11 @@ async function saveNotificationPreferences(request, env, cors) {
   return json({success:true,preferences:notificationPrefs({team_level:level,jobs:bool(b.jobs),messages:bool(b.messages),voice:bool(b.voice),calendar:bool(b.calendar),campaigns:bool(b.campaigns),quiet_hours:bool(b.quietHours),quiet_start:quietStart,quiet_end:quietEnd})},200,cors)
 }
 async function readNotifications(request,env,cors){const s=await requireSession(request,env);await ensureNotificationTables(env.DB);const b=await readJson(request),id=Number(b.id||0);if(id>0)await env.DB.prepare(`UPDATE maxi_notifications SET read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE id=? AND employee_id=?`).bind(id,s.employee_id).run();else await env.DB.prepare(`UPDATE maxi_notifications SET read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE employee_id=?`).bind(s.employee_id).run();return json({success:true},200,cors)}
-function notificationAllowed(prefs,type){if(prefs.teamLevel==='muted'&&['team_update','campaign','calendar','voice','voice_live'].includes(type))return false;if(type==='voice'||type==='voice_live')return prefs.voice;if(type==='calendar')return prefs.calendar;if(type==='campaign')return prefs.campaigns;if(type==='message')return prefs.messages;if(type==='job')return prefs.jobs;return prefs.teamLevel==='all'||['moderation','payment','mention','team_request'].includes(type)}
+function notificationAllowed(prefs,type){if(prefs.teamLevel==='muted'&&['team_update','campaign','calendar','voice','voice_live'].includes(type))return false;if(type==='voice'||type==='voice_live')return prefs.voice;if(type==='calendar')return prefs.calendar;if(type==='campaign')return prefs.campaigns;if(type==='message')return prefs.messages;if(type==='job')return prefs.jobs;return prefs.teamLevel==='all'||['moderation','payment','mention','team_request','floor_reply'].includes(type)}
 async function sendExpoPush(messages){if(!messages.length)return;try{await fetch('https://exp.host/--/api/v2/push/send',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','Accept-Encoding':'gzip, deflate'},body:JSON.stringify(messages.slice(0,100))})}catch(error){console.warn('Push delivery failed',error?.message||error)}}
 function inQuietHours(prefs,timezone){if(!prefs.quietHours)return false;try{const current=new Intl.DateTimeFormat('en-US',{timeZone:timezone||'America/Los_Angeles',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()),toMinutes=value=>{const [hour,minute]=String(value).split(':').map(Number);return hour*60+minute},now=toMinutes(current),start=toMinutes(prefs.quietStart),end=toMinutes(prefs.quietEnd);return start>end?now>=start||now<end:now>=start&&now<end}catch{return false}}
 async function notifyEmployees(env,employeeIds,type,title,body,targetType='',targetId=null){await ensureNotificationTables(env.DB);const ids=[...new Set(employeeIds.map(Number).filter(Number.isInteger))];if(!ids.length)return;const pushes=[];for(const employeeId of ids){const prefRow=await env.DB.prepare(`SELECT * FROM maxi_notification_preferences WHERE employee_id=?`).bind(employeeId).first(),prefs=notificationPrefs(prefRow);if(!notificationAllowed(prefs,type))continue;await env.DB.prepare(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type,target_id,created_at) VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP)`).bind(employeeId,cleanText(type,40),cleanText(title,100),cleanText(body,300),cleanText(targetType,40),targetId==null?null:Number(targetId)).run();const tokens=await env.DB.prepare(`SELECT push_token,timezone FROM maxi_push_devices WHERE employee_id=? AND status='active'`).bind(employeeId).all();for(const row of tokens.results||[]){if(inQuietHours(prefs,row.timezone))continue;pushes.push({to:row.push_token,title,body,sound:null,channelId:type==='job'||type==='payment'?'jobs-payments':'team-activity',data:{targetType,targetId,type}})}}await sendExpoPush(pushes)}
-async function notifyMentions(env,actorId,text,targetType,targetId){const handles=[...new Set([...String(text||'').matchAll(/@([a-zA-Z0-9_]{3,20})/g)].map(match=>match[1].toLowerCase()))].slice(0,10);if(!handles.length)return;const recipients=[];for(const handle of handles){const row=await env.DB.prepare(`SELECT id FROM employees WHERE lower(app_username)=? LIMIT 1`).bind(handle).first();if(row?.id&&Number(row.id)!==Number(actorId))recipients.push(Number(row.id))}const actor=await env.DB.prepare(`SELECT display_name FROM employees WHERE id=?`).bind(actorId).first();await notifyEmployees(env,recipients,'mention',`${actor?.display_name||'A builder'} mentioned you`,String(text||'').slice(0,180),targetType,targetId)}
+async function notifyMentions(env,actorId,text,targetType,targetId,skip=null){const handles=[...new Set([...String(text||'').matchAll(/@([a-zA-Z0-9_]{3,20})/g)].map(match=>match[1].toLowerCase()))].slice(0,10);if(!handles.length)return;const recipients=[];for(const handle of handles){const row=await env.DB.prepare(`SELECT id FROM employees WHERE lower(app_username)=? LIMIT 1`).bind(handle).first();if(row?.id&&Number(row.id)!==Number(actorId)&&row.id!==skip&&!(targetType==='post'&&await blocked(env.DB,actorId,row.id)))recipients.push(Number(row.id))}const actor=await env.DB.prepare(`SELECT display_name FROM employees WHERE id=?`).bind(actorId).first();await notifyEmployees(env,recipients,'mention',`${actor?.display_name||'A builder'} mentioned you`,String(text||'').slice(0,180),targetType,targetId)}
 async function notifyTeamFollowers(env,teamId,actorId,type,title,body,targetType,targetId){await ensureNotificationTables(env.DB);const rows=await env.DB.prepare(`SELECT employee_id FROM maxi_team_members WHERE team_id=? UNION SELECT employee_id FROM maxi_team_follows WHERE team_id=? UNION SELECT owner_employee_id employee_id FROM maxi_teams WHERE id=?`).bind(teamId,teamId,teamId).all();await notifyEmployees(env,(rows.results||[]).map(x=>Number(x.employee_id)).filter(id=>id!==Number(actorId)),type,title,body,targetType,targetId)}
 
 // GET /wallet/tx-status?signature= : whether a transaction (e.g. the WALLET CHECK memo) landed, via the Worker's RPC.
@@ -15263,13 +15298,22 @@ async function floorReplies(request,env,cors) {
   if(mine&&!viewer) throw httpError(401,'Sign in to view your replies.')
   const id=mine?null:positiveId(data.postId,'Choose a post.')
   await ensureV23Tables(env.DB)
-  if(!mine)await activeFloorPost(env.DB,id)
+  const parent=mine?null:await activeFloorPost(env.DB,id,viewer?.employee_id)
   if(writing){
     await securityRateLimit(request,env,'floor-reply',30,600)
     const body=cleanText(data.body,800,true)
     const result=await env.DB.prepare(`INSERT INTO mf_floor_replies(post_id,employee_id,body)
-       SELECT id,?,? FROM maxi_floor_posts WHERE id=? AND status='active'`).bind(viewer.employee_id,body,id).run()
-    if(!result.meta.changes) throw httpError(404,'Post unavailable.')
+       SELECT id,?,? FROM maxi_floor_posts WHERE id=? AND status='active'
+       AND ${visible('maxi_floor_posts.employee_id','?')}
+       AND NOT EXISTS (SELECT 1 FROM mf_floor_replies WHERE employee_id=? AND post_id=? AND ${recent} AND ${sameBody})`)
+       .bind(viewer.employee_id,body,id,viewer.employee_id,viewer.employee_id,viewer.employee_id,id,body).run()
+    if(!result.meta.changes){
+      await activeFloorPost(env.DB,id,viewer.employee_id)
+      throw httpError(409,'You already posted that reply recently.')
+    }
+    if(parent.employee_id!==viewer.employee_id)
+      await notifyEmployees(env,[parent.employee_id],'floor_reply','New reply to your post',body.slice(0,180),'post',id)
+    await notifyMentions(env,viewer.employee_id,body,'post',id,parent.employee_id)
     return json({success:true,id:result.meta.last_row_id},201,cors)
   }
   await ensureProfileAvatarTable(env.DB)
@@ -15278,7 +15322,8 @@ async function floorReplies(request,env,cors) {
     FROM mf_floor_replies r JOIN employees e ON e.id=r.employee_id JOIN maxi_floor_posts p ON p.id=r.post_id
     LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id
     WHERE ${mine?'r.employee_id':'r.post_id'}=? AND p.status='active' AND e.status='ACTIVE'
-    ORDER BY r.id DESC LIMIT 100`).bind(mine?viewer.employee_id:id).all()
+    AND ${visible('r.employee_id','?')} AND ${visible('p.employee_id','?')}
+    ORDER BY r.id DESC LIMIT 100`).bind(mine?viewer.employee_id:id,...Array(4).fill(viewer?.employee_id||0)).all()
   const avatarBase=new URL('/profile/avatar/public',request.url).href
   const items=mine?rows.results:rows.results.reverse()
   return json({success:true,items:items.map(r=>({id:r.id,employeeId:r.employee_id,authorEmployeeId:r.employee_id,

@@ -157,9 +157,9 @@ export function offerShift({el, shift, today, date, recorder, punch, brief, vali
     const copy = get('#op-copy')
     if (active) {
       const bucks = document.createElement('strong')
-      bucks.textContent = '+'+data.award+' MAXI Bucks'
+      bucks.textContent = data.award?'+'+data.award+' MAXI Bucks':'Upgrade to start earning MAXI Bucks.'
       copy.replaceChildren(data.streak+'-day streak', bucks)
-    } else copy.textContent = data.streak ? 'Keep your '+data.streak+'-day streak going and earn MAXI Bucks.' : 'Start your streak and earn MAXI Bucks.'
+    } else copy.textContent = data.streak ? 'Keep your '+data.streak+'-day streak going.' : 'Clock in to start your streak.'
   }
   paint(shift)
   coffee(dialog)

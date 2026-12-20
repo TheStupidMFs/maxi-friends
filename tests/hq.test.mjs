@@ -8,11 +8,13 @@ import {sources,select,briefing} from '../shift/research.js'
 import {WorldRoom} from '../backend/world-room.js'
 const buy=(item,cost,day='2026-12-14')=>({item,cost,day,action:'buy'})
 test('HQ requires sign-in and keeps brief data gated. Only the server sets cost and unlocks.',async()=>{
- const {call,punch}=fixture()
+ const {DB,call,punch}=fixture()
  await assert.rejects(call(0,'hq'))
  await assert.rejects(call(1,'hq-calendar'),{status:403})
  await assert.rejects(call(1,'hq-item',buy('halo',15)),{status:403})
- punch(1,0);await call(1,'claim',{})
+ punch(1,0);assert.equal((await call(1,'claim',{})).balance,0)
+ await assert.rejects(call(1,'hq-item',buy('halo',15)),{status:409})
+ DB.db.exec("INSERT INTO shift_ledger VALUES(1,'punch/2026-12-13',25,'2026-12-13',1)")
  await assert.rejects(call(1,'hq-item',buy('club',0)),{status:403})
  await assert.rejects(call(1,'hq-item',buy('halo',-20)),{status:409})
  await assert.rejects(call(1,'hq-item',buy('__proto__',0)),{status:400})

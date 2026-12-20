@@ -43,7 +43,7 @@ function recorder(){
  return '<section class="machine"><div class="rail">'+tag('MF / 01 • Time recorder')+'<span class="mono"><i class="led"></i>Online</span></div><div id="time">'+now()+' <small>PT</small></div><div class="feed"><div class="ticket"><div class="rail"><img src="/assets/maxi-wordmark.svg" alt="Maxi Friends"><div class="bars"></div></div><h2>'+e(name)+'</h2><div class="mono">Employee '+e(state?.person.number||'—')+'</div><div class="rule rail">'+tag(date(state?.today||day(),{weekday:'short',month:'short',day:'numeric'}))+'<b class="mono">AM / PM</b></div></div></div><div class="slot"></div><button class="btn" id="punch">'+(account?'Clock in':'Sign in to clock in')+'</button>'+fine('One punch per Pacific day · Briefing included')+'</section>'
 }
 function locked(){
- root.innerHTML=columns(recorder(),'<section class="hq-start"><small>YOUR DAILY SHIFT</small><h2>'+(state?'Pick up where you left off.':'Your day starts here.')+'</h2><p>Clock in for your market briefing, skill matches and three daily missions.</p>'+(state?stats():'')+'<div class="inline"><button class="btn" data-gs="handshakes">Handshakes</button>'+btn('/live/','Live')+btn('/district/','Network')+'</div></section>'+block('Daily rewards',empty('The free rate is 25 MAXI Bucks per Pacific day. Check My Membership for your current rate. Verified holders earn 50 with 1–2 NFTs, 65 with 3–4, 80 with 5–9 and 100 with 10 or more.')+fine('Virtual rewards only. No cash value, withdrawals or promised token conversion.')))
+ root.innerHTML=columns(recorder(),'<section class="hq-start"><small>YOUR DAILY SHIFT</small><h2>'+(state?'Pick up where you left off.':'Your day starts here.')+'</h2><p>Clock in for your market briefing, skill matches and three daily missions.</p>'+(state?stats():'')+'<div class="inline"><button class="btn" data-gs="handshakes">Handshakes</button>'+btn('/live/','Live')+btn('/district/','Network')+'</div></section>'+block('Daily rewards',empty('Free clock-ins keep your streak going. Upgrade to start earning MAXI Bucks. Check My Membership for your current rate. Verified holders earn 50 with 1–2 NFTs, 65 with 3–4, 80 with 5–9 and 100 with 10 or more.')+fine('Virtual rewards only. No cash value, withdrawals or promised token conversion.')))
  root.insertAdjacentHTML('afterbegin',botPanel(false))
  setupBot(false)
  $('punch').onclick=punch
@@ -60,7 +60,7 @@ async function punch(){
   await Promise.all([api('/clock-in',{}),sleep(matchMedia('(prefers-reduced-motion: reduce)').matches?0:1000)])
   state=await request('claim',{})
   if(!state.active)throw Error('Refresh to check today’s shift.')
-  document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Opening bell',text:state.streak+'-day streak · +'+state.award+' MAXI Bucks',quiet:true}}))
+  document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Opening bell',text:state.streak+'-day streak · '+(state.award?'+'+state.award+' MAXI Bucks':'Upgrade to start earning MAXI Bucks'),quiet:true}}))
   if(location.hash&&location.hash!=='#today')location.hash='today'
   else await load(state)
  }catch(err){
@@ -124,7 +124,7 @@ async function membership(v){
   const s=l.store||{}
   return '<details '+(!i?'open':'')+'><summary>'+e(l.name)+' · '+e(s.name||'Set up business')+'</summary><form data-save="business"><input type="hidden" name="key" value="'+e(l.key)+'">'+field(s,'name','Business name',60,false,true)+logoField(s)+select(s,'category','Space',['Creative studio','Retail','Office','Nightclub','Gallery'])+select(s,'theme','Brand finish',['ink','cobalt','rose','jade'])+field(s,'description','What do you offer?',240,true,true)+field(s,'url','Website',400)+publish(s)+'</form></details>'
  }).join('')
- root.innerHTML=columns(pass(d.licenses.length?'Stupid MFs · Founding collection':d.plus?.active?'MAXI+ · Subscriber':'Maxi Friends · Member')+block(d.licenses.length+' business license'+(d.licenses.length===1?'':'s'),empty('One license per currently verified Stupid MF. Your daily rate is '+(d.dailyBucks|| (d.licenses.length?50:25))+' MAXI Bucks.')+fine('Card and collection details stay private. Business pages can be displayed separately. No hosted payments.')+btn('#bank','Customize my card')+btn('/district/#space','My space')),block('Business profiles',stores||empty('No eligible collection items found. You can still publish your work and meet collaborators.')+btn('#resume','Build my résumé'),'Holder benefits'))
+ root.innerHTML=columns(pass(d.licenses.length?'Stupid MFs · Founding collection':d.plus?.active?'MAXI+ · Subscriber':'Maxi Friends · Member')+block(d.licenses.length+' business license'+(d.licenses.length===1?'':'s'),empty('One license per currently verified Stupid MF. Your daily rate is '+(d.dailyBucks??(d.licenses.length?50:0))+' MAXI Bucks.')+fine('Card and collection details stay private. Business pages can be displayed separately. No hosted payments.')+btn('#bank','Customize my card')+btn('/district/#space','My space')),block('Business profiles',stores||empty('No eligible collection items found. You can still publish your work and meet collaborators.')+btn('#resume','Build my résumé'),'Holder benefits'))
 }
 function progress(){
  const track=$('mission-track')
