@@ -1,6 +1,15 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      (()=>{
+        const slug=location.pathname.match(/^\/c\/([a-z0-9][a-z0-9-]{2,31})\/?$/i)?.[1]?.toLowerCase()
+        if(!slug||['stuck','token'].includes(slug))return
+        fetch('https://maxi-friends-beta.foolyonsol.workers.dev/token/community/directory?view=resolve&slug='+slug,{cache:'no-store'})
+          .then(r=>r.json()).then(d=>location.replace(d.success&&/^\/c\/(stuck\/|token\/\?asset=)/.test(d.url)?d.url:'/markets/'))
+          .catch(()=>location.replace('/markets/'))
+      })()
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover" />
     <meta name="theme-color" content="#fffaf1" />
@@ -66,7 +75,7 @@
 </head>
   <body>
     <div id="root"></div>
-      <script defer src="/network.js?v=marks1"></script><script type="module" src="/floor.js?v=talk1"></script><script type="module" src="/bell.js?v=opening1"></script>
+      <script defer src="/network.js?v=marks1"></script><script type="module" src="/floor.js?v=hq1"></script><script type="module" src="/bell.js?v=opening1"></script>
       <script defer src="/profile-clock-polish.js?v=clips1"></script>
       <script defer src="/build-lab.js?v=1"></script>
       <script defer src="/mobile-wallet-bridge.js?v=help1"></script>
@@ -78,6 +87,6 @@
       <script defer src="/guest-mode.js?v=help1"></script>
       <script defer src="/profile-links.js?v=r1"></script>
       <script defer src="/profile-market.js?v=studio1"></script>
-    <script type="module" src="/profile-studio.js?v=social1"></script>
+    <script type="module" src="/profile-studio.js?v=hq1"></script>
   </body>
 </html>
