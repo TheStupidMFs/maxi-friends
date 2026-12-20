@@ -1,5 +1,6 @@
+import {headquarters} from './headquarters.js?v=hq1'
 import {stuck,getQuote} from '/markets/stuck.js?v=2'
-import {controls} from './studio.js?v=claims2'
+import {controls} from './studio.js?v=hq1'
 
 const {esc:e,login,token}=window.MF
 const $=s=>document.querySelector(s)
@@ -40,7 +41,7 @@ const person=(p,role)=>`<a class="person" href="/people/${Number(p.id)}">
   <span class="face">${e((p.name||'M')[0].toUpperCase())}${p.avatar?.startsWith('https://')?`<img alt="" referrerpolicy="no-referrer" src="${e(p.avatar)}">`:''}</span>
   <span><b>${e(p.name||p.handle||'Maxi')}</b><small>${e(role||p.intro||'View profile')}</small></span><i class="mi mi-external" aria-hidden="true"></i></a>`
 const empty=(title,body,cta='')=>`<div class="empty"><h3>${e(title)}</h3><p>${e(body)}</p>${cta}</div>`
-const state={data:first,profile:first.profile||listed,room:null,tab:'Floor',watch:token()?null:false,watchFailed:false}
+const state={data:first,profile:first.profile||listed,room:null,tab:['Roadmap','Updates','Events','Work','People','Live'].includes(location.hash.slice(1))?location.hash.slice(1):'Floor',watch:token()?null:false,watchFailed:false}
 let timer
 function tell(message){
   clearTimeout(timer)
@@ -66,7 +67,7 @@ function identity(){
     <div class="intro">
       <div class="logo"><span>$</span><img referrerpolicy="no-referrer" alt="" src="${e(p.logo||listed.logo)}"></div>
       <div class="name"><h1>${e(asset.name)}</h1>
-        <div class="line"><b>${e(ticker)}</b><span class="chain">${e(asset.chainId)}</span>${d&&!d.claimed&&!d.reserved?button('claim',label,'badge'):'<span class="badge">'+(d?.reserved?'Reserved':d?'Claimed':'Community')+'</span>'}</div>
+        <div class="line"><b>${e(ticker)}</b><span class="chain">${e(asset.chainId)}</span>${d&&!d.claimed&&!d.reserved?button('claim',label,'badge'):'<span class="badge">'+(d?.reserved?'Reserved':d?'Team managed':'Community')+'</span>'}</div>
       </div>
       <div class="actions">${button('watch',state.watchFailed?'Retry watchlist':watch?'Watching':'Watch',watch?'dark':'soft')}
         <a class="primary" href="${market}">View chart</a></div>
@@ -83,19 +84,19 @@ function identity(){
     <div class="actions">${button('join','Accept','primary')}${button('leave','Decline')}</div></section>`:''
   let options=''
   if(state.failed)options=`<p>Community details are unavailable. Showing the public listing.</p>${button('reload','Try again')}`
-  else if(d?.editor)options=`<h2>Community studio</h2><p>Past 7 days · ${d.editor.stats.mentions} ticker mentions from ${d.editor.stats.authors} people.</p>
-    <div class="actions">${button('edit','Edit profile','primary')}${sandbox?'':button('team','Manage team')}</div>`
+  else if(d?.editor)options=`<h2>Manager tools</h2><div class="actions"><a class="primary" href="#hq">Community Studio</a>${button('edit','Edit profile','soft')}</div>`
   else if(d?.reserved)options=claim?.state==='reserved'?`<h2>Proof approved</h2><p>Your ${e(ticker)} studio is reserved. Activate it to start editing.</p>${button('claim','View activation','gold')}`:'<h2>Claim reserved</h2><p>We’ve accepted proof from a project representative. Activation is pending.</p>'
   else if(d&&!d.claimed)options=`<h2>${claim?.state==='pending'?'Your claim is under review':claim?.state==='draft'?'Finish your claim':'Manage '+ticker}</h2><p>${claim?.state==='pending'?'Keep your proof visible. We’ll notify you when the review is complete.':'Verify a project channel to customize this page, pin news and invite teammates.'}</p>
     ${button('claim',claim?.state==='pending'?'View pending request':claim?.state==='draft'?'Resume claim':'Claim community','gold')}`
   else if(d?.claimed&&!d.manager)options='<p>Community editing is paused while the manager profile is unavailable.</p>'
-  if(d&&!d.claimed&&!d.reserved&&(!claim||!['pending','draft'].includes(claim.state)))options='<h2>Represent '+e(ticker)+'?</h2><p>Customize the page, pin updates and manage your team.</p><p><b>$49.99 once after approval</b></p>'+button('claim',sandbox?'Test community claim':d.open?'Claim community':'Claim information','gold')
+  if(d&&!d.claimed&&!d.reserved&&(!claim||!['pending','draft'].includes(claim.state)))options='<h2>Represent '+e(ticker)+'?</h2><p>Open your headquarters on Maxi Friends. Reach followers on the Floor, share milestones, host events and recruit your team.</p><p><b>$49.99 once after approval</b></p>'+button('claim',sandbox?'Test community claim':d.open?'Claim community':'Claim information','gold')
   if(d?.tester&&!sandbox)options+='<a class="primary" href="'+page+'sandbox=1&claim=1">Test community claim</a>'
   if(sandbox){
     options='<small>PRIVATE TEST · NO LIVE PAYMENT</small>'+options
     if(d?.editor)options+=button('resetTest','Reset private test','soft')
   }
   if(m?.accepted)options+=button('leave','Leave team','text')
+  hq.draw()
   $('#manage').innerHTML=options?`<section class="panel">${options}<maxi-coverage></maxi-coverage></section>`:''
 }
 function feed(){
@@ -103,14 +104,18 @@ function feed(){
   const live=r?.live||[],jobs=p.jobs,team=staff(),self=data?.manager
   const featured=live.find(c=>c.employeeId===self?.id||team.some(m=>m.id===c.employeeId))
   $('#featured').innerHTML=featured&&self?`<section class="panel hub-row"><div><small class="onair">TEAM LIVE · ${e(featured.displayName)}</small><h3>${e(featured.title||ticker)}</h3></div><a class="primary" href="/live/?channel=${encodeURIComponent(featured.uid)}">Watch live</a></section>`:''
-  const tabs=['Floor','People','Live','Work']
+  const tabs=self?['Floor','Updates','Roadmap','Events','People','Live','Work']:['Floor','People','Live','Work']
+  if(!tabs.includes(tab)){state.tab='Floor';return feed()}
   $('#tabs').innerHTML=tabs.map(t=>`<button data-tab="${t}" aria-pressed="${t===tab}">${t==='Floor'?'The Floor':t}${t==='Live'&&live.length?' • '+live.length:t==='Work'&&jobs.length?' '+jobs.length:''}</button>`).join('')
+  const pressed=$('#tabs [aria-pressed=true]')
+  if(pressed)$('#tabs').scrollLeft=Math.max(0,pressed.offsetLeft-22)
   let content=''
-  if(tab==='Work'){
-    content=jobs.length?`<h2>Open roles</h2>${jobs.map(j=>`<article><h3>${e(j.title)}</h3><p>${e(j.details)}</p><a href="/people/${self.id}">Contact ${e(self.name||self.handle)}</a></article>`).join('')}`:
+  if(self&&['Updates','Events','Roadmap'].includes(tab))content=hq.content(tab)
+  else if(tab==='Work'){
+    content=jobs.length?`<h2>Open roles</h2>${jobs.map(j=>`<article><h3>${e(j.title)}</h3><p>${e(j.details)}</p><a href="/people/${self.id}">Contact ${e(self.name||self.handle)}</a> ${hq.jobs(j)}</article>`).join('')}`:
       empty('No open roles right now','Looking to collaborate? Introduce yourself on the Floor.',`<a href="/?discuss=${encodeURIComponent(asset.symbol)}">Introduce yourself</a>`)
   }else{
-    if(tab==='People'&&self)content+=`<h2>Project team</h2>${person(self,'Community manager')}${team.map(m=>person(m,m.role)).join('')}`
+    if(tab==='People'&&self)content+=`<h2>Project team</h2>${person(self,hq.role()||'Community manager')+hq.practice()}${team.map(m=>person(m,m.role)).join('')}`
     if(!r)content+='<p>Checking activity…</p>'
     else if(r.error)content+=empty('Activity unavailable','The Floor could not be reached.',button('activity','Try again'))
     else if(tab==='People')content+=`<h2>${Number(r.watchCount)} watching</h2>${r.people?.map(m=>person(m)).join('')||'<p>Only people who share this asset on their profile appear here.</p>'}
@@ -153,6 +158,7 @@ async function reload(){
     state.failed=true
   }
   identity()
+  await hq.refresh()
   feed()
 }
 async function watchState(){
@@ -164,6 +170,7 @@ async function watchState(){
   identity()
 }
 const studio=controls({state,api,route,home,asset,ticker,generic,reload,button,person,copy,tell,listed})
+const hq=headquarters({state,asset,api,route,studio,feed,identity,person,ticker,tell,listed,copy})
 $('#account-action').textContent=token()?'My profile':'Sign in'
 $('#account-action').onclick=()=>token()?location.assign('/profile'):login()
 $('#community').onclick=async event=>{
@@ -173,7 +180,7 @@ $('#community').onclick=async event=>{
   if(tab){state.tab=tab;feed();$('#tabs [aria-pressed=true]').focus({preventScroll:true});return}
   try{
     b.disabled=true
-    if(action==='share')await copy(url)
+    if(action==='share')await copy(hq.url()||url)
     if(action==='contract')await copy(asset.tokenAddress)
     if(action==='quote')await price()
     if(action==='activity')await activity()
@@ -207,6 +214,7 @@ $('#community').onclick=async event=>{
 if(sandbox)$('#identity').insertAdjacentHTML('beforebegin','<div class="test-banner"><b>Private sandbox</b> · Test card only. Studio edits stay private. <a href="'+page.slice(0,-1)+'">Exit test</a></div>')
 identity()
 feed()
+hq.refresh()
 activity()
 price()
 watchState()
@@ -214,7 +222,7 @@ Promise.resolve().then(()=>{
   const params=new URLSearchParams(location.search)
   if(params.has('review'))token()?studio.review():login()
   else if(params.has('claim')&&state.data){
-    if(state.data.editor)$('#manage').scrollIntoView({block:'center'})
+    if(state.data.editor)$('#hq').scrollIntoView({block:'start'})
     else if(!state.data.claimed){
       studio.claim()
       if(params.get('return')==='paid'&&state.data.application?.state==='reserved')$('#sheet [data-action="status"]')?.click()
