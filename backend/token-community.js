@@ -3,14 +3,14 @@ import {optionalEmail,notice,subscribe,updateSubscriber} from './mail.js'
 import {stuck} from '../markets/stuck.js'
 import {exactTag} from './stream-backend.js'
 
-// Only the registered Solana mint is eligible. The caller never chooses a
-// contract, review channel, payment status or editor identity.
-const key=stuck.assetKey
+import {canonical,resolveAsset,pageFor} from './claim-asset.js'
+import {canPreview} from './monthly-preview.js'
 const week=7*86400000
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
 const changed=result=>{if(!result.meta.changes)fail(409,'This request has changed. Refresh the page to continue.')}
 async function schema(db){
   await db.batch([
+    db.prepare('CREATE TABLE IF NOT EXISTS community_assets(asset TEXT PRIMARY KEY,listing TEXT NOT NULL,updated INTEGER NOT NULL)'),
     db.prepare(`CREATE TABLE IF NOT EXISTS token_claims(
       id INTEGER PRIMARY KEY,asset TEXT NOT NULL,applicant INTEGER NOT NULL,code TEXT UNIQUE NOT NULL,
       state TEXT NOT NULL,created INTEGER NOT NULL,role TEXT,proof TEXT,submitted INTEGER,
@@ -39,6 +39,8 @@ function link(value,kind){
   if(u.protocol!=='https:'||u.password||u.username||u.port||!/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(u.hostname))
     fail(400,'Use a public HTTPS address.')
   const path=u.hostname.replace(/^www\./,'')+u.pathname
+  if(kind==='project'&&!/^(?:(?:x\.com|twitter\.com)\/[a-z0-9_]{1,15}\/status|t\.me\/[a-z0-9_]{4,32})\/[0-9]+\/?$/i.test(path))
+    fail(400,'Use a public post from the official project X or Telegram account.')
   if(kind==='proof'&&!/^(?:(?:x\.com|twitter\.com)\/_thekonrad\/status\/[0-9]+|t\.me\/StuckTo5m\/[0-9]+|tks\.zone\/stuck)\/?$/i.test(path))
     fail(400,'Use a post from the listed X or Telegram channel, or the project page at tks.zone/stuck.')
   if(kind==='x'&&!/^(?:x\.com|twitter\.com)\/[a-z0-9_]{1,15}\/?$/i.test(path))fail(400,'Enter an X profile link.')
@@ -63,17 +65,35 @@ function profile(p){
 const validId=id=>{if(!Number.isSafeInteger(id)||id<1)fail(400,'Choose a valid record.');return id}
 const person='e.id,e.display_name AS name,e.app_username AS handle'
 export async function tokenCommunity(request,url,env,cors,h){
-  const path=url.pathname.slice('/token/stuck/'.length)
+  const legacy=url.pathname.startsWith('/token/stuck/')
+  const path=url.pathname.slice(legacy?'/token/stuck/'.length:'/token/community/'.length)
+  const sandbox=url.searchParams.get('sandbox')==='1'
+  const preview=env.CLAIM_CHECKOUT==='preview'
+  const paid=env.CLAIM_CHECKOUT==='paid'
+  const pilot=legacy&&env.CLAIM_CHECKOUT==='free-pilot'
+  const base=legacy?stuck.assetKey:canonical(url.searchParams.get('asset'))
+  if(!legacy&&base===stuck.assetKey)fail(400,'Use the dedicated $STUCK community page.')
+  const page=pageFor(base)+(sandbox?'sandbox=1&':'')
+  const key=sandbox?'sandbox:'+base:base
   const db=env.DB,now=Date.now(),post=request.method==='POST'
   const ok=(fields={})=>h.json({success:true,...fields},200,cors)
   const q=(sql,...params)=>db.prepare(sql).bind(...params)
   const admin=path==='review'||path==='queue'||path==='reconcile'
-  if(path==='webhook'){await schema(db);return claimWebhook(request,env,h)}
+  if(path==='webhook'&&legacy&&!sandbox){await schema(db);return claimWebhook(request,env,h)}
   const session=await (admin?h.requireManager:post?h.requireSession:h.optionalSession)(request,env)
   const id=session?.employee_id
+  const tester=!!(preview&&session&&!admin&&await canPreview(env,session))
+  if(sandbox&&!tester)fail(403,'Private claim testing is restricted.')
+  if(sandbox&&['invite','respond','remove'].includes(path))fail(403,'Team invitations are off in the sandbox.')
+  if(post&&['checkout','start','submit','simulate'].includes(path)&&!sandbox&&!paid&&!pilot)
+    fail(409,'Public claims are not open yet.')
+  if(post)await h.securityRateLimit(request,env,'token-'+(admin?'review':'actions'),admin?90:35,600)
   await schema(db)
   const owner=await q("SELECT id,applicant,revision FROM token_claims WHERE asset=? AND state='approved'",key).first()
   const reserved=await q("SELECT id,applicant FROM token_claims WHERE asset=? AND state='reserved'",key).first()
+  if(!legacy&&path==='profile')await h.securityRateLimit(request,env,'claim-read',120,600)
+  const token=await resolveAsset(db,base,path==='start'||path==='submit')
+  const title='$'+token.symbol
   const mine=!!owner&&owner.applicant===id
   if(!post&&request.method==='GET'&&path==='profile'){
     const active=owner&&await q(`SELECT c.id AS claim,c.profile,c.revision,${person} FROM token_claims c
@@ -86,9 +106,9 @@ export async function tokenCommunity(request,url,env,cors,h){
       WHERE applicant=? AND asset=? ORDER BY id DESC LIMIT 1`,id,key).first():null
     if(application?.state==='draft'&&application.created<=now-week)application.state='expired'
     const stats=mine&&active?await q(`SELECT COUNT(*) AS mentions,COUNT(DISTINCT employee_id) AS authors
-      FROM maxi_floor_posts WHERE status='active' AND created_at>=datetime('now','-7 days') AND UPPER(' '||body||' ') GLOB ?`,exactTag('STUCK')).first():null
+      FROM maxi_floor_posts WHERE status='active' AND created_at>=datetime('now','-7 days') AND UPPER(' '||body||' ') GLOB ?`,exactTag(token.symbol)).first():null
     const viewer=id?await q('SELECT app_username AS handle,is_public AS visible FROM employees WHERE id=?',id).first():null
-    return ok({handle:viewer?.handle,visible:!!viewer?.visible,reserved:!!reserved,paidMode:env.CLAIM_CHECKOUT==='paid',checkoutReady:canPay(env),claimed:!!owner,manager:active?{id:active.id,name:active.name,handle:active.handle}:null,
+    return ok({token,sandbox,tester,open:sandbox||pilot||(paid&&canPay(env)),handle:viewer?.handle,visible:!!viewer?.visible,reserved:!!reserved,paidMode:!pilot,checkoutReady:canPay(env,sandbox),claimed:!!owner,manager:active?{id:active.id,name:active.name,handle:active.handle}:null,
       profile:active?.profile?JSON.parse(active.profile):null,members,viewer:id||null,application:application||null,
       editor:mine&&active?{revision:active.revision,claim:active.claim,stats}:null})
   }
@@ -100,40 +120,52 @@ export async function tokenCommunity(request,url,env,cors,h){
     return ok({items:rows.results})
   }
   if(!post)fail(404,'Unknown action.')
-  await h.securityRateLimit(request,env,'token-'+(admin?'review':'actions'),admin?90:35,600)
   const b=await h.readJson(request,path==='publish'?380000:3000)
   if(!b||typeof b!=='object')fail(400,'Check your request.')
   if(path==='reconcile'){
     const claim=validId(b.id)
     const row=await q("SELECT applicant FROM token_claims WHERE id=? AND asset=? AND state='reserved'",claim,key).first()
     if(!row)fail(409,'Refresh the queue to see the latest status.')
-    return ok(await checkout(env,h,row.applicant,claim,true))
+    return ok(await checkout(env,h,row.applicant,claim,true,key))
   }
-  if(path==='checkout'||path==='status')return ok(await checkout(env,h,id,validId(b.id),path==='status'))
+  if(path==='checkout'||path==='status')return ok(await checkout(env,h,id,validId(b.id),path==='status',key))
   const noOwner="NOT EXISTS (SELECT 1 FROM token_claims WHERE asset=? AND state IN ('approved','reserved'))"
   if(path==='start'){
-    if(env.CLAIM_CHECKOUT==='paid'&&!canPay(env))fail(503,'New claims are paused until checkout is ready.')
+    if(!pilot&&!canPay(env,sandbox))fail(503,'New claims are paused until checkout is ready.')
     if(owner||reserved)fail(409,'A manager already has access.')
     if(!await q('SELECT id FROM employees WHERE id=? AND is_public=1 AND length(trim(app_username))>0',id).first())fail(403,'Set your Maxi username and make your profile public before claiming a community.')
-    const code='MAXI-STUCK-'+crypto.randomUUID().slice(0,13).replace('-','').toUpperCase()
+    const code=(base===stuck.assetKey?'MAXI-STUCK-':'MAXI-')+crypto.randomUUID().slice(0,13).replace('-','').toUpperCase()
     await db.batch([
       q("UPDATE token_claims SET state='expired' WHERE asset=? AND applicant=? AND state='draft' AND created<=?",key,id,now-week),
       q(`INSERT OR IGNORE INTO token_claims(asset,applicant,code,state,created) SELECT ?,?,?,'draft',? WHERE ${noOwner}`,key,id,code,now,key),
-      ...(env.CLAIM_CHECKOUT==='paid'?[q(`INSERT INTO token_orders(claim,nonce) SELECT id,? FROM token_claims WHERE code=? AND changes()=1`,crypto.randomUUID(),code)]:[])
+      ...(!pilot?[q(`INSERT INTO token_orders(claim,nonce) SELECT id,? FROM token_claims WHERE code=? AND changes()=1`,crypto.randomUUID(),code)]:[])
     ])
     const draft=await q("SELECT code,created FROM token_claims WHERE asset=? AND applicant=? AND state='draft'",key,id).first()
     if(!draft)fail(409,'Check your existing request.')
     return ok(draft)
   }
+  // No real proof, email, public ownership or staff privileges in a rehearsal.
+  if(path==='simulate'&&sandbox){
+    changed(await q(`UPDATE token_claims SET state='reserved',submitted=?,reviewed=?,role='Private test'
+      WHERE asset=? AND applicant=? AND code=? AND state='draft' AND created>? AND ${noOwner}
+      AND EXISTS(SELECT 1 FROM token_orders WHERE claim=token_claims.id)`,now,now,key,id,text(b.code,40),now-week,key).run())
+    return ok()
+  }
   if(path==='submit'){
+    if(sandbox)fail(409,'Use simulated approval in the private sandbox.')
     const email=optionalEmail(b.email)
-    const proof=link(b.proof,'proof'),role=text(b.role,80,2)
+    const proof=link(b.proof,base===stuck.assetKey?'proof':'project'),role=text(b.role,80,2)
+    if(!legacy&&token.channels?.length){
+      const proofURL=new URL(proof)
+      const channel=(proofURL.hostname.replace(/^www\./,'')==='t.me'?'t.me':'x.com')+'/'+proofURL.pathname.split('/')[1].toLowerCase()
+      if(!token.channels.includes(channel))fail(400,'Post from a project account shown on the contract listing.')
+    }
     changed(await q(`UPDATE token_claims SET state='pending',role=?,proof=?,submitted=?
       WHERE asset=? AND applicant=? AND code=? AND state='draft' AND created>? AND ${noOwner}`,
       role,proof,now,key,id,text(b.code,40),now-week,key).run())
     const scope='claim-'+text(b.code,40)
-    await notice(env,h.ctx,scope,'New $STUCK community claim','Check the project proof and applicant in the review queue.',
-      '/c/stuck/?review=1','Review claim')
+    await notice(env,h.ctx,scope,'New '+title+' community claim','Check the project proof and applicant in the review queue.',
+      page+'review=1','Review claim')
     return ok({requested:await subscribe(env,h.ctx,scope,email)})
   }
   if(path==='withdraw'){
@@ -148,11 +180,13 @@ export async function tokenCommunity(request,url,env,cors,h){
     if(!entry)fail(409,'Request already reviewed.')
     const approve=action==='approved'
     if(approve){
+      if(!legacy&&entry.applicant===id)fail(403,'A different manager must review this claim.')
       if(b.checked!==true||b.code!==entry.code)fail(400,'Verify the exact code and project account first.')
       if(!await q("SELECT id FROM employees WHERE id=? AND status='ACTIVE' AND is_public=1 AND length(trim(app_username))>0",entry.applicant).first())
         fail(409,'Applicant must have an active public profile.')
     }
     const order=await q('SELECT claim FROM token_orders WHERE claim=?',claim).first()
+    if(approve&&!order&&!legacy)fail(409,'Missing activation order.')
     if(approve&&order)action='reserved'
     const releaseGuard=action==='released'?' AND NOT EXISTS(SELECT 1 FROM token_orders WHERE claim=token_claims.id AND started IS NOT NULL)':''
     const reason=approve?'':text(b.reason,200,3)
@@ -160,16 +194,20 @@ export async function tokenCommunity(request,url,env,cors,h){
     const ops=[q(`UPDATE token_claims SET state=?,reviewer=?,reviewed=?,reason=?,profile=NULL
       WHERE asset=? AND id=? AND state=? ${releaseGuard} ${approve?'AND '+noOwner:''}`,action,id,now,reason,key,claim,prior,...(approve?[key]:[])),
       q(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type)
-        SELECT ?,'team_update',?,?,'stuck_community' WHERE changes()=1`,entry.applicant,
-      '$STUCK community access '+action,reason||(action==='reserved'?'Proof accepted. Open the community to activate your studio.':'Your profile is ready to customize.'))]
+        SELECT ?,'team_update',?,?,? WHERE changes()=1`,entry.applicant,
+      title+' community access '+action,reason||(action==='reserved'?'Proof accepted. Open the community to activate your studio.':'Your profile is ready to customize.'),legacy?'stuck_community':'token_community')]
     if(approve)ops.push(q(`UPDATE token_claims SET state='closed',reason='Another request was approved.'
       WHERE asset=? AND state IN ('draft','pending') AND EXISTS (SELECT 1 FROM token_claims WHERE id=? AND state IN ('approved','reserved'))`,key,claim))
     changed((await db.batch(ops))[0])
-    await updateSubscriber(env,h.ctx,'claim-'+entry.code,action,'$STUCK community access '+action,
-      'Sign in to view your community access details.','/c/stuck/?claim=1')
+    await updateSubscriber(env,h.ctx,'claim-'+entry.code,action,title+' community access '+action,
+      'Sign in to view your community access details.',page+'claim=1')
     return ok()
   }
   if(!owner)fail(403,'No community is active.')
+  if(path==='reset'&&sandbox&&mine){
+    changed(await q("UPDATE token_claims SET state='reset',profile=NULL WHERE id=? AND asset=? AND applicant=? AND state='approved'",owner.id,key,id).run())
+    return ok()
+  }
   if(path==='respond'){
     const sql=b.accept===true?'UPDATE token_members SET accepted=1 WHERE claim=? AND employee=? AND accepted=0':
       'DELETE FROM token_members WHERE claim=? AND employee=?'
@@ -195,7 +233,7 @@ export async function tokenCommunity(request,url,env,cors,h){
     const sent=await db.batch([q(`INSERT OR IGNORE INTO token_members(claim,employee,role)
       SELECT ?,?,? WHERE ${permitted} AND (SELECT COUNT(*) FROM token_members WHERE claim=?)<12`,owner.id,target.id,role,owner.id,id,owner.id),
       q(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type)
-        SELECT ?,'team_update','$STUCK team invitation',?,'stuck_community' WHERE changes()=1`,target.id,'Join the public team as '+role+'?')])
+        SELECT ?,'team_update',?,?,? WHERE changes()=1`,target.id,title+' team invitation','Join the public team as '+role+'?',legacy?'stuck_community':'token_community')])
     if(!sent[0].meta.changes)fail(409,'Already invited or the team has reached 12 members.')
     return ok()
   }
