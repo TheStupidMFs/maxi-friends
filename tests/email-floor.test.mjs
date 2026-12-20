@@ -28,7 +28,9 @@ const status=async(id,path,body,code)=>{
 test('Private Floor and staged public release',async t=>{
  t.mock.method(globalThis,'fetch',async()=>{throw Error('No live requests in this test')})
  const vars=JSON.parse(readFileSync(new URL('../backend/wrangler.jsonc',import.meta.url))).vars
- Object.assign(env,vars)
+ assert.ok(['open','private'].includes(vars.FLOOR_EMAIL_RELEASE))
+ // Exercise both policies independently of which one is being deployed.
+ Object.assign(env,vars,{FLOOR_EMAIL_RELEASE:'private',FLOOR_EMAIL_PAUSED:'no'})
  await t.test('Private post never enters the feed or sends alerts, including while paused',async()=>{
   await status(0,p,undefined,200)
   await status(0,p,{body:'no'},401)
@@ -80,6 +82,21 @@ test('Private Floor and staged public release',async t=>{
  const body='News for @other'
  await status(26,'/discovery/follow',{targetEmployeeId:27,following:true,notifications:true},200)
  const {id:postId}=await status(27,p,{body},201)
+ await t.test('A public email post reaches the second account without leaking private history',async()=>{
+  const items=(await status(25,p,undefined,200)).items
+  const published=items.find(item=>item.body==='Hello Floor')
+  assert.equal(published.authorEmployeeId,26)
+  for(const viewer of [0,25,26,27]){
+   const feed=(await status(viewer,p,undefined,200)).items
+   assert.ok(feed.some(item=>item.id===published.id))
+   assert.ok(!feed.some(item=>item.body==='private @other'||item.body==='premium'))
+  }
+  await status(25,reply,{postId:published.id,body:'Second account reply'},201)
+  assert.equal((await call(26,reply+'?postId='+published.id)).items[0].authorEmployeeId,25)
+  assert.equal(count("maxi_notifications WHERE employee_id=26 AND target_id=? AND notification_type='floor_reply'",published.id),1)
+  await status(26,p+'/delete',{postId:published.id},200)
+  assert.deepEqual((await call(25,p+'?postId='+published.id)).items,[])
+ })
  await t.test('Following, likes, reposts and replies deliver one alert each',async()=>{
   assert.equal((await call(26,p+'?following=1')).items[0].id,postId)
   const alerts=kind=>count('maxi_notifications WHERE notification_type=? AND target_id=?',kind,postId)
@@ -124,5 +141,14 @@ test('Private Floor and staged public release',async t=>{
   await status(28,action,restore,200)
   await status(27,p+'/delete',{postId},200)
   await status(28,action,restore,409)
+ })
+
+ await t.test('Configured rollout matches both the composer and publishing permission',async()=>{
+  Object.assign(env,vars)
+  const isOpen=vars.FLOOR_EMAIL_RELEASE==='open'&&vars.FLOOR_EMAIL_PAUSED!=='yes'
+  const shift=await status(26,'/shift/state',undefined,200)
+  assert.equal(shift.emailFloor,isOpen?'open':vars.FLOOR_EMAIL_RELEASE==='private'?'closed':'paused')
+  DB.db.exec("UPDATE employees SET created_at=datetime('now','-2 days') WHERE id=26")
+  await status(26,p,{body:'Configured mode rehearsal'},isOpen?201:403)
  })
 })
