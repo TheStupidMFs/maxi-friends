@@ -186,3 +186,9 @@ maxi-coverage{display:grid;gap:6px;padding:14px 16px;font-size:14px;line-height:
 maxi-coverage strong{color:#16377c}
 maxi-coverage[data-status=listed] strong:before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#07865a}
 maxi-coverage a{color:#123ec5;font-weight:750;padding:5px 0}
+.claim-message,.test-banner{padding:16px;overflow-wrap:anywhere}
+.test-banner{background:#fff2ad;color:#302810;border-radius:13px;margin:8px 0 14px;font-size:14px}
+.hub .name,.hub .proof,.hub #manage,.hub .claim-offer{overflow-wrap:anywhere;min-width:0}
+.hub #manage a.primary{margin-top:12px}
+.hub .proof code{white-space:normal;overflow-wrap:anywhere;display:block}
+.hub .chain{text-transform:capitalize}
