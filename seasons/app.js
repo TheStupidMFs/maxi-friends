@@ -1,6 +1,6 @@
 import '../moments/events.js'
 import {$,api,token,login,btn,e,link,sign,intro} from './ui.js'
-import * as views from './views.js?v=clear1'
+import * as views from './views.js?v=tools1'
 import {invite} from './invite.js'
 import {card,identity} from '../moments/cards.js?v=clear1'
 import {cosmetics,medals} from './rules.js'
@@ -163,6 +163,11 @@ view.addEventListener('submit',ev=>{
  action(f.querySelector('button[type=submit]')||f.querySelector('button.primary'),f.dataset.action,f.dataset.id,Object.fromEntries(new FormData(f)))
 })
 view.addEventListener('click',ev=>{
+ const jump=ev.target.closest('[data-market-jump]')
+ if(jump){
+  const target=view.querySelectorAll('.columns > div > .box')[Number(jump.dataset.marketJump)]
+  if(target){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'})}
+ }
  const el=ev.target.closest('[data-run]')
  if(el)action(el,el.dataset.run,el.dataset.id)
 })
@@ -180,3 +185,4 @@ window.addEventListener('storage',ev=>{if(!ev.key||ev.key==='maxi.employee.sessi
 window.addEventListener('pagehide',disconnect)
 window.addEventListener('pageshow',ev=>{if(ev.persisted)route()})
 route()
+

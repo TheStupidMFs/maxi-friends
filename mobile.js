@@ -248,11 +248,106 @@
  const nav=menu.querySelector('nav')
  nav.insertAdjacentHTML('beforebegin','<div class="v6tools"><input type="search" placeholder="Find a page" aria-label="Find a page">'+btn('v6hub',account?'Account':'Sign in')+'</div><div id="v6short"></div>')
  const search=menu.querySelector('input')
+ const sheet=document.createElement('link')
+ sheet.rel='stylesheet'
+ sheet.href='/member-tools.css?v=1'
+ document.head.append(sheet)
+ const links=new Map([...nav.querySelectorAll('a')].map(a=>[a.getAttribute('href'),a]))
+ const shortcuts=[
+  ['/desk/','Desk','Holdings & alerts','portfolio price assets dashboards creator stats referrals'],
+  ['/seasons/#markets','Analytics','Calls & wallets','convictions sentiment intelligence wallet feed briefing'],
+  ['/seasons/#store','Profile store','Badges & styles','customize designs nameplate background prism'],
+  ['/membership/','Membership','Plans & billing','cancel subscription upgrade apple pay manage benefits']
+ ]
+ const groups=[
+  ['Account & rewards',['/wallet','/career','/shift/#bank','/shift/','/shift/#bot','/community/#wrapped','/seasons/']],
+  ['Markets & tracking',['/markets/','/markets/?watchlist=1','/community/#calls','/community/#alerts','/community/']],
+  ['Community',['/district/','/district/?panel=handshakes','/community/#circles','/holder-chat','/seasons/#audio']],
+  ['Work & creators',['/creator-studio/','/calendar','/district/#projects','/seasons/#tasks','/work','/teams','/quick-find','/boardroom/','/boiler/']],
+  ['Help & more',['/support/','/coffee/','/terms/','/privacy/','https://x.com/maxifriendscom']]
+ ]
+ function extra(path,title,icon){
+  const a=links.get(icon).cloneNode(true)
+  a.href=path
+  a.replaceChildren(a.querySelector('svg'),title)
+  links.set(path,a)
+ }
+ extra('/seasons/#markets','Analytics','/markets/')
+ extra('/seasons/#store','Profile store','/profile')
+ extra('/shift/#bank','MAXI Bucks history','/wallet')
+ const quick=document.createElement('div'),plus=document.createElement('div')
+ quick.className='mt-quick'
+ plus.className='mt-plus'
+ plus.innerHTML='<strong>MAXI<span>+</span></strong>'
+ nav.prepend(quick,plus)
+ for(const path of ['/profile','/inbox','/alerts'])quick.append(links.get(path))
+ for(const [path,label,hint,keywords] of shortcuts){
+  const a=links.get(path)
+  a.dataset.keywords='maxi+ '+keywords
+  a.insertAdjacentHTML('beforeend','<small>'+hint+'</small>')
+  plus.append(a)
+ }
+ for(const [name,paths] of groups){
+  const group=document.createElement('details')
+  group.innerHTML='<summary>'+e(name)+'</summary>'
+  group.firstChild.prepend(links.get(paths[0]).querySelector('svg').cloneNode(true))
+  for(const path of paths)if(links.has(path))group.append(links.get(path))
+  if(name==='Community'&&menu.querySelector('.gs-menu'))group.append(menu.querySelector('.gs-menu'))
+  nav.append(group)
+ }
+ menu.classList.add('mf-grouped')
+ const result=$('#v6short')
+ result.setAttribute('role','status')
+ search.placeholder='Search tools and pages'
  search.oninput=()=>{
   const term=search.value.trim().toLowerCase()
-  for(const a of nav.children)a.hidden=!a.textContent.toLowerCase().includes(term)
-  menu.classList.toggle('searching',!!term)
-  $('#v6short').textContent=term&&![...nav.children].some(a=>!a.hidden)?'No pages found.':''
+  let found=0
+  for(const a of nav.querySelectorAll('a,button')){
+   const words=[a.textContent,a.dataset.keywords,a.closest('details')?.querySelector('summary').textContent].join(' ').toLowerCase()
+   a.hidden=!term.split(/\s+/).every(w=>words.includes(w))
+   if(!a.hidden)found++
+  }
+  for(const g of nav.querySelectorAll(':scope > div,details,.gs-menu')){
+   g.hidden=!g.querySelector('a:not([hidden]),button:not([hidden])')
+   if(g.tagName==='DETAILS'){
+    if(term){g.dataset.wasOpen??=String(g.open);g.open=!g.hidden}
+    else if(g.dataset.wasOpen){g.open=g.dataset.wasOpen==='true';delete g.dataset.wasOpen}
+   }
+  }
+  result.textContent=found?'':'No matches. Try billing, badges or alerts.'
+  menu.scrollTop=0
+ }
+ menu.addEventListener('close',()=>{for(const g of nav.querySelectorAll('details')){delete g.dataset.wasOpen;g.open=false}})
+ const host=$('main:is(#desk,#membership,#cm)')
+ if(host&&/^\/(desk|membership|seasons)\/?$/.test(location.pathname)){
+  const rail=document.createElement('nav')
+  rail.className='mt-rail'
+  rail.setAttribute('aria-label','MAXI+ shortcuts')
+  for(const [path,label] of shortcuts){
+   const a=document.createElement('a')
+   a.href=path
+   a.append(links.get(path).querySelector('svg').cloneNode(true),label)
+   rail.append(a)
+  }
+  host.prepend(rail)
+  function mark(){
+   const current=[...rail.children].find(a=>a.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,'')&&(!a.hash||a.hash===location.hash.split('?')[0]))
+   rail.hidden=!current
+   for(const a of rail.children)a.setAttribute('aria-current',a===current?'page':'false')
+   const sections=host.querySelector('#sections')
+   if(sections){
+    if(!sections.parentElement.matches('.mt-sections')){
+     const fold=document.createElement('details')
+     fold.className='mt-sections'
+     fold.innerHTML='<summary>All Seasons tools</summary>'
+     sections.before(fold)
+     fold.append(sections)
+    }
+    sections.parentElement.open=!current
+   }
+  }
+  mark()
+  window.addEventListener('hashchange',mark)
  }
  $('#v6hub').onclick=async ev=>{
   if(!token())return signIn()
@@ -265,11 +360,6 @@
   }finally{b.disabled=false}
  }
  menu.addEventListener('close',()=>{search.value='';search.oninput()})
- menu.addEventListener('toggle',()=>{
-  if(!menu.open||!hub)return
-  const choice=goals.find(r=>r[0]===localStorage.getItem(goalKey()))
-  if(choice)$('#v6short').innerHTML=link(choice[1],choice[2])
- })
  function active(){
   const path=location.pathname.replace(/\/$/,'')||'/'
   let found=false
