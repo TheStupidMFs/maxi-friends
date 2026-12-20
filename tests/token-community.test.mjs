@@ -231,6 +231,10 @@ function simulateServices(t){
   assert.ok(url.startsWith('https://api.stripe.com/v1/checkout/sessions'))
   const body=init.body
   if(body){
+   assert.equal(init.redirect,'manual')
+   assert.equal(body.has('payment_method_types[0]'),false)
+   assert.equal(body.get('allowed_payment_method_types[0]'),'card')
+   if(status.reject)return new Response('internal detail',{status:400,headers:{'request-id':'req_fixture'}})
    orders.push({body,auth:init.headers.Authorization})
    const live=init.headers.Authorization.startsWith('Bearer rk_live_')
    status.session={id:live?'cs_live_fixture':'cs_test_fixture',mode:'payment',client_reference_id:body.get('client_reference_id'),
@@ -308,7 +312,8 @@ test('private test account, strict test key and session, sandbox return and rese
  assert.equal(auth,'Bearer rk_test_mock')
  assert.equal(body.get('automatic_tax[enabled]'),'false')
  assert.ok(body.get('success_url').includes('sandbox=1&claim=1&return=paid'))
- assert.equal(body.get('line_items[0][price_data][unit_amount]'),'4999')
+ assert.equal(body.get('line_items[0][price]'),'price_1UomYJRUQk8zDRLtoWXryKyI')
+ assert.equal(body.get('mode'),'payment')
  Object.assign(status.session,{livemode:true,status:'complete',payment_status:'paid',amount_total:4999})
  await trial('status',{id},3,503)
  status.session.livemode=false
@@ -323,4 +328,26 @@ test('private test account, strict test key and session, sandbox return and rese
  config.PLUS_TEST_KEY='rk_live_wrong'
  await trial('start',{},3,503)
  assert.equal(orders.length,1)
+})
+
+test('STUCK reserved sandbox claim retries Stripe rejection without exposing provider details',async t=>{
+ const {call,db}=fixture(t,{CLAIM_CHECKOUT:'preview',PLUS_CHECKOUT:'closed',PLUS_TEST_KEY:'rk_test_mock'})
+ const {orders,status}=simulateServices(t)
+ db.exec("CREATE TABLE mf_logins(account,kind,subject); UPDATE employee_sessions SET wallet_address='member:preview' WHERE employee_id=3")
+ const source=await (await import('node:fs/promises')).readFile(new URL('../backend/monthly-preview.js',import.meta.url),'utf8')
+ db.prepare("INSERT INTO mf_logins VALUES('member:preview','email',?)").run(source.match(/const tester='([^']+)'/)[1])
+ const trial=(path,body,code)=>call(path+'?sandbox=1',body,3,code)
+ const {code}=await trial('start',{})
+ await trial('simulate',{code})
+ const {id}=(await trial('profile')).application
+ status.reject=true
+ const rejected=await trial('checkout',{id},409)
+ assert.match(rejected.error,/Stripe rejected.*req_fixture/)
+ assert.doesNotMatch(rejected.error,/internal detail/)
+ status.reject=false
+ assert.equal((await trial('checkout',{id})).url,status.session.url)
+ assert.equal((await trial('checkout',{id})).url,status.session.url)
+ assert.equal(orders.length,1)
+ assert.equal(orders[0].body.get('success_url'),'https://maxifriends.com/c/stuck/?sandbox=1&claim=1&return=paid')
+ assert.equal((await trial('profile')).claimed,false)
 })
