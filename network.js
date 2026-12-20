@@ -352,6 +352,12 @@
       footer.insertAdjacentHTML('beforeend','<div class="mf-service-links" role="navigation" aria-label="Help and policies">'+serviceLinks+'</div>')
     }
     if(rail&&!rail.querySelector('.mf-discovery')){
+      if(!$('link[href^="/floor-rail.css"]')){
+        const stylesheet=document.createElement('link')
+        stylesheet.rel='stylesheet'
+        stylesheet.href='/floor-rail.css?v=1'
+        document.head.append(stylesheet)
+      }
       const zone=document.createElement('section')
       zone.className='mf-discovery'
       zone.innerHTML='<div class="mf-saved"></div><div class="mf-interest"></div><div class="mf-news">Loading headlines…</div>'
