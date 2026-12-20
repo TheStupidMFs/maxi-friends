@@ -187,11 +187,27 @@ function markLive(){
  }
 }
 document.addEventListener('maxi:live-hosts',ev=>{liveHosts=new Set(ev.detail);markLive()})
+const updatesFor=new WeakMap()
+function communityUpdates(feed){
+ const key=token()||''
+ if(updatesFor.get(feed)===key)return
+ updatesFor.set(feed,key)
+ feed.querySelector('.team-bulletins')?.remove()
+ api('/token/community/directory?view=floor').then(({items})=>{
+  if(!feed.isConnected||!items.length||updatesFor.get(feed)!==key)return
+  const row=add(feed,'team-bulletins','')
+  row.style.cssText='display:flex;overflow-x:auto;gap:10px;padding:10px 0;scroll-snap-type:x proximity;scrollbar-width:thin'
+  row.setAttribute('aria-label','Community updates')
+  row.innerHTML=items.map(x=>`<a href="${esc(x.url)}" style="scroll-snap-align:start;flex:0 0 min(84%,330px);background:#f0f4ff;padding:14px 16px;border-radius:15px;text-decoration:none;color:#112047;overflow-wrap:anywhere"><small style="display:block;color:#1544c9;font-weight:750;margin-bottom:6px">$${esc(x.symbol)} · ${x.following?'Following':'Team update'} · ${new Date(x.created).toLocaleDateString()}</small><strong>${esc(x.title)}</strong></a>`).join('')
+  feed.prepend(row)
+ }).catch(()=>{})
+}
 function mount(){
  const box=$('.floor-main .floor-composer')
  if(box)composer(box)
  const feed=$('.floor-main .feed')
  if(!feed)return
+ communityUpdates(feed)
  if(!feed.querySelector('.floor-sort')){
   const nav=add(feed,'floor-sort','<small></small>')
   feed.prepend(nav)
