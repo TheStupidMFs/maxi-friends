@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Token community | Maxi Friends</title>
+  <meta name="description" content="Visit a community on Maxi Friends, explore its chart and meet its team.">
+  <link rel="stylesheet" href="/markets/markets.css?v=shift1">
+  <link rel="stylesheet" href="/network.css?v=bell10">
+  <link rel="stylesheet" href="/maxi-brand.css?v=1">
+  <link rel="stylesheet" href="/mobile.css?v=6">
+  <link rel="stylesheet" href="/social.css?v=2">
+  <link rel="stylesheet" href="/c/stuck/page.css?v=claims2">
+<link rel="stylesheet" href="/ui.css?v=ticket2">
+</head>
+<body>
+    <header class="market-topbar">
+      <a class="market-brand" href="/" aria-label="Maxi Friends Floor">
+        <img src="/assets/maxi-wordmark.svg" alt="Maxi Friends">
+      </a>
+      <nav aria-label="Main navigation"><a href="/">Floor</a><a class="active" aria-current="page" href="/markets/">Markets</a><a href="/live/">Live</a><a href="/district/">Network</a><button type="button" data-more aria-haspopup="dialog">Menu</button></nav>
+      <button id="account-action" class="account-action" type="button">Sign in</button>
+    </header>
+
+    <main class="hub" id="community">
+      <div class="trail hub-row"><a href="/markets/">Markets</a><button data-action="share">Copy link</button></div>
+      <section class="hero panel" id="identity" aria-label="Community profile"><h1>Checking contract…</h1></section>
+      <div id="invitation"></div>
+      <div class="columns">
+        <div>
+          <div id="featured"></div>
+          <div id="pinned"></div>
+          <section class="panel stream">
+            <nav id="tabs" aria-label="Community sections"></nav>
+            <div id="feed" aria-live="polite"></div>
+          </section>
+          <section class="panel" id="about"></section>
+        </div>
+        <aside>
+          <section class="panel quote" id="market"></section>
+          <div id="manage"></div>
+        </aside>
+      </div>
+      <p class="byline">Market data may be delayed. Manager access confirms control of a project channel. Maxi Friends does not endorse tokens.</p>
+    </main>
+    <dialog id="sheet" class="hub" aria-labelledby="heading">
+      <header class="hub-row"><h2 id="heading"></h2><button aria-label="Close" data-action="dismiss">×</button></header>
+      <div id="sheet-content"></div>
+      <div id="error" role="alert"></div>
+    </dialog>
+    <div class="hub" id="feedback" role="status"></div>
+    <nav class="market-mobile-nav" aria-label="Mobile navigation" hidden></nav>
+    <script src="/account-guard.js?v=6"></script>
+    <script src="/network.js?v=marks1"></script>
+    <script type="module" src="/c/stuck/page.js?v=claims2"></script>
+</body>
+</html>
