@@ -162,6 +162,13 @@ function createProfile(page,identity,data,own){
  const streak=data.streak>0&&(own||style.showStreak)?'<span class="ps-streak">'+icon('star')+Number(data.streak)+'-day streak'+(own&&!style.showStreak?' · only you':'')+'</span>':''
  sub.querySelector('.ps-details').innerHTML=(joined?'<span>Joined '+joined+'</span>':'')+streak+
  (!own&&!preview?link('/district/?pitch='+owner,'Pitch a project'):'')
+ api('/token/community/directory?view=passport&member='+owner).then(({items})=>{
+  if(!sub.isConnected||!items.length)return
+  const passport=document.createElement('div')
+  passport.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0'
+  passport.innerHTML='<strong>Community passport</strong>'+items.map(r=>'<a style="padding:7px 11px;background:#edf2ff;border-radius:12px;color:#153ea6;font-size:13px" href="'+e(r.url)+'"><b>$'+e(r.symbol)+'</b> · '+e(r.role)+'</a>').join('')
+  sub.querySelector('.ps-details').after(passport)
+ }).catch(()=>{})
  let tab='Overview'
  function content(){
   const cv=$('.shift-cv')?.showcase||{},p=cv.profile||{},f=style.feature
