@@ -42,6 +42,36 @@ function arrange(){
  for(const el of document.querySelectorAll('#d-news'))clearTimeout(el.newsTimer)
  $('#board').innerHTML=p.order.filter(k=>!p.hidden.includes(k)).map(k=>`<section class="${k==='brief'?'wide':''}"><h2>${titles[k]}</h2><div id="d-${k}">Loading…</div></section>`).join('')
  render()
+ let jump=$('#desk-jump')
+ if(!jump){
+  jump=document.createElement('div')
+  jump.id='desk-jump'
+  jump.className='mt-jump'
+  $('#message').before(jump)
+ }
+ const visible=names.filter(k=>!p.hidden.includes(k))
+ function go(id){
+  const target=id==='portfolio'?$('#portfolio'):$('#d-'+id)?.parentElement
+  if(!target)return
+  target.tabIndex=-1
+  target.focus({preventScroll:true})
+  target.scrollIntoView({block:'start'})
+ }
+ jump.replaceChildren()
+ for(const [id,label] of [['portfolio','Portfolio'],['alerts','Price alerts'],['wallets','Wallets']]){
+  if(!visible.includes(id==='portfolio'?'markets':id))continue
+  const b=document.createElement('button')
+  b.type='button';b.textContent=label;b.onclick=()=>go(id)
+  jump.append(b)
+ }
+ if(visible.length){
+  const pick=document.createElement('select')
+  pick.setAttribute('aria-label','Jump to Desk section')
+  pick.add(new Option('Jump to section',''))
+  for(const k of visible)pick.add(new Option(titles[k],k))
+  pick.onchange=()=>{if(pick.value)go(pick.value);pick.value=''}
+  jump.append(pick)
+ }
 }
 function layout(){
  $('#layout').innerHTML='<label><input type="checkbox" data-home="1" '+(localStorage.getItem('mf.deskAfter.'+d.owner)?'checked':'')+'> Offer Desk after clock-in on this device</label>'+p.order.map((k,i)=>`<div class="row"><label><input type="checkbox" data-show="${k}" ${p.hidden.includes(k)?'':'checked'}>${titles[k]}</label>${i?button('up','Up',i):''}${i<p.order.length-1?button('down','Down',i):''}</div>`).join('')+'<small>Changes save to your membership.</small>'
@@ -62,7 +92,7 @@ const options=()=>'<select name="symbol" aria-label="Market">'+(prices?.assets||
 const amount=hint=>`<input aria-label="${hint}" required type="number" step="any" min="0" name="amount" placeholder="${hint}">`
 const quote=s=>prices?.assets?.find(a=>a.symbol===s&&a.priceUsd>0)
 const pct=n=>Number.isFinite(n)?`<span class="${n>=0?'up':'down'}">${n>0?'+':''}${n.toFixed(2)}%</span>`:''
-function market(){
+function market(only){
  const tracked=watch?.items||[]
  const list=p.boards[selected]?.coins.map(symbol=>({symbol}))||tracked
  const items=list.length?list:(selected<0?['BTC','ETH','SOL'].map(symbol=>({symbol})):[])
@@ -72,15 +102,15 @@ function market(){
  const total=p.holdings.reduce((sum,x)=>sum+x.amount*(quote(x.symbol)?.priceUsd||0),0)
  const complete=p.holdings.every(x=>quote(x.symbol))
  set('brief',`<p>Welcome, <b>${e(d.name)}</b>. ${mover?e(mover.symbol)+' moved the most among your priced assets over 24h at '+pct(mover.change24h)+'.':'Open Markets to follow your first assets.'} ${hits.length?'<b>'+hits.length+' price conditions met.</b>':''}</p><div class="actions"><a class="btn primary" href="/">Visit the Floor</a><a class="btn" href="/seasons/#markets">Conviction analytics</a>${button('refresh','Refresh prices')}</div><small>${prices?((prices.stale?'Delayed · ':'')+'Market snapshot · '+new Date(prices.updatedAt).toLocaleString()):'Price data unavailable'} · ${d.holder?'Holder access':'MAXI+'}</small>`)
- set('markets',`<div class="actions">${button('board','Watching',-1,selected===-1?'primary':'')}${p.boards.map((b,i)=>button('board',b.name,i,selected===i?'primary':'')).join('')}</div>
+ if(only!=='alerts')set('markets',`<div class="actions">${button('board','Watching',-1,selected===-1?'primary':'')}${p.boards.map((b,i)=>button('board',b.name,i,selected===i?'primary':'')).join('')}</div>
  ${!tracked.length&&selected<0?'<small>'+(watch?'Starter markets':'Watchlist unavailable · starter markets')+'</small>':''}
  ${items.map(x=>{const a=!x.chainId&&quote(x.symbol);return row('<a href="'+(x.chainId?'/markets/?dex='+encodeURIComponent(x.assetKey):coin(x.symbol))+'">'+coinImage(x)+e(x.symbol)+'</a>',a?money(a.priceUsd)+' '+pct(a.change24h):'Open chart')}).join('')}
  <p>${link('/markets/?watchlist=1','Edit watchlist')}</p>${selected>=0?button('deleteBoard','Remove dashboard',selected):''}
  ${fold('Save a market dashboard',form('board',input('name','Dashboard name',24)+input('coins','Tickers, e.g. BTC SOL',1500),'Save dashboard')+'<small>Up to eight dashboards of quoted assets.</small>')}
- <h3>Private portfolio</h3>${p.holdings.length?'<b>'+(complete?money(total):'Incomplete prices')+'</b>':''}
+ <h3 id="portfolio">Private portfolio</h3>${p.holdings.length?'<b>'+(complete?money(total):'Incomplete prices')+'</b>':''}
  ${p.holdings.map((x,i)=>row(e(x.amount)+' '+e(x.symbol),button('removeHolding','Remove',i))).join('')}
  ${prices?fold('Add a holding',form('holding',options()+amount('Units'),'Add holding')):''}`)
- set('alerts','<p>Checks USD prices every minute while Desk is visible. Up to 50 conditions.</p>'+p.alerts.map((x,i)=>row((hits.includes(x)?'<b class="up">Met · </b>':'')+e(x.symbol)+' '+x.side+' '+money(x.price),button('removeAlert','Remove',i))).join('')+
+ if(only!=='markets')set('alerts','<p>Checks USD prices every minute while Desk is visible. Up to 50 conditions.</p>'+p.alerts.map((x,i)=>row((hits.includes(x)?'<b class="up">Met · </b>':'')+e(x.symbol)+' '+x.side+' '+money(x.price),button('removeAlert','Remove',i))).join('')+
  (prices?form('alert',options()+'<select name="side" aria-label="Direction"><option>above</option><option>below</option></select>'+amount('Price in USD'),'Save alert'):'<small>Refresh prices to add an alert.</small>'))
 }
 function walletPanel(){
@@ -133,7 +163,7 @@ async function init(){
  invitation()
  if(!d?.active)return preview()
  p=d.prefs;p.order=[...new Set([...p.order,...names])]
- $('#tools').innerHTML=button('custom','Customize','','primary')+'<a class="btn" href="/membership/">Membership</a>'
+ $('#tools').innerHTML=button('custom','Customize','','primary')
  arrange()
  refresh();activity()
  schedule=await api('/floor/scheduled').catch(()=>null)
@@ -194,8 +224,8 @@ async function submit(k,v,f){
   return change(x=>x.boards.push({coins,name:v.name}),()=>{selected=p.boards.length-1;market()})
  }
  if(!(Number(v.amount)>0))throw Error('Enter a positive amount.')
- if(k==='holding')return change(x=>x.holdings.push({symbol:v.symbol,amount:Number(v.amount)}),market)
- if(k==='alert')return change(x=>x.alerts.push({symbol:v.symbol,price:Number(v.amount),side:v.side}),market)
+ if(k==='holding')return change(x=>x.holdings.push({symbol:v.symbol,amount:Number(v.amount)}),()=>{market('markets');notice('Holding saved to your private portfolio.')})
+ if(k==='alert')return change(x=>x.alerts.push({symbol:v.symbol,price:Number(v.amount),side:v.side}),()=>{market('alerts');notice('Price alert saved.')})
 }
 $('#desk').onclick=async ev=>{
  const b=ev.target.closest('[data-act]')
@@ -230,3 +260,4 @@ $('#layout').onchange=ev=>{
 window.addEventListener('storage',()=>{if(!same())location.reload()})
 window.addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})
 init().catch(err=>{$('#board').innerHTML='<p>'+e(err.message)+' '+button('login','Sign in again')+'</p>'})
+
