@@ -13,6 +13,7 @@
   }],
   "vars": {
     "PLUS_CHECKOUT": "closed",
+    "CLAIM_CHECKOUT": "preview",
     "PLUS_PRIVATE_PASS": "resumed",
     "CLOUDFLARE_ACCOUNT_ID": "b5ec79870768d72a41b9c987191ea09e"
   }
