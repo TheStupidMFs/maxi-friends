@@ -175,7 +175,8 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
     body.inert=true
     try{await task()}
     catch(err){
-      error.textContent=/personnel system/i.test(err.message)?'We couldn’t confirm this request. Refresh the page to check its status before trying again.':err.message||'Please try again.'
+      const payment=state.data?.application?.state==='reserved'
+      error.textContent=/personnel system/i.test(err.message)&&payment?'We couldn’t check your payment. Your spot is saved. Use Check payment status before paying again.':/personnel system/i.test(err.message)?'We couldn’t confirm this request. Refresh the page to check its status before trying again.':err.message||'Please try again.'
     }
     finally{body.inert=false;busy=false}
   }
