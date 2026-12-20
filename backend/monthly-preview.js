@@ -2,6 +2,7 @@
 // Kept separate from live membership tables, referral credit and daily rewards.
 const tester='93972838c0adefadc90798e2d59a39f6ad8d749c58d70ed65c205218e42102bb'
 const monthly='price_1Un6jKRUQk8zDRLtYKjcDdv6'
+const yearly='price_1Un6k4RUQk8zDRLt3oPQqCYi'
 const home='https://maxifriends.com/membership/'
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
 const invalid=()=>fail(409,'Unable to verify this sandbox session. Refresh My Membership and retry.')
@@ -48,13 +49,15 @@ export async function preview(request,env,cors,h){
  const {action:command,agree}=await h.readJson(request,512)||{}
  const wallet=typeof command==='string'&&command.startsWith('wallet-')
  const decline=typeof command==='string'&&command.startsWith('decline-')
- const action=decline?command.slice(8):wallet?command.slice(7):command
- const back=decline?home+'?decline=1':wallet?home+'?wallet=1':home
- const resultUrl=back+(wallet||decline?'&':'?')+'preview='
+ const annual=typeof command==='string'&&command.startsWith('annual-')
+ const plan=annual?{id:yearly,cents:4999,interval:'year'}:{id:monthly,cents:499,interval:'month'}
+ const action=annual?command.slice(7):decline?command.slice(8):wallet?command.slice(7):command
+ const back=annual?home+'?annual=1':decline?home+'?decline=1':wallet?home+'?wallet=1':home
+ const resultUrl=back+(annual||wallet||decline?'&':'?')+'preview='
  if(!['status','start','portal'].includes(action)||action==='start'&&agree!==true)fail(400,'Review the test plan first.')
  const ok=data=>h.json({success:true,...data},200,cors)
  // The private wallet run must never replace the original card trial.
- const table=decline?'decline_preview':wallet?'wallet_preview':'monthly_preview'
+ const table=annual?'annual_preview':decline?'decline_preview':wallet?'wallet_preview':'monthly_preview'
  const db=env.DB
  await db.prepare(`CREATE TABLE IF NOT EXISTS ${table}(owner INTEGER PRIMARY KEY, attempt TEXT UNIQUE, expires INTEGER, checkout TEXT)`).run()
  const read=()=>db.prepare(`SELECT * FROM ${table} WHERE owner=?`).bind(owner).first()
@@ -66,8 +69,8 @@ export async function preview(request,env,cors,h){
    const sub=cs.subscription,item=sub?.items?.data?.[0],price=item?.price
    if(!sub||sub.livemode!==false||!/^cus_[a-zA-Z0-9]+$/.test(cs.customer)||sub.customer!==cs.customer||
      sub.metadata?.preview!==row.attempt||sub.items?.data?.length!==1||item?.quantity!==1||
-     price?.id!==monthly||price.livemode!==false||price.unit_amount!==499||price.currency!=='usd'||
-     price.recurring?.interval!=='month'||price.recurring.interval_count!==1)invalid()
+     price?.id!==plan.id||price.livemode!==false||price.unit_amount!==plan.cents||price.currency!=='usd'||
+     price.recurring?.interval!==plan.interval||price.recurring.interval_count!==1)invalid()
    if(action==='portal'){
     const result=await stripe(env,'billing_portal/sessions',{customer:cs.customer,return_url:back+'#plus'})
     if(!result.url?.startsWith('https://billing.stripe.com/'))invalid()
@@ -96,7 +99,7 @@ export async function preview(request,env,cors,h){
  row=await read()
  if(!row||row.checkout)fail(409,'Refresh to resume your test.')
  const cs=await stripe(env,'checkout/sessions',{mode:'subscription',payment_method_collection:'always',
-  'line_items[0][price]':monthly,'line_items[0][quantity]':'1',
+  'line_items[0][price]':plan.id,'line_items[0][quantity]':'1',
   ...(decline?{'allowed_payment_method_types[0]':'card'}:{'subscription_data[trial_period_days]':'7'}),
   'subscription_data[metadata][preview]':row.attempt,client_reference_id:row.attempt,
   success_url:resultUrl+'return#plus',cancel_url:resultUrl+'cancel#plus',expires_at:row.expires
