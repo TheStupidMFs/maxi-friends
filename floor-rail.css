@@ -1,0 +1,132 @@
+/* The mobile market drawer reuses the content but has its own layout. */
+.parity-shell .discovery-rail {
+  --blue:#1646d8;
+  --ink:#111b32;
+  --muted:#536079;
+  --rule:#e6e8ed;
+  --sky:#edf3ff;
+  color:var(--ink);
+  gap:14px;
+}
+.discovery-rail .floor-filters {
+  order:-2;
+  display:flex;
+  border-radius:14px;
+  background:#f2f3f6;
+  padding:4px;
+  gap:2px;
+}
+.discovery-rail .floor-filters button {
+  flex:1 0 auto;
+  border:0;
+  background:none;
+  border-radius:11px;
+  padding:10px 6px;
+  color:var(--muted);
+  font:750 13px/1.2 Inter,Arial,sans-serif;
+  cursor:pointer;
+}
+.discovery-rail .floor-filters button:hover {background:white;color:var(--blue)}
+.discovery-rail .floor-filters button[aria-pressed=true] {background:var(--blue);color:white;box-shadow:0 2px 5px #133a9d30}
+body .discovery-rail[data-section=People] :is(.mf-discovery,.maxi-market-rail),
+body .discovery-rail[data-section=News] :is(.rail-section,.mf-discovery>div:not(.mf-news)),
+body .discovery-rail[data-section=Markets] :is(.rail-section:not(.maxi-market-rail),.mf-news,.gs-sidebar) {display:none!important}
+.discovery-rail :is(a,button):focus-visible {outline:3px solid #da8700;outline-offset:-3px}
+.discovery-rail .mf-discovery {grid-template-columns:minmax(0,1fr);gap:14px}
+.parity-shell .discovery-rail .rail-section,
+.discovery-rail .mf-discovery>div:not(:empty) {
+  background:#fff;
+  border:1px solid var(--rule);
+  border-radius:19px;
+  box-shadow:0 4px 14px #14295609;
+}
+.discovery-rail .mf-discovery>div.gs-sidebar:not(:empty) {padding:0;border:none;box-shadow:none;margin:0}
+.discovery-rail .gs-sidebar .gs-actions {display:grid;grid-template-columns:1.3fr 1fr;gap:7px}
+.discovery-rail .gs-sidebar .gs-btn {padding:10px 3px;min-width:0;border-radius:12px}
+.discovery-rail .mf-discovery strong,.parity-shell .discovery-rail .rail-section h2 {
+  font:850 18px/1.22 Inter,Arial,sans-serif;
+  letter-spacing:-.65px;
+  color:var(--ink);
+}
+.discovery-rail .mf-discovery>div.mf-saved:not(:empty) {
+  background:linear-gradient(118deg,transparent 68%,#ffffff12 68% 73%,transparent 73% 76%,#ffffff10 76% 78%,transparent 78%),
+    linear-gradient(115deg,#112e95,#164cf0);
+  border:0;
+  color:white;
+}
+.discovery-rail .mf-saved header {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.discovery-rail .mf-saved strong {color:white}
+.discovery-rail .mf-saved strong:before {
+  content:"";display:inline-block;width:18px;height:18px;margin-right:7px;background:#ffdc38;
+  clip-path:polygon(50% 0,64% 33%,100% 37%,73% 61%,81% 98%,50% 79%,19% 98%,27% 61%,0 37%,36% 33%);vertical-align:-1px
+}
+.discovery-rail .mf-saved header a {background:none;color:white;padding:6px 0 6px 6px;text-decoration:underline;text-underline-offset:3px}
+.discovery-rail .mf-saved>div {margin:12px 0 0;gap:6px}
+.discovery-rail .mf-saved>div a {
+  display:flex;align-items:center;padding:7px 8px;background:white;color:var(--ink);border-radius:11px;
+  font-size:12px;overflow-wrap:anywhere;max-width:100%;flex:auto;justify-content:center
+}
+.discovery-rail .mf-saved>div a:hover {background:#ffec94}
+.discovery-rail .mf-token {border-radius:50%;flex:none}
+.discovery-rail .mf-interest strong,.discovery-rail .mf-news strong,
+.parity-shell .discovery-rail .rail-section:has(.rail-more) h2 {display:flex;align-items:center;gap:9px}
+.discovery-rail .mf-interest strong:before,.discovery-rail .mf-news strong:before,
+.parity-shell .discovery-rail .rail-section:has(.rail-more) h2:before {
+  content:"";display:block;width:14px;height:15px;transform:skew(-18deg);
+  background:linear-gradient(90deg,var(--blue) 55%,transparent 55% 70%,#ffcf16 70%);flex:none;margin-left:2px
+}
+.discovery-rail .mf-discovery>div.mf-interest:not(:empty) {padding:16px 14px 9px}
+.discovery-rail .mf-interest strong {margin-bottom:6px}
+.discovery-rail .mf-interest a {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;position:relative;align-items:center;
+  padding:11px 2px 13px;gap:4px;color:var(--muted);font-variant-numeric:tabular-nums;border:0
+}
+.discovery-rail .mf-interest b {color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+.discovery-rail .mf-interest .mf-token {width:23px;height:23px;margin-right:7px}
+.discovery-rail .mf-interest i {
+  position:absolute;bottom:2px;left:2px;right:2px;height:3px;border-radius:3px;
+  background:linear-gradient(to right,var(--blue) var(--share),#eff1f6 var(--share))
+}
+.discovery-rail .mf-interest a:hover b,.discovery-rail .mf-interest a:hover {color:var(--blue)}
+.discovery-rail .mf-news a {
+  position:relative;padding:12px 19px 12px 0;color:var(--ink);font:700 14px/1.4 Inter,Arial,sans-serif;
+  letter-spacing:-.2px;gap:6px;border-color:var(--rule)
+}
+.discovery-rail .mf-news a:first-of-type {
+  background:#fff6d5;border:0;border-radius:13px;margin:12px -4px 1px;
+  padding:13px 24px 13px 12px;font-size:15px
+}
+.discovery-rail .mf-news a:after {
+  content:"";width:12px;height:12px;position:absolute;right:1px;top:16px;
+  background:linear-gradient(currentColor,currentColor) right top/100% 2px no-repeat,
+    linear-gradient(currentColor,currentColor) right top/2px 100% no-repeat,
+    linear-gradient(135deg,transparent 44%,currentColor 45% 55%,transparent 56%);color:var(--blue)
+}
+.discovery-rail .mf-news a:first-of-type:after {right:10px}
+.discovery-rail .mf-news small,.discovery-rail .mf-news p {font-size:12px;color:var(--muted);letter-spacing:0}
+.discovery-rail .mf-news a:first-of-type small {order:-1;color:#72500b;font-weight:700}
+.discovery-rail .mf-news a:hover {color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+.parity-shell .discovery-rail .rail-person {padding:9px 16px;color:var(--ink)}
+.parity-shell .discovery-rail .rail-person img {box-shadow:0 0 0 2px white,0 0 0 4px #e0e8ff}
+.parity-shell .discovery-rail .rail-person b {font-size:14px}
+.parity-shell .discovery-rail .rail-person small {font-size:12px;color:var(--muted)}
+.parity-shell .discovery-rail .rail-person em {color:var(--blue);background:var(--sky);padding:8px 14px;font-size:12px}
+.parity-shell .discovery-rail .rail-person:hover {background:#f6f9ff}
+.parity-shell .discovery-rail .rail-person:is(:hover,:focus-visible) em {color:white;background:var(--blue)}
+.discovery-rail .rail-more {margin:8px 14px 0;padding:12px;text-align:center;background:var(--sky);border-radius:12px;color:var(--blue);font-weight:750;font-size:13px}
+.discovery-rail .rail-more:hover {background:#dce7ff}
+.parity-shell .discovery-rail .maxi-market-rail {border-color:var(--rule)!important;border-top:4px solid #ffd127!important;background:linear-gradient(#fffbef,white 45%)}
+.discovery-rail .market-overview header small {font-size:10px}
+.discovery-rail .market-overview header h2 {margin:5px 0 0}
+.discovery-rail .market-assets .market-quote {grid-template-columns:42px minmax(0,1fr) auto;padding:9px 0}
+.discovery-rail .market-quote :is(b,span,em) {font-size:13px}
+.discovery-rail .market-quote em {background:#f3f5f9;padding:5px 7px;border-radius:8px}
+.discovery-rail .market-quote em.up {background:#e2f8ee;color:#08714e}
+.discovery-rail .market-quote em.down {background:#ffebed;color:#ba2438}
+.discovery-rail :is(.market-live-dot,.market-stale) {font-size:9px}
+.discovery-rail .market-overview footer,.discovery-rail>footer {font-size:12px;color:var(--muted)}
+.discovery-rail .live-pulse>div {background:#f4f6fb}
+.discovery-rail .live-pulse>div small {font-size:9px}
+.discovery-rail .market-rail-link {font-size:12px}
+.mf-mini-brief .mf-interest .mf-token {width:20px;height:20px;margin-right:6px;vertical-align:middle}
+.mf-mini-brief .mf-interest i {display:none}
