@@ -173,7 +173,13 @@ test('Private pass only applies to the verified tester before expiry, and cannot
  await assert.rejects(wear(),/Denied/)
  assert.equal(DB.db.prepare('SELECT item FROM sx_wear WHERE owner=25').get().item,'prism')
  assert.deepEqual(DB.db.prepare('SELECT amount FROM shift_ledger ORDER BY day').all().map(r=>r.amount),[25,50])
- delete env.PLUS_PRIVATE_PASS
+ // The Worker deploy uses --keep-vars. Removing the key can retain 'paused'.
+ env.PLUS_PRIVATE_PASS='resumed'
+ assert.equal((await member()).plus.privatePass,true)
+ assert.equal((await member()).plus.open,false)
+ assert.equal(await entitlement(env,26),null)
+ assert.equal(DB.db.prepare('SELECT item FROM sx_wear WHERE owner=25').get().item,'prism')
+ assert.deepEqual(DB.db.prepare('SELECT amount FROM shift_ledger ORDER BY day').all().map(r=>r.amount),[25,50])
  assert.equal((await openDesk()).active,true)
  assert.equal((await member()).dailyBucks,50)
  Date.now.mock.mockImplementation(()=>end)
