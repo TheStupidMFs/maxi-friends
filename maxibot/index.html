@@ -9,6 +9,7 @@
 *{box-sizing:border-box}body{--ink:#151619;--blue:#1746db;--sun:#ffdb3c;margin:0;color:var(--ink);background:#fffaf1;font:16px/1.45 Inter,Arial,sans-serif}
 main,nav{width:min(1080px,92%);margin:auto}header{border-bottom:2px solid;background:#fffdf7}nav,.bar,.links{display:flex;align-items:center;justify-content:space-between;gap:14px}nav{height:74px}a{color:inherit;text-decoration:none;font-weight:800}a:hover{text-decoration:underline}nav img{width:42px;vertical-align:middle;margin-right:8px}.brand,h1,h2,.big{font-family:"Archivo Black",Arial,sans-serif;font-weight:900;letter-spacing:-.045em}.brand{font-size:21px}main{padding:34px 0 54px}.hero,section,aside{border:2px solid var(--ink);border-radius:24px;background:white;overflow:hidden}.hero{position:relative;background:var(--blue);color:white;padding:clamp(22px,4vw,50px);isolation:isolate}.hero svg{width:37%;position:absolute;right:2%;top:0;height:100%;z-index:-1}h1{font-size:clamp(42px,6.8vw,80px);line-height:.98;margin:18px 0}h1 span{color:var(--sun)}.hero p{max-width:54%;margin-bottom:0}.tag{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.grid{display:grid;grid-template-columns:1.7fr 1fr;gap:22px;margin-top:24px;align-items:start}section,aside{padding:26px}h2{font-size:26px;margin:0;line-height:1.14}.bar{flex-wrap:wrap}.pill{color:var(--blue);background:#edf2ff;padding:6px 12px;border-radius:20px}#rows{margin:22px 0}.row{display:grid;grid-template-columns:42px 1fr 58px 58px;align-items:center;padding:16px 6px;border-bottom:1px solid #ddd;font-weight:700;overflow-wrap:anywhere}.row:first-child{background:#fff6c8;border-radius:10px}.row span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}.muted,small{color:#595c64;font-size:14px}.empty{border-block:1px solid #ddd;padding:28px 0}.empty b{font-size:20px}.empty p{margin-bottom:0}details{margin-top:18px}summary{font-weight:700;cursor:pointer}aside{background:var(--sun);margin-bottom:18px}aside p{font-size:23px;line-height:1.26;margin:18px 0}.cta{display:inline-block;background:var(--ink);color:white;border-radius:12px;padding:12px 16px;font-size:14px}.links{margin-top:28px;flex-wrap:wrap}.links a{color:var(--blue)}[hidden]{display:none!important}
 @media(max-width:740px){.grid{grid-template-columns:1fr;gap:16px}section,aside{padding:19px}.hero p{max-width:100%;font-size:14px}.hero svg{height:55%;top:10%;width:30%}.hero h1{font-size:9vw}.brand{font-size:17px}nav{height:62px;font-size:13px}.brand img{width:32px}main{padding-top:18px}.row{grid-template-columns:33px 1fr 43px 48px;font-size:14px}h2{font-size:22px}.grid{margin-top:16px}}
+.past{margin-top:22px}.past summary{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid #ddd}.past summary:after{content:'+';color:var(--blue)}.past details[open] summary:after{content:'−'}.past details{margin:0}.past ol{padding:0;list-style:none;margin:0}.past li{display:flex;gap:10px;padding:10px;background:#fff9e6;margin:5px 0;border-radius:10px;overflow-wrap:anywhere}.past li b{margin-left:auto;white-space:nowrap}.past h2{margin:6px 0}.past p{font-size:14px}.past .tag{color:var(--blue)}.past a{color:var(--blue)}
 </style></head>
 <body><header><nav><a class="brand" href="/"><img src="/assets/maxi.svg" alt="">MAXI FRIENDS</a><a href="/clock-in/">Clock in <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 11 10 2M2 2h8v8"/></svg></a></nav></header>
 <main><div class="hero"><div class="tag">Maxi Bot &nbsp; / &nbsp; Telegram</div><h1>Global<br><span>standings</span></h1>
@@ -19,7 +20,10 @@ main,nav{width:min(1080px,92%);margin:auto}header{border-bottom:2px solid;backgr
 <small>Resets Sunday at 11:30 AM Pacific. Scores reflect participation, consistency and returning members. Arrows show movement since the last comparison.</small>
 <details><summary>How can my group qualify?</summary><p>Get 10 members to clock in on at least three different days spanning 36 hours or more. Each needs a clock-in within the last 30 days.</p><p>Group names stay hidden here until an admin turns on public listing in /setup. Member names stay in Telegram.</p></details></section>
 <div><aside id="daily" hidden><div class="tag">Daily question · The Floor</div><p class="big" id="prompt"></p><a id="answer" class="cta">Join the conversation <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 11 10 2M2 2h8v8"/></svg></a></aside>
-<section><h2>Start your own streak</h2><p>Clock in on Maxi Friends to earn MAXI Bucks. Your Telegram check-ins count toward your group’s rank separately.</p><a class="cta" href="/clock-in/">Clock in on Maxi Friends <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 11 10 2M2 2h8v8"/></svg></a></section></div></div>
+<section><h2>Start your own streak</h2><p>Eligible members earn MAXI Bucks by clocking in on Maxi Friends. Your Telegram check-ins count toward your group’s rank separately.</p><a class="cta" href="/clock-in/">Clock in on Maxi Friends <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 11 10 2M2 2h8v8"/></svg></a></section></div></div>
+<section class="past" id="history"><div class="tag">Telegram · Weekly results</div><h2>Hall of Fame</h2>
+<p>Weekly community winners and the biggest gain in participants among qualifying groups. Open Members → Hall of Fame in Telegram to see your group’s individual winners.</p>
+<div id="past">Loading past seasons…</div><p>Website rankings are separate. <a href="/seasons/">See Maxi Friends season leaders ↗</a></p></section>
 <div class="links"><a href="/district/">Meet the network <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 11 10 2M2 2h8v8"/></svg></a><a href="/live/">Explore live <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 11 10 2M2 2h8v8"/></svg></a><a href="/coffee/">Clock In Coffee <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 11 10 2M2 2h8v8"/></svg></a></div></main>
 <script>
 const el=id=>document.getElementById(id);
@@ -38,7 +42,27 @@ async function refresh(){
  }).catch(()=>el('daily').hidden=true);
  const box=el('rows');
  try{
-  const {season,ranks}=await load('standings');
+  const {season,ranks,history=[]}=await load('standings');
+  const past=el('past');
+  const expanded=new Set([...past.querySelectorAll('details[open]')].map(d=>d.dataset.sn));
+  const initial=!past.querySelector('details');
+  past.replaceChildren();
+  if(!history.length)past.textContent='Completed seasons will appear here.';
+  for(const [i,h] of history.entries()){
+    const d=document.createElement('details'),summary=document.createElement('summary'),ol=document.createElement('ol');
+    d.dataset.sn=String(h.sn);
+    d.open=initial?i===0:expanded.has(d.dataset.sn);
+    summary.textContent='Season '+h.sn+(h.top.length?' · '+h.top[0].name:' · No qualified groups');
+    d.append(summary,ol);
+    if(!h.top.length)d.append('Local MVPs are still recognized in each Telegram group.');
+    for(const [j,row] of h.top.entries()){
+      const li=document.createElement('li'),score=document.createElement('b');
+      score.textContent=row.score.toFixed(1)+' pts';
+      li.append(['🥇','🥈','🥉'][j]+' '+row.name,score);ol.append(li)
+    }
+    if(h.best){const p=document.createElement('p');p.textContent='Most improved · '+h.best.name+' (+'+h.best.gain+' participants)';d.append(p)}
+    past.append(d);
+  }
   el('season').textContent='Season '+season;
   const content=document.createDocumentFragment();
   if(!ranks.length){
@@ -54,7 +78,7 @@ async function refresh(){
     content.append(div)
   }
   box.replaceChildren(content)
- }catch{box.textContent='Standings are refreshing. Check back shortly.'}
+ }catch{if(!el('past').querySelector('details'))el('past').textContent='History is temporarily unavailable.';box.textContent='Standings are refreshing. Check back shortly.'}
 }
 refresh();setInterval(refresh,120000);document.addEventListener('visibilitychange',refresh)
 </script></body></html>
