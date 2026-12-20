@@ -12,6 +12,7 @@
     "database_id": "7e225e03-8c3c-4a4f-80e8-e2421694411b"
   }],
   "vars": {
+    "GOOGLE_CLIENT_ID": "995537030572-3af7652ot8eb2l5mailhmfo0j1nbellc.apps.googleusercontent.com",
     "PLUS_CHECKOUT": "closed",
     "FLOOR_EMAIL_RELEASE": "open",
     "FLOOR_EMAIL_PAUSED": "no",

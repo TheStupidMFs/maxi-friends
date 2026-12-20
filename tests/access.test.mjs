@@ -141,3 +141,11 @@ test('only the first verified email sign-in sends a welcome',async t=>{
  assert.deepEqual(sent[1].to,[email])
  assert.equal(sent[1].subject,'Welcome to Maxi Friends')
 })
+
+test('Production advertises the configured Google web client alongside email',async()=>{
+ const {readFile}=await import('node:fs/promises')
+ const {vars}=JSON.parse(await readFile(new URL('../backend/wrangler.jsonc',import.meta.url),'utf8'))
+ assert.match(vars.GOOGLE_CLIENT_ID,/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/)
+ const {call}=fixture({...vars,RESEND_API_KEY:'mock',LOGIN_FROM:'sender@example.org'})
+ assert.deepEqual(await call('methods'),{success:true,email:true,client:vars.GOOGLE_CLIENT_ID})
+})
