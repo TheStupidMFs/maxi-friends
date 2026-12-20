@@ -150,12 +150,12 @@ async function start(){
     choices.append(btn)
    }
    const params=new URLSearchParams(location.search)
-   if(params.has('wallet')||params.has('decline')||params.has('preview')||params.has('billing')){
-    const {monthlyPreview}=await import('./preview.js?v=4')
+   if(params.get('annual')==='1'||params.has('wallet')||params.has('decline')||params.has('preview')||params.has('billing')){
+    const {monthlyPreview}=await import('./preview.js?v=annual1')
     await monthlyPreview(true)
    }
   }else if(verified.monthlyPreview&&!member.count&&!verified.plus?.manage){
-   const {monthlyPreview}=await import('./preview.js?v=4')
+   const {monthlyPreview}=await import('./preview.js?v=annual1')
    if(await monthlyPreview()){
     member.preview=true
     Object.assign(tiers[0],{title:'MAXI+ test member',stamp:'TEST',label:'MAXI+',range:'Sandbox',finish:'Cobalt plus'})
