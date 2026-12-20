@@ -1,3 +1,10 @@
+(()=>{
+        const slug=location.pathname.match(/^\/c\/([a-z0-9][a-z0-9-]{2,31})\/?$/i)?.[1]?.toLowerCase()
+        if(!slug||['stuck','token'].includes(slug))return
+        fetch('https://maxi-friends-beta.foolyonsol.workers.dev/token/community/directory?view=resolve&slug='+slug,{cache:'no-store'})
+          .then(r=>r.json()).then(d=>location.replace(d.success&&/^\/c\/(stuck\/|token\/\?asset=)/.test(d.url)?d.url:'/markets/'))
+          .catch(()=>location.replace('/markets/'))
+      })();
 const {api,esc,major,login,token}=window.MF
 const $=s=>document.querySelector(s)
 const add=(host,cls,html)=>{const el=document.createElement('div');el.className=cls;el.innerHTML=html;host.append(el);return el}
