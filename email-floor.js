@@ -10,7 +10,7 @@ export function attach(identity,mode){
  textarea{box-sizing:border-box;width:100%;padding:12px;border-radius:12px;border:1px solid #ccc;font:inherit;resize:vertical}
  button{background:#1744cd;border:0;border-radius:12px;color:white;padding:12px 18px;font:inherit;font-weight:700}
  output{display:block;overflow-wrap:anywhere}</style>`+(mode==='paused'?'<p>Free posting is paused. You can still browse and reply.</p>':
- '<form><label>Public Floor<textarea rows="3" required maxlength="800" placeholder="What’s happening?"></textarea></label><button>Post publicly</button><output role="status"></output></form>')
+ '<form><label>Public Floor<textarea rows="3" required maxlength="800" placeholder="What’s happening?"></textarea></label><small style="display:block;margin:4px 0 12px">Anyone can see your post, including guests.</small><button>Post publicly</button><output role="status"></output></form>')
  let gate
  const reset=()=>{if(gate)gate.style.removeProperty('display');gate=null;host.remove()}
  const sync=()=>{

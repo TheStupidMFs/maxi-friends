@@ -7,8 +7,10 @@ export const released=env=>env.FLOOR_EMAIL_RELEASE==='open'
 export const pauseMessage='Free email posting is paused. You can still browse the Floor.'
 export async function emailWriter(env,s,display=false){
  if(!released(env)||s.account_type!=='builder'||!s.wallet_address?.startsWith('member:'))return null
+ // Both providers require verification in access.js before a mapping is saved.
+ // Match the authenticated account, never an email value supplied by a client.
  const member=await env.DB.prepare(`SELECT e.created_at FROM employees e JOIN mf_logins l ON l.account=e.wallet_address
-  WHERE e.id=? AND e.status='ACTIVE' AND e.wallet_address=? AND l.kind='email'`)
+  WHERE e.id=? AND e.status='ACTIVE' AND e.wallet_address=? AND l.kind IN ('email','google')`)
   .bind(s.employee_id,s.wallet_address).first()
  if(!member)return null
  if(paused(env)||(await setting(env.DB)).paused){

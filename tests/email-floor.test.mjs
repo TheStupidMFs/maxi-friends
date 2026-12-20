@@ -7,12 +7,12 @@ import {readFileSync} from 'node:fs'
 const DB=memory(),env={DB,HELIUS_API_KEY:'offline',PLUS_CHECKOUT:'closed'}
 
 DB.db.exec("CREATE TABLE employees(id INTEGER PRIMARY KEY,account_type TEXT,status TEXT,wallet_address TEXT,display_name TEXT,app_username TEXT,is_public INTEGER,primary_nft_name TEXT,primary_nft_image TEXT,employee_number TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP); CREATE TABLE employee_sessions(id INTEGER PRIMARY KEY, employee_id INTEGER,wallet_address TEXT,token_hash TEXT,expires_at TEXT,last_seen_at TEXT);CREATE TABLE api_rate_limits(bucket,key_hash,window_start,hits,updated_at,primary key(bucket,key_hash));CREATE TABLE mf_logins(kind,subject,account); CREATE TABLE attendance(employee_id,clock_in_date,xp_earned,primary key(employee_id,clock_in_date));CREATE TABLE employee_stats(employee_id primary key,total_clock_ins,last_clock_in_date,updated_at)")
-for(const [id,kind,handle] of [[25,'builder','punch'],[26,'builder','other'],[27,'nft_holder','holder'],[28,'nft_holder','manager']]){
+for(const [id,kind,handle] of [[25,'builder','punch'],[26,'builder','other'],[27,'nft_holder','holder'],[28,'nft_holder','manager'],[29,'builder','googleUser']]){
 const wallet=kind==='builder'?'member:'+id:'wallet'+id
 DB.prepare("insert into employees(id,account_type,status,wallet_address,display_name,app_username,is_public,primary_nft_name) values(?,?,'ACTIVE',?,?,?,1,?)").bind(id,kind,wallet,handle,handle,id===28?'Stupid MF #0':'').run()
 DB.prepare("insert into employee_sessions(id,employee_id,wallet_address,token_hash,expires_at) values(?,?,?,?,'2099-01-01')").bind(id,id,wallet,createHash('sha256').update('fixture'+id).digest('hex')).run()}
 const key=readFileSync(new URL('../backend/monthly-preview.js',import.meta.url),'utf8').match(/const tester='([^']+)'/)[1]
-DB.prepare("INSERT INTO mf_logins VALUES('email',?,'member:25'),('email','other','member:26')").bind(key).run()
+DB.prepare("INSERT INTO mf_logins VALUES('email',?,'member:25'),('email','other','member:26'),('google','verified-google','member:29')").bind(key).run()
 async function call(id,path,b){
 const r=await worker.fetch(new Request('https://example.test'+path,{method:b?'POST':'GET',headers:{'CF-Connecting-IP':'192.0.2.'+id,'Content-Type':'application/json',Origin:'https://maxifriends.com',...(id?{Authorization:'Bearer fixture'+id}:{})},body:b?JSON.stringify(b):undefined}),env,{waitUntil(){}})
 const j=await r.json()
@@ -37,6 +37,7 @@ test('Private Floor and staged public release',async t=>{
   await status(26,preview,undefined,403)
   await status(26,preview,{action:'post',revision:0,body:'no'},403)
   await status(25,p,{body:'no'},403)
+  await status(29,p,{body:'private mode'},403)
   await status(26,p,{body:'no',verified:true},403)
   const act=(revision,action,extra={},code=200)=>status(25,preview,{revision,action,...extra},code)
   await act(0,'post',{body:'private @other'})
@@ -62,6 +63,20 @@ test('Private Floor and staged public release',async t=>{
  })
  DB.db.exec('DELETE FROM api_rate_limits')
  env.FLOOR_EMAIL_RELEASE='open'
+ await t.test('Google posting uses verified identities, follows the pause and stays separate from Punch',async()=>{
+  assert.equal((await status(29,'/shift/state',undefined,200)).emailFloor,'open')
+  await status(29,preview,undefined,403)
+  await status(29,p,{body:'https://example.org'},403)
+  const {id}=await status(29,p,{body:'Hello from Google'},201)
+  const [item]=(await status(26,p+'?postId='+id,undefined,200)).items
+  assert.equal(item.authorEmployeeId,29)
+  await status(29,p,{body:'hello from google'},409)
+  await status(26,reply,{postId:id,body:'Welcome'},201)
+  await status(29,p+'/delete',{postId:id},200)
+  DB.db.exec("UPDATE mf_logins SET kind='unknown' WHERE account='member:29'")
+  await status(29,p,{body:'Unverified',verified:true,kind:'google'},403)
+  DB.db.exec("UPDATE mf_logins SET kind='google' WHERE account='member:29'")
+ })
  await t.test('Verified email originals, first-day checks and protected pause',async()=>{
   DB.db.exec("UPDATE mf_logins SET kind='other' WHERE account='member:26'")
   await status(26,p,{verified:true,body:'no'},403)
@@ -73,6 +88,8 @@ test('Private Floor and staged public release',async t=>{
   await status(26,p,{body:'hello  FLOOR'},409)
   await status(28,control,{paused:true,revision:2},200)
   await status(26,p,{body:'no',plus:true},403)
+  assert.equal((await status(29,'/shift/state',undefined,200)).emailFloor,'paused')
+  await status(29,p,{body:'Cannot post under pause'},403)
   await status(27,p,{body:'Holder post'},201)
   await status(28,control,{paused:false,revision:3},200)
   for(let i=0;i<4;i++)await status(26,p,{body:'Post '+i},201)
@@ -150,5 +167,6 @@ test('Private Floor and staged public release',async t=>{
   assert.equal(shift.emailFloor,isOpen?'open':vars.FLOOR_EMAIL_RELEASE==='private'?'closed':'paused')
   DB.db.exec("UPDATE employees SET created_at=datetime('now','-2 days') WHERE id=26")
   await status(26,p,{body:'Configured mode rehearsal'},isOpen?201:403)
+  await status(29,p,{body:'Configured Google rehearsal'},isOpen?201:403)
  })
 })

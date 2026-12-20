@@ -21,7 +21,7 @@ function fixture(config={}){
    portalRole:()=>id===1?'manager':'employee',json:x=>x
   })
  }
- return {db:DB.db,call}
+ return {DB,db:DB.db,call}
 }
 test('invites are optional, once only and expire for established members',async()=>{
  const {call,db}=fixture()
@@ -79,23 +79,29 @@ test('email code limits, replay, private account and returning sign-in',async t=
 })
 test('Google requires verified signature, audience and single-use nonce',async t=>{
  const client='test.apps.googleusercontent.com'
- const {call}=fixture({GOOGLE_CLIENT_ID:client})
+ const {call,db,DB}=fixture({GOOGLE_CLIENT_ID:client})
  const alg='RSASSA-PKCS1-v1_5'
  const keys=await crypto.subtle.generateKey({name:alg,hash:'SHA-256',modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},true,['sign','verify'])
  const key=await crypto.subtle.exportKey('jwk',keys.publicKey)
  t.mock.method(globalThis,'fetch',async()=>Response.json({keys:[{...key,kid:'a'}]}))
  const pack=x=>Buffer.from(JSON.stringify(x)).toString('base64url')
- const attempt=async(aud,invalid=false)=>{
+ const attempt=async(aud,invalid=false,verified=true)=>{
   const {ticket}=await call('nonce',1,{})
   const now=Date.now()/1000
-  const data=pack({kid:'a',alg:'RS256'})+'.'+pack({iss:'accounts.google.com',aud,iat:now,exp:now+60,sub:'user',nonce:ticket,email_verified:true})
+  const data=pack({kid:'a',alg:'RS256'})+'.'+pack({iss:'accounts.google.com',aud,iat:now,exp:now+60,sub:'user',nonce:ticket,email_verified:verified})
   const signature=await crypto.subtle.sign(alg,keys.privateKey,Buffer.from(data))
   return ()=>call('google',1,{ticket,credential:data+'.'+(invalid?'AAAA':Buffer.from(signature).toString('base64url'))})
  }
  await assert.rejects((await attempt('wrong'))(),{status:403})
  await assert.rejects((await attempt(client,true))(),{status:403})
+ await assert.rejects((await attempt(client,false,false))(),{status:403})
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM mf_logins WHERE kind='google'").get().n,0)
  const run=await attempt(client)
  assert.ok((await run()).token)
+ const {emailWriter}=await import('../backend/floor-policy.js')
+ const row=db.prepare("SELECT id employee_id,wallet_address,account_type FROM employees WHERE wallet_address LIKE 'member:%'").get()
+ assert.ok(row)
+ assert.ok(await emailWriter({DB,FLOOR_EMAIL_RELEASE:'open'},row))
  await assert.rejects(run(),{status:400})
 })
 test('failed delivery allows retry, a resend cancels the old ticket and expired codes fail',async t=>{

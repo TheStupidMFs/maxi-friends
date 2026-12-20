@@ -13,7 +13,7 @@
   }],
   "vars": {
     "PLUS_CHECKOUT": "closed",
-    "FLOOR_EMAIL_RELEASE": "private",
+    "FLOOR_EMAIL_RELEASE": "open",
     "FLOOR_EMAIL_PAUSED": "no",
     "CLAIM_CHECKOUT": "preview",
     "PLUS_PRIVATE_PASS": "resumed",
