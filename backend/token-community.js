@@ -33,7 +33,7 @@ function text(value,max,min=0){
   return value.trim()
 }
 function link(value,kind){
-  if(!value&&kind!=='proof')return ''
+  if(!value&&kind!=='proof'&&kind!=='project')return ''
   let u
   try{u=new URL(text(value,300,1))}catch{fail(400,'Enter a full HTTPS link.')}
   if(u.protocol!=='https:'||u.password||u.username||u.port||!/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(u.hostname))
