@@ -19,12 +19,18 @@
     scroll-padding-block: 16px;
     scrollbar-gutter: stable;
     scrollbar-width: thin;
-    scrollbar-color: #969ba5 transparent;
+    --menu-thumb: transparent;
+    scrollbar-color: var(--menu-thumb) transparent;
+    transition: scrollbar-color 180ms ease-out;
+  }
+  .parity-shell .sidebar.sidebar-scrolling {
+    --menu-thumb: rgba(45, 57, 77, .19);
+    transition-duration: 60ms;
   }
   .parity-shell .sidebar > * { flex-shrink: 0; }
-  .parity-shell .sidebar::-webkit-scrollbar { width: 7px; }
+  .parity-shell .sidebar::-webkit-scrollbar { width: 4px; }
   .parity-shell .sidebar::-webkit-scrollbar-thumb {
-    background: #969ba5;
+    background: var(--menu-thumb);
     border-radius: 8px;
   }
 }
