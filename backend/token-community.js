@@ -5,6 +5,7 @@ import {exactTag} from './stream-backend.js'
 
 import {canonical,resolveAsset,pageFor} from './claim-asset.js'
 import {canPreview} from './monthly-preview.js'
+import {studio,directoryRead} from './community-studio.js'
 const week=7*86400000
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
 const changed=result=>{if(!result.meta.changes)fail(409,'This request has changed. Refresh the page to continue.')}
@@ -57,7 +58,7 @@ function photo(value,max){
 }
 function profile(p){
   if(!p||!Array.isArray(p.jobs)||p.jobs.length>3)fail(400,'Add up to three opportunities.')
-  return {bio:text(p.bio,280,1),announcement:text(p.announcement,480),website:link(p.website,'website'),
+  return {bio:text(p.bio,280),announcement:text(p.announcement,480),website:link(p.website,'website'),
     x:link(p.x,'x'),telegram:link(p.telegram,'telegram'),banner:photo(p.banner,260000),logo:photo(p.logo,60000),
     jobs:p.jobs.map(j=>({title:text(j?.title,60,2),details:text(j?.details,220,3)})),
     theme:['blue','plum','teal','ink'].includes(p.theme)?p.theme:'blue'}
@@ -71,6 +72,10 @@ export async function tokenCommunity(request,url,env,cors,h){
   const preview=env.CLAIM_CHECKOUT==='preview'
   const paid=env.CLAIM_CHECKOUT==='paid'
   const pilot=legacy&&env.CLAIM_CHECKOUT==='free-pilot'
+  if(!legacy&&path==='directory'&&request.method==='GET'&&!sandbox){
+    const session=await h.optionalSession(request,env)
+    return directoryRead({db:env.DB,url,id:session?.employee_id,ok:data=>h.json({success:true,...data},200,cors)})
+  }
   const base=legacy?stuck.assetKey:canonical(url.searchParams.get('asset'))
   if(!legacy&&base===stuck.assetKey)fail(400,'Use the dedicated $STUCK community page.')
   const page=pageFor(base)+(sandbox?'sandbox=1&':'')
@@ -87,12 +92,17 @@ export async function tokenCommunity(request,url,env,cors,h){
   if(sandbox&&['invite','respond','remove'].includes(path))fail(403,'Team invitations are off in the sandbox.')
   if(post&&['checkout','start','submit','simulate'].includes(path)&&!sandbox&&!paid&&!pilot)
     fail(409,'Public claims are not open yet.')
-  if(post)await h.securityRateLimit(request,env,'token-'+(admin?'review':'actions'),admin?90:35,600)
+  if(post&&path==='studio')await h.securityRateLimit(request,env,'studio-actions',120,600)
+  else if(post)await h.securityRateLimit(request,env,'token-'+(admin?'review':'actions'),admin?90:35,600)
   await schema(db)
   const owner=await q("SELECT id,applicant,revision FROM token_claims WHERE asset=? AND state='approved'",key).first()
   const reserved=await q("SELECT id,applicant FROM token_claims WHERE asset=? AND state='reserved'",key).first()
   if(!legacy&&path==='profile')await h.securityRateLimit(request,env,'claim-read',120,600)
   const token=await resolveAsset(db,base,path==='start'||path==='submit')
+  if(path==='studio'){
+    if(!owner)fail(409,'Claim this community first.')
+    return studio({db,owner,key,token,id,mine:!!id&&owner.applicant===id,sandbox,b:post?await h.readJson(request,12000):null,ok,now,post})
+  }
   const title='$'+token.symbol
   const mine=!!owner&&owner.applicant===id
   if(!post&&request.method==='GET'&&path==='profile'){
