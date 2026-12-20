@@ -254,6 +254,7 @@ test('contract-specific proof review, same-symbol identities, threshold, one-tim
  const {code}=await a('start',{},2)
  assert.equal((await route(call,'base:0x'+'AB'.repeat(20))('start',{},2)).code,code)
  const request={code,role:'Lead',proof:'https://x.com/project/status/98765'}
+ await a('submit',{...request,proof:''},2,400)
  await a('submit',{...request,proof:'https://x.com.example.com/project/status/98765'},2,400)
  await a('submit',{...request,proof:'https://x.com/other/status/98765'},2,400)
  await b('submit',request,2,409)
