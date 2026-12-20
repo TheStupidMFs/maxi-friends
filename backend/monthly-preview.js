@@ -15,6 +15,7 @@ export async function canPreview(env,s){
 // Operator-approved, nonrenewing pass. No Stripe sandbox event, payment,
 // URL parameter or client claim can activate real benefits.
 export async function privatePass(env,id){
+ if(env.PLUS_PRIVATE_PASS==='paused')return null
  const until=Date.parse('2026-12-21T00:00:00-08:00')/1000
  if(env.PLUS_CHECKOUT!=='closed'||id!==25||now()>=until)return null
  const verified=await env.DB.prepare(`SELECT 1 FROM employees e JOIN mf_logins m ON m.account=e.wallet_address
