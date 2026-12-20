@@ -136,7 +136,7 @@ async function routeRequest(request, env, cors, ctx) {
     // Pause the game service, including old clients and invite links. Keep all saves.
     if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
       return json({success:false,error:'Play is currently unavailable.'},410,cors)
-    if(url.pathname.startsWith('/token/stuck/'))return tokenCommunity(request,url,env,cors,{ctx,...communityHooks(),requireManager})
+    if(url.pathname.startsWith('/token/stuck/')||url.pathname.startsWith('/token/community/'))return tokenCommunity(request,url,env,cors,{ctx,...communityHooks(),requireManager})
     if(url.pathname.startsWith('/help/'))return support(request,url,env,cors,{ctx,...communityHooks(),requireManager,sha256,MANAGER_WALLET})
     if(url.pathname.startsWith('/coffee/'))return coffee(request,url,env,cors,{ctx,requireManager,json,readJson,securityRateLimit})
     if(url.pathname.startsWith('/desk/'))return desk(request,url,env,cors,communityHooks())

@@ -98,3 +98,11 @@ body:has(.desk-full[open]){overflow:hidden}
  .market-desk .desk-stats{display:grid;grid-template-columns:1fr 1fr}
  .market-desk .desk-stats div{border:0;padding:0;gap:4px;align-items:start;flex-direction:column}
 }
+.market-desk .community-entry{padding:8px 10px 8px 16px;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin:0 0 16px;background:linear-gradient(115deg,#102b83,#174ade);border:none}
+.community-entry a{display:flex;flex-wrap:wrap;align-items:center;color:white;gap:6px 12px;font-size:14px;text-decoration:none;min-height:38px;overflow-wrap:anywhere}
+.community-entry a:first-child{flex:1 1 162px}
+.community-entry a b{font-size:16px}
+.community-entry a span{text-decoration:underline;text-underline-offset:3px}
+.community-entry a.claim-entry{font-size:13px;background:#ffda30;color:#111e37;font-weight:800;border-radius:10px;padding:8px 14px;justify-content:center}
+.community-entry a:hover{text-decoration:underline}
+@media(max-width:540px){.community-entry a.claim-entry{width:100%}.market-desk .community-entry{padding:8px 12px 12px}}

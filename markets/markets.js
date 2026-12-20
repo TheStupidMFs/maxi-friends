@@ -681,6 +681,23 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     node.querySelector('.chart-heading').append(expand)
     node.dataset.symbol=asset.symbol
     room(asset,community)
+    if(asset.chainId&&asset.tokenAddress){
+      const target='/c/token/?asset='+encodeURIComponent(assetKey(asset))
+      const entry=document.createElement('section')
+      entry.className='asset-panel community-entry'
+      entry.innerHTML=`<a href="${target}"><b>$${escapeHtml(asset.symbol)} community</b><span>Visit page</span></a><a class="claim-entry" href="${target}&amp;claim=1">Claim community</a>`
+      node.querySelector('.asset-detail-header').after(entry)
+      if(community)MF.api('/token/community/profile?asset='+encodeURIComponent(assetKey(asset))).then(d=>{
+        if(!entry.isConnected)return
+        const link=entry.lastElementChild
+        if(d.claimed&&!d.editor)link.remove()
+        else if(d.editor)link.textContent='Manage community'
+        else if(d.reserved)link.textContent='View reservation'
+        else if(d.tester){link.textContent='Test community claim';link.href=target+'&sandbox=1&claim=1'}
+        else if(!d.open)link.textContent='Claim info · $49.99 once'
+        else if(d.application)link.textContent='View my claim'
+      }).catch(()=>{})
+    }
     introduce(asset,community)
     if(!asset.chainId&&!['USDT','USDC'].includes(asset.symbol)){
       const coin=encodeURIComponent(asset.symbol)
