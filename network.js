@@ -468,3 +468,16 @@
   new MutationObserver(()=>{if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;mount()})}}).observe(document.body,{childList:true,subtree:true})
   mount()
 })()
+
+// Opt-in only. The guide verifies the current session before mounting.
+;(() => {
+  if (location.origin !== 'https://maxifriends.com' || window.top !== window.self) return
+  try {
+    const flag = 'mf.private.guide.tab'
+    const choice = new URLSearchParams(location.search).get('myguide')
+    if (choice === '0') sessionStorage.removeItem(flag)
+    if (choice === '1') sessionStorage.setItem(flag, 'on')
+    if (sessionStorage.getItem(flag) !== 'on') return
+    import('/private-floor-guide.js?v=1').catch(() => {})
+  } catch {}
+})()
