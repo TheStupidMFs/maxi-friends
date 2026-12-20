@@ -116,7 +116,7 @@ export async function studio({db,owner,key,token,id,mine,sandbox,b,ok,now,post})
   const alias=field(b.alias||'',32,0).toLowerCase()
   if(alias&&(!/^[a-z0-9][a-z0-9-]{2,31}$/.test(alias)||['stuck','token','admin','maxi','maxifriends','support','official','help','studio','settings','login','api','security'].includes(alias)))fail(400,'Choose another address using 3–32 letters, numbers or hyphens.')
   const slug=alias?(sandbox?'test:'+hub+':':'')+alias:null
-  if(slug)await q("UPDATE studio_hubs SET alias=NULL WHERE alias=? AND hub IN (SELECT id FROM token_claims WHERE state<>'approved')",slug).run()
+  if(slug)await q("UPDATE studio_hubs SET alias=NULL WHERE alias=? AND hub IN (SELECT id FROM token_claims WHERE state NOT IN ('approved','reserved'))",slug).run()
   const r=await q('UPDATE OR IGNORE studio_hubs SET alias=?,role=?,mission=?,ecosystem=?,partners=?,releases=? WHERE hub=?',slug,field(b.role||'Manager',50),...['mission','ecosystem','partners','releases'].map(k=>field(b[k]||'',360,0)),hub).run()
   if(!r.meta.changes)fail(409,'That community address is taken.')
   return ok()
