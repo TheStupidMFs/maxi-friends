@@ -51,12 +51,18 @@ async function billingState(env,test,intent,total){
     const response=await fetch('https://api.stripe.com/v1/'+resource+'?payment_intent='+intent+'&limit=100',{
       headers:{Authorization:'Bearer '+(test?env.PLUS_TEST_KEY:env.CLAIM_KEY),'Stripe-Version':'2026-11-18.endive'},
       redirect:'manual',signal:AbortSignal.timeout(6500)}).catch(unavailable)
-    if(!response.ok)unavailable()
+    if(!response.ok){
+      if(test&&response.status===403)return {denied:resource}
+      if(test)fail(409,'Stripe could not check '+resource+' (HTTP '+response.status+'). Keep this reservation and check again. Do not pay again.')
+      unavailable()
+    }
     const result=await response.json()
     if(result.has_more!==false||!Array.isArray(result.data)||result.data.some(x=>x.payment_intent!==intent||x.currency!=='usd'||(x.livemode!=null&&x.livemode!==!test)))unavailable()
     return result.data
   }
   const [refunds,disputes]=await Promise.all([list('refunds'),list('disputes')])
+  const denied=[refunds,disputes].filter(x=>x.denied).map(x=>x.denied)
+  if(denied.length)fail(409,'Stripe needs read access to '+denied.join(' and ')+' on the sandbox key. Your test payment is saved. Check status after updating permissions.')
   let complete=0,pending=0
   for(const r of refunds){
     if(!Number.isSafeInteger(r.amount)||r.amount<0)unavailable()
@@ -79,7 +85,10 @@ async function settle(env,h,order,s){
   }
   if(s.status!=='complete'||s.payment_status!=='paid'||s.amount_total<4999||!Number.isSafeInteger(s.amount_total))return 'waiting'
   const test=isTest(order),intent=s.payment_intent
-  if(!/^pi_[A-Za-z0-9]+$/.test(intent))unavailable()
+  if(!/^pi_[A-Za-z0-9]+$/.test(intent)){
+    if(test)fail(409,'The sandbox session has no payment reference. Contact support before trying again.')
+    unavailable()
+  }
   const q=(sql,...args)=>db.prepare(sql).bind(...args)
   await q('INSERT OR IGNORE INTO claim_payments(claim,intent) VALUES(?,?)',order.claim,intent).run()
   const saved=await q('SELECT * FROM claim_payments WHERE claim=? AND intent=?',order.claim,intent).first()
