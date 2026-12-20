@@ -54,6 +54,9 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
     const {sandbox,open,tester}=state.data
     const channels=asset.channels?.length?'<p>Listed accounts · '+e(asset.channels.join(' · '))+'</p>':''
     const contract=`<div class="proof"><small>${e(asset.chainId)} · ${e(ticker)}</small><code>${e(asset.tokenAddress)}</code></div>`
+    if(a?.state==='reserved'&&['pending_refund','dispute'].includes(a.billing)){
+      return show('Editing paused',contract+'<p>'+e(a.reason)+'</p><p>You don’t need to pay again.</p>'+button('status','Refresh status','primary')+'<a href="/support/?topic=Markets">Get help</a>')
+    }
     if(!open&&(!a||!['pending','reserved'].includes(a.state))){
       return show('Claim '+ticker,`<div class="claim-offer"><small>COMMUNITY STUDIO</small><strong>$49.99 once</strong>After project approval</div>
         ${contract}<p>Claiming is coming soon. Build your project headquarters with team profiles, announcements on the Floor, a public roadmap, events, applications and private analytics.</p>
@@ -61,14 +64,9 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
         ${tester?'<a class="primary" href="'+home+'sandbox=1&claim=1">Test community claim</a>':''}`)
     }
     if(sandbox&&stage===0){
-      return show('Test claim for '+ticker,steps+`<div class="claim-offer"><small>PRIVATE SANDBOX</small><strong>$49.99 once</strong>No real charge</div>${contract}
-        <p>Generate a private proof code, simulate approval and pay with a Stripe test card. Your edits will only appear in this test.</p>
+      return show('Test claim for '+ticker,steps+(a?.reason?'<p>'+e(a.reason)+'</p>':'')+`<div class="claim-offer"><small>PRIVATE SANDBOX</small><strong>$49.99 once</strong>No real charge</div>${contract}
+        <p>Choose a practice approval or have a manager review a real post. Only a Stripe test card is needed. Studio edits stay private.</p>
         ${!state.data.visible||!state.data.handle?'<a href="/profile">Set a public username first</a>':button('start','Generate test code','primary')}`)
-    }
-    if(sandbox&&stage===1){
-      return show('Simulate proof review',steps+contract+`<div class="proof"><code>${e(a.code)}</code></div>
-        <p>No public post is needed. This simulates a manager confirming your code for this contract. Public ownership stays unchanged.</p>
-        <div class="actions">${button('simulate','Simulate approval','primary')}${button('withdraw','Cancel test')}</div>`)
     }
     if(state.data.reserved){
       if(a?.state!=='reserved')return show('Claim reserved','<p>Another representative has been approved. Contact support if you believe this is an error.</p><a href="/support/?topic=Markets">Get help</a>')
@@ -82,17 +80,17 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
     if(a?.state==='pending'){
       show('Claim under review',steps+`<div class="proof"><b>${e(a.role)}</b><small>Submitted ${when(a.submitted)}</small><small>${price}</small></div><p>Maxi Friends will check the public code and project account. Keep the proof visible until the review is complete.</p>
         <a ${out} href="${e(a.proof)}">View submitted proof</a>
-        <p>Check Notifications for the decision.</p>${button('withdraw','Withdraw request')}`)
+        ${sandbox?`<p>Send the review link to a separate Maxi Friends manager. Only a manager can open it. Return here to check the decision.</p>${button('reviewLink','Copy private review link','primary')}${button('refreshProof','Check review status','soft')}`:'<p>Check Notifications for the decision.</p>'}${button('withdraw','Withdraw request')}`)
     }else if(a?.state==='draft'){
-      show('Confirm project access',steps+`<small>${price}</small><p>1. Post this code, your Maxi username and contract on the project’s official X or Telegram channel${generic?'':' or the listed project website'}. Use the account linked to this exact contract.</p>${channels}
+      show('Confirm project access',steps+contract+(sandbox?`<p>Practice privately without posting or paying real money.</p>${button('simulate','Simulate approval','soft')}<h3>Request a real proof review</h3><p>Your social post will be public. Only your test claim will be reviewed.</p>`:'')+`<small>${price}</small><p>1. Post this code, your Maxi username and contract on the project’s official X or Telegram channel${generic?'':' or the listed project website'}. Use the account linked to this exact contract.</p>${channels}
         <div class="proof hub-row"><code>${e(a.code)}</code>${button('code','Copy code','text')}</div>
-        ${state.data.handle?button('proofPost','Copy proof with @'+state.data.handle,'soft'):''}
+        ${state.data.handle?button('proofPost','Copy ready-to-post message','primary'):''}
         <small>Submit by ${when(a.created+604800000)}. Never share private keys or sign a wallet transaction.</small>
         <p>2. Paste the public post link below. A Maxi Friends manager will review it.</p>
         <form data-form="submit">${field('Your project role','role','',80,'required minlength="2" placeholder="Community lead"')}
           ${field('Public proof link','proof','',300,'type="url" placeholder="https://…" required')}
-          ${field('Email for updates (optional)','email','',254,'type="email" autocomplete="email"')}
-          <p>Confirm by email to get claim updates for 90 days. Turn them off anytime.</p>
+          ${sandbox?'':field('Email for updates (optional)','email','',254,'type="email" autocomplete="email"')}
+          ${sandbox?'<p>Only a Maxi Friends manager can review this test. It won’t change the public listing.</p>':'<p>Confirm by email to get claim updates for 90 days. Turn them off anytime.</p>'}
           <div class="actions">${submit('Send for review')}${button('withdraw','Cancel claim')}</div></form>`)
     }else{
       show('Claim '+ticker,steps+contract+`${a?.reason?'<p class="proof">'+e(a.reason)+'</p>':''}
@@ -154,15 +152,17 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
         <a href="https://dexscreener.com/${encodeURIComponent(asset.chainId)}/${encodeURIComponent(asset.pairAddress)}" ${out}>Check project listing</a>
         <p>Confirm the contract, project account, exact code and Maxi username independently. Decline if the official channel cannot be verified.</p>`+
         (items.length?items.map(c=>`<form data-form="review" data-record="${c.id}">
-          <small>${c.state==='approved'?'CURRENT MANAGER':c.state==='reserved'?'AWAITING PAYMENT':'PENDING'} · ${when(c.submitted)}</small>
+          <small>${['pending_refund','dispute'].includes(c.billing)?'PAYMENT REVIEW · EDITING PAUSED':c.state==='approved'?'CURRENT MANAGER':c.state==='reserved'?'AWAITING PAYMENT':'PENDING'} · ${when(c.submitted)}</small>
           <b>${c.fee?(c.state==='approved'?'Paid activation':'$49.99 activation'):'Free pilot'}</b>
           ${person({...c,id:c.applicant},'@'+(c.handle||'')+' · '+c.role)}
-          <a href="${e(c.proof)}" ${out}>Inspect proof</a>
+          ${c.state==='approved'&&c.fee?button('reconcile','Check Stripe status','soft',c.id):''}
+          ${c.proof?`<a href="${e(c.proof)}" ${out}>Open proof post</a>`:'<small>Practice approval</small>'}
           ${c.state==="approved"?"<maxi-coverage handoff></maxi-coverage>":"<maxi-coverage></maxi-coverage>"}
           ${c.state==='pending'?`<div class="proof"><code>${e(c.code)}</code></div>
-          <label class="check"><input type="checkbox" name="checked"> I confirmed the code, username and channel.</label>
+          ${area('Paste the text from the official post','evidence','',1800,'placeholder="We’ll check the code, @username and contract."')}
+          <label class="check"><input type="checkbox" name="checked"> I opened the post and confirmed the project controls this channel.</label>
           <button type="submit" class="primary" name="approved" value="${e(c.code)}">${c.fee?'Approve proof and reserve':'Approve manager'}</button>`:''}
-          ${c.state==='reserved'&&c.started?`<p>Checkout started. Check its status before releasing the reservation.</p>${button('reconcile','Check Stripe status','soft',c.id)}`:`
+          ${c.state==='reserved'&&c.started?`<p>Check the latest payment status. A paid reservation stays protected during review.</p>${button('reconcile','Check Stripe status','soft',c.id)}`:`
           ${field(c.state==='reserved'?'Reason for releasing reservation':c.state==='pending'?'Reason for declining':'Reason for removing access','reason','',200)}
           <button type="submit" class="soft" name="${c.state==='reserved'?'released':c.state==='pending'?'declined':'revoked'}">${c.state==='reserved'?'Release reservation':c.state==='pending'?'Decline request':'Revoke access and reset profile'}</button>`}
         </form>`).join(''):'<p>No claims to review.</p>'))
@@ -174,7 +174,9 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
     error.textContent=''
     body.inert=true
     try{await task()}
-    catch(err){error.textContent=err.message||'Please try again.'}
+    catch(err){
+      error.textContent=/personnel system/i.test(err.message)?'We couldn’t confirm this request. Refresh the page to check its status before trying again.':err.message||'Please try again.'
+    }
     finally{body.inert=false;busy=false}
   }
   sheet.oncancel=event=>{if(busy)event.preventDefault()}
@@ -198,8 +200,10 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
       MF.login()
       return
     }
+    if(action==='reviewLink'){copy(location.origin+home+'review=1').then(()=>b.textContent='Review link copied');return}
+    if(action==='refreshProof'){run(async()=>{if(await sync())claim()});return}
     if(action==='proofPost'){
-      copy(`I’m confirming access to the ${ticker} community page (${asset.chainId} · ${asset.tokenAddress}) on Maxi Friends as @${state.data.handle}. ${state.data.application.code}`)
+      copy(`${state.data.sandbox?'Practice verification only. ':''}I’m confirming access to the ${ticker} community page (${asset.chainId} · ${asset.tokenAddress}) on Maxi Friends as @${state.data.handle}. ${state.data.application.code}`).then(()=>b.textContent='Message copied')
       return
     }
     if(action==='code'){copy(state.data.application.code).then(()=>b.textContent='Copied');return}
@@ -216,6 +220,7 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
     run(async()=>{
       if(action==='reconcile'){
         const result=await request(action,{id:Number(id)})
+        if(['pending_refund','dispute'].includes(result.status)){error.textContent='Editing is paused during payment review. No new payment is needed.';return}
         if(result.status==='waiting'){error.textContent='Payment is pending. Keep this reservation until the session expires.';return}
         await reload()
         return review()
@@ -223,6 +228,13 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
       if(action==='status'||action==='checkout'){
         const result=await request(action,{id:state.data.application.id})
         if(result.url&&new URL(result.url).origin==='https://checkout.stripe.com'){location.assign(result.url);return}
+        if(['pending_refund','dispute','lost','refunded'].includes(result.status)){
+          if(await sync()){
+            if(result.status==='lost'||result.status==='refunded'){sheet.close();tell(state.data.application.reason)}
+            else claim()
+          }
+          return
+        }
         if(result.status==='paid'){
           await reload()
           sheet.close()
@@ -251,7 +263,7 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
         if(decision==='approved'&&!fields.checked)throw Error('Check the project proof before approving.')
         if(decision!=='approved'&&fields.reason.trim().length<3)throw Error('Give the applicant a reason.')
         if(!confirm(decision==='approved'?'Approve proof and close other claims? Paid claims require activation before editing.':decision==='released'?'Release this unpaid reservation?':decision==='revoked'?'Remove access and reset the public page?':'Decline this claim?'))return
-        await request(action,{decision,checked:!!fields.checked,code:submitter.value,reason:fields.reason,id:Number(form.dataset.record)})
+        await request(action,{decision,checked:!!fields.checked,code:submitter.value,evidence:fields.evidence,reason:fields.reason,id:Number(form.dataset.record)})
         await reload()
         return review()
       }

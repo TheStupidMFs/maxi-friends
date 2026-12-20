@@ -1,3 +1,4 @@
+import {stuck} from '../markets/stuck.js'
 import {mockMail} from './mock-mail.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -39,9 +40,11 @@ const proof='https://x.com/_thekonrad/status/12345678'
 async function submit(call,id=2){
   const {code}=await call('start',{},id)
   await call('submit',{role:'Lead',code,proof},id)
-  return (await call('profile',undefined,id)).application
+  return {...(await call('profile',undefined,id)).application,handle:({1:'maxi',2:'creator',3:'designer'})[id]}
 }
-const approve=({id,code})=>({id,checked:true,code,decision:'approved'})
+const approve=({id,code,handle='creator',address=stuck.tokenAddress})=>({
+ id,checked:true,code,decision:'approved',evidence:'Proof ('+address+') as @'+handle+'. '+code
+})
 const demo={bio:'Hello',announcement:'New stream',website:'https://tks.zone/stuck',jobs:[{title:'Artist',details:'Cover illustration'}]}
 
 test('only a signed public profile can claim and only the Maxi owner can review private evidence',async t=>{
@@ -145,10 +148,11 @@ test('paid reservation only activates once after a verified Stripe payment',asyn
  await call('publish',{claim:a.id,revision:0,profile:demo},2,403)
  assert.equal((await call('profile',undefined,2)).application.state,'reserved')
  const order=db.prepare('SELECT * FROM token_orders').get()
- const session={id:'cs_live_mock',mode:'payment',client_reference_id:String(a.id),status:'open',
+ const session={id:'cs_live_mock',mode:'payment',payment_intent:'pi_mock',client_reference_id:String(a.id),status:'open',
    metadata:{purpose:'stuck_activation',order:order.nonce},url:'https://checkout.stripe.com/test',livemode:true,currency:'usd',amount_subtotal:4999}
  const requests=[]
  t.mock.method(globalThis,'fetch',async(url,init)=>{
+   if(url.includes('/refunds?')||url.includes('/disputes?'))return Response.json({data:[],has_more:false})
    requests.push({url,init})
    return Response.json(session)
  })
@@ -203,7 +207,7 @@ test('only managers can recheck a reservation and expired sessions permit releas
  const a=await submit(call)
  await call('review',approve(a),1)
  const {nonce}=db.prepare('SELECT nonce FROM token_orders').get()
- const session={id:'cs_live_mock',mode:'payment',client_reference_id:String(a.id),status:'open',
+ const session={id:'cs_live_mock',mode:'payment',payment_intent:'pi_mock',client_reference_id:String(a.id),status:'open',
    metadata:{purpose:'stuck_activation',order:nonce},url:'https://checkout.stripe.com/test',livemode:true,currency:'usd',amount_subtotal:4999}
  t.mock.method(globalThis,'fetch',async()=>Response.json(session))
  await call('checkout',{id:a.id},2)
@@ -228,6 +232,13 @@ function simulateServices(t){
     priceUsd:'0.001',liquidity:{usd:status.liquidity},info:{socials:[{url:'https://x.com/project'}]}
    }))})
   }
+  for(const type of ['refunds','disputes']){
+   if(url.startsWith('https://api.stripe.com/v1/'+type+'?')){
+    assert.equal(new URL(url).searchParams.get('payment_intent'),'pi_mock')
+    if(status.outage)return new Response('',{status:503})
+    return Response.json({data:(status[type]||[]).map(row=>({payment_intent:'pi_mock',currency:'usd',...row})),has_more:false})
+   }
+  }
   assert.ok(url.startsWith('https://api.stripe.com/v1/checkout/sessions'))
   const body=init.body
   if(body){
@@ -237,7 +248,7 @@ function simulateServices(t){
    if(status.reject)return new Response('internal detail',{status:400,headers:{'request-id':'req_fixture'}})
    orders.push({body,auth:init.headers.Authorization})
    const live=init.headers.Authorization.startsWith('Bearer rk_live_')
-   status.session={id:live?'cs_live_fixture':'cs_test_fixture',mode:'payment',client_reference_id:body.get('client_reference_id'),
+   status.session={id:live?'cs_live_fixture':'cs_test_fixture',mode:'payment',payment_intent:'pi_mock',client_reference_id:body.get('client_reference_id'),
     metadata:Object.fromEntries(['purpose','asset','order'].map(k=>[k,body.get('metadata['+k+']')])),
     currency:'usd',amount_subtotal:4999,status:'open',livemode:live,url:'https://checkout.stripe.com/fixture'}
   }
@@ -263,7 +274,7 @@ test('contract-specific proof review, same-symbol identities, threshold, one-tim
  await a('submit',{...request,proof:'https://x.com/other/status/98765'},2,400)
  await b('submit',request,2,409)
  await a('submit',request,2)
- const app=(await a('profile',undefined,2)).application
+ const app={...(await a('profile',undefined,2)).application,address:tokenA}
  await a('review',approve(app),2,403)
  await b('review',approve(app),1,409)
  await a('review',approve(app),1)
@@ -405,4 +416,151 @@ test('Studio manager controls, public roadmap, event, application, opt-in passpo
  await call('review',{id:hub,decision:'revoked',reason:'Remove this project'},1)
  assert.equal((await directory('passport&member=3')).items.length,0)
  await call('community/directory?view=resolve&slug=first-project',undefined,null,404)
+})
+
+async function paymentFixture(t){
+ const {call,DB,db}=fixture(t,paidConfig)
+ const {status}=simulateServices(t)
+ const app=await submit(call)
+ await call('review',approve(app),1)
+ const body={id:app.id}
+ await call('checkout',body,2)
+ Object.assign(status.session,{status:'complete',payment_status:'paid',amount_total:5199})
+ const send=async(type,object={payment_intent:'pi_mock'},live=true)=>{
+   const {createHmac}=await import('node:crypto')
+   const raw=JSON.stringify({type,livemode:live,data:{object}})
+   const stamp=Math.floor(Date.now()/1000)
+   const hash=createHmac('sha256',paidConfig.CLAIM_WEBHOOK_SECRET).update(stamp+'.'+raw).digest('hex')
+   const req=new Request('https://test/token/stuck/webhook',{method:'POST',headers:{'Stripe-Signature':'t='+stamp+',v1='+hash},body:raw})
+   return (await worker.fetch(req,{...paidConfig,DB})).status
+ }
+ return {call,db,DB,status,send,body,get:()=>call('profile',undefined,2)}
+}
+
+test('partial refund, pending full refund, failed refund, full refund and delayed delivery',async t=>{
+ const {call,db,status,send,body,get}=await paymentFixture(t)
+ await call('status',body,2)
+ await call('publish',{claim:body.id,revision:0,profile:demo},2)
+ status.refunds=[{amount:4999,status:'succeeded'}]
+ assert.equal(await send('charge.refunded'),204)
+ assert.ok((await get()).editor)
+ status.refunds.push({amount:200,status:'pending'})
+ assert.equal(await send('refund.created'),204)
+ assert.equal((await get()).application.billing,'pending_refund')
+ await call('studio',undefined,2,409)
+ assert.equal((await call('checkout',body,2)).status,'pending_refund')
+ await call('start',{},3,409)
+ status.refunds[1].status='failed'
+ assert.equal(await send('refund.failed'),204)
+ assert.equal((await get()).profile.bio,'Hello')
+ status.refunds[1].status='succeeded'
+ assert.equal(await send('refund.updated'),204)
+ assert.equal((await get()).application.state,'refunded')
+ const n=()=>db.prepare('SELECT count(*) n FROM maxi_notifications').get().n
+ const before=n()
+ assert.equal(await send('charge.refunded'),204)
+ assert.equal(await send('checkout.session.completed',status.session),204)
+ assert.equal(n(),before)
+ assert.equal((await get()).editor,null)
+ await call('status',body,2,409)
+ await call('start',{},3)
+})
+
+test('dispute pauses, win restores only the existing owner, loss ends access',async t=>{
+ const {call,status,send,body,get}=await paymentFixture(t)
+ await call('status',body,2)
+ status.disputes=[{status:'needs_response'}]
+ assert.equal(await send('charge.dispute.created',{payment_intent:'pi_unrelated'}),204)
+ assert.equal(await send('charge.dispute.created',undefined,false),400)
+ assert.ok((await get()).editor)
+ assert.equal(await send('charge.dispute.created'),204)
+ assert.equal((await get()).application.billing,'dispute')
+ await call('publish',{claim:body.id,revision:0,profile:demo},2,403)
+ status.disputes[0].status='won'
+ assert.equal(await send('charge.dispute.closed'),204)
+ assert.equal(await send('charge.dispute.created'),204)
+ assert.ok((await get()).editor)
+ status.disputes[0].status='lost'
+ assert.equal(await send('charge.dispute.closed'),204)
+ assert.equal((await get()).application.state,'lost')
+ assert.equal((await get()).claimed,false)
+})
+
+test('refund before activation and temporary outage fail closed',async t=>{
+ const {call,status,send,body,get}=await paymentFixture(t)
+ status.outage=true
+ await call('status',body,2,503)
+ assert.equal((await get()).claimed,false)
+ status.outage=false
+ status.refunds=[{amount:5199,status:'succeeded'}]
+ assert.equal(await send('checkout.session.completed',status.session),204)
+ assert.equal((await get()).application.state,'refunded')
+ const b=await submit(call,3)
+ await call('review',approve(b),1)
+ assert.equal(await send('charge.refunded'),204)
+ assert.equal((await call('profile',undefined,3)).application.state,'reserved')
+})
+
+test('private proof uses distinct applicant and reviewer with no publishing or outbound notices',async t=>{
+ const {call,db}=fixture(t,{CLAIM_CHECKOUT:'preview',PLUS_CHECKOUT:'closed',PLUS_TEST_KEY:'rk_test_mock'})
+ simulateServices(t)
+ db.exec("CREATE TABLE mf_logins(account,kind,subject); UPDATE employee_sessions SET wallet_address='member:preview' WHERE employee_id=3")
+ const source=await (await import('node:fs/promises')).readFile(new URL('../backend/monthly-preview.js',import.meta.url),'utf8')
+ db.prepare("INSERT INTO mf_logins VALUES('member:preview','email',?)").run(source.match(/const tester='([^']+)'/)[1])
+ const trial=route(call,'base:'+tokenA,true)
+ const role='Lead',proof='https://x.com/project/status/98765'
+ const run=async()=>{
+  const {code}=await trial('start',{},3)
+  await trial('submit',{role,code,proof:'https://x.com/unlisted/status/123'},3,400)
+  await trial('submit',{role,code,proof},3)
+  await trial('queue',undefined,3,403)
+  await call('community/profile?asset=base:'+tokenA+'&sandbox=1&review=1',undefined,1)
+  const app=(await trial('queue',undefined,1)).items.find(i=>i.code===code)
+  app.address=tokenA
+  assert.equal(app.proof,proof)
+  await trial('review',approve({...app,address:tokenB}),1,400)
+  await trial('review',approve({...app,handle:'wrong'}),1,400)
+  await trial('review',{...approve(app),evidence:'no code'},1,400)
+  await trial('review',approve(app),3,403)
+  await trial('review',{...approve(app),checked:false},1,400)
+  await trial('review',{...approve(app),code:'other'},1,400)
+  return app
+ }
+ const a=await run()
+ await trial('review',{id:a.id,decision:'declined',reason:'Missing code'},1)
+ assert.equal((await trial('profile',undefined,3)).application.reason,'Missing code')
+ const b=await run()
+ assert.notEqual(b.code,a.code)
+ await trial('review',approve(b),1)
+ assert.equal((await trial('profile',undefined,3)).application.state,'reserved')
+ assert.equal((await route(call)('profile')).reserved,false)
+ assert.equal(db.prepare('SELECT count(*) n FROM maxi_notifications').get().n,0)
+})
+
+test('even a manager cannot approve their own STUCK request',async t=>{
+ const {call}=fixture(t)
+ const app=await submit(call,1)
+ await call('review',approve(app),1,403)
+})
+
+test('scheduled recovery handles missed activation and refund',async t=>{
+ const {refreshClaimPayments}=await import('../backend/token-community.js')
+ const {call,db,DB,status,body,get}=await paymentFixture(t)
+ const env={...paidConfig,DB}
+ const sweep=()=>refreshClaimPayments(env,{ensureNotificationTables:async()=>{}})
+ await sweep()
+ assert.ok((await get()).editor)
+ status.refunds=[{amount:5199,status:'succeeded'}]
+ db.exec('DELETE FROM claim_checks')
+ await sweep()
+ assert.equal((await get()).application.state,'refunded')
+ await call('publish',{claim:body.id,revision:0,profile:demo},2,403)
+})
+
+test('a delayed payment event cannot undo manual revocation',async t=>{
+ const {call,status,send,body,get}=await paymentFixture(t)
+ await call('status',body,2)
+ await call('review',{...body,decision:'revoked',reason:'Manager removed access'},1)
+ assert.equal(await send('checkout.session.completed',status.session),204)
+ assert.equal((await get()).application.state,'revoked')
 })

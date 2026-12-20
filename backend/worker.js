@@ -3,7 +3,7 @@ import {resolveClip,expireClips,listClips as publicClips} from './clip-share.js'
 import {expireMail} from './mail.js'
 import {postPreview} from './post-preview.js'
 import {scheduleFloor,publishDue} from './floor-schedule.js'
-import {tokenCommunity} from './token-community.js'
+import {tokenCommunity,refreshClaimPayments} from './token-community.js'
 import {support} from './support.js'
 import {coffee} from './coffee.js'
 import {billing,entitlement} from './plus.js'
@@ -103,6 +103,7 @@ export default {
       return
     }
     const work = Promise.all([
+      refreshClaimPayments(env,{ctx,ensureNotificationTables}).catch(()=>console.warn('Claim payment refresh failed')),
       expireMail(env).catch(()=>console.warn('Email cleanup failed')),
       maintenance(env,communityHooks()).catch(()=>console.error('Season refresh failed')),
       refreshCommunity(env,communityHooks()).catch(()=>console.error('Community refresh failed')),

@@ -127,7 +127,7 @@ export async function entitlement(env,id,display=false){
   }
 }
 
-export async function verifyEvent(request,secret){
+export async function verifyEvent(request,secret,live=true){
   const parts=(request.headers.get('Stripe-Signature')||'').split(',').map(s=>s.trim())
   const stamp=parts.find(s=>s.startsWith('t='))?.slice(2)
   const signatures=parts.filter(s=>/^v1=[a-f0-9]{64}$/.test(s)).map(s=>s.slice(3))
@@ -142,7 +142,7 @@ export async function verifyEvent(request,secret){
     if(await crypto.subtle.verify('HMAC',key,bytes,encoder.encode(stamp+'.'+raw))){
       let event
       try{event=JSON.parse(raw)}catch{invalid()}
-      if(event?.livemode!==true || event.account || !event.data?.object)invalid()
+      if(event?.livemode!==live || event.account || !event.data?.object)invalid()
       return event
     }
   }
