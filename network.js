@@ -455,6 +455,14 @@
       composer.focus()
     }
   }
+  // Listen across route changes without attaching handlers to each new menu.
+  let sidebarIdle
+  document.addEventListener('scroll',({target})=>{
+    if(!target.matches?.('.parity-shell .sidebar'))return
+    target.classList.add('sidebar-scrolling')
+    clearTimeout(sidebarIdle)
+    sidebarIdle=setTimeout(()=>target.classList.remove('sidebar-scrolling'),650)
+  },{capture:true,passive:true})
   const railSessions=new WeakMap()
   let pending=false
   new MutationObserver(()=>{if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;mount()})}}).observe(document.body,{childList:true,subtree:true})
