@@ -164,6 +164,18 @@ test('Private pass only applies to the verified tester before expiry, and cannot
  env.PLUS_CHECKOUT='open'
  assert.equal(await entitlement(env,id),null)
  env.PLUS_CHECKOUT='closed'
+ env.PLUS_PRIVATE_PASS='paused'
+ const paused=await member()
+ assert.equal(paused.plus,null)
+ assert.equal(paused.dailyBucks,25)
+ assert.equal(paused.monthlyPreview,true)
+ assert.equal((await openDesk()).active,false)
+ await assert.rejects(wear(),/Denied/)
+ assert.equal(DB.db.prepare('SELECT item FROM sx_wear WHERE owner=25').get().item,'prism')
+ assert.deepEqual(DB.db.prepare('SELECT amount FROM shift_ledger ORDER BY day').all().map(r=>r.amount),[25,50])
+ delete env.PLUS_PRIVATE_PASS
+ assert.equal((await openDesk()).active,true)
+ assert.equal((await member()).dailyBucks,50)
  Date.now.mock.mockImplementation(()=>end)
  assert.equal((await member()).dailyBucks,25)
  assert.equal((await openDesk()).active,false)
