@@ -1,3 +1,4 @@
+import {checkLink,paused,pauseMessage} from './floor-policy.js'
 import {canPreview} from './monthly-preview.js'
 import {floorImage} from './floor-tools.js'
 // Fixtures never enter the real Floor, notification, attendance or payment systems.
@@ -9,13 +10,18 @@ const normal=v=>v.normalize('NFKC').toLowerCase().replace(/[\s\p{Cf}]+/gu,'')
 const toggle=(list,key)=>list.includes(key)?list.filter(v=>v!==key):[...list,key]
 const clean=(s,v,n)=>{
  if(typeof v!=='string'||!v.trim()||v.trim().length>n)fail(400,'Enter between 1 and '+n+' characters.')
- if(Date.now()-s.started<86400000&&/(https?:|www\.|[a-z0-9-]+\.[a-z]{2,63}\b|(?:\d{1,3}\.){3}\d{1,3})/iu.test(v.normalize("NFKC").replace(/\p{Cf}/gu,"")))fail(403,'Links unlock after your first 24 hours. Try plain text for now.')
+ if(Date.now()-s.started<86400000)checkLink(v)
  return v.trim()
 }
 function change(s,b,day){
  const a=b.action,paid=!!rates[s.tier]
  const premium=()=>{if(!paid)fail(403,'Upgrade to MAXI+ or verify a qualifying NFT.')}
  if(a==='reset')return initial()
+ if(a==='pauseFloor'){
+  if(typeof b.paused!=='boolean')fail(400,'Choose pause or resume.')
+  s.floorPaused=b.paused
+  return s
+ }
  if(a==='tier'){
  if(typeof b.tier!=='string'||!Object.hasOwn(rates,b.tier))fail(400,'Choose an experience.')
  s.tier=b.tier;return s
@@ -52,9 +58,14 @@ function change(s,b,day){
  }
  s.count++
  s.posts.unshift({id:crypto.randomUUID(),body,image,poll,replies:[],time:b.when||Date.now()})
+ }else if(a==='studio'){
+ const post=s.posts.find(p=>!p.author&&p.id===b.id&&p.time<=Date.now())
+ if(!post||s.flags.includes('blocked'))fail(404,'Studio cannot see this post.')
+ // One sample peer retries the same like and reply. No real notifications.
+ post.studio={liked:true,reply:'Count me in. What’s next?'}
  }else if(['like','reply','repost','vote','delete','report','block'].includes(a)){
  const p=s.posts.find(x=>x.id===b.id)
- if(!p)fail(404,'That post is unavailable.')
+ if(!p||p.author&&s.flags.includes('blocked')&&a!=='block')fail(404,'That post is unavailable.')
  if(a==='delete'&&!p.author)s.posts=s.posts.filter(x=>x!==p)
  else if(p.time>Date.now())fail(409,'That post is scheduled.')
  else if(a==='report'&&p.author)p.reported=true
@@ -111,6 +122,7 @@ export async function memberTest({req,env,h,session,day,ok}){
  if(req.method==='POST'){
  const b=await h.readJson(req,160000)
  if(!b||b.revision!==revision)fail(409,'Your preview changed on another screen. Refresh and try again.')
+ if(b.action==='post'&&state.tier==='free'&&(paused(env)||state.floorPaused))fail(403,pauseMessage)
  state=change(state,b,day)
  const content=JSON.stringify(state)
  if(new TextEncoder().encode(content).length>950000)fail(413,'Private test storage full. Delete a photo or reset the test.')
@@ -118,9 +130,13 @@ export async function memberTest({req,env,h,session,day,ok}){
  if(!write.meta.changes)fail(409,'Refresh the preview and retry.')
  revision++
  }
+ if(state.flags.includes('blocked')){
+ state.posts=state.posts.filter(p=>!p.author)
+ for(const p of state.posts)delete p.studio
+ }
  if(state.tier==='guest'){
  const posts=state.posts.filter(p=>p.author||p.time<=Date.now()).map(p=>({...p,reported:false,vote:undefined,like:false,repost:false}))
  state={...initial(),tier:'guest',posts,profile:{name:state.profile.name,bio:state.profile.bio,style:'Classic'}}
  }
- return ok({revision,state,day,rate:rates[state.tier],prices,now:Date.now()})
+ return ok({revision,state,day,operatorPaused:paused(env),rate:rates[state.tier],prices,now:Date.now()})
 }

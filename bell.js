@@ -248,7 +248,7 @@ async function init(el){
   const [shift,pref,list]=await Promise.all([api('/shift/state').catch(()=>null),api('/ideas/focus').catch(()=>null),watch()])
   if(v!==version||token()!==identity||!el.isConnected)return
   state=shift;focus=pref?.focus;watched=list||[]
-  if(shift?.person?.id===25)import('/member-test/floor.js?v=1').then(m=>m.attach(identity)).catch(()=>{})
+  if(shift?.person?.id===25)import('/member-test/floor.js?v=2').then(m=>m.attach(identity)).catch(()=>{})
   document.dispatchEvent(new CustomEvent('maxi:rank',{detail:{focus,watched}}))
  }
  loadedDay=day()
