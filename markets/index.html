@@ -7,7 +7,7 @@
     <meta name="description" content="The crypto market, according to the Maxis. Live prices, watchlists, conversations and creators.">
 
     <link rel="preconnect" href="https://maxi-friends-beta.foolyonsol.workers.dev">
-    <link rel="modulepreload" href="/markets/markets.js?v=desk7">
+    <link rel="modulepreload" href="/markets/markets.js?v=wide1">
     <link rel="modulepreload" href="/markets/stuck.js?v=3">
     <link rel="modulepreload" href="/markets/overview.js?v=1">
     <link rel="modulepreload" href="/markets/pools.js?v=r1">
@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="/markets/coin.css?v=desk7"><link rel="stylesheet" href="/ui.css?v=ticket2">
 <link rel="stylesheet" href="/markets/tks.css?v=desk7">
 <link rel="stylesheet" href="/markets/workspace.css?v=3">
-<link rel="stylesheet" href="/markets/trading.css?v=1">
+<link rel="stylesheet" href="/markets/trading.css?v=2">
 </head>
   <body>
     <header class="market-topbar">
@@ -126,7 +126,7 @@
         finally{clearTimeout(timer)}
       }
     }
-    Promise.all(['markets.js?v=desk7','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
+    Promise.all(['markets.js?v=wide1','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
       .then(([app,coin,layout,pools])=>app.launch(coin,layout,pools,marketModule))
       .catch(()=>{
         document.querySelector('#freshness').innerHTML='Markets could not start. <a href="">Try again</a>'
