@@ -18,7 +18,18 @@ async function stripe(env,path,body,key,test=false){
   if(key)headers['Idempotency-Key']=key
   const response=await fetch('https://api.stripe.com/v1/checkout/sessions'+path,{
     method:body?'POST':'GET',headers,body:body?new URLSearchParams(body):undefined,
-    signal:AbortSignal.timeout(6500),redirect:'error'})
+    signal:AbortSignal.timeout(6500),redirect:'manual'}).catch(()=>{
+      if(test)fail(409,'Could not reach Stripe test checkout. Your reservation is saved. Try again.')
+      unavailable()
+    })
+  if(test&&!response.ok){
+    const ref=response.headers.get('request-id')||''
+    const hint=/^req_[A-Za-z0-9]{1,60}$/.test(ref)?' Reference '+ref+'.':''
+    const reason=[401,403].includes(response.status)?'Stripe denied sandbox access. Check the test key permissions.':
+      response.status===400?'Stripe rejected the test checkout request. Check the sandbox request log.':
+      'Stripe test checkout is unavailable. Try again.'
+    fail(409,reason+' Your reservation is saved.'+hint)
+  }
   if(!response.ok)unavailable()
   const s=await response.json()
   if(s.livemode!==!test||!(test?/^cs_test_[a-zA-Z0-9]+$/:sessionId).test(s.id))unavailable()
@@ -86,11 +97,12 @@ export async function checkout(env,h,id,claim,check,asset){
   if(!locked.meta.changes)fail(409,'Refresh this claim before continuing.')
   const s=await stripe(env,'',{
     mode:'payment',client_reference_id:String(claim),'metadata[purpose]':purpose(order),'metadata[asset]':identity(order),'metadata[order]':order.nonce,
-    'payment_method_types[0]':'card','automatic_tax[enabled]':String(!test&&env.CLAIM_TAX==='automatic'),
+    'allowed_payment_method_types[0]':'card','automatic_tax[enabled]':String(!test&&env.CLAIM_TAX==='automatic'),
+    ...(test?{'line_items[0][price]':'price_1UomYJRUQk8zDRLtoWXryKyI'}:{
     'line_items[0][price_data][currency]':'usd','line_items[0][price_data][unit_amount]':'4999',
-    'line_items[0][price_data][product_data][name]':(test?'TEST · ':'')+'Maxi Friends · $'+(identity(order)===stuck.assetKey?'STUCK':order.symbol)+' community activation',
+    'line_items[0][price_data][product_data][name]':'Maxi Friends · $'+(identity(order)===stuck.assetKey?'STUCK':order.symbol)+' community activation'}),
     'line_items[0][quantity]':'1',success_url:home+'&return=paid',cancel_url:home+'&return=cancel'
-  },(test?'community-test-':'stuck-')+order.nonce+'-'+order.attempt,test)
+  },(test?'community-test-v2-':'stuck-')+order.nonce+'-'+order.attempt,test)
   if(!s.url?.startsWith('https://checkout.stripe.com/'))unavailable()
   const saved=await db.prepare('UPDATE token_orders SET session=? WHERE claim=? AND attempt=? AND (session IS NULL OR session=?) AND paid IS NULL')
     .bind(s.id,claim,order.attempt,s.id).run()
