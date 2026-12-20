@@ -56,7 +56,7 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
     const contract=`<div class="proof"><small>${e(asset.chainId)} · ${e(ticker)}</small><code>${e(asset.tokenAddress)}</code></div>`
     if(!open&&(!a||!['pending','reserved'].includes(a.state))){
       return show('Claim '+ticker,`<div class="claim-offer"><small>COMMUNITY STUDIO</small><strong>$49.99 once</strong>After project approval</div>
-        ${contract}<p>Claiming is coming soon. Official project teams will be able to customize their page, pin updates, invite teammates and post open roles.</p>
+        ${contract}<p>Claiming is coming soon. Build your project headquarters with team profiles, announcements on the Floor, a public roadmap, events, applications and private analytics.</p>
         <p>Claims are independent of TKS coverage. Public checkout is closed.</p>
         ${tester?'<a class="primary" href="'+home+'sandbox=1&claim=1">Test community claim</a>':''}`)
     }
@@ -107,25 +107,33 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
     }
   }
   const job=(j={})=>`<fieldset>${field('Role title','title',j.title,60,'required minlength="2"')}${area('What you need','details',j.details,220,'required minlength="3"')}${button('delete','Remove role','text')}</fieldset>`
-  function edit(){
+  function edit(section='all'){
     const p=state.profile
     images={logo:p.logo||'',banner:p.banner||''}
     for(const k of ['logo','banner'])if(images[k]===listed[k])images[k]=''
     const picture=(key,label)=>`<label>${label}<input type="file" data-photo="${key}" accept="image/webp,image/png,image/jpeg"></label>`
     show('Edit community',`<form data-form="publish">
-      <div class="preview"><img class="cover" id="banner" referrerpolicy="no-referrer" alt="" src="${e(images.banner||listed.banner)}">
+      <div data-part="brand"><div class="preview"><img class="cover" id="banner" referrerpolicy="no-referrer" alt="" src="${e(images.banner||listed.banner)}">
       <img class="avatar" id="logo" referrerpolicy="no-referrer" alt="" src="${e(images.logo||listed.logo)}"></div>
       ${picture('banner','Banner · 3:1') }${picture('logo','Logo · square')}
       ${button('resetImages','Restore listing images','text')}
-      <label>Accent color<select name="theme">${['blue','teal','plum','ink'].map(t=>`<option ${t===p.theme?'selected':''} value="${t}">${t[0].toUpperCase()+t.slice(1)}</option>`).join('')}</select></label>
-      ${area('About the project','bio',p.bio,280,'required placeholder="What is your community building?"')}
-      ${area('Pinned announcement','announcement',p.announcement,480,'placeholder="Clear this field to unpin"')}
-      <h3>Project links</h3><small>Use full HTTPS links. Remove a link by clearing the field.</small>
+      <label>Accent color<select name="theme">${['blue','teal','plum','ink'].map(t=>`<option ${t===p.theme?'selected':''} value="${t}">${t[0].toUpperCase()+t.slice(1)}</option>`).join('')}</select></label></div>
+      <div data-part="about">${area('About the project','bio',p.bio,280,'placeholder="What is your community building?"')}
+      </div><div data-part="pin">${area('Pinned announcement','announcement',p.announcement,480,'placeholder="Clear this field to unpin"')}
+      </div><div data-part="about"><h3>Project links</h3><small>Use full HTTPS links. Remove a link by clearing the field.</small>
       ${field('Website','website',p.website,300,'type="url"')}${field('X profile','x',p.x,300,'type="url"')}${field('Telegram','telegram',p.telegram,300,'type="url"')}
-      <h3>Open roles</h3><small>List up to three roles. Interested people will be directed to your profile.</small>
-      <div id="jobs">${p.jobs.map(job).join('')}</div>${button('add','+ Add role')}
+      </div><div data-part="jobs"><h3>Open roles</h3><small>List up to three roles. Review applications in Recruitment.</small>
+      <div id="jobs">${p.jobs.map(job).join('')}</div>${button('add','+ Add role')}</div><div class="hq-sample" hidden></div>
       <div class="publish">${submit(state.data.sandbox?'Save private test':'Publish changes')}</div>
     </form>`)
+    for(const block of body.querySelectorAll('[data-part]'))block.hidden=section!=='all'&&block.dataset.part!==section
+    const form=body.querySelector('form')
+    form.oninput=()=>{
+      const preview=form.querySelector('.hq-sample')
+      preview.hidden=false
+      preview.textContent=[ticker,form.elements.bio.value,form.elements.announcement.value].filter(Boolean).join('\n')
+      sheet.dataset.theme=form.elements.theme.value
+    }
     $('#sheet [data-action="add"]').hidden=p.jobs.length>=3
   }
   function team(){
@@ -218,7 +226,7 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
         if(result.status==='paid'){
           await reload()
           sheet.close()
-          $('#manage').scrollIntoView({block:'center'})
+          $('#hq').scrollIntoView({block:'start'})
           tell('Payment confirmed. Your studio is ready.')
         }else error.textContent=result.status==='expired'?'Checkout expired. Start again when ready.':'Payment hasn’t been confirmed yet. Check again after completing checkout.'
         return
@@ -268,5 +276,5 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
       tell(state.data.sandbox?'Private test saved':'Community changes published')
     })
   }
-  return {claim,edit,team,review}
+  return {claim,edit,team,review,show}
 }
