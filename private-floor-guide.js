@@ -67,7 +67,7 @@ h2,h3,p{margin:0}h2{font-size:23px;letter-spacing:-.8px;line-height:1.14}h3{font
 .mark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#1641c8;color:white;flex:none;transform:rotate(-5deg)}.mark svg{width:25px;height:25px}
 .tag{font-size:10px;letter-spacing:1.4px;font-weight:800;text-transform:uppercase;color:#2448a3}
 .cta,.cta:hover{background:var(--blue);color:white}.cta:hover{background:#102f91}.soft,.pill{background:var(--tint);color:var(--blue)}.pill{font-size:13px;min-height:40px;padding:7px 12px;border:1px solid transparent;border-radius:24px}
-button[aria-pressed=true].pill{color:#132345;background:#ffeb97;border-color:#ebcb49}.square{width:44px;flex:none;padding:0}.text{color:var(--blue);padding:5px 2px;font-size:14px}
+button[aria-pressed=true].pill{color:#132345;background:#ffeb97;border-color:#ebcb49}.back svg{transform:rotate(180deg)}.square{width:44px;flex:none;padding:0}.text{color:var(--blue);padding:5px 2px;font-size:14px}
 .pad{padding:14px 16px}.line{border-top:1px solid var(--line)}.item{display:flex;width:100%;justify-content:space-between;padding:10px 3px;gap:12px}.item small{margin-top:3px}
 .block{display:block;min-width:0;overflow-wrap:anywhere}.bar{height:6px;display:flex;gap:4px;margin:9px 0 5px}.bar i{background:#e5e9f2;flex:1;border-radius:5px}.bar .on{background:#2250da}
 dialog{border:0;padding:0;width:min(510px,calc(100vw - 20px));max-width:none;max-height:90dvh;border-radius:23px;color:inherit;background:white;overflow:auto;overscroll-behavior:contain;box-shadow:0 20px 100px #07163333}
@@ -180,7 +180,7 @@ function stats(){
  ['Features opened',new Set(e.filter(x=>x[1]==='open').map(x=>x[2])).size],
  ['Next day · UTC',returned(1)],['Day 7 · UTC',returned(7)],['Load errors',count('error')],['Suggestions hidden',count('mute')]]
  return `<p>Last 500 guide events on this browser. No questions or account content saved in this report.</p><div class="tiles">${metrics.map(([k,v])=>`<div class="tile"><small>${k}</small><b>${v}</b></div>`).join('')}</div>`+
- section('Guide clicks → page visits',['plus','claim'].map(k=>`<p>${routes[k][0]} · ${e.filter(x=>x[1]==='open'&&x[2]===k).length} → ${count(k)}</p>`).join('')+'<small>Independent counts. Visits include direct arrivals. No payments tracked.</small>')+
+ section('Guide clicks and page visits',['plus','claim'].map(k=>`<p>${routes[k][0]} · ${e.filter(x=>x[1]==='open'&&x[2]===k).length} clicks · ${count(k)} visits</p>`).join('')+'<small>Independent counts. Visits include direct arrivals. No payments tracked.</small>')+
  section('Activity', ['mobile','desktop'].map(k=>`<p>${k} width · ${e.filter(x=>x[3]===k).length} events</p>`).join('')+ids.filter(k=>e.some(x=>x[1]==='open'&&x[2]===k)).map(k=>`<small>${routes[k][0]} · ${e.filter(x=>x[1]==='open'&&x[2]===k).length}</small>`).join(''))+
  `<div class="wrap section">${btn('pause',s.paused?'Resume metrics':'Pause metrics')}${btn('reset','Reset preview…')}</div>`
 }
@@ -198,7 +198,7 @@ function render(page){
  if(page==='bot')body=`<p>Ask where to find something. This local guide matches phrases to site features.</p><form class="row"><input required maxlength="120" aria-label="Question" placeholder="How do I find work?"><button class="cta">Ask</button></form><div class="wrap min">${['How do I claim a token?','Set a price alert','How do I go live?'].map(q=>btn('ask:'+q,q,'pill')).join('')}</div><div aria-live="polite" id="answer">${answer}</div>`+section('More questions?',link('bot','Open full MAXI Bot '+icon('arrow'),'text'))
  if(page==='usage')body=stats()
  if(page==='reset')body='<p>Clear your guide preferences, progress and activity on this browser? Your Maxi Friends account stays unchanged.</p>'+btn('erase','Clear local preview','cta')
- dlg.innerHTML=`<div class="head spread">${page==='guide'?mark:btn('guide','←','square','aria-label="Back to guide"')}<div class="grow"><div class="tag">Private preview</div><h2>${titles[page]}</h2></div>${btn('close',icon('close'),'square','aria-label="Close"')}</div><div class="body"><div class="section">${body}</div><small class="section">${offline?'Browser storage unavailable. Changes may be temporary.':'Preferences stay on this browser.'} Site actions are real.</small><a href="/?myguide=0" class="text">Exit preview</a></div>`
+ dlg.innerHTML=`<div class="head spread">${page==='guide'?mark:btn('guide',icon('arrow'),'square back','aria-label="Back to guide"')}<div class="grow"><div class="tag">Private preview</div><h2>${titles[page]}</h2></div>${btn('close',icon('close'),'square','aria-label="Close"')}</div><div class="body"><div class="section">${body}</div><small class="section">${offline?'Browser storage unavailable. Changes may be temporary.':'Preferences stay on this browser.'} Site actions are real.</small><a href="/?myguide=0" class="text">Exit preview</a></div>`
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=same?scroll:0
  const target=same&&[...dlg.querySelectorAll('button')].find(x=>x.dataset.do===focus)
