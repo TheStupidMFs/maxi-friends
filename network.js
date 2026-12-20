@@ -352,26 +352,62 @@
       footer.insertAdjacentHTML('beforeend','<div class="mf-service-links" role="navigation" aria-label="Help and policies">'+serviceLinks+'</div>')
     }
     if(rail&&!rail.querySelector('.mf-discovery')){
+      if(!$('link[href^="/floor-rail.css"]')){
+        const stylesheet=document.createElement('link')
+        stylesheet.rel='stylesheet'
+        stylesheet.href='/floor-rail.css?v=1'
+        document.head.append(stylesheet)
+      }
       const zone=document.createElement('section')
       zone.className='mf-discovery'
       zone.innerHTML='<div class="mf-saved"></div><div class="mf-interest"></div><div class="mf-news">Loading headlines…</div>'
-      rail.prepend(zone)
-      news(zone.lastElementChild)
+      const filters=document.createElement('div')
+      filters.className='floor-filters'
+      filters.setAttribute('role','group')
+      filters.setAttribute('aria-label','Filter sidebar')
+      filters.innerHTML=['All','Markets','News','People'].map(label=>
+        `<button type="button" aria-pressed="${label==='All'}">${label}</button>`).join('')
+      filters.onclick=e=>{
+        const button=e.target.closest('button')
+        if(!button)return
+        rail.dataset.section=button.textContent
+        for(const option of filters.children)option.setAttribute('aria-pressed',String(option===button))
+      }
+      rail.prepend(filters,zone)
+      const feed=zone.querySelector('.mf-news')
+      feed.addEventListener('mf-headlines',({detail})=>{
+        if(detail.items.length)return
+        feed.hidden=false
+        feed.innerHTML='<strong>Headlines</strong><p role="status">No headlines available. Checking again soon.</p>'
+      })
+      news(feed)
+      const interest=zone.querySelector('.mf-interest')
       api('/market/trends').then(data=>{
         if(!data.trends?.length)return
-        zone.querySelector('.mf-interest').innerHTML='<strong>On the Floor</strong>'+data.trends.slice(0,4).map(x=>`<a href="${coin(x.symbol)}"><b>$${esc(x.symbol)}</b> ${Number(x.postCount)} posts · ${Number(x.watcherCount)} watching</a>`).join('')
+        const rows=data.trends.slice(0,4)
+        const maxPosts=Math.max(1,...rows.map(x=>Number(x.postCount)))
+        interest.innerHTML='<strong>On the Floor</strong>'+rows.map(x=>{
+          const posts=Number(x.postCount)
+          return `<a href="${coin(x.symbol)}"><b>${coinImage(x)}$${esc(x.symbol)}</b><span>${posts} ${posts===1?'post':'posts'} · ${Number(x.watcherCount)} watching</span><i aria-hidden="true" style="--share:${100*posts/maxPosts}%"></i></a>`
+        }).join('')
       }).catch(()=>{})
-      if(token()){
-        const identity=token()
+    }
+    // Community shortcuts can be inserted before the saved list.
+    const saved=rail?.querySelector('.mf-saved')
+    if(saved&&railSessions.get(saved)!==token()){
+      const identity=token()
+      railSessions.set(saved,identity)
+      saved.replaceChildren()
+      if(!identity)delete window.mfStarred
+      if(identity){
         const stars=api('/market/watchlist')
         window.mfStarred=stars.then(d=>d.items||[]).catch(()=>[])
-        stars.then(data=>{
-          if(!data.items.length||token()!==identity)return
-          zone.firstElementChild.innerHTML='<strong>My watchlist</strong><div>'+data.items.slice(0,6).map(x=>`<a href="${x.chainId?'/markets/?dex='+encodeURIComponent(x.assetKey):coin(x.symbol)}">${coinImage(x)}$${esc(x.symbol)}</a>`).join('')+'</div>'
+        stars.then(({items})=>{
+          if(!items?.length||token()!==identity||!saved.isConnected)return
+          saved.innerHTML='<header><strong>My watchlist</strong><a href="/markets/">Markets</a></header><div>'+items.slice(0,6).map(x=>`<a href="${x.chainId?'/markets/?dex='+encodeURIComponent(x.assetKey):coin(x.symbol)}">${coinImage(x)}$${esc(x.symbol)}</a>`).join('')+'</div>'
         }).catch(()=>{})
       }
     }
-    if(!token()&&$('.mf-saved')?.children.length)$('.mf-saved').replaceChildren()
     if($('.floor-main')&&!$('link[href^="/floor.css"]')){
       const css=document.createElement('link')
       css.rel='stylesheet';css.href='/floor.css?v=f1';document.head.append(css)
@@ -419,6 +455,7 @@
       composer.focus()
     }
   }
+  const railSessions=new WeakMap()
   let pending=false
   new MutationObserver(()=>{if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;mount()})}}).observe(document.body,{childList:true,subtree:true})
   mount()
