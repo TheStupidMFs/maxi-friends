@@ -108,7 +108,7 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
   }
 }
 
-async function searchDexAssets(query) {
+export async function searchDexAssets(query, includeChannels=false) {
   const get = async url => {
     const res = await fetch(url, {headers:{Accept:'application/json'},cf:{cacheEverything:true,cacheTtl:90},signal:AbortSignal.timeout(4500)})
     if (!res.ok) throw Error('Search provider unavailable')
@@ -159,6 +159,14 @@ async function searchDexAssets(query) {
       url: safeHttps(pair?.url),
       source,
       unverified: true,
+    }
+    if(includeChannels){
+      // Never render arbitrary provider URLs as proof channels.
+      normalized.channels=[]
+      for(const social of Array.isArray(pair?.info?.socials)?pair.info.socials:[]){
+        const link=String(social?.url||'').match(/^https:\/\/(?:www\.)?(x\.com|twitter\.com|t\.me)\/([a-z0-9_]{1,32})\/?$/i)
+        if(link)normalized.channels.push((link[1].toLowerCase()==='t.me'?'t.me':'x.com')+'/'+link[2].toLowerCase())
+      }
     }
     const current = byToken.get(key)
     if(current){
