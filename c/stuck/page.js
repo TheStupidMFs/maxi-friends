@@ -1,23 +1,46 @@
 import {stuck,getQuote} from '/markets/stuck.js?v=2'
-import {controls} from './studio.js?v=coverage1'
+import {controls} from './studio.js?v=claims2'
 
-const {esc:e,api,login,token}=window.MF
+const {esc:e,login,token}=window.MF
 const $=s=>document.querySelector(s)
 const out='target="_blank" rel="noopener noreferrer nofollow"'
-const route='/token/stuck/',market='/markets/?asset=stuck'
-const listed={
+const params=new URLSearchParams(location.search)
+const generic=location.pathname.startsWith('/c/token/')
+const key=generic?params.get('asset'):stuck.assetKey
+const sandbox=params.get('sandbox')==='1'
+const route=generic?'/token/community/':'/token/stuck/'
+const suffix='?'+new URLSearchParams({...(generic?{asset:key}:{}),...(sandbox?{sandbox:'1'}:{})})
+const api=(path,body)=>MF.api(path.startsWith(route)?path+suffix:path,body)
+const market=generic?'/markets/?dex='+encodeURIComponent(key):'/markets/?asset=stuck'
+let first
+try{first=await api(route+'profile')}
+catch(err){
+  $('#identity').innerHTML='<div class="claim-message"><h2>Community unavailable</h2><p>'+e(err.message)+'</p><a class="primary" href="'+market+'">Back to market</a> <a href="">Try again</a></div>'
+  $('#account-action').onclick=()=>token()?location.assign('/profile'):login()
+}
+if(first)start(first)
+function start(first){
+const asset=first.token
+const ticker='$'+asset.symbol
+const page=generic?'/c/token/?asset='+encodeURIComponent(asset.assetKey)+'&':'/c/stuck/?'
+const home=page+(sandbox?'sandbox=1&':'')
+document.title=ticker+' · '+asset.name+' | Maxi Friends'
+const listed=generic?{
+  logo:/^https:\/\/([^/]+\.)?dexscreener\.com\//i.test(asset.image)?asset.image:'/assets/maxi.svg',
+  banner:'/c/token/cover.svg',theme:'blue',bio:'',announcement:'',jobs:[]
+}:{
   banner:'https://cdn.dexscreener.com/cms/images/mrbHw7Rn3Vj6UL2o?width=1500&height=500&quality=95&format=auto',
   logo:'/assets/tokens/stuck.jpg',
   website:'https://tks.zone/stuck',x:'https://x.com/_thekonrad',telegram:'https://t.me/StuckTo5m',
   theme:'blue',bio:'',announcement:'',jobs:[]
 }
 const button=(action,label,style='soft',value='')=>`<button type="button" class="${style}" data-action="${action}" data-id="${e(value)}">${e(label)}</button>`
-const url=location.origin+'/c/stuck/'
+const url=location.origin+page.slice(0,-1)
 const person=(p,role)=>`<a class="person" href="/people/${Number(p.id)}">
   <span class="face">${e((p.name||'M')[0].toUpperCase())}${p.avatar?.startsWith('https://')?`<img alt="" referrerpolicy="no-referrer" src="${e(p.avatar)}">`:''}</span>
   <span><b>${e(p.name||p.handle||'Maxi')}</b><small>${e(role||p.intro||'View profile')}</small></span><i class="mi mi-external" aria-hidden="true"></i></a>`
 const empty=(title,body,cta='')=>`<div class="empty"><h3>${e(title)}</h3><p>${e(body)}</p>${cta}</div>`
-const state={data:null,profile:listed,room:null,tab:'Floor',watch:token()?null:false,watchFailed:false}
+const state={data:first,profile:first.profile||listed,room:null,tab:'Floor',watch:token()?null:false,watchFailed:false}
 let timer
 function tell(message){
   clearTimeout(timer)
@@ -42,8 +65,8 @@ function identity(){
   $('#identity').innerHTML=`<div class="cover"><img fetchpriority="high" referrerpolicy="no-referrer" alt="" src="${e(p.banner||listed.banner)}"></div>
     <div class="intro">
       <div class="logo"><span>$</span><img referrerpolicy="no-referrer" alt="" src="${e(p.logo||listed.logo)}"></div>
-      <div class="name"><h1>Stuck to 5M</h1>
-        <div class="line"><b>$STUCK</b><span class="chain">Solana</span>${d&&!d.claimed&&!d.reserved?button('claim',label,'badge'):'<span class="badge">'+(d?.reserved?'Reserved':d?'Claimed':'Community')+'</span>'}</div>
+      <div class="name"><h1>${e(asset.name)}</h1>
+        <div class="line"><b>${e(ticker)}</b><span class="chain">${e(asset.chainId)}</span>${d&&!d.claimed&&!d.reserved?button('claim',label,'badge'):'<span class="badge">'+(d?.reserved?'Reserved':d?'Claimed':'Community')+'</span>'}</div>
       </div>
       <div class="actions">${button('watch',state.watchFailed?'Retry watchlist':watch?'Watching':'Watch',watch?'dark':'soft')}
         <a class="primary" href="${market}">View chart</a></div>
@@ -51,21 +74,27 @@ function identity(){
   $('[data-action="watch"]').disabled=watch===null&&!state.watchFailed
   $('#pinned').innerHTML=p.announcement?`<section class="panel pin"><small>PINNED BY THE TEAM</small><p>${e(p.announcement)}</p></section>`:''
   const links=[['Website',p.website],['X',p.x],['Telegram',p.telegram]].filter(x=>x[1])
-  $('#about').innerHTML=`<h2>About $STUCK</h2><p>${e(p.bio||'Stuck to 5M is a Solana token. Follow the market, share a take and meet other Maxis watching $STUCK.')}</p>
+  $('#about').innerHTML=`<h2>About ${e(ticker)}</h2><p>${e(p.bio||'Follow the market, share a take and meet other Maxis watching '+ticker+'.')}</p>
     <div class="links">${links.map(([label,href])=>`<a ${out} href="${e(href)}" title="${e(href)}">${label}</a>`).join('')}</div>
-    ${d?.profile?'':`<small>Listing from <a ${out} href="https://dexscreener.com/solana/${stuck.pairAddress}">DEX Screener</a></small>`}
-    <div class="contract"><small>Solana contract</small><code>${stuck.tokenAddress}</code>${button('contract','Copy contract','text')}</div>`
+    ${d?.profile?'':`<small>Listing from <a ${out} href="https://dexscreener.com/${encodeURIComponent(asset.chainId)}/${encodeURIComponent(asset.pairAddress)}">DEX Screener</a></small>`}
+    <div class="contract"><small>${e(asset.chainId)} contract</small><code>${asset.tokenAddress}</code>${button('contract','Copy contract','text')}</div>`
   const m=membership()
-  $('#invitation').innerHTML=m&&!m.accepted?`<section class="panel"><h2>Join the $STUCK team?</h2><p>Your public profile will appear as ${e(m.role)}. Editing access stays with the manager.</p>
+  $('#invitation').innerHTML=m&&!m.accepted?`<section class="panel"><h2>Join the ${e(ticker)} team?</h2><p>Your public profile will appear as ${e(m.role)}. Editing access stays with the manager.</p>
     <div class="actions">${button('join','Accept','primary')}${button('leave','Decline')}</div></section>`:''
   let options=''
   if(state.failed)options=`<p>Community details are unavailable. Showing the public listing.</p>${button('reload','Try again')}`
   else if(d?.editor)options=`<h2>Community studio</h2><p>Past 7 days · ${d.editor.stats.mentions} ticker mentions from ${d.editor.stats.authors} people.</p>
-    <div class="actions">${button('edit','Edit profile','primary')}${button('team','Manage team')}</div>`
-  else if(d?.reserved)options=claim?.state==='reserved'?`<h2>Proof approved</h2><p>Your $STUCK studio is reserved. Activate it to start editing.</p>${button('claim','View activation','gold')}`:'<h2>Claim reserved</h2><p>We’ve accepted proof from a project representative. Activation is pending.</p>'
-  else if(d&&!d.claimed)options=`<h2>${claim?.state==='pending'?'Your claim is under review':claim?.state==='draft'?'Finish your claim':'Manage $STUCK'}</h2><p>${claim?.state==='pending'?'Keep your proof visible. We’ll notify you when the review is complete.':'Verify a project channel to customize this page, pin news and invite teammates.'}</p>
+    <div class="actions">${button('edit','Edit profile','primary')}${sandbox?'':button('team','Manage team')}</div>`
+  else if(d?.reserved)options=claim?.state==='reserved'?`<h2>Proof approved</h2><p>Your ${e(ticker)} studio is reserved. Activate it to start editing.</p>${button('claim','View activation','gold')}`:'<h2>Claim reserved</h2><p>We’ve accepted proof from a project representative. Activation is pending.</p>'
+  else if(d&&!d.claimed)options=`<h2>${claim?.state==='pending'?'Your claim is under review':claim?.state==='draft'?'Finish your claim':'Manage '+ticker}</h2><p>${claim?.state==='pending'?'Keep your proof visible. We’ll notify you when the review is complete.':'Verify a project channel to customize this page, pin news and invite teammates.'}</p>
     ${button('claim',claim?.state==='pending'?'View pending request':claim?.state==='draft'?'Resume claim':'Claim community','gold')}`
   else if(d?.claimed&&!d.manager)options='<p>Community editing is paused while the manager profile is unavailable.</p>'
+  if(d&&!d.claimed&&!d.reserved&&(!claim||!['pending','draft'].includes(claim.state)))options='<h2>Represent '+e(ticker)+'?</h2><p>Customize the page, pin updates and manage your team.</p><p><b>$49.99 once after approval</b></p>'+button('claim',sandbox?'Test community claim':d.open?'Claim community':'Claim information','gold')
+  if(d?.tester&&!sandbox)options+='<a class="primary" href="'+page+'sandbox=1&claim=1">Test community claim</a>'
+  if(sandbox){
+    options='<small>PRIVATE TEST · NO LIVE PAYMENT</small>'+options
+    if(d?.editor)options+=button('resetTest','Reset private test','soft')
+  }
   if(m?.accepted)options+=button('leave','Leave team','text')
   $('#manage').innerHTML=options?`<section class="panel">${options}<maxi-coverage></maxi-coverage></section>`:''
 }
@@ -73,42 +102,43 @@ function feed(){
   const {room:r,tab,profile:p,data}=state
   const live=r?.live||[],jobs=p.jobs,team=staff(),self=data?.manager
   const featured=live.find(c=>c.employeeId===self?.id||team.some(m=>m.id===c.employeeId))
-  $('#featured').innerHTML=featured&&self?`<section class="panel hub-row"><div><small class="onair">TEAM LIVE · ${e(featured.displayName)}</small><h3>${e(featured.title||'$STUCK')}</h3></div><a class="primary" href="/live/?channel=${encodeURIComponent(featured.uid)}">Watch live</a></section>`:''
+  $('#featured').innerHTML=featured&&self?`<section class="panel hub-row"><div><small class="onair">TEAM LIVE · ${e(featured.displayName)}</small><h3>${e(featured.title||ticker)}</h3></div><a class="primary" href="/live/?channel=${encodeURIComponent(featured.uid)}">Watch live</a></section>`:''
   const tabs=['Floor','People','Live','Work']
   $('#tabs').innerHTML=tabs.map(t=>`<button data-tab="${t}" aria-pressed="${t===tab}">${t==='Floor'?'The Floor':t}${t==='Live'&&live.length?' • '+live.length:t==='Work'&&jobs.length?' '+jobs.length:''}</button>`).join('')
   let content=''
   if(tab==='Work'){
     content=jobs.length?`<h2>Open roles</h2>${jobs.map(j=>`<article><h3>${e(j.title)}</h3><p>${e(j.details)}</p><a href="/people/${self.id}">Contact ${e(self.name||self.handle)}</a></article>`).join('')}`:
-      empty('No open roles right now','Looking to collaborate? Introduce yourself on the Floor.','<a href="/?discuss=STUCK">Introduce yourself</a>')
+      empty('No open roles right now','Looking to collaborate? Introduce yourself on the Floor.',`<a href="/?discuss=${encodeURIComponent(asset.symbol)}">Introduce yourself</a>`)
   }else{
     if(tab==='People'&&self)content+=`<h2>Project team</h2>${person(self,'Community manager')}${team.map(m=>person(m,m.role)).join('')}`
     if(!r)content+='<p>Checking activity…</p>'
     else if(r.error)content+=empty('Activity unavailable','The Floor could not be reached.',button('activity','Try again'))
-    else if(tab==='People')content+=`<h2>${Number(r.watchCount)} watching</h2>${r.people?.map(m=>person(m)).join('')||'<p>Only people who share $STUCK on their profile appear here.</p>'}
+    else if(tab==='People')content+=`<h2>${Number(r.watchCount)} watching</h2>${r.people?.map(m=>person(m)).join('')||'<p>Only people who share this asset on their profile appear here.</p>'}
       <a href="/markets/?watchlist=1">My watchlist</a>`
-    else if(tab==='Live')content+=live.length?live.map(c=>`<article><small class="onair">LIVE · ${e(c.displayName)}</small><h3>${e(c.title||'$STUCK')}</h3><a class="primary" href="/live/?channel=${encodeURIComponent(c.uid)}">Watch live</a></article>`).join(''):
-      empty('No $STUCK streams on air','Creators can add $STUCK to a stream title to appear here.','<a href="/live/">Browse live streams</a>')
-    else content=`<div class="hub-row"><h2>Community feed</h2><a href="/?discuss=STUCK" class="gold">+ Post a take</a></div>`+
+    else if(tab==='Live')content+=live.length?live.map(c=>`<article><small class="onair">LIVE · ${e(c.displayName)}</small><h3>${e(c.title||ticker)}</h3><a class="primary" href="/live/?channel=${encodeURIComponent(c.uid)}">Watch live</a></article>`).join(''):
+      empty('No '+ticker+' streams on air','Creators can add '+ticker+' to a stream title to appear here.','<a href="/live/">Browse live streams</a>')
+    else content=`<div class="hub-row"><h2>Community feed</h2><a href="/?discuss=${encodeURIComponent(asset.symbol)}" class="gold">+ Post a take</a></div>`+
       (r.posts?.length?r.posts.map(x=>`<article>${person({id:x.employeeId,name:x.author,avatar:x.avatarUrl},new Date(x.createdAt).toLocaleDateString())}
         <p>${MF.linkCoins(x.body)}</p><a href="/?post=${Number(x.id)}&thread=1">Join conversation</a></article>`).join('')+
         '<small>Posts match the ticker and can include other contracts.</small>':
-        empty('Start the conversation','What caught your eye on the $STUCK chart? Tag $STUCK in a Floor post to show up here.','<a href="'+market+'&amp;view=advanced">Explore recent trades</a>'))
+        empty('Start the conversation','Tag '+ticker+' in a Floor post to show up here.','<a href="'+market+'">Explore chart</a>'))
   }
   $('#feed').innerHTML=content
 }
 const fmt=n=>n==null?'—':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1}).format(n)
 async function price(){
-  $('#market').innerHTML='<b>$STUCK · USD</b><p>Checking the market…</p>'
-  const q=await getQuote().catch(()=>null)
-  $('#market').innerHTML=`<div class="hub-row"><b>$STUCK · USD</b><a href="${market}&amp;view=tks">TKS chart</a></div>`+(q?
+  $('#market').innerHTML='<p>Checking the market…</p>'
+  const q=generic?(asset.unavailable?null:asset):await getQuote().catch(()=>null)
+  if(generic&&!q){$('#market').innerHTML='<p>Current quote unavailable.</p><a href="'+market+'">View chart</a>';return}
+  $('#market').innerHTML=`<div class="hub-row"><b>${e(ticker)} · USD</b><a href="${market}">View chart</a></div>`+(q?
     `<div class="line"><strong>${'$'+Number(q.priceUsd.toPrecision(4)).toLocaleString('en-US',{maximumFractionDigits:14})}</strong>
     ${Number.isFinite(q.change24h)?`<b class="${q.change24h<0?'loss':'gain'}">${q.change24h>0?'+':''}${q.change24h.toFixed(2)}% · 24h</b>`:''}</div>
     <div class="hub-row"><div><small>Market cap</small>${fmt(q.marketCapUsd)}</div><div><small>Liquidity</small>${fmt(q.liquidityUsd)}</div><div><small>24h volume</small>${fmt(q.volume24hUsd)}</div></div>
-    <small>DEX Screener · Fetched ${new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small>`:
+    <small>${e(q.source||'DEX Screener')} · Fetched ${new Date(q.updatedAt||Date.now()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small>`:
     '<p>Quote unavailable.</p>'+button('quote','Retry'))
 }
 async function activity(){
-  state.room=await api('/market/community?asset=STUCK&key='+encodeURIComponent(stuck.assetKey)).catch(()=>({error:true}))
+  state.room=await api('/market/community?asset='+encodeURIComponent(asset.symbol)+'&key='+encodeURIComponent(asset.assetKey)).catch(()=>({error:true}))
   feed()
 }
 async function reload(){
@@ -128,12 +158,12 @@ async function reload(){
 async function watchState(){
   if(!token())return
   try{
-    state.watch=(await api('/market/watchlist')).symbols.includes(stuck.assetKey)
+    state.watch=(await api('/market/watchlist')).symbols.includes(asset.assetKey)
     state.watchFailed=false
   }catch{state.watchFailed=true}
   identity()
 }
-const studio=controls({state,api,route,reload,button,person,copy,tell,listed})
+const studio=controls({state,api,route,home,asset,ticker,generic,reload,button,person,copy,tell,listed})
 $('#account-action').textContent=token()?'My profile':'Sign in'
 $('#account-action').onclick=()=>token()?location.assign('/profile'):login()
 $('#community').onclick=async event=>{
@@ -144,19 +174,22 @@ $('#community').onclick=async event=>{
   try{
     b.disabled=true
     if(action==='share')await copy(url)
-    if(action==='contract')await copy(stuck.tokenAddress)
+    if(action==='contract')await copy(asset.tokenAddress)
     if(action==='quote')await price()
     if(action==='activity')await activity()
     if(action==='reload'){await reload();await watchState()}
     if(action==='watch'){
       if(!token())return login()
       if(state.watch==null)return await watchState()
-      if(state.watch&&!confirm('Remove $STUCK from your watchlist?'))return
-      await api('/market/watchlist',{...stuck,image:listed.logo,watching:!state.watch,isPublic:false})
+      if(state.watch&&!confirm('Remove '+ticker+' from your watchlist?'))return
+      await api('/market/watchlist',{...asset,image:listed.logo,watching:!state.watch,isPublic:false})
       state.watch=!state.watch
       identity()
       tell(state.watch?'Added to your private watchlist':'Removed from watchlist')
       activity()
+    }
+    if(action==='resetTest'&&confirm('Clear this private test studio so you can test again?')){
+      await api(route+'reset',{});location.replace(home+'claim=1')
     }
     if(action==='claim')studio.claim()
     if(action==='edit')studio.edit()
@@ -171,12 +204,13 @@ $('#community').onclick=async event=>{
   }catch(err){tell(err.message)}
   finally{b.disabled=false}
 }
+if(sandbox)$('#identity').insertAdjacentHTML('beforebegin','<div class="test-banner"><b>Private sandbox</b> · Test card only. Studio edits stay private. <a href="'+page.slice(0,-1)+'">Exit test</a></div>')
 identity()
 feed()
 activity()
 price()
 watchState()
-reload().then(()=>{
+Promise.resolve().then(()=>{
   const params=new URLSearchParams(location.search)
   if(params.has('review'))token()?studio.review():login()
   else if(params.has('claim')&&state.data){
@@ -188,4 +222,13 @@ reload().then(()=>{
   }
 })
 $('.mf-bottom a[href="/markets/"]')?.classList.add('selected')
-setInterval(()=>{if(!document.hidden){price();activity()}},180000)
+setInterval(async()=>{
+  if(document.hidden)return
+  if(generic){
+    const data=await api(route+'profile').catch(()=>null)
+    if(data)Object.assign(asset,data.token)
+    else asset.unavailable=true
+  }
+  price();activity()
+},180000)
+}
