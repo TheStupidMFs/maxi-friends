@@ -87,13 +87,22 @@ export function markets(d,coin){
  <div class="poll">${['Bullish','Neutral','Bearish'].map(v=>{
  const x=votes.find(x=>x.choice===v)
  return `<button data-run="sentiment" data-id="${v}" aria-pressed="${!!x?.mine}" ${d.viewer?'':'disabled'}>${v}<b>${x?.total||0}</b><small>${total?Math.round((x?.total||0)*100/total)+'%':'—'}</small></button>`}).join('')}</div>
- <small>${total} public votes today · Resets at midnight Pacific</small>${!d.viewer?sign():votes.some(v=>v.mine)?btn('sentiment','Clear my vote','Clear'):'<p>Pick a side to cast your vote.</p>'}`)
+ <small>${total} public vote${total===1?'':'s'} today · Resets at midnight Pacific</small>${!d.viewer?sign():votes.some(v=>v.mine)?btn('sentiment','Clear my vote','Clear'):'<p>Pick a side to cast your vote.</p>'}`)
  const board=box('Conviction leaders',list(d.board,(x,i)=>`<a class="result" href="/community/#calls?owner=${x.owner}"><b>${i+1}</b><div>${e(x.name)}<small>${x.hits} of ${x.n} · Best streak ${x.best}</small></div><strong>${x.rate}%</strong></a>`,'The first member with five scored calls will appear here.')+
  fold('How ranking works','<p>We rank public records with five or more scored calls by the lower bound of a 95% Wilson interval. This accounts for sample size. The longest run of hits breaks ties.</p>')+link('/community/#calls','View all calls'))
- const trends=box('Narrative tracker',list(d.trends,t=>row(t.sector+' · '+t.symbols.join(', '),t.recent+' vs '+t.prior+' ('+(t.delta>0?'+':'')+t.delta+')','/community/#map?coin='+t.symbols[0]),'No signals yet.')+'<small>Last 24 hours vs the previous 24. Counts public calls and up to 1,000 recent tagged Floor posts. A cross-post counts in both.</small>')
- return intro('Market intelligence','Track member sentiment and public activity.',refresh())+
- split(sentiment+trends+board,box('MAXI Bot briefing',report(d.personal))+box('Public wallet feed',d.viewer?'<div id="watch">Opening your private list…</div>':sign())+
- box('MAXI+ analytics',d.plus?list(d.breakdown,x=>row(x.label,x.hits+' of '+x.n+' · '+x.rate+'% · Best run '+x.best),'Score calls to see your breakdown.'): '<p>Active members get accuracy by market, direction and duration.</p>'+link('/membership/','Membership details')))
+ const active=d.trends.filter(t=>t.recent||t.prior)
+ const trends=box('Narrative tracker',list(active,t=>row(t.sector,t.recent+' now · '+t.prior+' prior','/community/#map?coin='+t.symbols[0]),'No public calls or tagged posts in the last 48 hours.')+
+ fold('Explore all sectors',d.trends.map(t=>row(t.sector,t.symbols.join(', '),'/community/#map?coin='+t.symbols[0])).join('')+'<small>Last 24 hours vs the previous 24. Counts public calls and up to 1,000 recent tagged Floor posts. A cross-post counts in both.</small>'))
+ const analytics=box('MAXI+ analytics',d.plus?
+  list(d.breakdown.filter(x=>x.n),x=>`<div class="mt-stats"><b>${e(x.label)} <span>${e(x.rate)}%</span></b><progress aria-label="${e(x.label)} accuracy" max="100" value="${e(x.rate)}"></progress><small>${e(x.hits)} of ${e(x.n)} correct · Best streak ${e(x.best)}</small></div>`,
+  'See your accuracy by market, direction and duration once your first call is scored. Sentiment votes don’t count.')+
+  '<div class="mt-actions">'+link('/community/#calls','Open public calls')+link('/community/#calls?owner='+Number(d.viewer),'My record')+'</div>':
+  '<p>See accuracy by market, direction and duration with MAXI+.</p>'+link('/membership/','Membership details'))
+ const briefing=box('MAXI Bot briefing',report(d.personal))
+ const wallets=box('Public wallet feed',d.viewer?'<div id="watch">Opening your private list…</div>':sign())
+ return intro('Market intelligence','',refresh())+
+  '<div class="mt-actions">'+['Analytics','Briefing','Wallets','Sentiment'].map((label,i)=>`<button class="act" type="button" data-market-jump="${i}">${label}</button>`).join('')+'</div>'+
+  split(analytics+briefing+wallets,sentiment+trends+board)
 }
 export function walletView(d){
  const save=fold('Follow a public address',form('follow',field('label','Private label',28)+'<label>Public Solana address<input name="address" minlength="32" maxlength="44" autocapitalize="off" autocomplete="off" required pattern="[1-9A-HJ-NP-Za-km-z]{32,44}"></label><small>Never enter a seed phrase or private key. Public addresses are sent to a Solana data provider for read-only lookup.</small>','Follow'))
@@ -132,9 +141,9 @@ export function career(d){
 }
 export function store(d){
  const {worn,s,plus,owned}=d
- return intro('MAXI Bucks Store','Equip a badge, nameplate and background on your profile.',link('/shift/#store','HQ store'))+
- `<div class="season-line"><b>${d.balance} MAXI Bucks</b><span>${plus?'MAXI+ · Up to 24 Circles':'Up to 12 Circles'}</span>${link('#career','My career')}</div>
- <div class="shelf">${cosmetics.map(c=>{
+ return intro('Profile store',plus?'Prism and After hours are included with MAXI+. Equip them together or separately.':'Customize your badge, nameplate and background.',link('/profile','View profile'))+
+ `<div class="season-line"><b>${d.balance} MAXI Bucks</b><span>${plus?'MAXI+ · Up to 24 Circles':'Up to 12 Circles'}</span>${link('#career','My career')} ${link('/shift/#store','HQ store')}</div>
+ <div class="shelf">${[...cosmetics].sort((a,b)=>plus?Number(b.limit==='plus')-Number(a.limit==='plus'):0).map(c=>{
  const active=worn[c.slot]===c.key,unlocked=owned.includes(c.key)||c.limit==='plus'&&plus
  return box(c.title,art({[c.slot]:c.key},c.title,c.slot)+
  '<small>'+c.slot+(c.limit==='first'?' · Season 01 collectible':c.limit==='plus'?' · MAXI+ exclusive':'')+'</small>'+
@@ -146,3 +155,4 @@ export function audio(d){
  split(box('Open rooms',list(d.rooms,r=>`<div class="event"><h3>${e(r.title)}</h3><small>${e(r.name)} · Closes by ${date(r.expires)}</small><div class="actions">${btn('listen',r.owner===d.viewer?'Host room':'Listen',r.id,true)}${r.owner===d.viewer||d.mod?btn('end','End room',r.id):''}</div></div>`,'No open rooms. Start one to bring people together.')),
  box('Host a room',form('create',field('title','Room topic',50)+'<p>Anyone with a public profile can join. Your microphone stays off until you choose to speak. Rooms expire after one hour. Leaving disconnects listeners.</p>','Open room')))
 }
+
