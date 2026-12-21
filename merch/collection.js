@@ -1,4 +1,4 @@
-import {mount,demo,mock} from './studio.js?v=4'
+import {mount,demo,mock} from './studio.js?v=two1'
 const base='https://maxi-friends-beta.foolyonsol.workers.dev/token/community/merch-'
 const token=()=>localStorage.getItem('maxi.employee.session.v1')
 window.MF={token,login(){sessionStorage.setItem('maxi.auth.return','/merch/#studio');sessionStorage.setItem('maxi.guest.signin','1');location.assign('/')}}
@@ -47,7 +47,7 @@ async function load(){
 }
 load()
 mount(document.querySelector('#studio'),body=>api('house',body),'The Stupid MFs')
-import('./commerce.js?v=4').then(async m=>{const root=document.querySelector('#drops');await m.store(root);if(root.querySelector('.mm-grid'))document.querySelector('#browse').href='#drops'}).catch(()=>{
+import('./commerce.js?v=two1').then(async m=>{const root=document.querySelector('#drops');await m.store(root);if(root.querySelector('.mm-grid'))document.querySelector('#browse').href='#drops'}).catch(()=>{
  if(location.search)document.querySelector('#drops').append('Could not refresh community drops. Please retry.')
 })
 const lab=document.querySelector('#lab'),toggle=document.querySelector('[data-demo]')

@@ -42,7 +42,23 @@ async function image(file){
   f.scrollIntoView({block:'nearest'})
   let art=d.image||'',serial=0
   f.elements.item.value=d.item||'Tee';f.elements.color.value=d.color||'Cream'
-  const preview=()=>{f.firstElementChild.innerHTML=mock({...Object.fromEntries(new FormData(f)),image:art})}
+  const colors=document.createElement('div')
+  colors.className='two-swatches'
+  for(const option of f.elements.color.options){
+   const swatch=document.createElement('button')
+   swatch.type='button'
+   swatch.textContent=option.value
+   swatch.onclick=()=>{f.elements.color.value=option.value;preview()}
+   colors.append(swatch)
+  }
+  f.elements.color.parentElement.after(colors)
+  const preview=()=>{
+   for(const b of colors.children)b.setAttribute('aria-pressed',String(b.textContent===f.elements.color.value))
+   f.firstElementChild.innerHTML=mock({...Object.fromEntries(new FormData(f)),image:art})
+  }
+  colors.setAttribute('role','group')
+  colors.setAttribute('aria-label','Garment color')
+  f.elements.color.parentElement.style.display='none'
   f.oninput=preview;preview()
   f.querySelector('[data-do=clear]').onclick=()=>{serial++;file.value='';art='';save.disabled=false;preview()}
   file.onchange=async()=>{
@@ -75,7 +91,19 @@ export async function mount(node,send,name){
   node.innerHTML=link+'<small>DESIGN BOARD</small><h3>'+(data.manage?'Community Studio · MAXI Merch':'Vote on the next drop')+'</h3><p>Votes show interest. No purchase or reservation.</p><div role="status"></div>'+
    (data.manage?'<p>'+data.drops.length+' / 12 concepts · '+data.drops.reduce((n,d)=>n+d.votes,0)+' votes</p>'+button('new','Create a design')+'<details><summary>Estimate a split</summary><label>Price ($)<input type="number" min="0" step=".01" value="35" name="price"></label><label>Total costs per piece ($)<input type="number" min="0" step=".01" value="15" name="cost"></label><output></output><p>Planning only. Include fees and shipping in costs. Actual transfers depend on delivery and eligibility.</p></details>':'')+
    (data.drops.map(card).join('')||'<p>No open designs yet.</p>')
-  if(data.manage&&data.commerce){const slot=document.createElement('div');node.querySelector('[role=status]').after(slot);import('/merch/commerce.js?v=4').then(m=>m.controls(slot,data.hub)).catch(()=>{slot.textContent='Could not load shop controls.'})}
+  if(data.manage){
+   const metrics=node.querySelector('[role=status]').nextElementSibling
+   const drafts=data.drops.filter(d=>d.phase==='draft').length
+   metrics.className='two-metrics'
+   metrics.replaceChildren()
+   for(const [label,count] of [['Designs',data.drops.length+' / 12'],['Drafts',drafts],['Votes',data.drops.reduce((n,d)=>n+Number(d.votes||0),0)]]){
+    const stat=document.createElement('span'),value=document.createElement('strong')
+    value.textContent=count
+    stat.append(label,value)
+    metrics.append(stat)
+   }
+  }
+  if(data.manage&&data.commerce){const slot=document.createElement('div');node.querySelector('[role=status]').after(slot);import('/merch/commerce.js?v=two1').then(m=>m.controls(slot,data.hub)).catch(()=>{slot.textContent='Could not load shop controls.'})}
   for(const timer of node.querySelectorAll('[data-until]')){
    function tick(){
     if(!timer.isConnected)return

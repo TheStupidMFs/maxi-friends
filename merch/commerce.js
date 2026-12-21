@@ -1,4 +1,4 @@
-import {mock} from './studio.js?v=4'
+import {mock} from './studio.js?v=two1'
 const base='https://maxi-friends-beta.foolyonsol.workers.dev/merch-api/'
 const token=()=>localStorage.getItem('maxi.employee.session.v1')
 const usd=n=>'$'+(n/100).toFixed(2)

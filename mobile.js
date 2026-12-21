@@ -14,6 +14,9 @@
   $('#v6x').onclick=()=>panel.close()
   if(!panel.open)panel.showModal()
   panel.scrollTop=0
+  panel.classList.toggle('two-access',!!$('#v6wallet'))
+  panel.classList.remove('two-setup')
+  panel.classList.toggle('two-settings',!!$('#v6out'))
  }
  const note=t=>{const output=panel.querySelector('output');if(output){output.textContent=t;output.scrollIntoView({block:'nearest'})}}
  panel.addEventListener('click',ev=>{if(ev.target.closest('a'))panel.close()})
@@ -150,6 +153,19 @@
   fields.display.value=onboarding?'':p.displayName
   fields.handle.value=p.username||''
   fields.visible.checked=!!hub.me.visible
+  if(onboarding&&document.querySelector('link[href="/v2/theme.css"]')){
+   panel.classList.add('two-setup')
+   const preview=document.createElement('aside')
+   preview.className='two-preview'
+   preview.innerHTML='<small>Profile preview</small><strong></strong><span></span>'
+   const update=()=>{
+    preview.querySelector('strong').textContent=fields.display.value.trim()||'Your name'
+    preview.querySelector('span').textContent='@'+(fields.handle.value.replace(/^@/,'')||'username')
+   }
+   form.after(preview)
+   form.addEventListener('input',update)
+   update()
+  }
   const skip=()=>{sessionStorage.setItem(setupKey(),'later');panel.close()}
   $('#v6skip').onclick=$('#v6x').onclick=skip
   const step=revision
@@ -230,7 +246,12 @@
   }catch(err){draw('Account unavailable','<p>'+e(err.message)+'</p>')}
  })
  function profile(){
-  draw('My account','<h3>Profile &amp; privacy</h3>'+btn('v6edit','Edit name, username and privacy','soft')+link('/profile','My profile','Photo, bio and profile layout')+'<h3>Membership &amp; rewards</h3>'+link('/membership/','My Membership','MAXI+ monthly, yearly and NFT options')+link('/shift/#bank','MAXI ID','Attendance, rewards and finishes')+'<h3>Preferences</h3>'+link('/alerts','Alerts & preferences')+btn('v6goal','Personalize my Floor','soft')+btn('v6copy','Invite a friend · '+hub.count+' accepted','soft')+(hub.moderator?btn('v6cases','Past reports','soft')+link('/boiler/?reports=1','Boiler Room reports')+link('/manager','Manager panel'):'')+'<h3>Account access</h3>'+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger'))
+  draw('Settings','<h3>Profile &amp; privacy</h3>'+btn('v6edit','Edit name, username and privacy','soft')+link('/profile','My profile','Photo, bio and profile layout')+'<h3>Membership &amp; rewards</h3>'+link('/membership/','My Membership','MAXI+ monthly, yearly and NFT options')+link('/shift/#bank','MAXI ID','Attendance, rewards and finishes')+'<h3>Preferences</h3>'+link('/alerts','Alerts & preferences')+btn('v6goal','Personalize my Floor','soft')+btn('v6copy','Invite a friend · '+hub.count+' accepted','soft')+(hub.moderator?btn('v6cases','Past reports','soft')+link('/boiler/?reports=1','Boiler Room reports')+link('/manager','Manager panel'):'')+'<h3>Account access</h3>'+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger'))
+  const status=document.createElement('p')
+  status.className='two-identity'
+  status.textContent=hub.me.name+' · '+(hub.me.visible?'Public profile':'Private profile')
+  panel.querySelector('h2').after(status)
+  status.insertAdjacentHTML('afterend',link('/wallet','Wallet & access')+link('/membership/#signins','Sign-in methods and billing'))
   $('#v6edit').onclick=ev=>action(ev.target,()=>setupProfile())
   $('#v6goal').onclick=welcome
   $('#v6copy').onclick=async()=>{
@@ -246,7 +267,7 @@
   for(const f of panel.querySelectorAll('form'))f.onsubmit=ev=>{ev.preventDefault();action(f.querySelector('button'),async()=>review(await api('/access/cases',{report:Number(f.dataset.case),decision:f.querySelector('select').value,reason:f.querySelector('input').value})))}
  }
  const nav=menu.querySelector('nav')
- nav.insertAdjacentHTML('beforebegin','<div class="v6tools"><input type="search" placeholder="Find a page" aria-label="Find a page">'+btn('v6hub',account?'Account':'Sign in')+'</div><div id="v6short"></div>')
+ nav.insertAdjacentHTML('beforebegin','<div class="v6tools"><input type="search" placeholder="Find a page" aria-label="Find a page">'+btn('v6hub',account?'Settings':'Sign in')+'</div><div id="v6short"></div>')
  const search=menu.querySelector('input')
  const sheet=document.createElement('link')
  sheet.rel='stylesheet'
@@ -299,6 +320,33 @@
  }
  menu.classList.add('mf-grouped')
  const result=$('#v6short')
+ if(document.querySelector('link[href="/v2/theme.css"]')){
+ menu.querySelector('h2').textContent=account?'Dashboard':'Menu'
+ const greeting=document.createElement('div')
+ greeting.className='two-greeting'
+ greeting.hidden=true
+ menu.querySelector('.v6tools').before(greeting)
+ const rewards=document.createElement('a')
+ rewards.className='two-balance'
+ rewards.href='/membership/'
+ rewards.hidden=true
+ greeting.after(rewards)
+ let visit=0
+ new MutationObserver(async()=>{
+  const turn=++visit
+  rewards.hidden=true
+  if(!menu.open)return
+  greeting.hidden=!hub?.me||!token()||token()!==account
+  greeting.textContent=greeting.hidden?'':'Hey, '+hub.me.name
+  if(greeting.hidden)return
+  try{
+   const state=await api('/shift/state')
+   if(turn!==visit||!menu.open||token()!==account||!Number.isFinite(state.balance))return
+   rewards.textContent=state.balance.toLocaleString('en-US')+' MAXI Bucks · View membership'
+   rewards.hidden=false
+  }catch{} // The rest of the menu works without a rewards response.
+ }).observe(menu,{attributes:true,attributeFilter:['open']})
+ }
  result.setAttribute('role','status')
  search.placeholder='Find a tool or page'
  const terms={'/alerts':'notifications messages mentions settings','/wallet':'wallet access nft holder','/profile':'account bio profile settings','/inbox':'chat direct messages dm','/membership/':'subscription billing cancel upgrade payments','/district/':'network people talent jobs hiring','/markets/':'charts tokens prices crypto'}
@@ -387,7 +435,7 @@
   if(!r[0].value)return
   window.dispatchEvent(new CustomEvent('mf:alert-snapshot',{detail:r[0].value}))
   const unread=r[0].value?.items?.filter(i=>!i.readAt&&!i.read).length||0,requests=pendingTotal
-  for(const [sel,n] of [['.mf-bottom button',unread+requests],['.mf-menu a[href="/manager"]',r[0].value.supportUnread],['.mf-menu a[href="/alerts"]',unread],['.mf-menu a[href="/district/#projects"]',requests]]){
+  for(const [sel,n] of [['.mf-bottom button,.two-menu',unread+requests],['.mf-menu a[href="/manager"]',r[0].value.supportUnread],['.mf-menu a[href="/alerts"]',unread],['.mf-menu a[href="/district/#projects"]',requests]]){
    const el=$(sel)
    if(!el)continue
    if(n)el.dataset.count=n>99?'99+':String(n)

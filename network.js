@@ -270,7 +270,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=polish6'
+  controls.src='/mobile.js?v=two1'
   controls.defer=true
   document.head.append(controls)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
@@ -304,7 +304,7 @@
       const bar=document.createElement('nav')
       bar.className='mf-bottom'
       bar.setAttribute('aria-label','Main menu')
-      bar.innerHTML=primary+item('More','','Menu')
+      bar.innerHTML=primary+(document.querySelector('link[href="/v2/theme.css"]')&&$('.social-header,.topbar')?item('Merch','/merch/','Shop'):item('More','','Menu'))
       const tab=({'/boardroom/':'/district/','/creator-studio/':'/live/','/boiler/':'/'})[location.pathname]
       if(tab)bar.querySelector('[href="'+tab+'"]')?.classList.add('selected')
       bar.querySelector('.selected')?.setAttribute('aria-current','page')
