@@ -7,7 +7,7 @@ export function products(data){
  const photo=s=>typeof s==='string'&&/^https:\/\//i.test(s)&&s.length<2048?s:''
  return data.products.slice(0,100).flatMap(p=>{
   if(!p?.title||!Array.isArray(p.variants))return []
-  const variants=p.variants.filter(v=>v?.available===true&&Number.isSafeInteger(Number(v.priceCents))&&v.priceCents>0)
+  const variants=p.variants.filter(v=>(v?.available===true||v?.available===1)&&Number.isSafeInteger(Number(v.priceCents))&&v.priceCents>0)
    .map(v=>({label:String(v.title||'Standard').slice(0,100),price:Number(v.priceCents)}))
   const images=[...new Set([p.image,...(Array.isArray(p.images)?p.images:[]).map(i=>i?.src)].map(photo).filter(Boolean))].slice(0,10)
   return variants.length?[{title:String(p.title).slice(0,160),images,variants}]:[]
@@ -16,13 +16,15 @@ export function products(data){
 export async function catalog(store){
  if(cached?.expires>Date.now())return cached.items
  if(!loading)loading=(async()=>{
-  const req=new Request(source,{redirect:'error',signal:AbortSignal.timeout(9000)})
+  const req=new Request(source,{redirect:'manual',signal:AbortSignal.timeout(9000)})
   const res=await (store?store.fetch(req):fetch(req))
-  if(!res.ok)throw Error()
-  const items=products(await res.json())
+  if(!res.ok)fail(503,'Store inventory is unavailable ('+res.status+').')
+  const data=await res.json()
+  if(data.mode!=='live')fail(503,'The store is not accepting live orders.')
+  const items=products(data)
   if(items.length)cached={expires:Date.now()+180000,items}
   return items
- })().catch(()=>[]).finally(()=>{loading=null})
+ })().catch(err=>{if(err.status===503)throw err;fail(503,'Could not reach the store. Please retry shortly.')}).finally(()=>{loading=null})
  return loading
 }
 const field=(v,n,min=0)=>{

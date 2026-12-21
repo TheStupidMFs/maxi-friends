@@ -36,10 +36,10 @@ async function load(){
  grid.textContent='Loading the collection…'
  try{
   const {products}=await api('catalog')
-  if(!products.length)throw Error()
+  if(!products.length)throw Error('No items are available right now.')
   grid.replaceChildren(...products.map(product))
- }catch{
-  grid.textContent='Inventory is temporarily unavailable. You can still visit the official shop above.'
+ }catch(err){
+  grid.textContent=(err.message?.match(/^(Store inventory|The store|Could not reach|No items)/)?err.message:'Inventory is temporarily unavailable.')+' You can still visit the official shop above.'
   add(grid,'button','Retry',{onclick:load})
  }
 }
