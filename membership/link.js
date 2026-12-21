@@ -18,7 +18,7 @@ export async function signins(){
  const [mail,google]=profiles.map(p=>p.handle)
  const target=main?0:profiles[0].id
  const action=main?'Unlink sign-ins':'Link Google & email'
- const detail=main?'Google and email both open '+mail+'. New test checkouts are paused.':'Use either sign-in for '+mail+' and keep your original MAXI Bucks.'
+ const detail=main?'Google and email both open '+mail+'. New MAXI+ checkouts are paused during this private test.':'Use either sign-in for '+mail+' and keep your original MAXI Bucks.'
  const summary=main?'Email will open '+mail+' again and Google will open '+google+'.':'Google will open '+mail+' instead of '+google+'. Unlink to access '+google+' again.'
  panel.hidden=false
  let generation=0

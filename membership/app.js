@@ -129,7 +129,7 @@ async function start(){
   window.MFAccount.connect(auth.walletAddress)
   member=getMembership(verified)
   member.dailyBucks=verified.dailyBucks
-  if(verified.monthlyPreview)import('./link.js?v=pair1').then(m=>m.signins()).catch(()=>{
+  if(verified.monthlyPreview||verified.linkActive)import('./link.js?v=pair2').then(m=>m.signins()).catch(()=>{
    const el=$('#signins')
    if(el&&window.MFAccount.current()){
     el.hidden=false
@@ -175,7 +175,12 @@ async function start(){
     member.plus=true
    }
   }
-  if(!member.count)showPlans()
+  if(!member.count){
+   showPlans()
+   if(verified.linkActive&&!verified.monthlyPreview&&!verified.plus?.manage){
+    $('#plus .plus-note').textContent='New MAXI+ subscriptions are paused for this private linking test. You can unlink in Sign-in settings.'
+   }
+  }
   balance=state?.balance
   award=state?.award
   const p=auth.profile

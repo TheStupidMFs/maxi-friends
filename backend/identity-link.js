@@ -41,7 +41,8 @@ export async function loginTarget(env,id,account,emailHash){
 export async function linkPreview(req,env,h,b,{emailHash,google,client,from,email}){
  const s=await h.requireSession(req,env),id=Number(s.employee_id),db=env.DB
  const state=await pairState(env,id)
- if(!state||env.PLUS_CHECKOUT!=='closed'||s.account_type!=='builder'||!s.token_hash)deny()
+ // Existing testers can still undo a link after sandbox enrollment closes.
+ if(!state||(!state.main&&env.PLUS_CHECKOUT!=='closed')||s.account_type!=='builder'||!s.token_hash)deny()
  const [mail,g]=await pair(db,emailHash)
  const a=mail.wallet_address,z=g.wallet_address
  if(s.wallet_address!==(id===25?a:z)||state.main&&(state.email_account!==a||state.google_account!==z||state.main!==id))deny()
