@@ -57,7 +57,7 @@ export function billingPanel(plus,count){
   action('Manage billing','portal')
  }else{
   status.textContent=plus.trial?'7 days free':'Welcome back'
-  title.textContent='Double your daily reward.'
+  title.textContent='Start earning MAXI Bucks.'
   message.textContent='Earn 50 MAXI Bucks per daily clock-in and get a MAXI+ subscriber card. One reward per Pacific day. MAXI Bucks have no cash value.'
   action('Monthly','checkout','month')
   action('Yearly · 16% off','checkout','year')
@@ -75,7 +75,10 @@ export function billingPanel(plus,count){
   label.append(agree,'I agree to automatic renewal at the price of the plan I select in USD plus applicable tax, until I cancel.')
   note.append(label)
   note.after(panel.querySelector('.plus-choices'))
-  if(cameBack==='complete')output.textContent='Waiting for Stripe confirmation. Refresh your card before starting another checkout.'
+  if(cameBack==='complete'){
+   panel.querySelectorAll('.plus-choices button').forEach(button=>button.disabled=true)
+   output.textContent='Waiting for Stripe confirmation. Refresh your card before starting another checkout.'
+  }
   if(cameBack==='cancel')output.textContent='You left checkout. You can resume the same plan here.'
  }
 }

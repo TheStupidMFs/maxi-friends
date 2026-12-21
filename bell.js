@@ -166,12 +166,16 @@ function render(el){
  <div class="bell-actions"><button class="bell-button" data-bell="${active?'brief':'punch'}" ${active?'aria-expanded="false" aria-controls="daily-panel"':''}>${cta}<span aria-hidden="true"><i aria-hidden="true" class="mi mi-${active?'down':'forward'}"></i></span></button>
  ${active?'<button data-bell="close" aria-controls="daily-panel" aria-expanded="false">Shift notes</button>':identity?'<a href="/shift/#bank">My timecard</a>':''}</div></div></div>
  <div class="bell-panel" id="daily-panel" hidden></div>
+ <details class="floor-extras"><summary>Explore the Floor <span>Boiler Room · Pulse</span></summary>
  ${launch()}
  <div class="bell-line"><a class="boiler-link" href="/boiler/${topic}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ec3826" d="M10 1c1 7-7 8-7 15a9 9 0 0 0 18 0c0-5-3-8-4-9 0 2-1 3-2 4 0-4-1-8-5-10Z"/><path fill="#ffda32" d="M12 11c0 3-4 4-4 8a4 4 0 0 0 8 0c0-3-2-5-4-8Z"/></svg>Boiler Room</a>
  <div class="bell-trail"><a href="/boiler/">Pitch an idea</a></div>
  ${role?'<a class="bell-short" href="'+role[1]+'">'+role[0]+'</a>':''}
- ${identity?'<button title="Personalize the Floor" aria-label="Personalize the Floor" data-bell="prefs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>':''}</div>`
- mountPulse(el)
+ ${identity?'<button title="Personalize the Floor" aria-label="Personalize the Floor" data-bell="prefs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>':''}</div></details>`
+ const extras=el.querySelector('.floor-extras')
+ try{extras.open=sessionStorage.getItem('mf.floor.extras')==='open'}catch{}
+ extras.ontoggle=()=>{try{sessionStorage.setItem('mf.floor.extras',extras.open?'open':'closed')}catch{}}
+ mountPulse(extras)
  trail(el)
 }
 function trail(el){
@@ -247,7 +251,7 @@ async function init(el){
  if(identity){
   const [shift,pref,list]=await Promise.all([api('/shift/state').catch(()=>null),api('/ideas/focus').catch(()=>null),watch()])
   if(v!==version||token()!==identity||!el.isConnected)return
-  if(shift?.person?.id)import('/floor-blocks.js?v=1').then(m=>m.install(el,identity,shift.person.id)).catch(()=>{})
+  if(shift?.person?.id)import('/floor-blocks.js?v=polish6').then(m=>m.install(el,identity,shift.person.id)).catch(()=>{})
   state=shift;focus=pref?.focus;watched=list||[]
   if(shift?.person?.id===25&&!['open','paused'].includes(shift.emailFloor))import('/member-test/floor.js?v=2').then(m=>m.attach(identity)).catch(()=>{})
   else if(['open','paused'].includes(shift?.emailFloor))import('/email-floor.js?v=1').then(m=>m.attach(identity,shift.emailFloor)).catch(()=>{})

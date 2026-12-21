@@ -228,20 +228,41 @@ function find(query,category){
  if(location.hash===hash)return load()
  location.hash=hash
 }
+let draft=0
 function openPitch(id,name){
  if(!account)return login()
+ draft++;$('send').querySelector('button').disabled=false
  subject=Number(id);$('send').reset();if(tab==='talent')$('send').elements.kind.value='Recruitment';$('send').querySelector('output').textContent='';$('to').textContent='Pitch to '+name;dialog.showModal()
 }
 $('cancel').onclick=()=>dialog.close()
 $('send').onsubmit=async ev=>{
- ev.preventDefault();const f=ev.target,b=f.querySelector('button');b.disabled=true
- try{await get('pitch',{...Object.fromEntries(new FormData(f)),peer:subject});dialog.close();location.hash='projects';message('Pitch sent.')}catch(err){f.querySelector('output').textContent=err.message}finally{b.disabled=false}
+ ev.preventDefault()
+ const f=ev.target,b=f.querySelector('button'),current=draft
+ if(b.disabled || !dialog.open || account!==token())return
+ b.disabled=true
+ const same=()=>current===draft && dialog.open && account===token()
+ try{
+  await get('pitch',{...Object.fromEntries(new FormData(f)),peer:subject})
+  if(!same())return
+  dialog.close()
+  location.hash='projects'
+  message('Pitch sent.')
+ }catch(err){
+  if(same())f.querySelector('output').textContent=err.message
+ }finally{if(current===draft)b.disabled=false}
 }
 root.onsubmit=async ev=>{
  ev.preventDefault()
  const f=ev.target,data=Object.fromEntries(new FormData(f))
  if(f.id==='find'){return find(data.query.trim(),filter)}
- try{await get('home',{...data,published:!!data.published});message('Listing saved.');load()}catch(err){message(err.message)}
+ const save=f.querySelector('button'),v=revision
+ if(save.disabled || token()!==account)return
+ save.disabled=true
+ try{
+  await get('home',{...data,published:!!data.published})
+  if(v===revision&&token()===account){message('Listing saved.');load()}
+ }catch(err){if(v===revision)message(err.message)}
+ finally{save.disabled=false}
 }
 root.onclick=async ev=>{
  const b=ev.target.closest('button[data-action]')
@@ -282,7 +303,7 @@ setInterval(()=>{
  }
 },15000)
 let editingStatus=false
-document.addEventListener('click',ev=>{if(ev.target.closest('[data-gs="available"]'))editingStatus=true})
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-gs="available"]'))editingStatus=true},true)
 document.querySelector('.gs-dialog')?.addEventListener('close',async()=>{
  if(!editingStatus)return
  editingStatus=false

@@ -1,4 +1,4 @@
-import {billingPanel} from './billing.js?v=help1'
+import {billingPanel} from './billing.js?v=polish6'
 import {prepare,paint,cardImage} from './card.js?v=plus1'
 import {renderTools} from './art.js'
 import {tiers,getMembership} from './tiers.js'
@@ -7,6 +7,7 @@ const {api,login,token}=window.MF
 const session=token()
 const $=s=>document.querySelector(s)
 const dialog=$('#options')
+document.querySelector('.member-jump a[href="#holder-options"]')?.addEventListener('click',()=>{document.getElementById('holder-options').open=true})
 function modal(title,html){
  $('#dtitle').textContent=title
  $('#detail').innerHTML=html

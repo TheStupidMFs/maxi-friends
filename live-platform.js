@@ -331,7 +331,9 @@ function authHeaders() {
 async function fetchChat(channel, append = false) {
   const log = document.querySelector('.chat-log');
   if (!log || activeUid !== channel.uid) return;
-  const response = await chatFetch(`${API}/stream/chat?channel=${encodeURIComponent(channel.uid)}${append && lastMessageId ? `&afterId=${lastMessageId}` : ''}`, { headers: authHeaders(), cache: 'no-store' });
+  const firstId=Number(log.querySelector('[data-message-id]')?.dataset.messageId)
+  const cursor=append && lastMessageId ? '&afterId='+lastMessageId+(firstId?'&firstId='+firstId:'') : ''
+  const response = await chatFetch(`${API}/stream/chat?channel=${encodeURIComponent(channel.uid)}${cursor}`, { headers: authHeaders(), cache: 'no-store' });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.success) throw new Error(data.error || 'Chat is unavailable.');
   if (!log.isConnected || activeUid !== channel.uid) return;
@@ -339,6 +341,17 @@ async function fetchChat(channel, append = false) {
   const messages = Array.isArray(data.messages) ? data.messages : [];
   const jump = $('.chat-jump')
   const pinned = !append || log.scrollHeight-log.clientHeight-log.scrollTop<32
+  const logTop = log.getBoundingClientRect().top
+  const anchor = !pinned && [...log.children].find(el=>el.getBoundingClientRect().bottom>logTop)
+  const top = anchor && anchor.getBoundingClientRect().top
+  if (append && (data.removedIds?.length || data.activeIds)) {
+    const active = Array.isArray(data.activeIds) ? new Set(data.activeIds) : null
+    const removed = new Set(data.removedIds)
+    for (const item of log.querySelectorAll('[data-message-id]')) {
+      const id=Number(item.dataset.messageId)
+      if (active ? !active.has(id) : removed.has(id)) item.remove()
+    }
+  }
   let added = false
   if (!append || log.querySelector('.chat-state')) log.innerHTML = '';
   messages.forEach(message => {
@@ -348,8 +361,10 @@ async function fetchChat(channel, append = false) {
     lastMessageId = Math.max(lastMessageId, Number(message.id || 0));
   });
   if (!log.children.length) log.innerHTML = '<div class="chat-state">Chat is quiet. Say what’s up.</div>';
+  while(log.childElementCount>250) log.firstElementChild.remove()
+  if (anchor?.isConnected) log.scrollTop+=anchor.getBoundingClientRect().top-top
+  if (!log.querySelector('[data-message-id]')) jump.hidden=true
   if (added && pinned) {
-    while(log.childElementCount>250) log.firstElementChild.remove()
     log.scrollTop=log.scrollHeight
     jump.hidden=true
   } else if (added) jump.hidden=false
@@ -357,9 +372,13 @@ async function fetchChat(channel, append = false) {
   if (composer) {
     composer.classList.toggle('guest', !data.viewer?.signedIn);
     const textarea = composer.querySelector('textarea');
-    textarea.placeholder = data.viewer?.signedIn ? 'Say something…' : 'Sign in to join the chat';
-    textarea.readOnly = !data.viewer?.signedIn;
-    composer.querySelector('button').textContent = data.viewer?.signedIn?'Send':'Sign in to chat'
+    const restricted = data.viewer?.signedIn && data.viewer.canSend === false
+    textarea.disabled = Boolean(restricted)
+    textarea.placeholder = restricted ? 'Chat is read-only for you in this channel.' : data.viewer?.signedIn ? 'Say something…' : 'Sign in to join the chat'
+    textarea.readOnly = !data.viewer?.signedIn || Boolean(restricted)
+    const send = composer.querySelector('button')
+    send.disabled = Boolean(restricted) || composer.dataset.sending==='1'
+    send.textContent = restricted ? 'Read only' : data.viewer?.signedIn?'Send':'Sign in to chat'
   }
 }
 
@@ -401,6 +420,8 @@ function startChat(channel) {
     if (textarea.readOnly || !localStorage.getItem(SESSION)) return textarea.click();
     const message = textarea.value.trim();
     if (!message) return;
+    if (textarea.disabled || form.dataset.sending==='1') return
+    form.dataset.sending='1'
     form.querySelector('button').disabled = true;
     delete status.dataset.poll
     status.textContent = '';
@@ -412,7 +433,7 @@ function startChat(channel) {
       chat.querySelector('.chat-count').textContent=textarea.value.length+'/280'
       if(chat.isConnected){jump.click();textarea.focus({preventScroll:true});poll()}
     } catch (error) { status.textContent = error.message; }
-    finally { form.querySelector('button').disabled = false; }
+    finally { delete form.dataset.sending; form.querySelector('button').disabled = textarea.disabled; }
   });
   chat?.addEventListener('click', async event => {
     const button = event.target.closest('[data-delete]');
@@ -420,8 +441,9 @@ function startChat(channel) {
     button.disabled = true;
     try {
       const response = await chatFetch(`${API}/stream/chat/moderate`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: channel.uid, action: 'delete', messageId: Number(button.dataset.delete) }) });
-      if (!response.ok) throw new Error('Message could not be removed.');
+      if (!response.ok || !(await response.json()).success) throw new Error('Message could not be removed.');
       button.closest('.chat-message')?.remove();
+      poll()
     } catch (error) { status.textContent = error.message; button.disabled = false; }
   });
   let busy=false,loaded=false

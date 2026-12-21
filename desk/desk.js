@@ -38,9 +38,25 @@ function invitation(){
  (!session?button('login','Sign in to review'):d.eligible?form('accept',input('code','Invite code',12),'Accept invitation'):'<small>This account has already accepted an invite or is past the first day.</small>')
  if(valid&&$('#invite input'))$('#invite input').value=ref
 }
+const collapsed=new Set()
+function setPanel(key,hide){
+ const body=$('#d-'+key)
+ if(!body)return
+ body.hidden=hide
+ if(hide)collapsed.add(key)
+ else collapsed.delete(key)
+ const toggle=body.parentElement.querySelector('.desk-fold')
+ toggle.setAttribute('aria-expanded',String(!hide))
+ toggle.setAttribute('aria-label',(hide?'Expand ':'Collapse ')+titles[key])
+}
 function arrange(){
  for(const el of document.querySelectorAll('#d-news'))clearTimeout(el.newsTimer)
- $('#board').innerHTML=p.order.filter(k=>!p.hidden.includes(k)).map(k=>`<section class="${k==='brief'?'wide':''}"><h2>${titles[k]}</h2><div id="d-${k}">Loading…</div></section>`).join('')
+ $('#board').innerHTML=p.order.filter(k=>!p.hidden.includes(k)).map(k=>`<section class="${k==='brief'?'wide':''}"><h2>${titles[k]}<button class="desk-fold" type="button" aria-controls="d-${k}"><i aria-hidden="true" class="mi mi-down"></i></button></h2><div id="d-${k}">Loading…</div></section>`).join('')
+ for(const b of document.querySelectorAll('#board .desk-fold')){
+  const k=b.getAttribute('aria-controls').slice(2)
+  b.onclick=()=>setPanel(k,!collapsed.has(k))
+  setPanel(k,collapsed.has(k))
+ }
  render()
  let jump=$('#desk-jump')
  if(!jump){
@@ -51,6 +67,7 @@ function arrange(){
  }
  const visible=names.filter(k=>!p.hidden.includes(k))
  function go(id){
+  setPanel(id==='portfolio'?'markets':id,false)
   const target=id==='portfolio'?$('#portfolio'):$('#d-'+id)?.parentElement
   if(!target)return
   target.tabIndex=-1
@@ -92,7 +109,12 @@ const options=()=>'<select name="symbol" aria-label="Market">'+(prices?.assets||
 const amount=hint=>`<input aria-label="${hint}" required type="number" step="any" min="0" name="amount" placeholder="${hint}">`
 const quote=s=>prices?.assets?.find(a=>a.symbol===s&&a.priceUsd>0)
 const pct=n=>Number.isFinite(n)?`<span class="${n>=0?'up':'down'}">${n>0?'+':''}${n.toFixed(2)}%</span>`:''
-function market(only){
+function market(only,submitted){
+ // Keep unfinished forms when a neighboring list changes.
+ const drafts=[...document.querySelectorAll('#d-markets details[open] form, #d-alerts form')]
+  .filter(form=>form.dataset.form!==submitted && [...form.elements].some(el=>
+   el.tagName==='SELECT'?el.selectedIndex>0:el.tagName==='INPUT'&&el.value))
+
  const tracked=watch?.items||[]
  const list=p.boards[selected]?.coins.map(symbol=>({symbol}))||tracked
  const items=list.length?list:(selected<0?['BTC','ETH','SOL'].map(symbol=>({symbol})):[])
@@ -102,6 +124,7 @@ function market(only){
  const total=p.holdings.reduce((sum,x)=>sum+x.amount*(quote(x.symbol)?.priceUsd||0),0)
  const complete=p.holdings.every(x=>quote(x.symbol))
  set('brief',`<p>Welcome, <b>${e(d.name)}</b>. ${mover?e(mover.symbol)+' moved the most among your priced assets over 24h at '+pct(mover.change24h)+'.':'Open Markets to follow your first assets.'} ${hits.length?'<b>'+hits.length+' price conditions met.</b>':''}</p><div class="actions"><a class="btn primary" href="/">Visit the Floor</a><a class="btn" href="/seasons/#markets">Conviction analytics</a>${button('refresh','Refresh prices')}</div><small>${prices?((prices.stale?'Delayed · ':'')+'Market snapshot · '+new Date(prices.updatedAt).toLocaleString()):'Price data unavailable'} · ${d.holder?'Holder access':'MAXI+'}</small>`)
+ if(only==='brief')return
  if(only!=='alerts')set('markets',`<div class="actions">${button('board','Watching',-1,selected===-1?'primary':'')}${p.boards.map((b,i)=>button('board',b.name,i,selected===i?'primary':'')).join('')}</div>
  ${!tracked.length&&selected<0?'<small>'+(watch?'Starter markets':'Watchlist unavailable · starter markets')+'</small>':''}
  ${items.map(x=>{const a=!x.chainId&&quote(x.symbol);return row('<a href="'+(x.chainId?'/markets/?dex='+encodeURIComponent(x.assetKey):coin(x.symbol))+'">'+coinImage(x)+e(x.symbol)+'</a>',a?money(a.priceUsd)+' '+pct(a.change24h):'Open chart')}).join('')}
@@ -112,6 +135,11 @@ function market(only){
  ${prices?fold('Add a holding',form('holding',options()+amount('Units'),'Add holding')):''}`)
  if(only!=='markets')set('alerts','<p>Checks USD prices every minute while Desk is visible. Up to 50 conditions.</p>'+p.alerts.map((x,i)=>row((hits.includes(x)?'<b class="up">Met · </b>':'')+e(x.symbol)+' '+x.side+' '+money(x.price),button('removeAlert','Remove',i))).join('')+
  (prices?form('alert',options()+'<select name="side" aria-label="Direction"><option>above</option><option>below</option></select>'+amount('Price in USD'),'Save alert'):'<small>Refresh prices to add an alert.</small>'))
+ for(const form of drafts){
+  if(form.isConnected)continue
+  const replacement=$('#board [data-form="'+form.dataset.form+'"]')
+  if(replacement)(replacement.closest('details')||replacement).replaceWith(form.closest('details')||form)
+ }
 }
 function walletPanel(){
  const latest=wallets?.events?.[0]?.signature
@@ -151,7 +179,9 @@ function render(){
 async function refresh(){
  const [a,b]=await Promise.all([api('/market/assets').catch(()=>null),api('/market/watchlist').catch(()=>null)])
  prices=a;watch=b
- if(!$('#d-markets details[open]')&&!$('#d-markets')?.contains(document.activeElement)&&!$('#d-alerts')?.contains(document.activeElement)&&!$('#d-alerts input')?.value)market()
+ const editingMarkets=$('#d-markets details[open]')||$('#d-markets')?.contains(document.activeElement)
+ const editingAlerts=$('#d-alerts')?.contains(document.activeElement)||$('#d-alerts input')?.value||[...document.querySelectorAll('#d-alerts select')].some(el=>el.selectedIndex>0)
+ market(editingMarkets?(editingAlerts?'brief':'alerts'):(editingAlerts?'markets':undefined))
 }
 async function activity(){
  wallets=await api('/seasons/wallets').catch(()=>null)
@@ -188,10 +218,10 @@ async function action(a,i){
   const [k]=x.order.splice(n,1);x.order.splice(n+(a==='up'?-1:1),0,k)
  },()=>{layout();arrange()})
  if(a==='refresh')return refresh()
- if(a==='board'){selected=n;return market()}
- if(a==='deleteBoard')return change(x=>x.boards.splice(n,1),()=>{selected=-1;market()})
- if(a==='removeAlert')return change(x=>x.alerts.splice(n,1),market)
- if(a==='removeHolding')return change(x=>x.holdings.splice(n,1),market)
+ if(a==='board'){selected=n;return market('markets')}
+ if(a==='deleteBoard')return change(x=>x.boards.splice(n,1),()=>{selected=-1;market('markets')})
+ if(a==='removeAlert')return change(x=>x.alerts.splice(n,1),()=>market('alerts'))
+ if(a==='removeHolding')return change(x=>x.holdings.splice(n,1),()=>market('markets'))
  if(a==='removeContact')return change(x=>x.contacts.splice(n,1),network)
  if(a==='interest')return change(x=>{x.interest=x.interest.includes(i)?x.interest.filter(v=>v!==i):[...x.interest,i]},extras)
  if(a==='contact'){
@@ -221,11 +251,11 @@ async function submit(k,v,f){
  if(k==='board'){
   const coins=[...new Set(v.coins.trim().toUpperCase().split(/[ ,]+/))]
   if(coins.some(s=>!quote(s)))throw Error('Choose tickers from the established market board.')
-  return change(x=>x.boards.push({coins,name:v.name}),()=>{selected=p.boards.length-1;market()})
+  return change(x=>x.boards.push({coins,name:v.name}),()=>{selected=p.boards.length-1;market('markets','board')})
  }
  if(!(Number(v.amount)>0))throw Error('Enter a positive amount.')
- if(k==='holding')return change(x=>x.holdings.push({symbol:v.symbol,amount:Number(v.amount)}),()=>{market('markets');notice('Holding saved to your private portfolio.')})
- if(k==='alert')return change(x=>x.alerts.push({symbol:v.symbol,price:Number(v.amount),side:v.side}),()=>{market('alerts');notice('Price alert saved.')})
+ if(k==='holding')return change(x=>x.holdings.push({symbol:v.symbol,amount:Number(v.amount)}),()=>{market('markets','holding');notice('Holding saved to your private portfolio.')})
+ if(k==='alert')return change(x=>x.alerts.push({symbol:v.symbol,price:Number(v.amount),side:v.side}),()=>{market('alerts','alert');notice('Price alert saved.')})
 }
 $('#desk').onclick=async ev=>{
  const b=ev.target.closest('[data-act]')

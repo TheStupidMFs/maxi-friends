@@ -76,7 +76,7 @@
  }
  function signIn(){
   if(!sessionStorage.getItem('maxi.auth.return'))sessionStorage.setItem('maxi.auth.return',location.pathname+location.search+location.hash)
-  draw('Welcome to MAXI','<p>Follow markets, watch live streams and meet collaborators. Returning members should use their original sign-in method.</p><p class="hint">By signing in you confirm you’re 18+ and agree to the <a href="/terms/">Terms</a>. See our <a href="/privacy/">Privacy Policy</a> or <a href="/support/">get help</a>.</p>'+btn('v6wallet','Continue with wallet')+'<div id="otherMethods"></div><p class="hint">New sign-in methods create separate profiles. Never share a seed phrase or a sign-in code.</p>'+btn('v6browse','Keep browsing','soft'))
+  draw('Welcome to MAXI','<p>Already a member? Use your usual sign-in to keep your profile and benefits.</p><p class="hint">By signing in you confirm you’re 18+ and agree to the <a href="/terms/">Terms</a>. See our <a href="/privacy/">Privacy Policy</a> or <a href="/support/">get help</a>.</p>'+btn('v6wallet','Continue with wallet')+'<div id="otherMethods"></div><p class="hint">A different sign-in may create a second profile. Never share a seed phrase or a sign-in code.</p>'+btn('v6browse','Keep browsing','soft'))
   $('#v6wallet').onclick=()=>{sessionStorage.setItem('maxi.guest.signin','1');location.assign('/')}
   $('#v6browse').onclick=()=>{sessionStorage.removeItem('maxi.auth.return');panel.close()}
   const host=$('#otherMethods')
@@ -230,7 +230,7 @@
   }catch(err){draw('Account unavailable','<p>'+e(err.message)+'</p>')}
  })
  function profile(){
-  draw('My account',btn('v6edit','Edit name, username and privacy','soft')+link('/profile','My profile','Photo, bio and profile layout')+link('/membership/','My Membership','MAXI+ monthly, yearly and NFT options')+link('/shift/#bank','MAXI ID','Attendance, rewards and finishes')+link('/alerts','Alerts & preferences')+btn('v6goal','Personalize my Floor','soft')+btn('v6copy','Invite a friend · '+hub.count+' accepted','soft')+(hub.moderator?btn('v6cases','Past reports','soft')+link('/boiler/?reports=1','Boiler Room reports')+link('/manager','Manager panel'):'')+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger'))
+  draw('My account','<h3>Profile &amp; privacy</h3>'+btn('v6edit','Edit name, username and privacy','soft')+link('/profile','My profile','Photo, bio and profile layout')+'<h3>Membership &amp; rewards</h3>'+link('/membership/','My Membership','MAXI+ monthly, yearly and NFT options')+link('/shift/#bank','MAXI ID','Attendance, rewards and finishes')+'<h3>Preferences</h3>'+link('/alerts','Alerts & preferences')+btn('v6goal','Personalize my Floor','soft')+btn('v6copy','Invite a friend · '+hub.count+' accepted','soft')+(hub.moderator?btn('v6cases','Past reports','soft')+link('/boiler/?reports=1','Boiler Room reports')+link('/manager','Manager panel'):'')+'<h3>Account access</h3>'+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger'))
   $('#v6edit').onclick=ev=>action(ev.target,()=>setupProfile())
   $('#v6goal').onclick=welcome
   $('#v6copy').onclick=async()=>{
@@ -300,7 +300,12 @@
  menu.classList.add('mf-grouped')
  const result=$('#v6short')
  result.setAttribute('role','status')
- search.placeholder='Search tools and pages'
+ search.placeholder='Find a tool or page'
+ const terms={'/alerts':'notifications messages mentions settings','/wallet':'wallet access nft holder','/profile':'account bio profile settings','/inbox':'chat direct messages dm','/membership/':'subscription billing cancel upgrade payments','/district/':'network people talent jobs hiring','/markets/':'charts tokens prices crypto'}
+ for(const [path,words] of Object.entries(terms)){
+  const link=links.get(path)
+  if(link)link.dataset.keywords=[link.dataset.keywords,words].join(' ')
+ }
  search.oninput=()=>{
   const term=search.value.trim().toLowerCase()
   let found=0

@@ -4,7 +4,7 @@ export function install(bell,identity,me){
  const details=document.createElement('details')
  details.className='floor-safety'
  details.style.cssText='padding:10px 16px;border-bottom:1px solid #dedfe4;font:14px/1.5 system-ui;color:#172441'
- details.innerHTML=`<summary style="cursor:pointer;color:#1643c5">Block or unblock on the Floor</summary>
+ details.innerHTML=`<summary style="cursor:pointer;color:#1643c5">Manage blocked accounts</summary>
  <p>Choose an author in your feed. Blocking hides your Floor posts and replies from each other when signed in. Public posts remain visible to guests.</p>
  <form style="display:flex;gap:8px;flex-wrap:wrap"><select required aria-label="Author" style="min-width:0;max-width:100%;flex:1;min-height:44px"></select>
  <button>Block</button></form><div></div><output role="status"></output>`

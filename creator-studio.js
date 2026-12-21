@@ -46,6 +46,7 @@
     byId('rtmps-server').value = value.serverUrl || '';
     byId('stream-key').value = value.streamKey || '';
     credentialsLoaded = Boolean(value.streamKey);
+    document.querySelectorAll('.copy-field [data-copy]').forEach(button => { button.textContent = 'Copy'; });
     byId('toggle-key').disabled = !credentialsLoaded;
     byId('reveal-key').textContent = credentialsLoaded ? 'Credentials loaded' : 'Reveal OBS credentials';
   }
@@ -311,7 +312,8 @@
   document.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', async () => {
     const input = byId(button.dataset.copy);
     if (!input.value) { button.textContent = 'Reveal first'; return; }
-    await navigator.clipboard.writeText(input.value);
+    try { await navigator.clipboard.writeText(input.value); }
+    catch { showStatus('Automatic copy is unavailable. Select the value and copy it manually.', 'error'); input.focus(); input.select(); return; }
     const original = button.textContent;
     button.textContent = 'Copied';
     setTimeout(() => { button.textContent = original; }, 1300);

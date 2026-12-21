@@ -291,14 +291,14 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
   }
   function Alerts() {
     const navigate = useNavigate()
-    const d = useData('/notifications', 15000),
+    const [tab, pick] = state('All')
+    const d = useData(tab === 'Unread' ? '/notifications?unread=1' : '/notifications', 15000),
       people = useData('/discovery'),
       a = useAction()
-    const [tab, pick] = state('All'),
-      [query, type] = state(''),
+    const [query, type] = state(''),
       [settings, show] = state(false)
     const items = d.data?.items || [],
-      count = items.filter(unread).length
+      count = d.data?.unreadCount ?? items.filter(unread).length
     const visible = items.filter(
       (x) =>
         (tab === 'All' || (tab === 'Unread' ? unread(x) : group(x) === tab)) &&
@@ -380,13 +380,14 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
         btn('Mark all read', () => a.run(() => mark(null)), 'mx-soft', { disabled: !count || a.busy }),
       ),
       tabs('Filter notifications', ['All', 'Unread', 'Social', 'Messages', 'Updates'], tab, pick),
+      count > items.filter(unread).length && p(tab === 'Unread' ? 'Showing the latest 100 unread alerts. Mark all read includes older alerts.' : 'Use Unread to find older alerts. Mark all read includes older alerts.'),
       a.feedback,
       feedback(d),
       d.data &&
         (visible.length
           ? visible.map(notification)
           : empty(
-              query ? 'No results' : tab === 'Unread' ? 'All caught up' : 'No notifications here',
+              query ? 'No results' : tab === 'Unread' ? (count ? 'No unread alerts in recent activity' : 'All caught up') : 'No notifications here',
               query ? 'Try another name or phrase.' : 'New activity will appear here.',
               tab !== 'All' &&
                 btn('View all', () => {
