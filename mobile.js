@@ -250,7 +250,7 @@
  const search=menu.querySelector('input')
  const sheet=document.createElement('link')
  sheet.rel='stylesheet'
- sheet.href='/member-tools.css?v=1'
+ sheet.href='/member-tools.css?v=4'
  document.head.append(sheet)
  const links=new Map([...nav.querySelectorAll('a')].map(a=>[a.getAttribute('href'),a]))
  const shortcuts=[
@@ -262,7 +262,7 @@
  const groups=[
   ['Account & rewards',['/wallet','/career','/shift/#bank','/shift/','/shift/#bot','/community/#wrapped','/seasons/']],
   ['Markets & tracking',['/markets/','/markets/?watchlist=1','/community/#calls','/community/#alerts','/community/']],
-  ['Community',['/district/','/merch/','/district/?panel=handshakes','/community/#circles','/holder-chat','/seasons/#audio']],
+  ['Community',['/district/','/district/?panel=handshakes','/community/#circles','/holder-chat','/seasons/#audio']],
   ['Work & creators',['/creator-studio/','/calendar','/district/#projects','/seasons/#tasks','/work','/teams','/quick-find','/boardroom/','/boiler/']],
   ['Help & more',['/support/','/coffee/','/terms/','/privacy/','https://x.com/maxifriendscom']]
  ]
@@ -280,6 +280,8 @@
  plus.className='mt-plus'
  plus.innerHTML='<strong>MAXI<span>+</span></strong>'
  nav.prepend(quick,plus)
+ const merch=links.get('/merch/')
+ if(merch){merch.classList.add('mt-merch');merch.dataset.keywords='marketplace shop store clothing sell shirts design drops printify';merch.insertAdjacentHTML('beforeend','<small>Shop & design</small>');plus.after(merch)}
  for(const path of ['/profile','/inbox','/alerts'])quick.append(links.get(path))
  for(const [path,label,hint,keywords] of shortcuts){
   const a=links.get(path)

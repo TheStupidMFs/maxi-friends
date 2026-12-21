@@ -1,19 +1,3 @@
-.merch-shop{background:#fffaf1;color:#111831;font:16px/1.5 system-ui;margin:0}
-.merch-shop main{max-width:1140px;margin:auto;padding:0 clamp(14px,4vw,52px) 72px}
-.merch-shop nav,.merch-shop nav a{display:flex;align-items:center;gap:8px;justify-content:space-between;font-weight:900;font-size:14px}
-.merch-shop nav{padding:22px 0}
-.merch-shop a{color:#173dbb;text-decoration:none}
-.merch-shop header{padding:clamp(22px,5vw,64px);border-radius:26px;background:repeating-linear-gradient(116deg,#ffffff06 0 12px,transparent 12px 30px),linear-gradient(120deg,#102465,#184ce9);color:white}
-.merch-shop h1{font:bold clamp(40px,8vw,100px)/1 Arial;letter-spacing:-.065em;margin:18px 0}
-.merch-shop h1 span,.merch-shop header small{color:#ffdf3f;font-weight:900;letter-spacing:.04em}
-.merch-shop header a{display:inline-block;background:#ffdf3f;color:#101a30;padding:14px 20px;border-radius:12px;font-weight:800}
-.merch-shop h2{font-size:clamp(26px,4vw,42px);letter-spacing:-.05em;margin:0}
-.merch-shop section{margin:36px 0}
-#goods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:20px}
-#goods article{display:flex;flex-direction:column;position:relative;background:white;border:1px solid #e5dfd1;border-radius:22px;padding:16px;gap:10px;min-width:0}
-#goods article img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px}
-#goods article button{position:absolute;top:14px;right:14px;background:#101a30da}
-#goods h3{flex:1;margin:0}
 .mm,.mm *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
 .mm summary{padding:14px 0;font-weight:800;color:#1744cc;cursor:pointer}
 .mm .mm-link,.mm button{display:inline-block;border:0;padding:12px 16px;border-radius:12px;background:#143fcf;color:white;font:700 15px/1.4 system-ui;cursor:pointer;text-decoration:none;margin:4px 4px 4px 0;text-align:center}
@@ -25,13 +9,6 @@
 .mm [role=status]:not(:empty){background:#fff0c4;padding:12px;color:#522908}
 .mm-design,.mm-editor,.merch-shop #studio{background:white;padding:clamp(12px,2vw,24px);border:1px solid #dfe3eb;border-radius:18px;margin:15px 0}
 .mm-design{display:grid;grid-template-columns:1fr 2fr;gap:20px}
-.mm-proof{background:#e7eeff;border-radius:16px;padding:16px;display:grid;place-items:center;max-height:300px}
-.mm-proof>div{width:min(100%,235px);aspect-ratio:1;display:grid;place-items:center;background:#fff9e1;color:#19244b;clip-path:polygon(31% 5%,42% 10%,58% 10%,69% 5%,100% 25%,89% 46%,77% 40%,77% 98%,23% 98%,23% 40%,11% 46%,0 25%);text-align:center}
-.mm-proof.Hoodie>div{clip-path:polygon(31% 15%,39% 0,61% 0,69% 15%,85% 23%,100% 85%,84% 90%,75% 55%,76% 99%,24% 99%,25% 55%,16% 90%,0 85%,15% 23%)}
-.mm-proof.Cap>div{clip-path:ellipse(48% 30% at 50% 50%);border-bottom:12px solid #101a30}
-.mm-proof.Tote>div{clip-path:polygon(15% 22%,32% 22%,32% 0,68% 0,68% 22%,85% 22%,85% 98%,15% 98%)}
-.mm-proof.Ink>div{background:#16203b;color:white}
-.mm-proof>div>*{width:40%;max-height:38%;object-fit:contain;overflow:hidden}
 @media(max-width:650px){.mm-design{grid-template-columns:1fr}.merch-shop nav a{font-size:12px}}
 .mm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px}
 .mm-grid article{padding:18px;background:white;border:1px solid #e5dfd1;border-radius:22px}
@@ -40,3 +17,106 @@
 .mm-pay{border:none;border-radius:20px;width:min(96vw,950px);max-height:92dvh;padding:18px}
 .mm-pay::backdrop{background:#101a30ac}
 .mm [role=status]:not(:empty){padding:12px 0;font-weight:600}
+
+.merch-shop{background:#fbfaf5;color:#101b3c;font:16px/1.5 system-ui;margin:0}
+.merch-shop main{max-width:1180px;margin:auto;padding:0 clamp(14px,4vw,52px) 64px}
+.merch-shop a{color:#143db9;text-decoration:none;font-weight:750}
+.merch-shop nav,.merch-shop nav>a,.merch-shop nav div{display:flex;align-items:center;gap:10px}
+.merch-shop nav{justify-content:space-between;padding:20px 0}
+.merch-shop nav>a{font-size:23px;color:#111b3a;font-weight:950;letter-spacing:-.06em}
+.merch-shop nav div a{padding:9px 14px;color:#172452;font-size:15px;border-radius:22px}
+.merch-shop nav div a:hover{background:#e6eaff}
+.merch-shop header{display:grid;grid-template-columns:55% 45%;align-items:center;isolation:isolate;overflow:hidden;position:relative;background:radial-gradient(ellipse at 90% 16%,#497aff,transparent 55%),linear-gradient(120deg,#101f70,#1045eb);color:white;padding:clamp(24px,5vw,64px);border-radius:30px}
+.merch-shop header:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-conic-gradient(from 20deg at 76% 50%,transparent 0 10deg,#fff1 10deg 20deg);mask-image:linear-gradient(90deg,transparent 25%,black)}
+.merch-shop h1,.merch-shop h2,.merch-shop #studio>h3{font:950 clamp(48px,7.4vw,106px)/.94 system-ui;letter-spacing:-.075em;margin:20px 0}
+.merch-shop h1 span,.merch-shop header small{color:#ffe047}
+.merch-shop header p{font-weight:500;margin:0 0 25px}
+.merch-shop header div>a,#design>button{display:inline-block;background:#ffe047;color:#111d38;padding:14px 20px;border-radius:12px;font-weight:850;margin:4px 6px 0 0}
+.merch-shop header div>a+a{background:#fff1;color:white;box-shadow:inset 0 0 0 1px #ffffff70}
+#feature{width:75%;max-width:375px;justify-self:center;position:relative;transform:rotate(6deg);background:#fffbef;padding:3%;border-radius:6px;box-shadow:0 20px 35px #020e5b66;transition:transform .25s}
+#feature:hover{transform:rotate(2deg)}
+#feature:before{content:"";position:absolute;top:-4%;width:40%;left:29%;height:10%;background:#fff5bcc4;transform:rotate(-10deg);z-index:2}
+#feature strong{position:absolute;right:-9%;bottom:12%;background:#ffdb32;color:#14214b;border-radius:50%;border:3px solid #14214b;box-shadow:0 0 0 4px #ffdb32;display:grid;place-items:center;width:25%;aspect-ratio:1;transform:rotate(-17deg);font:950 italic clamp(24px,4vw,60px)/1 system-ui;letter-spacing:-.08em}
+#feature b{display:flex;justify-content:space-between;align-items:center;margin-top:4%;font:900 clamp(10px,1.1vw,15px) system-ui;letter-spacing:.06em;color:#131c39}
+#feature b:after{content:"";width:25%;height:22px;background:repeating-linear-gradient(90deg,#172447 0 1px,transparent 1px 3px,#172447 3px 6px,transparent 6px 7px)}
+#cover,#goods .mm-photo{background:#eeeee9;aspect-ratio:1;position:relative;overflow:hidden}
+#cover img,#goods img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.merch-shop section{margin:clamp(32px,5vw,70px) 0;scroll-margin-top:18px}
+.merch-shop h2,.merch-shop #studio>h3{font-size:clamp(30px,4vw,52px);line-height:1.05;letter-spacing:-.055em;margin:8px 0}
+.merch-shop section>p{color:#505d77;margin:10px 0 18px}
+.mm small,.merch-shop header small{font:850 12px/1.5 system-ui;letter-spacing:.075em}
+.mm small{color:#1841c2}
+#filters:not([hidden]){display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;margin:24px 0}
+#filters div{grid-area:1/1;display:flex;flex-wrap:wrap;gap:4px}
+#filters :is(input,select){width:190px;margin:0;border-color:#d9dce5}
+#filters button{border-radius:24px;margin:0;color:#253250;background:#eceef2}
+#filters button[aria-pressed=true]{color:white;background:#111f47}
+#goods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 18px}
+#goods article{display:flex;flex-direction:column;gap:9px;scroll-margin:20px}
+#goods article:target .mm-photo{outline:3px solid #1845dd}
+#goods .mm-photo{border-radius:18px}
+#goods .missing:before{content:"Photo unavailable";position:absolute;inset:35% 5%;text-align:center}
+#goods article button{position:absolute;bottom:6px;right:6px;background:#fffffff2;color:#13254f;border-radius:22px;font-size:13px;padding:10px 13px;box-shadow:0 2px 12px #13255916}
+#goods h3{margin:3px 0;flex:1;font-size:18px;line-height:1.25;letter-spacing:-.035em}
+#goods select{margin:0;padding:10px 6px;border-color:#dce0e9}
+#goods .mm-link{background:#e8edfc;color:#153cbf;margin:0}
+#goods .mm-link:hover,.mm button:hover:not(:disabled){background:#101f4a;color:white}
+#design,.merch-shop #studio{border-radius:24px;padding:clamp(16px,4vw,42px)}
+#design{background:#101f4a;color:white}
+#design>small{color:#ffdd49}
+#design ol{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;list-style:none;padding:0;counter-reset:n;margin:24px 0}
+#design li{color:#dce3ff;font-size:15px}
+#design li:before{counter-increment:n;content:"0" counter(n);color:#ffe047;font-weight:850}
+#design li b{color:white;display:block;margin:4px 0;font-size:19px}
+#design a.owner{display:inline-block;padding:14px 8px;color:white;font-size:15px}
+.mm-editor,.mm-design{color:#14214a}
+.mm-editor{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:20px}
+.mm-preview{align-self:start}
+.mm-proof{display:grid;place-items:center;padding:6%;background:radial-gradient(#bac7e3 1px,transparent 1px) center/16px 16px,#edf2fc;border-radius:14px}
+.mm-proof>div{position:relative;width:min(100%,330px);aspect-ratio:1;color:#fff8e6;--stitch:#c7bdac;filter:drop-shadow(0 7px 5px #1721442b)}
+.mm-proof.Ink>div{color:#172341;--stitch:#435172}
+.mm-proof svg{width:100%;height:100%;display:block}
+.mm-proof span{position:absolute;display:grid;place-items:center;inset:29% 31% 33%;overflow:hidden;color:#193464;text-align:center;font:950 italic 16px/1 system-ui}
+.mm-proof.Ink span{color:#ffe14c}
+.mm-proof.Cap span{inset:30% 37% 46%}
+.mm-proof.Tote span{inset:41% 29% 17%}
+.mm-proof span img{width:100%;height:100%;object-fit:contain}
+#cover .mm-proof{border-radius:0}
+.mm-grid article{display:flex;flex-direction:column}
+.mm-grid article label{margin-top:auto;padding-top:12px}
+.mm-grid article small{margin-top:14px}
+.mm-grid article h3,.mm-design h3{font-size:24px;line-height:1.12;letter-spacing:-.045em;margin:8px 0}
+.mm-grid article p{margin:0 0 12px;color:#515f79}
+.mm-grid article button{margin:0}
+.mm details,.mm-design{background:#f5f7fc;border-radius:14px;padding:4px 16px;margin:12px 0}
+.mm-design{padding:16px}
+.mm-pay{box-sizing:border-box;color:#122151;font:16px system-ui;box-shadow:0 30px 70px #08164455}
+.mm-pay::backdrop{backdrop-filter:blur(6px)}
+#drops:empty{display:none}
+#drops>p:first-child{background:#fff1bc;padding:12px 16px;border-radius:12px;color:#644803;font-weight:700}
+@media(max-width:960px){#goods{grid-template-columns:repeat(3,1fr)}#filters:not([hidden]){grid-template-columns:1fr 1fr}#filters div{grid-area:2/1/3/-1}#filters :is(input,select){width:100%}.merch-shop header div>a{padding:12px;font-size:14px}}
+@media(max-width:680px){
+.merch-shop nav{padding:15px 0}.merch-shop nav>a{font-size:18px;gap:5px}.merch-shop nav img{width:56px}.merch-shop nav div{gap:0}.merch-shop nav div a{font-size:13px;padding:10px 6px}
+.merch-shop header{display:block;border-radius:20px;padding:22px 16px;position:relative}
+.merch-shop h1{font-size:clamp(36px,10vw,62px);margin:18px 0 8px}
+.merch-shop header p{width:55%;font-size:14px;margin-bottom:18px}
+.merch-shop header small{font-size:10px}
+#feature{position:absolute;right:6%;top:24%;width:31%;padding:1.5%}
+#feature b{font-size:6px}#feature b:after{height:10px}#feature strong{font-size:16px;border-width:1px;box-shadow:0 0 0 2px #ffdb32}
+#goods{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
+#goods h3{font-size:16px}#goods .mm-link,#filters button{font-size:13px;padding:11px 9px}
+#filters:not([hidden]){gap:8px;margin:16px 0}#filters :is(input,select){padding:10px 6px}
+#design ol{grid-template-columns:1fr;gap:12px}
+#design li b{display:inline-block;margin:0 8px}#design li{font-size:14px}
+.mm-editor{gap:12px}.mm-proof>div{max-width:210px}.mm-editor .mm-preview{position:sticky;top:0;z-index:1}.mm-editor .mm-proof{padding:8px}.mm-editor .mm-proof>div{max-width:145px}
+}
+@media(max-height:540px){.mm-editor .mm-preview{position:static}}
+@media(max-width:680px){
+ #feature{width:min(31%,155px);top:21%}
+ .merch-shop h1{font-size:9.6vw}
+ .merch-shop header p{min-height:42px}
+}
+@media(max-width:370px){
+ .merch-shop header div>a{font-size:12px;padding:12px 9px;margin-right:2px}
+ .merch-shop header small{font-size:9px}
+}

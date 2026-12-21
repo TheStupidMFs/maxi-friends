@@ -1,4 +1,4 @@
-import {headquarters} from './headquarters.js?v=merch2'
+import {headquarters} from './headquarters.js?v=merch4'
 import {stuck,getQuote} from '/markets/stuck.js?v=2'
 import {controls} from './studio.js?v=claims2'
 

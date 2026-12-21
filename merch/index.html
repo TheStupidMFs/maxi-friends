@@ -1,11 +1,18 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MAXI Merch · The Stupid MFs</title><link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="merch.css?v=2">
+<title>MAXI Merch · Community marketplace</title><link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="merch.css?v=4">
 <script src="/account-guard.js?v=6"></script></head>
 <body class="merch-shop"><main>
-<nav><a href="/"><img width="85" src="/assets/maxi-wordmark.svg" alt="MAXI"> / MERCH</a><a href="#studio">Community Studio</a></nav>
-<header><small>COLLECTION 01 &nbsp; / &nbsp; THE UNIFORM DEPARTMENT</small><h1>The Stupid MFs<span>.</span></h1><p>From the Maxi Mart floor to the street. Pick your uniform.</p><a href="https://www.stupidmfs.com/shop/">Visit the official shop</a></header>
-<section class="mm" id="drops"></section><section class="mm"><h2>Shop the collection</h2><p>Prices in USDC on Solana. Select your final options and check shipping at the Stupid MFs shop.</p>
+<nav aria-label="Merch"><a href="/" aria-label="Back to the Floor"><img width="85" src="/assets/maxi-wordmark.svg" alt="MAXI"> Merch</a><div><a href="#shop" id="browse">Shop</a><a href="#design">Design</a><a href="#studio">Vote</a></div></nav>
+<header><div><small><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 0Q6 6 12 6Q6 6 6 12Q6 6 0 6Q6 6 6 0"/></svg> &nbsp; COLLECTION 01 &nbsp; / &nbsp; MAXI MERCH</small><h1>The Stupid<br>MFs<span>.</span></h1><p>From the Maxi Mart floor to the street.</p><a href="#shop">Shop collection</a><a href="#design">Design merch</a></div>
+<a id="feature" href="#shop" aria-label="See featured product"><div id="cover">MAXI</div><strong>01</strong><b>THE UNIFORM DEPT.</b></a></header>
+<section class="mm" id="drops"></section>
+<section class="mm" id="shop"><small>THE STUPID MFs &nbsp; / &nbsp; OFFICIAL SHOP</small><h2>Shop the collection</h2>
+<p>Preview prices in USDC. Choose your options again and check out at <a href="https://www.stupidmfs.com/shop/">the Stupid MFs shop</a>.</p>
+<div id="filters" hidden><input type="search" placeholder="Search merch" aria-label="Search merch"><select aria-label="Sort collection"><option>Featured</option><option>Price low to high</option><option>Price high to low</option></select><div></div></div>
 <div id="goods" aria-live="polite">Loading the collection…</div></section>
+<section id="design" class="mm"><small>DESIGN LAB &nbsp; / &nbsp; 01–03</small><h2>Make it yours.</h2>
+<ol><li><b>Try your artwork</b>Preview a tee, hoodie, tote or cap. Your file stays on this device.</li><li><b>Get community votes</b>Approved owners can save a draft and open voting in Community Studio MAXI Merch.</li><li><b>Prepare a release</b>Keep your print file for a Printify draft and manager review. Direct publishing is currently off.</li></ol>
+<button data-demo type="button" aria-expanded="false" aria-controls="lab">Try a design</button> <a class="owner" href="/markets/">Find your community</a><div id="lab" hidden></div></section>
 <section id="studio" class="mm"></section><footer><a href="/">Back to the Floor</a> · <a href="/support/">Support</a></footer>
-</main><script type="module" src="collection.js?v=3"></script></body></html>
+</main><script type="module" src="collection.js?v=4"></script></body></html>

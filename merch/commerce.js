@@ -1,3 +1,4 @@
+import {mock} from './studio.js?v=4'
 const base='https://maxi-friends-beta.foolyonsol.workers.dev/merch-api/'
 const token=()=>localStorage.getItem('maxi.employee.session.v1')
 const usd=n=>'$'+(n/100).toFixed(2)
@@ -142,6 +143,7 @@ export async function store(root){
  for(const i of r.items){
   const box=el(grid,'article','')
   if(/^https:\/\//.test(i.photo))el(box,'img','',{src:i.photo,alt:i.title,loading:'lazy',referrerPolicy:'no-referrer'})
+  else if(r.mode==='test')box.innerHTML=mock({item:'Tee',color:i.gate?'Ink':'Cream',title:i.gate?'MF ★':'MAXI'})
   el(box,'small',i.asset==='house'?'THE STUPID MFs':i.asset)
   el(box,'h3',i.title)
   if(i.gate)el(box,'p',i.asset==='house'?'Stupid MFs NFT required':'Token holders only · Sign in with your wallet')
