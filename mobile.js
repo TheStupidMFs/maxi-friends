@@ -262,7 +262,7 @@
  const groups=[
   ['Account & rewards',['/wallet','/career','/shift/#bank','/shift/','/shift/#bot','/community/#wrapped','/seasons/']],
   ['Markets & tracking',['/markets/','/markets/?watchlist=1','/community/#calls','/community/#alerts','/community/']],
-  ['Community',['/district/','/district/?panel=handshakes','/community/#circles','/holder-chat','/seasons/#audio']],
+  ['Community',['/district/','/merch/','/district/?panel=handshakes','/community/#circles','/holder-chat','/seasons/#audio']],
   ['Work & creators',['/creator-studio/','/calendar','/district/#projects','/seasons/#tasks','/work','/teams','/quick-find','/boardroom/','/boiler/']],
   ['Help & more',['/support/','/coffee/','/terms/','/privacy/','https://x.com/maxifriendscom']]
  ]

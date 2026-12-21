@@ -1,3 +1,4 @@
+import {catalog,merch} from './maxi-merch.js'
 import {canPay,checkout,claimWebhook} from './claim-payment.js'
 import {optionalEmail,notice,subscribe,updateSubscriber} from './mail.js'
 import {stuck} from '../markets/stuck.js'
@@ -79,6 +80,20 @@ export async function tokenCommunity(request,url,env,cors,h){
     const session=await h.optionalSession(request,env)
     return directoryRead({db:env.DB,url,id:session?.employee_id,ok:data=>h.json({success:true,...data},200,cors)})
   }
+  if(!legacy&&!sandbox&&['merch-catalog','merch-house'].includes(path)){
+    const ok=data=>h.json({success:true,...data},200,cors)
+    if(!['GET','POST'].includes(request.method))fail(405,'Unsupported method.')
+    await h.securityRateLimit(request,env,'merch-'+request.method,request.method==='GET'?120:35,600)
+    if(path==='merch-catalog'){
+      if(request.method!=='GET')fail(405,'Read only.')
+      return ok({products:await catalog()})
+    }
+    const post=request.method==='POST'
+    const session=await (post?h.requireSession:h.optionalSession)(request,env)
+    let mine=false
+    if(session)try{await h.requireManager(request,env);mine=true}catch(err){if(err.status!==403)throw err}
+    return merch({db:env.DB,hub:'house',id:session?.employee_id,mine,post,b:post?await h.readJson(request,65000):null,now:Date.now(),ok})
+  }
   const base=legacy?stuck.assetKey:canonical(url.searchParams.get('asset'))
   if(!legacy&&base===stuck.assetKey)fail(400,'Use the dedicated $STUCK community page.')
   const page=pageFor(base)+(sandbox?'sandbox=1&':'')
@@ -102,6 +117,12 @@ export async function tokenCommunity(request,url,env,cors,h){
   const owner=await q("SELECT id,applicant,revision FROM token_claims WHERE asset=? AND state='approved'",key).first()
   const reserved=await q("SELECT id,applicant FROM token_claims WHERE asset=? AND state='reserved'",key).first()
   if(!legacy&&path==='profile')await h.securityRateLimit(request,env,'claim-read',120,600)
+  if(path==='merch'){
+    if(!owner||sandbox)fail(403,'An approved community is required.')
+    if(!post&&request.method!=='GET')fail(405,'Unsupported method.')
+    if(!post)await h.securityRateLimit(request,env,'merch-read',120,600)
+    return merch({db,hub:owner.id,asset:key,id,post,b:post?await h.readJson(request,65000):null,now,ok})
+  }
   const token=await resolveAsset(db,base,path==='start'||path==='submit')
   if(previewReview&&!post)return ok({token,sandbox,viewer:id,members:[],claimed:false,open:false})
   if(path==='studio'){

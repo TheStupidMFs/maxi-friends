@@ -5,8 +5,8 @@ export function headquarters({state,asset,api,route,studio,feed,identity,person,
  const sandbox=state.data.sandbox
  const endpoint=route+'studio'
  let h,section='Overview',loaded=false,busy=false,rehearsal=false
- const labels=['Overview','Branding','About & links','Announcements','Team','Roadmap','Events','Recruitment','Analytics','Settings']
- const glyph=['home','spark','book','send','person','check','clock','ticket','eye','more']
+ const labels=['Overview','Branding','About & links','Announcements','Team','Roadmap','Events','Recruitment','Analytics','Settings',...(sandbox?[]:['MAXI Merch'])]
+ const glyph=['home','spark','book','send','person','check','clock','ticket','eye','more','ticket']
  const stage=['Upcoming','In progress','Completed']
  const opts=a=>a.map(s=>`<option>${e(s)}</option>`).join('')
  const button=(action,label,id='',style='soft')=>`<button type="button" class="${style}" data-hq="${action}" data-key="${e(id)}">${e(label)}</button>`
@@ -89,6 +89,7 @@ export function headquarters({state,asset,api,route,studio,feed,identity,person,
     <h3>Current engagement</h3><p>${stat('like')} likes · ${stat('rsvp')} RSVPs</p>
     <h3>Top contributors</h3>${h.contributors.map(c=>`<p>@${e(c.handle)} · ${c.total} interactions</p>`).join('')||'<p>Likes and RSVPs from public profiles will appear here.</p>'}`
    }
+   if(tab==='MAXI Merch')work='<div class="mm" data-merch></div>'
    if(tab==='Settings')work=`<form data-hq-form="info">${field('role','Your project role',h.info.role||'Manager',50,true)}
     ${field('alias','Custom address · maxifriends.com/c/',alias(),32)}<small>3–32 letters, digits or hyphens. ${sandbox?'This is a preview only. No public address will be reserved.':'Your original market link will still work.'}</small>${submit('Save settings')}</form>
     ${alias()?`<p>maxifriends.com/c/${e(alias())}/</p>`:''}${button('copy','Copy community link')}`
@@ -96,6 +97,19 @@ export function headquarters({state,asset,api,route,studio,feed,identity,person,
    <nav aria-label="Studio tools">${nav}</nav><div class="hq-pane"><h3>${e(section)}</h3>${work}</div></section>`
   }
   root.innerHTML=work+`<section class="panel hq-public">${intro}${latest?`<button class="hq-highlight" data-hq="Updates"><small>TEAM UPDATE</small>${e(latest.title)} <i class="mi mi-next" aria-hidden="true"></i></button>`:''}${nextEvent?`<button class="hq-highlight" data-hq="Events"><small>NEXT EVENT · ${date(nextEvent.starts)}</small>${e(nextEvent.title)} <i class="mi mi-next" aria-hidden="true"></i></button>`:''}</section>`
+  if(!sandbox){
+   const attach=node=>import('/merch/studio.js?v=1').then(m=>m.mount(node,body=>api(route+'merch',body),ticker))
+    .catch(()=>{node.textContent='Merch is unavailable. Reopen this section to retry.'})
+   const panel=root.querySelector('[data-merch]')
+   if(panel)attach(panel)
+   else if(!manager()){
+    const detail=document.createElement('details')
+    detail.className='mm'
+    detail.innerHTML='<summary>Community merch</summary><div></div>'
+    root.querySelector('.hq-public').append(detail)
+    detail.ontoggle=()=>{if(detail.open&&!detail.dataset.loaded){detail.dataset.loaded='1';attach(detail.lastElementChild)}}
+   }
+  }
   const selected=root.querySelector('[aria-pressed=true]')
   if(selected)selected.parentElement.scrollLeft=Math.max(0,selected.offsetLeft-20)
   $('#about .hq-info')?.remove()
