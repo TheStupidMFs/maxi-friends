@@ -1,6 +1,7 @@
 {
   "name": "maxi-friends-beta",
   "main": "worker.js",
+  "services": [{"binding":"MERCH_STORE","service":"maxi-mart-worker"}],
   "compatibility_date": "2026-09-14",
   "observability": { "enabled": true, "logs": { "enabled": true } },
   "durable_objects": {"bindings":[{"name":"WORLD","class_name":"WorldRoom"}]},

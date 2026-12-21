@@ -628,3 +628,16 @@ test('MAXI Merch imports live available options only and strips supplier details
  assert.deepEqual(merchProducts({mode:'test',products:[product]}),[])
  assert.deepEqual(merchProducts({mode:'live',products:[product]}),[{title:'Uniform',images:[],variants:[{label:'M',price:2900}]}])
 })
+test('Merch requests only the public catalog without forwarding viewer credentials',async()=>{
+ const {catalog}=await import('../backend/maxi-merch.js')
+ let target
+ const result=await catalog({fetch:async req=>{
+  target=req
+  return Response.json({mode:'live',products:[{title:'Tee',variants:[{title:'S',available:true,priceCents:'1499'}]}]})
+ }})
+ assert.equal(target.method,'GET')
+ assert.equal(target.url,'https://maxi-mart-worker.foolyonsol.workers.dev/store/catalog')
+ assert.equal(target.headers.has('Authorization'),false)
+ assert.equal(target.headers.has('Cookie'),false)
+ assert.equal(result[0].variants[0].price,1499)
+})

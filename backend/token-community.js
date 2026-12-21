@@ -86,7 +86,7 @@ export async function tokenCommunity(request,url,env,cors,h){
     await h.securityRateLimit(request,env,'merch-'+request.method,request.method==='GET'?120:35,600)
     if(path==='merch-catalog'){
       if(request.method!=='GET')fail(405,'Read only.')
-      return ok({products:await catalog()})
+      return ok({products:await catalog(env.MERCH_STORE)})
     }
     const post=request.method==='POST'
     const session=await (post?h.requireSession:h.optionalSession)(request,env)
