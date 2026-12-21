@@ -1,6 +1,7 @@
 import {emailWriter} from './floor-policy.js'
 import {memberTest} from './member-test.js'
 import {pairState} from './identity-link.js'
+import {appPreview} from './app-preview.js'
 import {canPreview} from './monthly-preview.js'
 import {entitlement} from './plus.js'
 import {hq} from './hq.js'
@@ -73,6 +74,7 @@ export async function shift(req,url,env,cors,h){
  const query=(sql,...args)=>db.prepare(sql).bind(...args)
  const rows=async(...a)=>(await query(...a).all()).results
  const first=(...a)=>query(...a).first()
+ if(path==='app-preview')return appPreview(req,env,cors,h)
  await install(db)
  const endorsements=owner=>rows(`SELECT c.author,e.display_name name,c.project,c.skill,c.body FROM shift_credit c JOIN employees e ON e.id=c.author WHERE c.recipient=? AND c.accepted=1 AND ${publicUser} LIMIT 30`,owner)
  const licenses=async wallet=>{

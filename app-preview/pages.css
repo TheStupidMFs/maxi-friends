@@ -1,0 +1,25 @@
+html.mf-pilot body :is(a,button,input,summary,textarea,select):focus-visible{outline:3px solid #4979ff;outline-offset:2px}
+html.mf-pilot :is(.profile-page,.own-profile) .cm-short{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:9px 12px;margin:4px 6px 4px 0;background:#eef3ff;border-radius:14px;font-size:14px;max-width:100%;white-space:normal}
+html.mf-pilot .sx-profile .mx-cred{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+html.mf-pilot .sx-profile .mx-cred :is(button,a){padding:10px 12px;min-height:44px;box-sizing:border-box;background:#eef3ff;border-radius:12px;display:inline-flex;align-items:center}
+html.mf-pilot :is(.ft-entry,.mx-composer,.floor-composer,.mx-alertLink,.ft-item,.hub-row,.studio-card,.guide-controls,.cp-controls){min-width:0;overflow-wrap:anywhere}
+html.mf-pilot :is(.ft-entry,.mx-composer,.floor-composer) textarea{min-width:0;scroll-margin-block:90px;max-height:34dvh}
+html.mf-pilot :is(.mx-alert.mx-unread,.ft-item[data-answering]){box-shadow:inset 4px 0 #1740ce;background:#f3f6ff}
+html.mf-pilot :is(#guide,#clips,#stage,#market,#feed,#about,.cp-controls,#board,.ps-hub){scroll-margin-top:86px}
+html.mf-pilot :is(.floor-post,.mx-alert) img{content-visibility:auto}
+html.mf-pilot :is(.mf-bottom,.mx-composer,.ft-compose){padding-bottom:max(6px,env(safe-area-inset-bottom))}
+html.mf-pilot:has(#mf-pilot:focus-within) .mf-bottom{scroll-margin-bottom:80px}
+@media(max-width:700px){
+ html.mf-pilot :is(input:not([type=checkbox],[type=radio]),textarea,select){font-size:16px!important}
+ html.mf-pilot :is(.view-actions,.guide-controls,.cp-controls,.hub-row,.meet-actions){flex-wrap:wrap;row-gap:8px}
+ html.mf-pilot :is(.view-actions,.guide-switch,.cp-controls,.meet-actions,#tabs,.ft-entry,.mx-composer,.mf-menu) button{min-height:44px}
+ html.mf-pilot :is(.ft-entry,.mx-composer,.floor-composer){max-width:100%;box-sizing:border-box}
+ html.mf-pilot :is(.ft-entry,.mx-composer) textarea{flex:1 1 0}
+ html.mf-pilot :is(#board,.studio-shell,.markets-shell,.live-shell,.mx-page,.hub,.floor-main){min-width:0;max-width:100%;box-sizing:border-box}
+ html.mf-pilot :is(.studio-card,.hub,.mx-alert,.floor-post,.mx-page) :is(p,a){overflow-wrap:anywhere}
+ html.mf-pilot :is(#sheet,.mf-menu,.ps-dialog){max-height:88dvh;overscroll-behavior:contain}
+ html.mf-pilot body:has(.mx-composer textarea:focus,.ft-entry textarea:focus,.floor-composer textarea:focus) .mf-bottom{visibility:hidden}
+}
+html.mf-pilot.mf-quiet :is(.floor-post,.market-tape,.mf-menu,.live-shell,.mx-page) *{animation:none!important;transition:none!important}
+html.mf-pilot.mf-quiet .floor-post img:not(.post-avatar img){max-height:150px;object-fit:contain}
+@media(prefers-reduced-motion:reduce){html.mf-pilot :is(.market-tape,.mf-menu,.floor-post,.live-shell) *{animation:none!important;transition:none!important}}

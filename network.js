@@ -495,3 +495,11 @@
     import('/private-floor-guide.js?v=1').catch(() => {})
   } catch {}
 })()
+
+// Opt-in for this tab only. The server checks access on every page.
+;(() => {
+  try {
+    if (location.origin === 'https://maxifriends.com' && sessionStorage.getItem('mf.preview.1') === 'on')
+      import('/app-preview/start.js?v=1').catch(() => {})
+  } catch {}
+})()
