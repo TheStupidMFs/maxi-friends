@@ -33,3 +33,10 @@
 .mm-proof.Ink>div{background:#16203b;color:white}
 .mm-proof>div>*{width:40%;max-height:38%;object-fit:contain;overflow:hidden}
 @media(max-width:650px){.mm-design{grid-template-columns:1fr}.merch-shop nav a{font-size:12px}}
+.mm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px}
+.mm-grid article{padding:18px;background:white;border:1px solid #e5dfd1;border-radius:22px}
+.mm-grid img{width:100%;aspect-ratio:1;object-fit:contain}
+.mm-grid small{display:block;color:#163bb9}
+.mm-pay{border:none;border-radius:20px;width:min(96vw,950px);max-height:92dvh;padding:18px}
+.mm-pay::backdrop{background:#101a30ac}
+.mm [role=status]:not(:empty){padding:12px 0;font-weight:600}

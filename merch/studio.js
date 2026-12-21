@@ -37,8 +37,9 @@ export async function mount(node,send,name){
  }
  function draw(){
   node.innerHTML=link+'<h3>'+(data.manage?'Community Studio · MAXI Merch':'Vote on the next drop')+'</h3><p>Votes show interest. No purchase or reservation.</p><div role="status"></div>'+
-   (data.manage?'<p>'+data.drops.length+' / 12 concepts · '+data.drops.reduce((n,d)=>n+d.votes,0)+' votes</p>'+button('new','Create a design')+'<details><summary>Estimate a split</summary><label>Price ($)<input type="number" min="0" step=".01" value="35" name="price"></label><label>Total costs per piece ($)<input type="number" min="0" step=".01" value="15" name="cost"></label><output></output><p>Planning only. Include fees and shipping in costs. No payouts are enabled.</p></details>':'')+
+   (data.manage?'<p>'+data.drops.length+' / 12 concepts · '+data.drops.reduce((n,d)=>n+d.votes,0)+' votes</p>'+button('new','Create a design')+'<details><summary>Estimate a split</summary><label>Price ($)<input type="number" min="0" step=".01" value="35" name="price"></label><label>Total costs per piece ($)<input type="number" min="0" step=".01" value="15" name="cost"></label><output></output><p>Planning only. Include fees and shipping in costs. Actual transfers depend on delivery and eligibility.</p></details>':'')+
    (data.drops.map(card).join('')||'<p>No designs open yet.</p>')
+  if(data.manage&&data.commerce){const slot=document.createElement('div');node.querySelector('[role=status]').after(slot);import('/merch/commerce.js?v=1').then(m=>m.controls(slot,data.hub)).catch(()=>{slot.textContent='Could not load shop controls.'})}
   for(const timer of node.querySelectorAll('[data-until]')){
    function tick(){
     if(!timer.isConnected)return

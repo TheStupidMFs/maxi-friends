@@ -1,3 +1,4 @@
+import {merchApi,processMerch} from './merch-commerce.js'
 import {manageBlocks,floorSwitch,emailWriter,firstDay,checkLink,blocked,visible,socialTable,sameBody,recent,pauseMessage} from './floor-policy.js'
 import {desk} from './desk.js'
 import {resolveClip,expireClips,listClips as publicClips} from './clip-share.js'
@@ -104,6 +105,7 @@ export default {
       return
     }
     const work = Promise.all([
+      processMerch(env).catch(()=>console.warn('Merch update deferred')),
       refreshClaimPayments(env,{ctx,ensureNotificationTables}).catch(()=>console.warn('Claim payment refresh failed')),
       expireMail(env).catch(()=>console.warn('Email cleanup failed')),
       maintenance(env,communityHooks()).catch(()=>console.error('Season refresh failed')),
@@ -122,6 +124,7 @@ function communityHooks(){
   return {ownedNfts,portalRole,requireSession,optionalSession,readJson,json,securityRateLimit,ensureJobsTables,ensureNotificationTables,ensureDiscoveryTables,ensureV23Tables}
 }
 async function routeRequest(request, env, cors, ctx) {
+    if(new URL(request.url).pathname.startsWith('/merch-api/'))return merchApi(request,new URL(request.url),env,cors,{...communityHooks(),requireManager})
     if(new URL(request.url).pathname==='/seasons/socket')return audioSocket(request,env)
     if(new URL(request.url).pathname.startsWith('/seasons/'))return seasons(request,env,cors,communityHooks())
     if(new URL(request.url).pathname.startsWith('/community/'))return community(request,env,cors,communityHooks())

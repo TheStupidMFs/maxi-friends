@@ -31,7 +31,7 @@ const field=(v,n,min=0)=>{
  if(typeof v!=='string'||v.length>n||v.trim().length<min)fail(400,'Check your title, story and artist credit.')
  return v.trim()
 }
-export async function merch({db,hub,asset,id,mine,post,b,ok,now}){
+export async function merch({commerce,db,hub,asset,id,mine,post,b,ok,now}){
  const q=(sql,...args)=>db.prepare(sql).bind(...args)
  const house=hub==='house'
  if(!house){
@@ -46,7 +46,7 @@ export async function merch({db,hub,asset,id,mine,post,b,ok,now}){
  ])
  if(!post){
   const rows=(await q("SELECT d.*, (SELECT COUNT(*) FROM merch_votes WHERE drop_id=d.id) votes, EXISTS(SELECT 1 FROM merch_votes WHERE drop_id=d.id AND member=?) voted FROM merch_drops d WHERE hub=? AND phase!='archived' AND (?=1 OR phase='vote') ORDER BY id DESC LIMIT 12",id||0,String(hub),+mine).all()).results
-  return ok({hub,manage:mine,drops:rows.map(r=>({...JSON.parse(r.details),id:r.id,phase:r.phase,ends:r.ends,revision:r.revision,votes:r.votes,voted:!!r.voted}))})
+  return ok({hub,commerce:!!commerce,manage:mine,drops:rows.map(r=>({...JSON.parse(r.details),id:r.id,phase:r.phase,ends:r.ends,revision:r.revision,votes:r.votes,voted:!!r.voted}))})
  }
  if(!id||!b||String(b.hub)!==String(hub))fail(409,'Reopen this collection.')
  const changed=async stmt=>{if(!(await stmt.run()).meta.changes)fail(409,'This drop changed or closed. Refresh the collection.');return ok()}

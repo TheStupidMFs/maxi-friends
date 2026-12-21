@@ -98,7 +98,7 @@ export function headquarters({state,asset,api,route,studio,feed,identity,person,
   }
   root.innerHTML=work+`<section class="panel hq-public">${intro}${latest?`<button class="hq-highlight" data-hq="Updates"><small>TEAM UPDATE</small>${e(latest.title)} <i class="mi mi-next" aria-hidden="true"></i></button>`:''}${nextEvent?`<button class="hq-highlight" data-hq="Events"><small>NEXT EVENT · ${date(nextEvent.starts)}</small>${e(nextEvent.title)} <i class="mi mi-next" aria-hidden="true"></i></button>`:''}</section>`
   if(!sandbox){
-   const attach=node=>import('/merch/studio.js?v=1').then(m=>m.mount(node,body=>api(route+'merch',body),ticker))
+   const attach=node=>import('/merch/studio.js?v=2').then(m=>m.mount(node,body=>api(route+'merch',body),ticker))
     .catch(()=>{node.textContent='Merch is unavailable. Reopen this section to retry.'})
    const panel=root.querySelector('[data-merch]')
    if(panel)attach(panel)

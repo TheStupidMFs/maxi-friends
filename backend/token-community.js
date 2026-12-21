@@ -1,3 +1,4 @@
+import {allowed} from "./merch-commerce.js"
 import {catalog,merch} from './maxi-merch.js'
 import {canPay,checkout,claimWebhook} from './claim-payment.js'
 import {optionalEmail,notice,subscribe,updateSubscriber} from './mail.js'
@@ -92,7 +93,7 @@ export async function tokenCommunity(request,url,env,cors,h){
     const session=await (post?h.requireSession:h.optionalSession)(request,env)
     let mine=false
     if(session)try{await h.requireManager(request,env);mine=true}catch(err){if(err.status!==403)throw err}
-    return merch({db:env.DB,hub:'house',id:session?.employee_id,mine,post,b:post?await h.readJson(request,65000):null,now:Date.now(),ok})
+    return merch({commerce:allowed(env,session?.employee_id),db:env.DB,hub:'house',id:session?.employee_id,mine,post,b:post?await h.readJson(request,65000):null,now:Date.now(),ok})
   }
   const base=legacy?stuck.assetKey:canonical(url.searchParams.get('asset'))
   if(!legacy&&base===stuck.assetKey)fail(400,'Use the dedicated $STUCK community page.')
@@ -121,7 +122,7 @@ export async function tokenCommunity(request,url,env,cors,h){
     if(!owner||sandbox)fail(403,'An approved community is required.')
     if(!post&&request.method!=='GET')fail(405,'Unsupported method.')
     if(!post)await h.securityRateLimit(request,env,'merch-read',120,600)
-    return merch({db,hub:owner.id,asset:key,id,post,b:post?await h.readJson(request,65000):null,now,ok})
+    return merch({commerce:allowed(env,id),db,hub:owner.id,asset:key,id,post,b:post?await h.readJson(request,65000):null,now,ok})
   }
   const token=await resolveAsset(db,base,path==='start'||path==='submit')
   if(previewReview&&!post)return ok({token,sandbox,viewer:id,members:[],claimed:false,open:false})

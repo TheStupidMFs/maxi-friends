@@ -1,4 +1,4 @@
-import {mount} from './studio.js?v=1'
+import {mount} from './studio.js?v=2'
 const base='https://maxi-friends-beta.foolyonsol.workers.dev/token/community/merch-'
 const token=()=>localStorage.getItem('maxi.employee.session.v1')
 window.MF={token,login(){sessionStorage.setItem('maxi.auth.return','/merch/#studio');sessionStorage.setItem('maxi.guest.signin','1');location.assign('/')}}
@@ -45,3 +45,6 @@ async function load(){
 }
 load()
 mount(document.querySelector('#studio'),body=>api('house',body),'The Stupid MFs')
+import('./commerce.js?v=1').then(m=>m.store(document.querySelector('#drops'))).catch(()=>{
+ if(location.search)document.querySelector('#drops').append('Could not refresh community drops. Please retry.')
+})
