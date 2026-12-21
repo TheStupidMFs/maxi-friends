@@ -10,7 +10,7 @@ Provide Checkout Sessions read/write, Payment Intents, Charges and Balance Trans
 
 Set MERCH_MODE=test, MERCH_TESTERS to a comma-separated allowlist of numeric employee IDs without spaces, MERCH_US_SHIPPING=500 for a $5 test and MERCH_CHECKOUT=yes. Keep MERCH_PAYOUTS and MERCH_PUBLISH off. Only allowlisted accounts can see sample commerce. Existing concept votes are public, including during sandbox checkout testing. Use a real, approved public concept. Do not publish disposable votes on production.
 
-Open /merch/?manage=1 with the platform manager wallet. List a sample. Check non-holder rejection, holder sign-in, cancel, decline, successful sandbox payment, reload, My merch orders, event deliveries, and a repeated event. Checkout uses one variant per order. Sample orders stop at test_paid. They never create Printify orders or transfers. Simulated fulfillment and transfer tests run with node --test tests/merch-commerce.test.mjs.
+Open /merch/ with an allowlisted account to use the two built-in samples without opening a public vote. Optional concept release tests use /merch/?manage=1 with the manager wallet. Check non-holder rejection, holder sign-in, cancel, decline, successful sandbox payment, reload, My merch orders, event deliveries, and a repeated event. Checkout uses one variant per order. Sample orders stop at test_paid. They never create Printify orders or transfers. Simulated fulfillment and transfer tests run with node --test tests/merch-commerce.test.mjs.
 
 ## Live readiness
 

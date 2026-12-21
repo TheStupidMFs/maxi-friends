@@ -173,3 +173,15 @@ test('Payout pause and missing delivery confirmation hold the transfer',async t=
  assert.equal(order().state,'delivered')
  assert.equal(state.pay,0)
 })
+test('Private samples need no public vote, cannot be purchased live',async t=>{
+ const {api,e,state,db}=setup(t,'test')
+ db.exec('DELETE FROM merch_drops')
+ const {items}=await api('list')
+ assert.deepEqual(items.map(i=>i.gate),[0,1])
+ state.holder=false
+ await assert.rejects(api('buy',{drop:items[1].drop,variant:1}),/NFT/)
+ await api('buy',{drop:items[0].drop,variant:1})
+ Object.assign(e,{MERCH_MODE:'live',MERCH_KEY:'rk_live_sample',MERCH_PUBLIC:'pk_live_sample'})
+ assert.deepEqual((await api('list')).items,[])
+ await assert.rejects(api('buy',{drop:items[0].drop,variant:1}))
+})

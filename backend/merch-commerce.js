@@ -114,7 +114,11 @@ async function publish(e,b,preview=false){
  await query(e,"UPDATE mm_items SET state='listed' WHERE mode=? AND drop_id=? AND state='publishing'",mode(e),d.id).run()
  return {listed:true}
 }
-const item=(e,id)=>query(e,"SELECT i.* FROM mm_items i JOIN merch_drops d ON i.drop_id=d.id WHERE i.mode=? AND i.drop_id=? AND i.state='listed' AND d.phase='vote'",mode(e),id).first()
+function samples(e){
+ if(live(e))return []
+ return [0,1].map(gate=>({drop_id:900000001+gate,hub:'house',owner:0,shop:String(e.MERCH_SHOP||''),asset:'house',gate,product:'sample-private-'+gate,info:JSON.stringify({title:gate?'Sandbox · NFT holder tee':'Sandbox · Classic tee',variants:[{id:1,label:'Sample M',price:3500}]})}))
+}
+const item=(e,id)=>samples(e).find(i=>i.drop_id===id)||query(e,"SELECT i.* FROM mm_items i JOIN merch_drops d ON i.drop_id=d.id WHERE i.mode=? AND i.drop_id=? AND i.state='listed' AND d.phase='vote'",mode(e),id).first()
 async function active(e,row){
  check(row&&row.shop===String(e.MERCH_SHOP||''),'Drop unavailable.')
  const c=await owner(e,row.hub)
@@ -285,7 +289,7 @@ export async function merchApi(request,url,e,cors,h){
  if(action==='list'&&get){
   const rows=await q("SELECT i.* FROM mm_items i JOIN merch_drops d ON i.drop_id=d.id WHERE i.mode=? AND i.state='listed' AND d.phase='vote' AND (?='' OR i.drop_id=?) ORDER BY d.id DESC LIMIT 30",mode(e),url.searchParams.get('drop')||'',Number(url.searchParams.get('drop'))||0).all()
   const items=[]
-  for(const r of rows.results){
+  for(const r of [...samples(e).filter(i=>!url.searchParams.has("drop")||i.drop_id===Number(url.searchParams.get("drop"))),...rows.results]){
    try{await active(e,r)}catch{continue}
    items.push({...JSON.parse(r.info),drop:r.drop_id,gate:r.gate,asset:r.asset})
   }
