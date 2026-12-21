@@ -176,7 +176,17 @@ export async function billing(request,url,env,cors,h){
     return redirect(portal,'billing.stripe.com')
   }
   if(!salesOpen(env))fail(403,'New subscriptions are closed.')
-  if((await pairState(env,owner))?.main)fail(409,'Finish your private linking test before starting a subscription.')
+  // Both verified sign-ins already issue sessions for the primary profile.
+  // Never start a second checkout from a stale secondary session.
+  const pair=await pairState(env,owner)
+  if(pair?.main){
+    if(owner!==pair.main || session.wallet_address!==pair.email_account)
+      fail(409,'Sign in again to use your linked membership.')
+    await install(env.DB)
+    const other=await env.DB.prepare(`SELECT 1 FROM maxi_plus_accounts a JOIN employees e ON e.id=a.owner
+      WHERE e.wallet_address=? AND a.owner<>?`).bind(pair.google_account,owner).first()
+    if(other)fail(409,'Another billing record exists for your linked sign-in. Contact support before subscribing.')
+  }
   const {plan,renewal,trialDays}=await h.readJson(request,1024)||{}
   if(typeof plan!=='string' || !Object.hasOwn(prices,plan))fail(400,'Choose monthly or yearly.')
   if(session.account_type!=='builder' || (await h.ownedNfts(session.wallet_address,env.HELIUS_API_KEY)).length)

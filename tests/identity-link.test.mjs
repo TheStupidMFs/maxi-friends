@@ -144,7 +144,7 @@ test('a session revoked during confirmation cannot update routing or clear other
  await assert.rejects(access(new Request(url,{method:'POST',headers:{Origin:origin}}),url,env,{},h),{status:409})
  assert.equal((await call(undefined,s)).main,0)
 })
-test('a later sales launch preserves unlink, blocks checkout and never opens new pilot enrollment',async t=>{
+test('live subscriptions use the linked primary and preserve verified unlink without new enrollment',async t=>{
  const {shift}=await import('../backend/shift.js')
  const {billing,salesOpen}=await import('../backend/plus.js')
  const {call,proof,login,env,hooks,db}=await fixture(t)
@@ -158,13 +158,74 @@ test('a later sales launch preserves unlink, blocks checkout and never opens new
  const linked=await member(g)
  assert.equal(linked.linkActive,true)
  assert.equal(linked.monthlyPreview,undefined)
- assert.equal(linked.plus.open,false)
+ assert.equal(linked.plus.open,true)
  const url=new URL(origin+'/plus/checkout')
- await assert.rejects(billing(new Request(url,{method:'POST',headers:{Origin:origin}}),url,env,{},hooks({},g)),{status:409})
+ await assert.rejects(billing(new Request(url,{method:'POST',headers:{Origin:origin}}),url,env,{},hooks({},g)),{status:400})
  assert.equal(db.prepare('SELECT COUNT(*) n FROM maxi_plus_accounts').get().n,0)
  await call(await proof(g),g)
  const separate=await login('google')
  assert.equal(separate.id,27)
  assert.equal((await member(separate)).linkActive,undefined)
  await assert.rejects(call({step:'begin',target:25,revision:2},separate),{status:403})
+})
+
+test('Google and email share a single checkout and trial on Punch without moving Bucks',async t=>{
+ const {billing}=await import('../backend/plus.js')
+ const {shift}=await import('../backend/shift.js')
+ const {call,proof,login,env,hooks,db,issue}=await fixture(t)
+ await call(await proof())
+ const google=await login('google'),mail=await login('email')
+ assert.equal(google.id,25)
+ assert.equal(mail.id,25)
+ Object.assign(env,{PLUS_CHECKOUT:'open',PLUS_TAX:'automatic',PLUS_LIVE_KEY:'rk_live_fixture',PLUS_WEBHOOK_SECRET:'whsec_fixture'})
+ const member=user=>shift({method:'GET'},new URL(origin+'/shift/member'),env,{},{
+  ...hooks(null,user),pacificDate:()=> '2026-12-21',ownedNfts:()=>[]
+ })
+ await member(mail)
+ db.exec("INSERT INTO shift_ledger(owner,entry,amount,created) VALUES(25,'balance',75,1)")
+ const url=new URL(origin+'/plus/checkout')
+ const start=(user,plan='month')=>billing(new Request(url,{method:'POST',headers:{Origin:origin}}),url,env,{},{
+  ...hooks({plan,renewal:'2026-12-18',trialDays:7},user),ownedNfts:()=>[]
+ })
+ const shadow=issue(env,27,'member:s')
+ await assert.rejects(start(shadow),{status:409})
+ db.exec("INSERT INTO maxi_plus_accounts(owner,customer) VALUES(27,'cus_Existing')")
+ await assert.rejects(start(mail),{status:409})
+ db.exec('DELETE FROM maxi_plus_accounts WHERE owner=27')
+ const checkoutKeys=new Set(),customers=new Set(),customer='cus_Shared'
+ let history=[]
+ t.mock.method(globalThis,'fetch',async(href,init)=>{
+  const u=new URL(href),ok=data=>Response.json({livemode:true,...data})
+  if(u.pathname==='/v1/customers'){
+   customers.add(init.headers['Idempotency-Key'])
+   return ok({id:customer})
+  }
+  if(u.pathname==='/v1/subscriptions'){
+   assert.equal(u.searchParams.get('customer'),customer)
+   return ok({data:history,has_more:false})
+  }
+  assert.equal(u.pathname,'/v1/checkout/sessions')
+  assert.equal(init.body.get('customer'),customer)
+  assert.equal(init.body.get('automatic_tax[enabled]'),'true')
+  checkoutKeys.add(init.headers['Idempotency-Key'])
+  return ok({customer,mode:'subscription',status:'open',url:'https://checkout.stripe.com/shared'})
+ })
+ await Promise.all([start(google),start(mail)])
+ assert.equal(customers.size,1)
+ assert.equal(checkoutKeys.size,1)
+ assert.ok([...checkoutKeys][0])
+ assert.deepEqual(db.prepare('SELECT owner FROM maxi_plus_accounts').all().map(r=>r.owner),[25])
+ await assert.rejects(start(mail,'year'),{status:409})
+ const until=Math.floor(Date.now()/1000)+86400
+ history=[{customer,livemode:true,status:'trialing',trial_end:until,metadata:{project:'maxi_plus'},
+  items:{data:[{quantity:1,current_period_end:until,price:{id:'price_1UnAKwDqO8aTQfC5BXIVvViq',product:'prod_VokDahnaWMv51m',
+   currency:'usd',livemode:true,unit_amount:499,recurring:{interval:'month',interval_count:1}}}]}}]
+ for(const user of [mail,google]){
+  await assert.rejects(start(user),{status:409})
+  const {plus}=await member(user)
+  assert.equal(plus.manage,true)
+  assert.equal(plus.active,true)
+ }
+ assert.equal(db.prepare('SELECT SUM(amount) AS balance FROM shift_ledger WHERE owner=25').get().balance,75)
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM shift_ledger WHERE owner=27').get().n,0)
 })

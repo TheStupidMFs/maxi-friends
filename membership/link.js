@@ -18,8 +18,8 @@ export async function signins(){
  const [mail,google]=profiles.map(p=>p.handle)
  const target=main?0:profiles[0].id
  const action=main?'Unlink sign-ins':'Link Google & email'
- const detail=main?'Google and email both open '+mail+'. New MAXI+ checkouts are paused during this private test.':'Use either sign-in for '+mail+' and keep your original MAXI Bucks.'
- const summary=main?'Email will open '+mail+' again and Google will open '+google+'.':'Google will open '+mail+' instead of '+google+'. Unlink to access '+google+' again.'
+ const detail=main?'Google and email both open '+mail+'. Your membership and MAXI Bucks stay on this profile.':'Use either sign-in for '+mail+' and keep your original MAXI Bucks.'
+ const summary=main?'Email will open '+mail+' again and Google will open '+google+'. Any MAXI+ plan stays with '+mail+'.':'Google will open '+mail+' instead of '+google+'. Unlink to access '+google+' again.'
  panel.hidden=false
  let generation=0
  function add(tag,text,parent=panel){
@@ -38,7 +38,7 @@ export async function signins(){
  function step(title,caption){
   generation++
   panel.replaceChildren()
-  add('small','Private test · '+caption)
+  add('small',caption)
   const h=add('h2',title)
   if(generation>1){h.tabIndex=-1;h.focus()}
  }

@@ -139,8 +139,9 @@ export async function shift(req,url,env,cors,h){
   const owned=await licenses(session.wallet_address)
   const shops=await rows('SELECT * FROM shift_business WHERE owner=?',id)
   const plus=await entitlement(env,id,true)
-  const linkActive=(await pairState(env,id))?.main===Number(id)
-  if(plus && (linkActive||session.account_type!=='builder'))plus.open=false
+  const pair=await pairState(env,id)
+  const linkActive=pair?.main===Number(id)
+  if(plus && (session.account_type!=='builder'||(pair?.main&&!linkActive)))plus.open=false
   const preview=!owned.length&&!plus?.manage&&await canPreview(env,session)
   return ok({...(linkActive?{linkActive:true}:{}),...(preview?{monthlyPreview:true}:{}),plus,dailyBucks:Math.max(rateForCount(owned.length),plus?.active?50:0),licenses:owned.map(n=>{
    const shop=shops.find(b=>b.license===n.key)
