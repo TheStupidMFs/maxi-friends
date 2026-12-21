@@ -14,6 +14,7 @@
   "vars": {
     "GOOGLE_CLIENT_ID": "995537030572-3af7652ot8eb2l5mailhmfo0j1nbellc.apps.googleusercontent.com",
     "PLUS_CHECKOUT": "closed",
+    "LINK_PREVIEW": "private",
     "FLOOR_EMAIL_RELEASE": "open",
     "FLOOR_EMAIL_PAUSED": "no",
     "CLAIM_CHECKOUT": "preview",

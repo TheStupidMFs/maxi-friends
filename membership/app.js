@@ -129,6 +129,13 @@ async function start(){
   window.MFAccount.connect(auth.walletAddress)
   member=getMembership(verified)
   member.dailyBucks=verified.dailyBucks
+  if(verified.monthlyPreview)import('./link.js?v=pair1').then(m=>m.signins()).catch(()=>{
+   const el=$('#signins')
+   if(el&&window.MFAccount.current()){
+    el.hidden=false
+    el.textContent='Couldn’t load sign-in settings. Refresh to try again.'
+   }
+  })
   if(verified.plus?.privatePass && verified.plus.active && !member.count){
    member.privatePass=member.plus=true
    Object.assign(tiers[0],{title:'MAXI+ benefits test',stamp:'MAXI+',label:'MAXI+',range:'Private pass',finish:'Cobalt plus'})
@@ -151,11 +158,11 @@ async function start(){
    }
    const params=new URLSearchParams(location.search)
    if(params.get('annual')==='1'||params.has('wallet')||params.has('decline')||params.has('preview')||params.has('billing')){
-    const {monthlyPreview}=await import('./preview.js?v=annual1')
+    const {monthlyPreview}=await import('./preview.js?v=pair1')
     await monthlyPreview(true)
    }
   }else if(verified.monthlyPreview&&!member.count&&!verified.plus?.manage){
-   const {monthlyPreview}=await import('./preview.js?v=annual1')
+   const {monthlyPreview}=await import('./preview.js?v=pair1')
    if(await monthlyPreview()){
     member.preview=true
     Object.assign(tiers[0],{title:'MAXI+ test member',stamp:'TEST',label:'MAXI+',range:'Sandbox',finish:'Cobalt plus'})

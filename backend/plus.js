@@ -1,3 +1,4 @@
+import {pairState} from './identity-link.js'
 import {paidInFull} from './plus-payment.js'
 import {preview,privatePass} from './monthly-preview.js'
 import {reward} from './referral.js'
@@ -175,6 +176,7 @@ export async function billing(request,url,env,cors,h){
     return redirect(portal,'billing.stripe.com')
   }
   if(!salesOpen(env))fail(403,'New subscriptions are closed.')
+  if((await pairState(env,owner))?.main)fail(409,'Finish your private linking test before starting a subscription.')
   const {plan,renewal,trialDays}=await h.readJson(request,1024)||{}
   if(typeof plan!=='string' || !Object.hasOwn(prices,plan))fail(400,'Choose monthly or yearly.')
   if(session.account_type!=='builder' || (await h.ownedNfts(session.wallet_address,env.HELIUS_API_KEY)).length)

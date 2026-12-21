@@ -1,3 +1,5 @@
+import {tester} from './monthly-preview.js'
+import {linkPreview,loginTarget,pairState} from './identity-link.js'
 import {notice} from './mail.js'
 // Provider identities are isolated from wallet accounts. Never link by email.
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
@@ -37,6 +39,7 @@ export async function access(req,url,env,cors,h){
  await prepare(db)
  const b=post?await h.readJson(req,6200):{}
  if(!b)fail(400,'Missing details.')
+ if(path==='link')return ok(await linkPreview(req,env,h,b,{emailHash:tester,google,client,from,email}))
  if(post&&['code','verify','nonce','google'].includes(path)){
   await h.securityRateLimit(req,env,'login-'+path,path==='code'?4:20,600)
   const ticket=String(b.ticket||'')
@@ -97,7 +100,12 @@ export async function access(req,url,env,cors,h){
   const person=await q("SELECT id FROM employees WHERE wallet_address=? AND status='ACTIVE' AND account_type='builder'",account).first()
   if(!person)fail(403,'Account unavailable.')
   await db.batch([q('INSERT OR IGNORE INTO employee_stats(employee_id) VALUES(?)',person.id),q('INSERT OR IGNORE INTO builder_reward_progress(employee_id) VALUES(?)',person.id)])
-  const session=await h.issueEmployeeSession(env,person.id,account)
+  const target=await loginTarget(env,person.id,account,tester)
+  const session=await h.issueEmployeeSession(env,target.id,target.account)
+  if(target.revision!==undefined&&(await pairState(env,person.id))?.revision!==target.revision){
+   await q('DELETE FROM employee_sessions WHERE token_hash=?',await h.sha256(session.token)).run()
+   fail(409,'Sign-in settings changed. Sign in again.')
+  }
   if(created.meta.changes&&kind==='email')await notice(env,h.ctx,'welcome-'+person.id,'Welcome to Maxi Friends',
     'Clock in on the Floor, follow your favorite coins and say hello to the people watching them.','/','Visit the Floor',address)
   return ok(session)

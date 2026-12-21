@@ -1,7 +1,8 @@
 import {paidInFull} from './plus-payment.js'
 // Billing previews only. Neither a public handle nor a URL grants access.
 // Kept separate from live membership tables, referral credit and daily rewards.
-const tester='93972838c0adefadc90798e2d59a39f6ad8d749c58d70ed65c205218e42102bb'
+import {pairState} from './identity-link.js'
+export const tester='93972838c0adefadc90798e2d59a39f6ad8d749c58d70ed65c205218e42102bb'
 const monthly='price_1Un6jKRUQk8zDRLtYKjcDdv6'
 const yearly='price_1Un6k4RUQk8zDRLt3oPQqCYi'
 const home='https://maxifriends.com/membership/'
@@ -62,6 +63,8 @@ export async function preview(request,env,cors,h){
  const back=annual?home+'?annual=1':decline?home+'?decline=1':wallet?home+'?wallet=1':home
  const resultUrl=back+(annual||wallet||decline?'&':'?')+'preview='
  if(!['status','start','portal'].includes(action)||action==='start'&&agree!==true)fail(400,'Review the test plan first.')
+ const linked=(await pairState(env,owner))?.main
+ if(linked&&(owner!==linked||action==='start'))fail(409,'New test checkouts are paused while your sign-ins are linked.')
  const ok=data=>h.json({success:true,...data},200,cors)
  // The private wallet run must never replace the original card trial.
  const table=annual?'annual_preview':decline?'decline_preview':wallet?'wallet_preview':'monthly_preview'
@@ -102,14 +105,14 @@ export async function preview(request,env,cors,h){
     until:Number.isFinite(until)?until:null,ending:!!(sub.cancel_at_period_end||sub.cancel_at),manage:true})
   }
   if(cs.status==='open'){
-   if(action!=='start')return ok({status:'open'})
+   if(action!=='start')return ok({status:linked?'linked':'open'})
    if(!cs.url?.startsWith('https://checkout.stripe.com/'))invalid()
    return ok({url:cs.url})
   }
   if(cs.status!=='expired')invalid()
   await db.prepare(`DELETE FROM ${table} WHERE owner=? AND attempt=?`).bind(owner,row.attempt).run()
  }
- if(action!=='start')return ok({status:'ready'})
+ if(action!=='start')return ok({status:linked?'linked':'ready'})
  // Stripe cached the rejected v2 decline request. Rotate only unsaved
  // attempts with obsolete parameters, preserving completed and open sessions.
  const prefix=decline?'v3-':'v2-'

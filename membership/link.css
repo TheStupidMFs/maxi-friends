@@ -1,0 +1,13 @@
+#signins{background:white;border:1px solid var(--rule);border-radius:22px;margin:22px 0;padding:clamp(18px,3vw,30px);scroll-margin-top:76px;overflow-wrap:anywhere}
+#signins small{display:inline-block;padding:5px 10px;border-radius:8px;color:#594500;background:#fff2af;font:bold .78rem Arial,sans-serif}
+#signins h2{font:bold clamp(1.3rem,3vw,1.75rem)/1.15 Arial,sans-serif;letter-spacing:-.04em;margin:14px 0 6px}
+#signins p,#signins output{display:block;color:var(--muted);max-width:64ch;margin:6px 0 16px}
+#signins output{font-size:.92rem;margin:10px 0}
+#signins output:empty{display:none}
+#signins label{display:block;font-weight:bold}
+#signins input{display:block;width:min(100%,380px);border:1px solid #acb5ca;color:var(--ink);border-radius:12px;font:normal 16px Arial,sans-serif;padding:14px;margin:6px 0 14px}
+#signins button{padding:13px 18px;min-height:46px;border-radius:14px;background:var(--blue);color:white;margin:4px 6px 0 0}
+#signins button.quiet{background:#eff3ff;color:var(--blue)}
+#signins button:disabled{opacity:.55}
+#signins button:hover{filter:brightness(.92)}
+@media(max-width:520px){#signins button:not(.quiet){width:100%}}

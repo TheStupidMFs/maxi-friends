@@ -43,6 +43,13 @@ export async function monthlyPreview(pass=false){
   const state=await call('status')
   if(!current())return false
   output.textContent=''
+  if(state.status==='linked'){
+   title.textContent='Sign-ins linked'
+   copy.textContent='New test checkouts are paused while linked.'
+   note.replaceChildren()
+   choices.replaceChildren()
+   return false
+  }
   if(state.manage){
    title.textContent=state.active?(state.ending?'Test renewal off':state.status==='trialing'?'Your test trial is active':'Test membership active'):'Test membership inactive'
    note.textContent=state.active?(state.ending?'Access ends ': annual?'Next simulated annual charge of $49.99 on ':'Next simulated charge of $4.99 on ')+new Date(state.until*1000).toLocaleDateString('en-US',{dateStyle:'medium',timeZone:'America/Los_Angeles'})+'.':'Stripe status: '+state.status
