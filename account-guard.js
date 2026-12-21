@@ -5,6 +5,7 @@
   let active = token(), wallet = '', leaving = false
   localStorage.removeItem('maxiVerifiedHolderWallet')
   function clearActions() {
+    for (const suffix of ['', '.pins', '.guide', '.quiet']) sessionStorage.removeItem('mf.preview.1'+suffix)
     for (const name of ['mf.pendingWatch','mf.recentPools.v1','maxi.auth.return','maxi.guest.signin']) sessionStorage.removeItem(name)
     localStorage.removeItem('maxiVerifiedHolderWallet')
   }

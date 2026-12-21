@@ -3,8 +3,9 @@ const read=()=>localStorage.getItem(auth)
 const entry=document.querySelector('#pilot-entry')
 const status=message=>{if(entry)entry.querySelector('[role=status]').textContent=message}
 const clear=()=>{for(const suffix of ['','.pins','.guide','.quiet'])sessionStorage.removeItem(key+suffix)}
-let serial=0,dispose,watch
+let serial=0,dispose,watch,retryOnReconnect=false
 function stop(){
+ retryOnReconnect=false
  serial++
  clearInterval(watch)
  dispose?.()
@@ -13,6 +14,7 @@ function stop(){
 }
 async function boot(){
  stop()
+ status('Checking access…')
  const attempt=serial,session=read()
  if(!entry&&sessionStorage.getItem(key)!=='on')return
  if(!session||location.origin!=='https://maxifriends.com'){
@@ -43,7 +45,7 @@ async function boot(){
   const data=await res.json()
   if(!valid()||!data.success||data.version!==1||!Array.isArray(data.sections))throw Error()
   if(entry){
-   status('Only the layout is private. Posts, messages, purchases and account changes still happen on the live site. Start by exploring without submitting anything.')
+   status('Private preview 4 · Access confirmed. Posts, messages, purchases and account changes are live. Explore without submitting anything.')
    const button=document.createElement('button')
    button.textContent='Start private preview'
    button.onclick=async()=>{
@@ -60,9 +62,33 @@ async function boot(){
    const {mount}=await import('./ui.js?v=2')
    if(valid()&&sessionStorage.getItem(key)==='on')dispose=mount(data.sections,key,()=>{clear();stop()})
   }
- }catch{if(valid()){stop();status('Couldn’t check access. Reconnect and refresh to try again.')}}
+ }catch{
+  if(!valid())return
+  stop()
+  retryOnReconnect=!entry
+  status('Couldn’t check access. Check your connection and try again.')
+  if(entry){
+   const retry=document.createElement('button')
+   retry.textContent='Try again'
+   retry.onclick=boot
+   entry.querySelector('[role=status]').after(retry)
+  }
+ }
 }
 window.addEventListener('storage',e=>{if(!e.key||e.key===auth){clear();stop();status('Sign-in changed. Refresh to check access.')}})
-window.addEventListener('pagehide',stop)
-window.addEventListener('pageshow',e=>{if(e.persisted)boot()})
+// A suspended tab may have missed a logout or a server-side rollout change.
+let suspended=false
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  suspended=true
+  stop()
+  status('Checking access…')
+ }else if(suspended){
+  suspended=false
+  boot()
+ }
+})
+window.addEventListener('online',()=>{if(retryOnReconnect&&!document.hidden)boot()})
+window.addEventListener('pagehide',()=>{suspended=false;stop()})
+window.addEventListener('pageshow',e=>{if(e.persisted){suspended=document.hidden;if(!suspended)boot()}})
 boot()
