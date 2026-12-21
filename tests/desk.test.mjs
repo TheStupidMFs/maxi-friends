@@ -60,3 +60,43 @@ test('Stream forwarding keeps keys at the provider, restricts targets and fails 
  await assert.rejects(outputs({},input,body,true),{status:409})
  assert.deepEqual(await outputs({},input,{action:'remove',uid},false),[])
 })
+
+test('Desk preserves omitted fields and only clears a list explicitly',async()=>{
+ const {call}=setup()
+ await call(1)
+ const holdings=[{symbol:'BTC',amount:0.01}]
+ await call(1,'save',{version:0,holdings})
+ await call(1,'save',{version:1,badge:true})
+ await assert.rejects(call(1,'save',{version:2,holdings:null}),{status:400})
+ await assert.rejects(call(1,'save',{version:2,badge:null}),{status:400})
+ assert.deepEqual((await call(1)).prefs.holdings,holdings)
+ await call(1,'save',{version:2,holdings:[]})
+ const {prefs}=await call(1)
+ assert.deepEqual(prefs.holdings,[])
+ assert.equal(prefs.badge,true)
+})
+test('Desk invitation matches acceptance rules for returning subscribers',async()=>{
+ const {call,db}=setup()
+ const {code}=await call(1)
+ db.exec('CREATE TABLE maxi_plus_accounts(owner,used); INSERT INTO maxi_plus_accounts VALUES(2,1)')
+ assert.equal((await call(2)).eligible,false)
+ assert.equal((await call(3)).eligible,true)
+ await assert.rejects(call(2,'accept',{code}),{status:409})
+})
+
+test('Conflicting Desk saves cannot overwrite a newer version or drop unrelated fields',async()=>{
+ const {call,db}=setup()
+ try{
+  await call(1)
+  const base={alerts:[{symbol:'ETH',side:'above',price:2500}],holdings:[{symbol:'SOL',amount:2}],hidden:['news'],badge:true}
+  await call(1,'save',{...base,version:0})
+  const changes=[{hidden:['brief']},{holdings:[]}]
+  const results=await Promise.allSettled(changes.map(patch=>call(1,'save',{...patch,version:1})))
+  assert.equal(results.filter(x=>x.status==='fulfilled').length,1)
+  assert.equal(results.find(x=>x.status==='rejected').reason.status,409)
+  const latest=await call(1)
+  assert.equal(latest.version,2)
+  const expected={...base,...changes[results.findIndex(x=>x.status==='fulfilled')]}
+  for(const k of Object.keys(expected))assert.deepEqual(latest.prefs[k],expected[k])
+ }finally{db.close()}
+})

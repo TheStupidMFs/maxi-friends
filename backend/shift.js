@@ -1,4 +1,4 @@
-import {emailWriter} from './floor-policy.js'
+import {emailWriter,visible,blocked,socialTable} from './floor-policy.js'
 import {memberTest} from './member-test.js'
 import {pairState} from './identity-link.js'
 import {appPreview} from './app-preview.js'
@@ -76,7 +76,8 @@ export async function shift(req,url,env,cors,h){
  const first=(...a)=>query(...a).first()
  if(path==='app-preview')return appPreview(req,env,cors,h)
  await install(db)
- const endorsements=owner=>rows(`SELECT c.author,e.display_name name,c.project,c.skill,c.body FROM shift_credit c JOIN employees e ON e.id=c.author WHERE c.recipient=? AND c.accepted=1 AND ${publicUser} LIMIT 30`,owner)
+ if(['profile','resume','credit'].includes(path))await db.prepare(socialTable).run()
+ const endorsements=owner=>rows(`SELECT c.author,e.display_name name,c.project,c.skill,c.body FROM shift_credit c JOIN employees e ON e.id=c.author WHERE c.recipient=? AND c.accepted=1 AND ${publicUser} AND ${visible('c.author','c.recipient')} LIMIT 30`,owner)
  const licenses=async wallet=>{
   const nfts=await h.ownedNfts(wallet,env.HELIUS_API_KEY)
   return Promise.all([...new Map(nfts.map(n=>[n.mint,n])).values()].map(async n=>({key:await h.sha256('license/'+n.mint),name:str(n.name,80)})))
@@ -167,7 +168,7 @@ export async function shift(req,url,env,cors,h){
  if(path==='resume'){
   if(get){
    const p=await first('SELECT * FROM shift_profile WHERE owner=?',id)
-   const requests=await rows(`SELECT c.author,e.display_name name,c.project,c.skill,c.body,c.accepted FROM shift_credit c JOIN employees e ON e.id=c.author WHERE c.recipient=? AND ${publicUser} ORDER BY c.accepted LIMIT 50`,id)
+   const requests=await rows(`SELECT c.author,e.display_name name,c.project,c.skill,c.body,c.accepted FROM shift_credit c JOIN employees e ON e.id=c.author WHERE c.recipient=? AND ${publicUser} AND ${visible('c.author','c.recipient')} ORDER BY c.accepted LIMIT 50`,id)
    return ok({resume:p?{...JSON.parse(p.content),published:!!p.published}:{},requests})
   }
   const data={preset:['Professional','Creator','Social'].includes(body.preset)?body.preset:'Professional',specialty:str(body.specialty,100),open:str(body.open,110),experience:str(body.experience,600),project:str(body.project,140),url:link(body.url),goal:str(body.goal,180)}
@@ -177,6 +178,7 @@ export async function shift(req,url,env,cors,h){
  if(path==='credit'&&!get){
   const peer=Number(body.peer)
   if(!Number.isSafeInteger(peer)||peer<=0||peer===id)fail(400,'Choose another member.')
+  if(body.action!=='remove'&&await blocked(db,id,peer))fail(403,'Profile unavailable.')
   if(['accept','remove'].includes(body.action)){
    await query(body.action==='accept'?'UPDATE shift_credit SET accepted=1 WHERE recipient=? AND author=?':'DELETE FROM shift_credit WHERE recipient=? AND author=?',id,peer).run()
    return ok({})

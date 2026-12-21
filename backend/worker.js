@@ -347,7 +347,8 @@ async function routeRequest(request, env, cors, ctx) {
         JOIN maxi_jobs j ON a.job_id=j.id JOIN employees e ON a.employee_id=e.id
         WHERE a.id=? AND j.employee_id=? AND a.status IN ('interested','accepted','submitted','revision_requested','completed')
         AND e.status='ACTIVE'`).bind(positiveId(applicationId,'Select an applicant.'),session.employee_id).first()
-      if(!row)throw httpError(404,'Applicant unavailable.')
+      await env.DB.prepare(socialTable).run()
+      if(!row||await blocked(env.DB,session.employee_id,row.employee_id))throw httpError(404,'Applicant unavailable.')
       const thread=await ensureConversation(env.DB,session.employee_id,row.employee_id,'job',row.job_id)
       return json({success:true,conversationId:Number(thread.id)},200,cors)
     }
@@ -3364,6 +3365,7 @@ async function ensureJobsTables(db) {
       `CREATE TABLE IF NOT EXISTS maxi_messages (id INTEGER PRIMARY KEY AUTOINCREMENT,conversation_id INTEGER NOT NULL,sender_employee_id INTEGER NOT NULL,body TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
     )
     .run()
+  await db.prepare("CREATE INDEX IF NOT EXISTS maxi_messages_thread_order ON maxi_messages(conversation_id,id)").run()
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS maxi_job_reviews (id INTEGER PRIMARY KEY AUTOINCREMENT,job_id INTEGER NOT NULL,author_employee_id INTEGER NOT NULL,target_employee_id INTEGER NOT NULL,rating INTEGER NOT NULL,body TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(job_id,author_employee_id))`,
@@ -3470,7 +3472,8 @@ async function applyForJob(request, env, cors) {
     id = positiveId(b.jobId, 'Valid job required.'),
     note = cleanText(b.note, 400)
   const job = await env.DB.prepare(`SELECT id,title,status,employee_id FROM maxi_jobs WHERE id=?`).bind(id).first()
-  if (!job || job.status !== 'open') throw httpError(404, 'This job is no longer open.')
+  await env.DB.prepare(socialTable).run()
+  if (!job || job.status !== 'open' || await blocked(env.DB,job.employee_id,s.employee_id)) throw httpError(404, 'This job is no longer open.')
   if (Number(job.employee_id) === Number(s.employee_id)) throw httpError(409, 'You cannot apply to your own job post.')
   try {
     await env.DB.prepare(
@@ -3565,7 +3568,7 @@ async function withdrawJobApplication(request, env, cors) {
   const b = await readJson(request)
   const id = positiveId(b.applicationId, 'Valid application required.')
   const r = await env.DB.prepare(
-    `DELETE FROM maxi_job_applications WHERE id=? AND employee_id=? AND status='interested'`,
+    `DELETE FROM maxi_job_applications WHERE id=? AND employee_id=? AND status IN ('interested','pending')`,
   )
     .bind(id, s.employee_id)
     .run()
@@ -3575,9 +3578,10 @@ async function withdrawJobApplication(request, env, cors) {
 async function listJobApplications(request, env, cors) {
   const s = await requireSession(request, env)
   await ensureJobsTables(env.DB)
+  await env.DB.prepare(socialTable).run()
   const oreStaker = await oreBadgeColumn(env, 'a.employee_id', 'applicant_ore_staker')
   const r = await env.DB.prepare(
-    `SELECT a.*,j.title,j.project_name,e.display_name,e.x_username,${oreStaker} FROM maxi_job_applications a JOIN maxi_jobs j ON j.id=a.job_id JOIN employees e ON e.id=a.employee_id WHERE j.employee_id=? ORDER BY a.updated_at DESC`,
+    `SELECT a.*,CASE WHEN e.is_public=1 AND e.status='ACTIVE' AND ${visible('j.employee_id','a.employee_id')} THEN a.employee_id END applicant_id,j.title,j.project_name,e.display_name,e.x_username,${oreStaker} FROM maxi_job_applications a JOIN maxi_jobs j ON j.id=a.job_id JOIN employees e ON e.id=a.employee_id WHERE j.employee_id=? ORDER BY a.updated_at DESC`,
   )
     .bind(s.employee_id)
     .all()
@@ -3589,6 +3593,7 @@ async function listJobApplications(request, env, cors) {
         jobId: Number(x.job_id),
         jobTitle: x.title,
         projectName: x.project_name,
+        applicantEmployeeId: x.applicant_id ? Number(x.applicant_id) : null,
         applicantName: x.display_name,
         applicantX: x.x_username || '',
         applicantOreStaker: Number(x.applicant_ore_staker || 0) > 0,
@@ -3622,12 +3627,20 @@ async function reviewJobApplication(request, env, cors) {
       .first()
     if (existing) throw httpError(409, 'This job already has an accepted worker.')
   }
-  await env.DB.prepare(`UPDATE maxi_job_applications SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
-    .bind(status, id)
+  // A stale review must not undo an accepted, withdrawn or completed application.
+  await env.DB.prepare(socialTable).run()
+  const decision=await env.DB.prepare(`UPDATE maxi_job_applications SET status=?,updated_at=CURRENT_TIMESTAMP
+    WHERE id=? AND status IN ('pending','interested')
+    AND EXISTS (SELECT 1 FROM maxi_jobs j WHERE j.id=maxi_job_applications.job_id AND j.employee_id=?
+      AND j.status='open' AND ${visible('j.employee_id','maxi_job_applications.employee_id')})
+    AND NOT EXISTS (SELECT 1 FROM maxi_job_applications other WHERE other.job_id=maxi_job_applications.job_id
+      AND other.status IN ('accepted','submitted','revision_requested','completed','verified_paid'))`)
+    .bind(status, id, s.employee_id)
     .run()
+  if(!decision.meta.changes)throw httpError(409,'This application is no longer available. Refresh your work desk.')
   if (status === 'accepted') {
     await env.DB.prepare(
-      `UPDATE maxi_job_applications SET status='declined',updated_at=CURRENT_TIMESTAMP WHERE job_id=? AND id<>? AND status='interested'`,
+      `UPDATE maxi_job_applications SET status='declined',updated_at=CURRENT_TIMESTAMP WHERE job_id=? AND id<>? AND status IN ('interested','pending')`,
     )
       .bind(a.job_id, id)
       .run()
@@ -3859,6 +3872,17 @@ async function getProfileNetwork(request, env, cors) {
     ORDER BY ja.updated_at DESC LIMIT 12`).bind(s.employee_id,s.employee_id,s.employee_id).all()
   return json({success:true,followerCount:Number(followers?.n||0),followingCount:Number(following?.n||0),coworkers:(coworkers.results||[]).map(x=>({employeeId:Number(x.id),displayName:x.display_name,username:x.app_username||'',avatarUrl:x.avatar_data?`data:${x.avatar_mime};base64,${x.avatar_data}`:normalizeImage(x.primary_nft_image)}))},200,cors)
 }
+// Apply the block in the write itself, including system-generated team replies.
+async function appendConversationMessage(db, conversationId, sender, body) {
+  const inserted = await db.prepare(
+    `INSERT INTO maxi_messages(conversation_id,sender_employee_id,body,created_at)
+      SELECT c.id,?,?,CURRENT_TIMESTAMP FROM maxi_conversations c
+      WHERE c.id=? AND (c.member_one=? OR c.member_two=?) AND ${visible('c.member_one','c.member_two')}`,
+  ).bind(sender, body, conversationId, sender, sender).run()
+  if (!inserted.meta.changes) return false
+  await db.prepare('UPDATE maxi_conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(conversationId).run()
+  return true
+}
 async function sendDirectMessage(request, env, cors) {
   const s = await requireSession(request, env)
   await ensureJobsTables(env.DB)
@@ -3870,14 +3894,9 @@ async function sendDirectMessage(request, env, cors) {
     .bind(conversationId, s.employee_id, s.employee_id)
     .first()
   if (!c) throw httpError(404, 'Conversation not found.')
-  await env.DB.prepare(
-    `INSERT INTO maxi_messages(conversation_id,sender_employee_id,body,created_at) VALUES(?,?,?,CURRENT_TIMESTAMP)`,
-  )
-    .bind(conversationId, s.employee_id, body)
-    .run()
-  await env.DB.prepare(`UPDATE maxi_conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=?`)
-    .bind(conversationId)
-    .run()
+  await env.DB.prepare(socialTable).run()
+  if (!await appendConversationMessage(env.DB, conversationId, s.employee_id, body))
+    throw httpError(403, 'Messaging is unavailable for this conversation.')
   const recipientId = Number(c.member_one) === Number(s.employee_id) ? Number(c.member_two) : Number(c.member_one)
   const sender = await env.DB.prepare(`SELECT display_name FROM employees WHERE id=?`).bind(s.employee_id).first()
   await notifyEmployees(env, [recipientId], 'message', `${sender?.display_name || 'A Maxi Friends member'} sent a message`, body.slice(0, 180), 'message', conversationId)
@@ -3887,19 +3906,32 @@ async function getMessageThread(request, url, env, cors) {
   const s = await requireSession(request, env)
   await ensureJobsTables(env.DB)
   const id = positiveId(url.searchParams.get('conversationId'), 'Valid conversation required.')
-  const c = await env.DB.prepare(`SELECT id FROM maxi_conversations WHERE id=? AND (member_one=? OR member_two=?)`)
+  const cursor = url.searchParams.get('before')
+  if (cursor !== null && (!/^[1-9][0-9]*$/.test(cursor) || !Number.isSafeInteger(Number(cursor))))
+    throw httpError(400, 'Invalid message cursor.')
+  const c = await env.DB.prepare(`SELECT member_one,member_two FROM maxi_conversations WHERE id=? AND (member_one=? OR member_two=?)`)
     .bind(id, s.employee_id, s.employee_id)
     .first()
   if (!c) throw httpError(404, 'Conversation not found.')
+  await env.DB.prepare(socialTable).run()
+  const canSend = !await blocked(env.DB,c.member_one,c.member_two)
+  const size = 250
   const r = await env.DB.prepare(
-    `SELECT m.id,m.body,m.created_at,m.sender_employee_id,e.display_name FROM maxi_messages m JOIN employees e ON e.id=m.sender_employee_id WHERE m.conversation_id=? ORDER BY m.id ASC LIMIT 250`,
+    `SELECT m.id,m.body,m.created_at,m.sender_employee_id,e.display_name
+     FROM maxi_messages m JOIN employees e ON e.id=m.sender_employee_id
+     WHERE m.conversation_id=? ${cursor === null ? '' : 'AND m.id < ?'}
+     ORDER BY m.id DESC LIMIT ?`,
   )
-    .bind(id)
+    .bind(id, ...(cursor === null ? [] : [Number(cursor)]), size+1)
     .all()
+  const rows = r.results || []
+  const items = rows.slice(0,size).reverse()
   return json(
     {
       success: true,
-      items: (r.results || []).map((x) => ({
+      canSend,
+      nextBefore: rows.length > size ? Number(items[0].id) : null,
+      items: items.map((x) => ({
         id: Number(x.id),
         body: x.body,
         createdAt: x.created_at,
@@ -3985,14 +4017,14 @@ async function listDiscovery(request, url, env, cors) {
   const viewerId = Number(s?.employee_id || 0)
   await ensureDiscoveryTables(env.DB); await ensureJobsTables(env.DB); await ensureProfileAvatarTable(env.DB)
   const query = cleanText(url.searchParams.get('q'), 60).toLowerCase()
-  const like = `%${query}%`
+  const term = query.replace(/^@(?=[a-z0-9_])/, '')
   const r = await env.DB.prepare(`${DISCOVERY_SELECT},
     (SELECT action FROM maxi_discovery_actions x WHERE x.sender_employee_id=? AND x.target_employee_id=e.id) match_status
     FROM employees e LEFT JOIN maxi_discovery_profiles d ON d.employee_id=e.id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id LEFT JOIN maxi_profile_banners bn ON bn.employee_id=e.id
     WHERE e.id<>? AND e.status='ACTIVE' AND e.is_public=1
-      AND NOT EXISTS(SELECT 1 FROM world_social WHERE state='block' AND ((player=? AND peer=e.id) OR (peer=? AND player=e.id))) AND (?='' OR lower(e.app_username) LIKE ? OR lower(e.display_name) LIKE ? OR lower(e.bio) LIKE ? OR lower(COALESCE(d.headline,'')) LIKE ? OR lower(COALESCE(d.skills,'')) LIKE ?)
+      AND NOT EXISTS(SELECT 1 FROM world_social WHERE state='block' AND ((player=? AND peer=e.id) OR (peer=? AND player=e.id))) AND (?='' OR instr(lower(e.app_username),?)>0 OR instr(lower(e.display_name),?)>0 OR instr(lower(e.bio),?)>0 OR instr(lower(COALESCE(d.headline,'')),?)>0 OR instr(lower(COALESCE(d.skills,'')),?)>0)
     ORDER BY CASE COALESCE(d.availability,'open') WHEN 'open' THEN 0 ELSE 1 END,service_count DESC,e.updated_at DESC LIMIT 60`)
-    .bind(viewerId,viewerId,viewerId,viewerId,query,like,like,like,like,like).all()
+    .bind(viewerId,viewerId,viewerId,viewerId,term,term,term,term,term,term).all()
   return json({success:true,items:(r.results||[]).map(discoveryRow)},200,cors)
 }
 async function quickDiscovery(request, env, cors) {
@@ -4494,6 +4526,7 @@ async function postTeamUpdate(request, env, cors) {
   const body = cleanText(b.body, 1000, true)
   const { team, role } = await teamAccess(env.DB, teamId, s.employee_id)
   if (!TEAM_MANAGEMENT_ROLES.includes(role)) throw httpError(403, 'Only the team owner or an Admin can post public updates.')
+  await ensureTeamHubTables(env.DB)
   const id = await createTeamPost(env, s, teamId, 'public', body)
   await addActivity(env.DB, s.employee_id, 'team_update', `posted an update for ${team.name}.`)
   await notifyTeamFollowers(env, teamId, s.employee_id, 'team_update', `${team.name} posted an update`, body.slice(0, 180), 'team', teamId)
@@ -4885,9 +4918,9 @@ async function reviewTeamVoiceAccess(request, env, cors) {
 }
 
 // ===== TEAM HUB + MAXI MART PULSE V2 =====
-let teamHubSchemaReady = false
+const teamHubSchemaReady = new WeakSet()
 async function ensureTeamHubTables(db) {
-  if (teamHubSchemaReady) return
+  if (teamHubSchemaReady.has(db)) return
   await db.prepare(`CREATE TABLE IF NOT EXISTS maxi_team_campaigns(id INTEGER PRIMARY KEY AUTOINCREMENT,team_id INTEGER NOT NULL,created_by INTEGER NOT NULL,title TEXT NOT NULL,goal TEXT NOT NULL DEFAULT '',instructions TEXT NOT NULL DEFAULT '',source_url TEXT NOT NULL DEFAULT '',deliverable TEXT NOT NULL DEFAULT '',deadline_at TEXT,status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run()
   await db.prepare(`CREATE TABLE IF NOT EXISTS maxi_team_milestones(id INTEGER PRIMARY KEY AUTOINCREMENT,team_id INTEGER NOT NULL,created_by INTEGER NOT NULL,title TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',lane TEXT NOT NULL DEFAULT 'building',target_date TEXT NOT NULL DEFAULT '',proof_url TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run()
   await db.prepare(`CREATE TABLE IF NOT EXISTS maxi_team_events(id INTEGER PRIMARY KEY AUTOINCREMENT,team_id INTEGER NOT NULL,created_by INTEGER NOT NULL,title TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',event_type TEXT NOT NULL DEFAULT 'Other',starts_at TEXT NOT NULL,timezone TEXT NOT NULL DEFAULT 'America/Los_Angeles',event_url TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run()
@@ -4898,7 +4931,7 @@ async function ensureTeamHubTables(db) {
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_team_events_time ON maxi_team_events(status,starts_at,team_id)`).run()
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_team_follows_employee ON maxi_team_follows(employee_id,created_at)`).run()
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_moderation_audit_target ON maxi_moderation_audit(target_type,target_id,created_at)`).run()
-  teamHubSchemaReady = true
+  teamHubSchemaReady.add(db)
 }
 async function teamHubPermission(db, session, teamId) {
   const access = await teamAccess(db, teamId, session.employee_id)
@@ -4995,28 +5028,30 @@ async function moderateUnacceptedJob(request,env,cors){
 async function maxiActivityPulse(request,env,cors){const s=await optionalSession(request,env),viewerId=Number(s?.employee_id||0);await ensureTeamsTables(env.DB);await ensureTeamHubTables(env.DB);await ensureJobsTables(env.DB);const [teams,jobs,campaigns,events,voice,updates]=await Promise.all([env.DB.prepare(`SELECT COUNT(DISTINCT team_id) n FROM (SELECT team_id FROM maxi_team_posts WHERE status='active' AND created_at>=datetime('now','-1 day') UNION ALL SELECT team_id FROM maxi_team_milestones WHERE status='active' AND created_at>=datetime('now','-1 day'))`).first(),env.DB.prepare(`SELECT COUNT(*) n FROM maxi_job_payment_intents WHERE status IN ('funded','released') AND created_at>=datetime('now','-7 days')`).first().catch(()=>({n:0})),env.DB.prepare(`SELECT COUNT(*) n FROM maxi_team_campaigns WHERE status='active' AND (deadline_at IS NULL OR deadline_at>=CURRENT_TIMESTAMP)`).first(),env.DB.prepare(`SELECT COUNT(*) n FROM maxi_team_events WHERE status='active' AND starts_at>=CURRENT_TIMESTAMP`).first(),env.DB.prepare(`SELECT COUNT(*) n FROM maxi_team_voice_rooms WHERE status='live'`).first(),env.DB.prepare(`SELECT COUNT(*) n FROM maxi_team_posts WHERE visibility='public' AND status='active' AND created_at>=datetime('now','-7 days')`).first()]);const rows=await env.DB.prepare(`SELECT v.*,t.name team_name,e.display_name author_name FROM maxi_team_events v JOIN maxi_teams t ON t.id=v.team_id JOIN employees e ON e.id=v.created_by WHERE v.status='active' AND t.status='active' AND v.starts_at>=CURRENT_TIMESTAMP ORDER BY v.starts_at ASC LIMIT 8`).all();return json({success:true,pulse:{teamsActiveToday:Number(teams?.n||0),jobsFundedThisWeek:Number(jobs?.n||0),activeCampaigns:Number(campaigns?.n||0),upcomingEvents:Number(events?.n||0),liveVoiceRooms:Number(voice?.n||0),updatesThisWeek:Number(updates?.n||0)},events:(rows.results||[]).map(row=>teamEventRow(row,viewerId,false))},200,cors)}
 
 // ===== DEVICE NOTIFICATIONS + IN-APP ANNOUNCEMENT INBOX V2.1 =====
-let notificationSchemaReady = false
+const notificationSchemaReady = new WeakSet()
 async function ensureNotificationTables(db) {
-  if (notificationSchemaReady) return
+  if (notificationSchemaReady.has(db)) return
   await db.prepare(`CREATE TABLE IF NOT EXISTS maxi_push_devices(id INTEGER PRIMARY KEY AUTOINCREMENT,employee_id INTEGER NOT NULL,push_token TEXT NOT NULL UNIQUE,platform TEXT NOT NULL DEFAULT 'android',device_name TEXT NOT NULL DEFAULT '',timezone TEXT NOT NULL DEFAULT 'America/Los_Angeles',status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run()
   await addColumnIfMissing(db,'maxi_push_devices','timezone',"TEXT NOT NULL DEFAULT 'America/Los_Angeles'")
   await db.prepare(`CREATE TABLE IF NOT EXISTS maxi_notification_preferences(employee_id INTEGER PRIMARY KEY,team_level TEXT NOT NULL DEFAULT 'important',jobs INTEGER NOT NULL DEFAULT 1,messages INTEGER NOT NULL DEFAULT 1,voice INTEGER NOT NULL DEFAULT 1,calendar INTEGER NOT NULL DEFAULT 1,campaigns INTEGER NOT NULL DEFAULT 1,quiet_hours INTEGER NOT NULL DEFAULT 0,quiet_start TEXT NOT NULL DEFAULT '22:00',quiet_end TEXT NOT NULL DEFAULT '08:00',updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run()
   await db.prepare(`CREATE TABLE IF NOT EXISTS maxi_notifications(id INTEGER PRIMARY KEY AUTOINCREMENT,employee_id INTEGER NOT NULL,notification_type TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,target_type TEXT NOT NULL DEFAULT '',target_id INTEGER,read_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run()
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_push_devices_employee ON maxi_push_devices(employee_id,status,updated_at)`).run()
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_notifications_employee ON maxi_notifications(employee_id,read_at,created_at)`).run()
-  notificationSchemaReady = true
+  notificationSchemaReady.add(db)
 }
 function notificationPrefs(row) {
   return { teamLevel: row?.team_level || 'important', jobs: row?.jobs !== 0, messages: row?.messages !== 0, voice: row?.voice !== 0, calendar: row?.calendar !== 0, campaigns: row?.campaigns !== 0, quietHours: row?.quiet_hours === 1, quietStart: row?.quiet_start || '22:00', quietEnd: row?.quiet_end || '08:00' }
 }
 async function listNotifications(request, env, cors) {
   const s = await requireSession(request, env); await ensureNotificationTables(env.DB)
-  const [desk, rows, prefs] = await Promise.all([
+  const unreadOnly=new URL(request.url).searchParams.get('unread')==='1'
+  const [unread, desk, rows, prefs] = await Promise.all([
+    env.DB.prepare('SELECT COUNT(*) AS n FROM maxi_notifications WHERE employee_id=? AND read_at IS NULL').bind(s.employee_id).first(),
     env.DB.prepare("SELECT COUNT(DISTINCT target_id) AS unread FROM maxi_notifications WHERE employee_id=? AND target_type='support_staff' AND read_at IS NULL").bind(s.employee_id).first(),
-    env.DB.prepare(`SELECT * FROM maxi_notifications WHERE employee_id=? ORDER BY created_at DESC,id DESC LIMIT 100`).bind(s.employee_id).all(),
+    env.DB.prepare(`SELECT * FROM maxi_notifications WHERE employee_id=?${unreadOnly?' AND read_at IS NULL':''} ORDER BY created_at DESC,id DESC LIMIT 100`).bind(s.employee_id).all(),
     env.DB.prepare(`SELECT * FROM maxi_notification_preferences WHERE employee_id=?`).bind(s.employee_id).first(),
   ])
-  return json({ success: true, supportUnread:Number(desk.unread), preferences: notificationPrefs(prefs), items: (rows.results || []).map(x => ({ id:Number(x.id),type:x.notification_type,title:x.title,body:x.body,targetType:x.target_type||'',targetId:x.target_id==null?null:Number(x.target_id),readAt:x.read_at||null,createdAt:x.created_at })) }, 200, cors)
+  return json({ success: true, unreadCount:Number(unread.n), supportUnread:Number(desk.unread), preferences: notificationPrefs(prefs), items: (rows.results || []).map(x => ({ id:Number(x.id),type:x.notification_type,title:x.title,body:x.body,targetType:x.target_type||'',targetId:x.target_id==null?null:Number(x.target_id),readAt:x.read_at||null,createdAt:x.created_at })) }, 200, cors)
 }
 async function registerPushDevice(request, env, cors) {
   const s = await requireSession(request, env); await ensureNotificationTables(env.DB); const b = await readJson(request)
@@ -5029,18 +5064,46 @@ async function registerPushDevice(request, env, cors) {
 }
 async function saveNotificationPreferences(request, env, cors) {
   const s=await requireSession(request,env);await ensureNotificationTables(env.DB);const b=await readJson(request)
-  const level=['all','important','muted'].includes(String(b.teamLevel))?String(b.teamLevel):'important', bool=v=>v?1:0
-  const quietStart=/^\d{2}:\d{2}$/.test(String(b.quietStart))?String(b.quietStart):'22:00', quietEnd=/^\d{2}:\d{2}$/.test(String(b.quietEnd))?String(b.quietEnd):'08:00'
-  await env.DB.prepare(`INSERT INTO maxi_notification_preferences(employee_id,team_level,jobs,messages,voice,calendar,campaigns,quiet_hours,quiet_start,quiet_end,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(employee_id) DO UPDATE SET team_level=excluded.team_level,jobs=excluded.jobs,messages=excluded.messages,voice=excluded.voice,calendar=excluded.calendar,campaigns=excluded.campaigns,quiet_hours=excluded.quiet_hours,quiet_start=excluded.quiet_start,quiet_end=excluded.quiet_end,updated_at=CURRENT_TIMESTAMP`).bind(s.employee_id,level,bool(b.jobs),bool(b.messages),bool(b.voice),bool(b.calendar),bool(b.campaigns),bool(b.quietHours),quietStart,quietEnd).run()
-  return json({success:true,preferences:notificationPrefs({team_level:level,jobs:bool(b.jobs),messages:bool(b.messages),voice:bool(b.voice),calendar:bool(b.calendar),campaigns:bool(b.campaigns),quiet_hours:bool(b.quietHours),quiet_start:quietStart,quiet_end:quietEnd})},200,cors)
+  if(!b||typeof b!=='object'||Array.isArray(b))throw httpError(400,'Check notification settings.')
+  const columns={teamLevel:'team_level',jobs:'jobs',messages:'messages',voice:'voice',calendar:'calendar',campaigns:'campaigns',quietHours:'quiet_hours',quietStart:'quiet_start',quietEnd:'quiet_end'}
+  const keys=Object.keys(columns).filter(k=>Object.hasOwn(b,k))
+  if(!keys.length)throw httpError(400,'Choose a notification setting.')
+  const values=keys.map(k=>{
+    const v=b[k]
+    if(k==='teamLevel'){
+      if(['all','important','muted'].includes(v))return v
+    }else if(k==='quietStart'||k==='quietEnd'){
+      if(typeof v==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v))return v
+    }else if(typeof v==='boolean'||v===0||v===1)return Number(v)
+    throw httpError(400,'Check notification settings and quiet hours.')
+  })
+  // Update only submitted, allowlisted columns, including on simultaneous partial saves.
+  const names=keys.map(k=>columns[k])
+  const row=await env.DB.prepare(`INSERT INTO maxi_notification_preferences(employee_id,${names.join(',')})
+    VALUES(?,${names.map(()=>'?').join(',')}) ON CONFLICT(employee_id) DO UPDATE SET
+    ${names.map(k=>k+'=excluded.'+k).join(',')},updated_at=CURRENT_TIMESTAMP RETURNING *`)
+    .bind(s.employee_id,...values).first()
+  return json({success:true,preferences:notificationPrefs(row)},200,cors)
 }
-async function readNotifications(request,env,cors){const s=await requireSession(request,env);await ensureNotificationTables(env.DB);const b=await readJson(request),id=Number(b.id||0);if(id>0)await env.DB.prepare(`UPDATE maxi_notifications SET read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE id=? AND employee_id=?`).bind(id,s.employee_id).run();else await env.DB.prepare(`UPDATE maxi_notifications SET read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE employee_id=?`).bind(s.employee_id).run();return json({success:true},200,cors)}
+async function readNotifications(request,env,cors){
+  const s=await requireSession(request,env)
+  await ensureNotificationTables(env.DB)
+  const b=await readJson(request)
+  // The community page sends {} and the account page sends {id:null} for all.
+  if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).some(k=>k!=='id'))throw httpError(400,'Invalid read request.')
+  const all=b.id==null
+  if(!all&&(!['number','string'].includes(typeof b.id)||!(/^[1-9][0-9]*$/.test(String(b.id)))||!Number.isSafeInteger(Number(b.id))))
+    throw httpError(400,'Invalid notification ID.')
+  await env.DB.prepare('UPDATE maxi_notifications SET read_at=CURRENT_TIMESTAMP WHERE employee_id=? AND read_at IS NULL'+(all?'':' AND id=?'))
+    .bind(s.employee_id,...(all?[]:[Number(b.id)])).run()
+  return json({success:true},200,cors)
+}
 function notificationAllowed(prefs,type){if(prefs.teamLevel==='muted'&&['team_update','campaign','calendar','voice','voice_live'].includes(type))return false;if(type==='voice'||type==='voice_live')return prefs.voice;if(type==='calendar')return prefs.calendar;if(type==='campaign')return prefs.campaigns;if(type==='message')return prefs.messages;if(type==='job')return prefs.jobs;return prefs.teamLevel==='all'||['moderation','payment','mention','team_request','floor_reply'].includes(type)}
 async function sendExpoPush(messages){if(!messages.length)return;try{await fetch('https://exp.host/--/api/v2/push/send',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','Accept-Encoding':'gzip, deflate'},body:JSON.stringify(messages.slice(0,100))})}catch(error){console.warn('Push delivery failed',error?.message||error)}}
 function inQuietHours(prefs,timezone){if(!prefs.quietHours)return false;try{const current=new Intl.DateTimeFormat('en-US',{timeZone:timezone||'America/Los_Angeles',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()),toMinutes=value=>{const [hour,minute]=String(value).split(':').map(Number);return hour*60+minute},now=toMinutes(current),start=toMinutes(prefs.quietStart),end=toMinutes(prefs.quietEnd);return start>end?now>=start||now<end:now>=start&&now<end}catch{return false}}
 async function notifyEmployees(env,employeeIds,type,title,body,targetType='',targetId=null){await ensureNotificationTables(env.DB);const ids=[...new Set(employeeIds.map(Number).filter(Number.isInteger))];if(!ids.length)return;const pushes=[];for(const employeeId of ids){const prefRow=await env.DB.prepare(`SELECT * FROM maxi_notification_preferences WHERE employee_id=?`).bind(employeeId).first(),prefs=notificationPrefs(prefRow);if(!notificationAllowed(prefs,type))continue;await env.DB.prepare(`INSERT INTO maxi_notifications(employee_id,notification_type,title,body,target_type,target_id,created_at) VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP)`).bind(employeeId,cleanText(type,40),cleanText(title,100),cleanText(body,300),cleanText(targetType,40),targetId==null?null:Number(targetId)).run();const tokens=await env.DB.prepare(`SELECT push_token,timezone FROM maxi_push_devices WHERE employee_id=? AND status='active'`).bind(employeeId).all();for(const row of tokens.results||[]){if(inQuietHours(prefs,row.timezone))continue;pushes.push({to:row.push_token,title,body,sound:null,channelId:type==='job'||type==='payment'?'jobs-payments':'team-activity',data:{targetType,targetId,type}})}}await sendExpoPush(pushes)}
 async function notifyMentions(env,actorId,text,targetType,targetId,skip=null){const handles=[...new Set([...String(text||'').matchAll(/@([a-zA-Z0-9_]{3,20})/g)].map(match=>match[1].toLowerCase()))].slice(0,10);if(!handles.length)return;const recipients=[];for(const handle of handles){const row=await env.DB.prepare(`SELECT id FROM employees WHERE lower(app_username)=? LIMIT 1`).bind(handle).first();if(row?.id&&Number(row.id)!==Number(actorId)&&row.id!==skip&&!(targetType==='post'&&await blocked(env.DB,actorId,row.id)))recipients.push(Number(row.id))}const actor=await env.DB.prepare(`SELECT display_name FROM employees WHERE id=?`).bind(actorId).first();await notifyEmployees(env,recipients,'mention',`${actor?.display_name||'A builder'} mentioned you`,String(text||'').slice(0,180),targetType,targetId)}
-async function notifyTeamFollowers(env,teamId,actorId,type,title,body,targetType,targetId){await ensureNotificationTables(env.DB);const rows=await env.DB.prepare(`SELECT employee_id FROM maxi_team_members WHERE team_id=? UNION SELECT employee_id FROM maxi_team_follows WHERE team_id=? UNION SELECT owner_employee_id employee_id FROM maxi_teams WHERE id=?`).bind(teamId,teamId,teamId).all();await notifyEmployees(env,(rows.results||[]).map(x=>Number(x.employee_id)).filter(id=>id!==Number(actorId)),type,title,body,targetType,targetId)}
+async function notifyTeamFollowers(env,teamId,actorId,type,title,body,targetType,targetId){await ensureTeamHubTables(env.DB);await ensureNotificationTables(env.DB);const rows=await env.DB.prepare(`SELECT employee_id FROM maxi_team_members WHERE team_id=? UNION SELECT employee_id FROM maxi_team_follows WHERE team_id=? UNION SELECT owner_employee_id employee_id FROM maxi_teams WHERE id=?`).bind(teamId,teamId,teamId).all();await notifyEmployees(env,(rows.results||[]).map(x=>Number(x.employee_id)).filter(id=>id!==Number(actorId)),type,title,body,targetType,targetId)}
 
 // GET /wallet/tx-status?signature= : whether a transaction (e.g. the WALLET CHECK memo) landed, via the Worker's RPC.
 async function walletTxStatus(request, url, env, cors) {
@@ -5481,7 +5544,8 @@ async function requestTeamJoin(request, env, cors) {
   const team = await env.DB.prepare(`SELECT id,name,owner_employee_id,status FROM maxi_teams WHERE id=?`)
     .bind(teamId)
     .first()
-  if (!team || team.status !== 'active') throw httpError(404, 'This team is not accepting requests.')
+  await env.DB.prepare(socialTable).run()
+  if (!team || team.status !== 'active' || await blocked(env.DB,team.owner_employee_id,session.employee_id)) throw httpError(404, 'This team is not accepting requests.')
   if (Number(team.owner_employee_id) === Number(session.employee_id)) throw httpError(409, 'You already run this team.')
   const member = await env.DB
     .prepare('SELECT role FROM maxi_team_members WHERE team_id=? AND employee_id=?')
@@ -5566,9 +5630,14 @@ async function reviewTeamRequest(request, env, cors) {
   const reviewer = await teamAccess(env.DB, Number(requestRow.team_id), session.employee_id)
   if (!TEAM_MANAGEMENT_ROLES.includes(reviewer.role)) throw httpError(404, 'Team request not found.')
   if (requestRow.status !== 'pending') throw httpError(409, `This request was already ${requestRow.status}.`)
-  await env.DB.prepare(`UPDATE maxi_team_join_requests SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+  await env.DB.prepare(socialTable).run()
+  const noContact=await blocked(env.DB,session.employee_id,requestRow.employee_id) ||
+    (Number(session.employee_id)!==Number(requestRow.owner_employee_id) && await blocked(env.DB,requestRow.owner_employee_id,requestRow.employee_id))
+  if(noContact && status==='accepted')throw httpError(409,'This request is no longer available.')
+  const decision=await env.DB.prepare(`UPDATE maxi_team_join_requests SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'`)
     .bind(status, requestId)
     .run()
+  if(!decision.meta.changes)throw httpError(409,'This request has already been reviewed.')
   const role = requestRow.request_type === 'alpha_access' ? 'alpha' : 'member'
   if (status === 'accepted')
     await env.DB.prepare(
@@ -5578,6 +5647,7 @@ async function reviewTeamRequest(request, env, cors) {
       .bind(requestRow.team_id, requestRow.employee_id, role)
       .run()
   await addActivity(env.DB, session.employee_id, 'team_request_review', `${status} a request for ${requestRow.name}.`)
+  if(noContact)return json({success:true,status,role:null},200,cors)
   // Tell the requester in their inbox (a team thread with the owner).
   try {
     await ensureJobsTables(env.DB)
@@ -5587,12 +5657,7 @@ async function reviewTeamRequest(request, env, cors) {
       status === 'accepted'
         ? `Approved: ${what}. Open Teams / ${requestRow.name} to see ${role === 'alpha' ? 'the Alpha Room' : 'the team space'}.`
         : `Your request for ${what} was declined by the team owner.`
-    if (thread?.id) {
-      await env.DB.prepare(`INSERT INTO maxi_messages(conversation_id,sender_employee_id,body,created_at) VALUES(?,?,?,CURRENT_TIMESTAMP)`)
-        .bind(thread.id, session.employee_id, text)
-        .run()
-      await env.DB.prepare(`UPDATE maxi_conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(thread.id).run()
-    }
+    if (thread?.id) await appendConversationMessage(env.DB, thread.id, session.employee_id, text)
   } catch (error) {
     console.warn('team decision message failed', error?.message || error)
   }

@@ -135,7 +135,7 @@ export async function access(req,url,env,cors,h){
  if(path==='profile'&&post){
   const name=String(b.name||'').trim().slice(0,24)
   if(!name)fail(400,'Choose a display name.')
-  await q('UPDATE employees SET display_name=?,is_public=?,updated_at=CURRENT_TIMESTAMP WHERE id=?',name,+(b.public===true),id).run()
+  await q('UPDATE employees SET display_name=?,is_public=COALESCE(?,is_public),updated_at=CURRENT_TIMESTAMP WHERE id=?',name,b.public===undefined?null:+(b.public===true),id).run()
   return ok({})
  }
  if(path==='hub'){

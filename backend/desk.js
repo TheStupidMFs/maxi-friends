@@ -8,7 +8,7 @@ const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):''
 const ticker=v=>typeof v==='string'&&/^[A-Z0-9]{1,16}$/.test(v)
 function settings(b){
  const list=(k,max,check)=>{
-  const arr=b[k]??[]
+  const arr=b[k]===undefined?[]:b[k]
   if(!Array.isArray(arr)||arr.length>max||!arr.every(x=>x&&check(x)))fail(400,'Check your '+k+' and try again.')
   return arr
  }
@@ -35,12 +35,13 @@ export async function desk(request,url,env,cors,h){
  const person=await q("SELECT display_name name,created_at FROM employees WHERE id=? AND status='ACTIVE'",id).first()
  if(!person)fail(403,'Account unavailable.')
  const b=write?await h.readJson(request,90000):{}
- const eligible=await q(`SELECT 1 FROM employees WHERE id=? AND created_at>=datetime('now','-1 day')
+ const eligible=async()=>await q(`SELECT 1 FROM employees WHERE id=? AND created_at>=datetime('now','-1 day')
    AND NOT EXISTS(SELECT 1 FROM mf_invites WHERE owner=? AND source IS NOT NULL)`,id,id).first()
+ const started=async()=>!!(await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='maxi_plus_accounts'").first() &&
+    await q('SELECT 1 FROM maxi_plus_accounts WHERE owner=? AND used=1',id).first())
  if(path==='accept'){
-  if(await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='maxi_plus_accounts'").first() &&
-    await q('SELECT 1 FROM maxi_plus_accounts WHERE owner=? AND used=1',id).first())fail(409,'Accept an invite before starting MAXI+.')
-  if(!eligible)fail(409,'Invitations are for new accounts within 24 hours of joining.')
+  if(await started())fail(409,'Accept an invite before starting MAXI+.')
+  if(!await eligible())fail(409,'Invitations are for new accounts within 24 hours of joining.')
   const code=clean(b.code,20).toUpperCase()
   const source=await q(`SELECT d.owner,e.wallet_address FROM mf_desk d JOIN employees e ON e.id=d.owner
     WHERE d.code=? AND d.owner<>? AND e.status='ACTIVE' AND e.created_at<=?`,code,id,person.created_at).first()
@@ -59,13 +60,17 @@ export async function desk(request,url,env,cors,h){
  catch(err){if(!plan?.active)throw err}
  const active=holder||!!plan?.active
  if(path==='access')return ok({active})
+ const canAccept=!write && !!await eligible() && !await started()
  if(!active){
   if(write)fail(403,'An active membership is required.')
-  return ok({active,eligible:!!eligible,unavailable:!!plan?.unavailable})
+  return ok({active,eligible:canAccept,unavailable:!!plan?.unavailable})
  }
  if(write){
-  if(!Number.isSafeInteger(b.version))fail(400,'Reload your Desk.')
-  const prefs=settings(b)
+  if(!b || !Number.isSafeInteger(b.version))fail(400,'Reload your Desk.')
+  if(b.badge!==undefined && typeof b.badge!=='boolean')fail(400,'Choose whether to show your badge.')
+  const current=await q('SELECT settings FROM mf_desk WHERE owner=? AND version=?',id,b.version).first()
+  if(!current)fail(409,'Desk changed in another tab. Refresh to load it.')
+  const prefs=settings({...JSON.parse(current.settings),...b})
   const row=await q('UPDATE mf_desk SET settings=?,version=version+1 WHERE owner=? AND version=? RETURNING version',JSON.stringify(prefs),id,b.version).first()
   if(!row)fail(409,'Desk changed in another tab. Refresh to load it.')
   return ok({version:row.version})
@@ -94,5 +99,5 @@ export async function desk(request,url,env,cors,h){
   const code=env['DESK_'+kind.toUpperCase()+'_CODE']
   return typeof code==='string'&&/^[a-z0-9_-]{3,32}$/i.test(code)?[{kind,code}]:[]
  })
- return ok({active,benefits,simulcast:env.DESK_SIMULCAST==='open',holder,name:person.name,eligible:!!eligible,version:row.version,code:row.code,prefs,refs,season,shifts,people,stats,owner:id})
+ return ok({active,benefits,simulcast:env.DESK_SIMULCAST==='open',holder,name:person.name,eligible:canAccept,version:row.version,code:row.code,prefs,refs,season,shifts,people,stats,owner:id})
 }

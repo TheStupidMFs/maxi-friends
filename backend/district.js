@@ -1,3 +1,4 @@
+import {visible as unblocked} from './floor-policy.js'
 import {showcase} from './showcase.js'
 import {worn} from './hq.js'
 import {install,rank,words,themes} from './shift.js'
@@ -29,7 +30,7 @@ async function setup(db){
 }
 const credits=`SELECT j.id,j.sender,j.recipient,j.title,j.kind,j.description,j.stage,j.created,j.author_ok,j.partner_ok,a.display_name creator,b.display_name partner
  FROM district_projects j JOIN employees a ON a.id=j.sender JOIN employees b ON b.id=j.recipient
- WHERE a.status='ACTIVE' AND b.status='ACTIVE' AND a.is_public=1 AND b.is_public=1`
+ WHERE a.status='ACTIVE' AND b.status='ACTIVE' AND a.is_public=1 AND b.is_public=1 AND ${unblocked('j.sender','j.recipient')}`
 const history=async(db,id)=>(await db.prepare(credits+" AND (sender=? OR recipient=?) AND stage='completed' AND author_ok=1 AND partner_ok=1 ORDER BY j.id DESC LIMIT 20").bind(id,id).all()).results.map(r=>({title:r.title,kind:r.kind,peer:id===r.sender?r.recipient:r.sender,name:id===r.sender?r.partner:r.creator}))
 const completed=`SELECT j.title,t.id application,a.id creator,b.id builder,a.display_name client,b.display_name worker,
  EXISTS(SELECT 1 FROM district_job_consent WHERE application=t.id AND person=a.id) approved,
@@ -160,7 +161,7 @@ export async function district(req,url,env,cors,h){
  }
  if(path==='me'&&get){
   const home=await first('SELECT * FROM district_home WHERE owner=?',id)
-  const projects=await rows(credits.replace('j.id,','j.id,j.chat,')+" AND (sender=? OR recipient=?) AND NOT EXISTS(SELECT 1 FROM world_social WHERE state='block' AND ((player=sender AND peer=recipient) OR (player=recipient AND peer=sender))) ORDER BY j.id DESC LIMIT 100",id,id)
+  const projects=await rows(credits.replace('j.id,','j.id,j.chat,')+" AND (sender=? OR recipient=?) ORDER BY j.id DESC LIMIT 100",id,id)
   const going=await rows('SELECT event FROM district_rsvp WHERE owner=? ORDER BY event DESC LIMIT 6',id)
   const jobs=await rows(completed+' ORDER BY t.id DESC LIMIT 100',id,id)
   return ok({jobs,home,projects,id,going:going.map(x=>x.event),visible:!!(await first('SELECT is_public FROM employees WHERE id=?',id))?.is_public})

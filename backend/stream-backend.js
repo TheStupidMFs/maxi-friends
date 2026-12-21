@@ -170,7 +170,21 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
       : await env.DB.prepare(`SELECT * FROM (SELECT m.id,m.employee_id,m.body,m.created_at,e.display_name,e.app_username,${authorImage},e.primary_nft_mint
           FROM creator_stream_chat_messages m JOIN employees e ON e.id=m.employee_id
           WHERE m.channel_uid=? AND m.status='active' ORDER BY m.id DESC LIMIT 75) ORDER BY id ASC`).bind(channelUid).all()
-    return json({ success: true, channel: channelUid, messages: (rows.results || []).map(chatMessage), viewer }, 200, cors)
+    // Reconcile just the viewer's retained window. Keep older clients on the original response.
+    const sync = {}
+    const firstId = Number(url.searchParams.get('firstId'))
+    if (Number.isSafeInteger(firstId) && firstId>0 && firstId<=afterId && Number.isSafeInteger(afterId)) {
+      // The existing (channel_uid,status,id) index makes an unchanged room an empty range read.
+      const removed = await env.DB.prepare(`SELECT id FROM creator_stream_chat_messages
+        WHERE channel_uid=? AND status='deleted' AND id BETWEEN ? AND ? LIMIT 251`).bind(channelUid,firstId,afterId).all()
+      if (removed.results.length<=250) sync.removedIds=removed.results.map(row=>Number(row.id))
+      else {
+        const active = await env.DB.prepare(`SELECT id FROM creator_stream_chat_messages
+          WHERE channel_uid=? AND status='active' AND id BETWEEN ? AND ? ORDER BY id DESC LIMIT 250`).bind(channelUid,firstId,afterId).all()
+        sync.activeIds = active.results.map(row=>Number(row.id))
+      }
+    }
+    return json({ success: true, channel: channelUid, ...sync, messages: (rows.results || []).map(chatMessage), viewer }, 200, cors)
   }
 
   if (path === '/stream/chat' && request.method === 'POST') {
@@ -187,7 +201,10 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     if (Number(recent?.count || 0) >= 3) throw httpError(429, 'Slow down for a moment before sending again.')
     const duplicate = await env.DB.prepare(`SELECT id FROM creator_stream_chat_messages WHERE channel_uid=? AND employee_id=? AND body=? AND created_at>=datetime('now','-30 seconds') LIMIT 1`).bind(channelUid, session.employee_id, message).first()
     if (duplicate) throw httpError(409, 'That message was already sent.')
-    const result = await env.DB.prepare(`INSERT INTO creator_stream_chat_messages(channel_uid,employee_id,body,status,created_at) VALUES(?,?,?,'active',CURRENT_TIMESTAMP)`).bind(channelUid, session.employee_id, message).run()
+    const result = await env.DB.prepare(`INSERT INTO creator_stream_chat_messages(channel_uid,employee_id,body,status,created_at) SELECT ?,?,?,'active',CURRENT_TIMESTAMP
+      WHERE NOT EXISTS (SELECT 1 FROM creator_stream_chat_restrictions WHERE channel_uid=? AND employee_id=? AND type='ban'
+        AND (expires_at IS NULL OR expires_at>CURRENT_TIMESTAMP))`).bind(channelUid, session.employee_id, message,channelUid,session.employee_id).run()
+    if (!result.meta.changes) throw httpError(403, 'You cannot chat in this channel.')
     const row = await env.DB.prepare(`SELECT m.id,m.employee_id,m.body,m.created_at,e.display_name,e.app_username,${authorImage},e.primary_nft_mint FROM creator_stream_chat_messages m JOIN employees e ON e.id=m.employee_id WHERE m.id=?`).bind(result.meta.last_row_id).first()
     return json({ success: true, message: chatMessage(row) }, 201, cors)
   }
@@ -448,8 +465,10 @@ async function chatChannel(db, uid) {
 
 async function chatViewer(db, session, channel) {
   if (!session) return { signedIn: false, canSend: false, canModerate: false }
-  const employee = await db.prepare(`SELECT id,display_name,app_username,primary_nft_image,primary_nft_mint FROM employees WHERE id=?`).bind(session.employee_id).first()
-  return { signedIn: true, canSend: true, canModerate: Number(channel.employee_id) === Number(session.employee_id), employeeId: Number(session.employee_id), displayName: employee?.display_name || 'Maxi' }
+  const employee = await db.prepare(`SELECT display_name, EXISTS(SELECT 1 FROM creator_stream_chat_restrictions
+    WHERE channel_uid=? AND employee_id=? AND type='ban' AND (expires_at IS NULL OR expires_at>CURRENT_TIMESTAMP)) banned
+    FROM employees WHERE id=?`).bind(channel.live_input_uid,session.employee_id,session.employee_id).first()
+  return { signedIn: true, canSend: !!employee && !employee.banned, canModerate: Number(channel.employee_id) === Number(session.employee_id), employeeId: Number(session.employee_id), displayName: employee?.display_name || 'Maxi' }
 }
 
 function chatMessage(row) {

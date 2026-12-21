@@ -5,14 +5,14 @@ export function install(bell,identity,me){
  details.className='floor-safety'
  details.style.cssText='padding:10px 16px;border-bottom:1px solid #dedfe4;font:14px/1.5 system-ui;color:#172441'
  details.innerHTML=`<summary style="cursor:pointer;color:#1643c5">Manage blocked accounts</summary>
- <p>Choose an author in your feed. Blocking hides your Floor posts and replies from each other when signed in. Public posts remain visible to guests.</p>
+ <p>Choose an author in your feed. Blocking hides your Floor posts and replies from each other when signed in. Neither of you can send new direct messages while blocked. Existing messages stay visible. Guests can still see public posts.</p>
  <form style="display:flex;gap:8px;flex-wrap:wrap"><select required aria-label="Author" style="min-width:0;max-width:100%;flex:1;min-height:44px"></select>
  <button>Block</button></form><div></div><output role="status"></output>`
  const list=details.querySelector('div'),form=details.querySelector('form'),select=form.querySelector('select'),out=details.querySelector('output')
  const current=()=>bell.isConnected&&details.isConnected&&token()===identity
  let version=0
  async function change(peer,blocked,name){
-  if(!current()||!confirm((blocked?'Block ':'Unblock ')+name+' on the Floor?'))return
+  if(!current()||!confirm((blocked?'Block ':'Unblock ')+name+'?'))return
   version++
   try{await api('/floor/blocks',{peer,blocked});location.reload()}catch(err){out.textContent=err.message}
  }

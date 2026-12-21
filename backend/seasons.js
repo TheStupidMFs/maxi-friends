@@ -103,7 +103,8 @@ async function career(ctx){
  (SELECT count(*) FROM district_projects d JOIN employees e ON e.id=iif(d.sender=?,d.recipient,d.sender)
    WHERE (d.sender=? OR d.recipient=?) AND d.stage='completed' AND d.author_ok=1 AND d.partner_ok=1 AND ${visible} AND ${access}
    AND NOT EXISTS(SELECT 1 FROM world_social w WHERE w.state='block' AND ((w.player=d.sender AND w.peer=d.recipient) OR (w.peer=d.sender AND w.player=d.recipient)))) projects,
- (SELECT count(*) FROM shift_credit c JOIN employees e ON e.id=c.author WHERE c.recipient=? AND c.accepted=1 AND ${visible} AND ${access}) endorsements,
+ (SELECT count(*) FROM shift_credit c JOIN employees e ON e.id=c.author WHERE c.recipient=? AND c.accepted=1 AND ${visible} AND ${access}
+   AND NOT EXISTS(SELECT 1 FROM world_social w WHERE w.state='block' AND ((w.player=c.author AND w.peer=c.recipient) OR (w.peer=c.author AND w.player=c.recipient)))) endorsements,
  (SELECT count(*) FROM sx_task WHERE winner=? AND state='awarded') bounties,
  (SELECT count(*) FROM sx_promo WHERE winner=? AND state='approved') wins`,who,who,who,who,who,id,id,who,id,id,who,who).first()
  if(own||p.earnings)stats.earned=(await q("SELECT coalesce(sum(amount),0) total FROM shift_ledger WHERE owner=? AND amount>0 AND entry NOT LIKE 'refund/%'",who).first()).total
