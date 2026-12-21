@@ -500,6 +500,6 @@
 ;(() => {
   try {
     if (location.origin === 'https://maxifriends.com' && sessionStorage.getItem('mf.preview.1') === 'on')
-      import('/app-preview/start.js?v=4').catch(() => {})
+      import('/app-preview/start.js?v=5').catch(() => {})
   } catch {}
 })()

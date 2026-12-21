@@ -18,7 +18,20 @@ export function mount(sections,key,exit){
  <p>Open the setup page, then choose Add to Home Screen in your browser menu if available. Sign in again if prompted. Notifications stay off.</p></details>
  <button id="exit">Exit preview &amp; clear shortcuts</button></section></dialog>`
  const $=s=>root.querySelector(s), modal=$('dialog'), search=$('[type=search]')
- $('link').onload=()=>$('nav').hidden=false
+ const sheet=$('link')
+ function show(){ $('nav').hidden=false }
+ sheet.onload=show
+ sheet.onerror=()=>{
+  const fallback=makeStyle()
+  root.prepend(fallback)
+  show()
+ }
+ function makeStyle(){
+  const style=document.createElement('style')
+  style.textContent=':host{display:block}nav{padding:8px}button,a{display:inline-block;padding:12px;color:#143fcc}dialog{max-width:90vw;max-height:75vh;overflow:auto}input{font-size:16px}'
+  return style
+ }
+ if(sheet.sheet)show()
  const style=document.createElement('link')
  style.rel='stylesheet';style.href='/app-preview/pages.css?v=2';document.head.append(style)
  html.classList.add('mf-pilot')
@@ -122,7 +135,10 @@ export function mount(sections,key,exit){
  let last='',frame
  function place(){
   const dest=document.querySelector('.floor-main,.markets-shell,.live-shell,.studio-shell,#desk,#membership,main.hub,.profile-page,.mx-page,#welcome')||document.querySelector('main')||document.querySelector('#root')||document.body
-  if(host.parentNode!==dest)dest.prepend(host)
+  const floor=dest.matches('.floor-main')
+  if(floor)host.style.order='-100'
+  else host.style.removeProperty('order')
+  if(host.parentNode!==dest||(floor&&dest.querySelector(':scope > .bell')?.compareDocumentPosition(host)&Node.DOCUMENT_POSITION_FOLLOWING))dest.prepend(host)
   const state=location.href+':'+[...document.querySelectorAll('.floor-composer textarea,.cp-controls,#market,#feed,#about,.ps-hub,#find-channel,#board,#clips,#stage,#market-search,#access-panel')].filter(n=>n.getClientRects().length).map(n=>n.id||n.className).join(',')
   if(state!==last){last=state;rail()}
  }

@@ -45,7 +45,7 @@ async function boot(){
   const data=await res.json()
   if(!valid()||!data.success||data.version!==1||!Array.isArray(data.sections))throw Error()
   if(entry){
-   status('Private preview 4 · Access confirmed. Posts, messages, purchases and account changes are live. Explore without submitting anything.')
+   status('Private preview 5 · Access confirmed. Posts, messages, purchases and account changes are live. Explore without submitting anything.')
    const button=document.createElement('button')
    button.textContent='Start private preview'
    button.onclick=async()=>{
@@ -59,7 +59,7 @@ async function boot(){
    link.rel='manifest';link.href='/app-preview/manifest.webmanifest';document.head.append(link)
    dispose=()=>link.remove()
   }else{
-   const {mount}=await import('./ui.js?v=2')
+   const {mount}=await import('./ui.js?v=5')
    if(valid()&&sessionStorage.getItem(key)==='on')dispose=mount(data.sections,key,()=>{clear();stop()})
   }
  }catch{
@@ -72,6 +72,15 @@ async function boot(){
    retry.textContent='Try again'
    retry.onclick=boot
    entry.querySelector('[role=status]').after(retry)
+  }else if(sessionStorage.getItem(key)==='on'){
+   const retry=document.createElement('button')
+   retry.type='button'
+   retry.textContent='Preview unavailable · Try again'
+   retry.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10000;max-width:94vw;width:max-content;min-height:44px;padding:10px 16px;border:0;border-radius:16px;background:#143fcc;color:white;font:700 15px system-ui'
+   retry.onclick=boot
+   document.body.append(retry)
+   dispose=()=>retry.remove()
+   watch=setInterval(()=>{if(read()!==session){clear();stop()}},750)
   }
  }
 }
