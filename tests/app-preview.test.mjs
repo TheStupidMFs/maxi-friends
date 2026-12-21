@@ -44,3 +44,12 @@ test('Preview uses isolated worker, no private response caching or notification 
  assert.doesNotMatch(read('sw.js'),/caches\.|indexedDB/)
  assert.doesNotMatch(read('start.js')+read('ui.js'),/requestPermission|localStorage.setItem|\.subscribe\(/)
 })
+test('Pilot typing cues stay on the search shell and keep keyboard navigation visible',()=>{
+ const css=readFileSync(new URL('../app-preview/pages.css',import.meta.url),'utf8')
+ const panel=readFileSync(new URL('../app-preview/panel.css',import.meta.url),'utf8')
+ assert.match(css,/\.topbar \.search[^{}]*:focus-within\{[^}]*box-shadow:/)
+ assert.match(css,/\.market-search-wrap[^{}]* input:focus\{outline:none;box-shadow:none/)
+ assert.doesNotMatch(css,/:is\(a,button,input,summary,textarea,select\):focus-visible/)
+ assert.match(css,/summary,select[^{}]*:focus-visible\{outline:3px solid/)
+ assert.match(panel,/input\[type=search\]:focus\{outline:2px solid transparent;[^}]*box-shadow:/)
+})

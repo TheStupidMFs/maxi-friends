@@ -3,9 +3,9 @@
 [hidden]{display:none!important}
 nav,#rail,header,#list div,#guide div{display:flex;align-items:center}
 nav{padding:6px;gap:6px;background:#f2f5ff;border-radius:18px;margin:8px 0 14px}
-#rail{min-width:0;overflow-x:auto;gap:5px;scrollbar-width:thin}
+#rail{min-width:0;flex:1;flex-wrap:wrap;gap:4px}
 a,button,summary{font:inherit;color:#123aba;cursor:pointer;min-height:44px;padding:10px 12px;background:none;border:none;border-radius:12px;text-decoration:none}
-nav a,nav button,nav strong{white-space:nowrap;font-size:14px;background:white}
+nav a,nav button,nav strong{font-size:14px;background:white}
 nav strong{color:#9c3525;padding:8px}
 #open{background:#173ecc;color:white;font-weight:750}
 b{color:#ffe264;margin-right:3px}
@@ -34,5 +34,17 @@ summary,label{display:block;padding-left:0}
 input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
 #exit{margin-top:15px;background:#eaf0ff;width:100%}
 :is(a,button,summary):hover{background:#e3eaff}
-:focus-visible{outline:3px solid #3870ff;outline-offset:-3px}
+:focus-visible:not(input[type=search]){outline:3px solid #3870ff;outline-offset:-3px}
 #list button{font-size:14px}
+
+input[type=search]:focus{outline:2px solid transparent;border-color:#3567c9;box-shadow:0 0 0 3px #3567c91a}
+#local:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+#local button{background:#edf2ff}
+nav{background:transparent;gap:5px;padding:0 4px;margin:6px 0 10px}
+#rail a{display:flex;align-items:center;justify-content:center;min-width:0;flex:1 1 56px;overflow-wrap:anywhere;white-space:normal;text-align:center;padding:5px 3px;background:#f0f4ff}
+#rail strong{white-space:normal}
+@media(max-width:480px){
+ nav a,#open{font-size:13px}
+ #open{padding:8px}
+ #open b{display:none}
+}

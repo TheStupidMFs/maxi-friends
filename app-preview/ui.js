@@ -3,11 +3,12 @@ export function mount(sections,key,exit){
  const host=document.createElement('div')
  host.id='mf-pilot'
  const root=host.attachShadow({mode:'open'})
- root.innerHTML=`<link rel="stylesheet" href="/app-preview/panel.css?v=1">
+ root.innerHTML=`<link rel="stylesheet" href="/app-preview/panel.css?v=2">
  <nav aria-label="Private preview shortcuts" hidden>
  <button id="open" aria-haspopup="dialog"><b><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0L10 6L16 8L10 10L8 16L6 10L0 8L6 6Z"/></svg></b> Preview</button><div id="rail"></div></nav>
  <dialog aria-labelledby="pilot-title"><header><div><small>PRIVATE PREVIEW</small><h2 id="pilot-title">Your shortcuts</h2></div><button id="close" aria-label="Close shortcuts">×</button></header>
  <section><p id="warning">You’re on the live site. Posts and payments are real.</p>
+ <div id="local" aria-label="On this page"></div>
  <div id="guide"></div>
  <input type="search" placeholder="Find a page or tool" aria-label="Find a page or tool">
  <div id="list"></div><p role="status"></p>
@@ -19,7 +20,7 @@ export function mount(sections,key,exit){
  const $=s=>root.querySelector(s), modal=$('dialog'), search=$('[type=search]')
  $('link').onload=()=>$('nav').hidden=false
  const style=document.createElement('link')
- style.rel='stylesheet';style.href='/app-preview/pages.css?v=1';document.head.append(style)
+ style.rel='stylesheet';style.href='/app-preview/pages.css?v=2';document.head.append(style)
  html.classList.add('mf-pilot')
  const abort=new AbortController()
  const on=(el,name,fn)=>el.addEventListener(name,fn,{signal:abort.signal})
@@ -61,22 +62,27 @@ export function mount(sections,key,exit){
   const row=$('#rail');row.replaceChildren()
   if(!navigator.onLine)make(row,'strong','Offline · reconnect before saving')
   const [,links,...local]=paths.find(([re])=>re.test(location.pathname))
+  const tools=$('#local');tools.replaceChildren()
   for(const [name,selector] of local){
    const target=document.querySelector(selector)
    if(!target||!target.getClientRects().length)continue
-   make(row,'button',name,{onclick(){
+   make(tools,'button',name,{onclick(){
+    modal.close()
     const current=document.querySelector(selector)
     if(!current)return
     current.scrollIntoView({block:'center'})
     if(current.matches('input,textarea'))current.focus({preventScroll:true})
    }})
   }
-  for(const label of new Set([...pins,...links]))if(map.get(label)!==location.pathname+location.search+location.hash)jump(row,label)
+  const here=location.pathname.replace(/\/$/,'')+location.search+location.hash
+  const visible=labels=>[...labels].filter(label=>map.has(label)&&map.get(label).replace(/\/$/,'')!==here)
+  const saved=visible(pins)
+  for(const label of saved.length?saved:visible(links).slice(0,2))jump(row,label)
  }
  function draw(){
   const list=$('#list');list.replaceChildren()
   const term=search.value.trim().toLowerCase()
-  $('#guide').hidden=!!term
+  $('#guide').hidden=!!term;$('#local').hidden=!!term
   for(const [section,...items] of sections){
    const found=items.filter(([label])=>map.has(label)&&(section+' '+label).toLowerCase().includes(term))
    if(!found.length)continue
@@ -105,7 +111,7 @@ export function mount(sections,key,exit){
  quiet.onchange=()=>{html.classList.toggle('mf-quiet',quiet.checked);sessionStorage.setItem(key+'.quiet',quiet.checked?'1':'0')}
  quiet.onchange()
  $('#device').textContent=(matchMedia('(display-mode: standalone)').matches||navigator.standalone?'Home screen':'Browser')+' · '+('PushManager' in window&&'Notification' in window&&'serviceWorker' in navigator?'Push APIs detected':'Push unavailable in this window')+'. No permission requested.'
- $('#open').onclick=()=>{search.value='';guide();draw();modal.showModal();$('#close').focus()}
+ $('#open').onclick=()=>{search.value='';rail();guide();draw();modal.showModal();$('#close').focus()}
  $('#close').onclick=()=>modal.close()
  $('#exit').onclick=()=>{modal.close();exit()}
  function dirty(){return [...document.querySelectorAll('.floor-composer textarea,.ft-entry textarea,.mx-composer textarea,dialog[open] textarea')].some(n=>n.value.trim()&&n.getClientRects().length)}

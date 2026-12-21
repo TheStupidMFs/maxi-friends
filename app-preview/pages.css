@@ -1,4 +1,15 @@
-html.mf-pilot body :is(a,button,input,summary,textarea,select):focus-visible{outline:3px solid #4979ff;outline-offset:2px}
+html.mf-pilot body :is(a,button,summary,select,input:is([type=checkbox],[type=radio],[type=button],[type=submit],[type=range],[type=file])):focus-visible{outline:3px solid #4979ff;outline-offset:2px}
+/* Text fields use their own border. A grouped search has one focus cue on its wrapper. */
+html.mf-pilot body :is(input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=range],[type=file],[type=reset],[type=color],[type=image]),textarea,[contenteditable=true]):focus{
+ outline:2px solid transparent;outline-offset:1px;border-color:#3567c9;box-shadow:0 0 0 3px #3567c91a,inset 0 -2px #3567c9
+}
+html.mf-pilot body :is(.topbar .search,.app-shell .search,.market-search-wrap,form#search[role=search]):focus-within{
+ outline:none;border-color:#3567c9;box-shadow:0 0 0 3px #3567c91a
+}
+html.mf-pilot body :is(.topbar .search,.app-shell .search,.market-search-wrap,form#search[role=search]) input:focus{outline:none;box-shadow:none;border-color:transparent}
+@media(forced-colors:active){
+ html.mf-pilot body :is(.topbar .search,.app-shell .search,.market-search-wrap,form#search[role=search]):focus-within{outline:2px solid Highlight}
+}
 html.mf-pilot :is(.profile-page,.own-profile) .cm-short{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:9px 12px;margin:4px 6px 4px 0;background:#eef3ff;border-radius:14px;font-size:14px;max-width:100%;white-space:normal}
 html.mf-pilot .sx-profile .mx-cred{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 html.mf-pilot .sx-profile .mx-cred :is(button,a){padding:10px 12px;min-height:44px;box-sizing:border-box;background:#eef3ff;border-radius:12px;display:inline-flex;align-items:center}

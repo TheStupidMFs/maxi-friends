@@ -57,7 +57,7 @@ async function boot(){
    link.rel='manifest';link.href='/app-preview/manifest.webmanifest';document.head.append(link)
    dispose=()=>link.remove()
   }else{
-   const {mount}=await import('./ui.js?v=1')
+   const {mount}=await import('./ui.js?v=2')
    if(valid()&&sessionStorage.getItem(key)==='on')dispose=mount(data.sections,key,()=>{clear();stop()})
   }
  }catch{if(valid()){stop();status('Couldn’t check access. Reconnect and refresh to try again.')}}
