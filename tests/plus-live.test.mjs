@@ -223,11 +223,19 @@ test('The membership response exposes benefits only and keeps billing available 
  assert.equal(holder.plus.manage,true)
 })
 
-test('The staged Worker keeps sales closed even with credentials and a tax decision',async t=>{
+test('Worker deploys preserve dashboard checkout gates and fail closed without them',async t=>{
  const {readFile}=await import('node:fs/promises')
  const {env,state,send}=setup(t)
  const config=JSON.parse(await readFile(new URL('../backend/wrangler.jsonc',import.meta.url),'utf8'))
- Object.assign(env,config.vars)
+ const workflow=await readFile(new URL('../.github/workflows/deploy-maxi-friends-backend.yml',import.meta.url),'utf8')
+ assert.match(workflow,/wrangler deploy --keep-vars/)
+ for(const key of ['PLUS_CHECKOUT','CLAIM_CHECKOUT','PLUS_TAX','CLAIM_TAX'])assert.equal(Object.hasOwn(config.vars,key),false)
+ const {canPay}=await import('../backend/claim-payment.js')
+ Object.assign(env,config.vars,{PLUS_TAX:'automatic',CLAIM_KEY:'rk_live_fixture',CLAIM_WEBHOOK_SECRET:'whsec_fixture',CLAIM_TAX:'automatic'})
+ delete env.PLUS_CHECKOUT
+ assert.equal(canPay(env),false)
+ assert.equal(canPay({...env,CLAIM_CHECKOUT:'paid'}),true)
+ assert.equal(salesOpen({...env,PLUS_CHECKOUT:'open'}),true)
  assert.equal(salesOpen(env),false)
  assert.equal(await entitlement(env,2,true),null)
  await assert.rejects(send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'month'}),{status:403})
