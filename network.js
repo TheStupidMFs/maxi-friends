@@ -121,12 +121,26 @@
     if(e.target.closest('[data-more]')){
       e.preventDefault()
       menu.querySelector('.mf-exit')?.remove()
-      if(token()&&$('.signout')&&!window.maxiSignIn){
+      const session=token()
+      if(session){
         const exit=document.createElement('button')
-        exit.className='mf-exit mf-action'
+        exit.type='button'
+        exit.className='mf-exit'
         exit.textContent='Sign out'
-        exit.onclick=()=>{menu.close();$('.signout')?.click()}
-        menu.append(exit)
+        exit.style.cssText='flex:none;width:auto;min-height:44px;margin:0 8px 0 auto;padding:0 12px;background:#fff0eb;color:#982f21;border-radius:14px;font:700 14px system-ui'
+        exit.onclick=async()=>{
+          if(exit.disabled||session!==token())return
+          exit.disabled=true
+          // A 401 here means we are already signed out. Avoid reopening sign-in.
+          try{
+            await fetch(endpoint+'/access/signout',{method:'POST',headers:{Authorization:'Bearer '+session,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(4000)})
+          }catch{} // Always clear this device, even offline.
+          if(session!==token())return
+          if(window.MFAccount)return window.MFAccount.leave()
+          localStorage.removeItem('maxi.employee.session.v1')
+          location.replace('/')
+        }
+        grip.querySelector('[aria-label="Close menu"]').before(exit)
       }
       // Several destinations share one page. Highlight the specific view first.
       const links=[...menu.querySelectorAll('nav a')]
