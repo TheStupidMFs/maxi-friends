@@ -325,3 +325,34 @@ dialog.floor-plan{border:0;padding:0;margin:auto;width:min(480px,94vw);max-width
  background:linear-gradient(90deg,#142249 65%,transparent 65%) 0 0/13px 12px,linear-gradient(#142249 65%,#ffe397 65%) 0 0/13px 12px;
  clip-path:polygon(0 100%,0 72%,12% 72%,12% 48%,23% 48%,23% 28%,33% 28%,33% 48%,46% 48%,46% 12%,51% 12%,51% 0,53% 0,53% 12%,60% 12%,60% 50%,88% 50%,88% 28%,100% 28%,100% 100%)
 }
+
+/* Equal touch areas, with one visual baseline across all Floor reactions. */
+body .floor-main .feed .floor-post[data-post] .post-actions{
+ display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+ grid-template-columns:none!important;gap:0!important;padding:3px 0;
+ margin-block:8px -5px!important;align-items:center;
+}
+body .floor-main .feed .floor-post[data-post] .post-actions>button{
+ display:flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;
+ width:100%;min-width:0;min-height:44px;height:auto;padding:0;margin:0;
+ font:600 12px/1.2 Arial,sans-serif;font-variant-numeric:tabular-nums;
+ background:transparent!important;border:0;box-shadow:none;border-radius:12px;
+ color:#52617a;flex-wrap:wrap;row-gap:0;overflow-wrap:anywhere;
+}
+body .floor-main .feed .floor-post[data-post] .post-actions>button svg{
+ width:20px;height:20px;flex:none;stroke-width:1.9;fill:none;
+}
+body .floor-main .feed .floor-post[data-post] .post-actions>button.reposted{color:#087652}
+body .floor-main .feed .floor-post[data-post] .post-actions>button.liked{color:#c5164b}
+body .floor-main .feed .floor-post[data-post] .post-actions>button.bookmarked{color:#1744c4}
+body .floor-main .feed .floor-post[data-post] .post-actions>button:is(.liked,.bookmarked) svg{fill:currentColor}
+body .floor-main .feed .floor-post[data-post] .post-actions>button[data-shake] span{display:none}
+body .floor-main .feed .floor-post[data-post] .post-actions>button[data-shake] svg{
+ width:23px;color:#162345;background:#ffdf50;border-radius:50%;padding:6px;box-sizing:content-box;
+}
+body .floor-main .feed .floor-post[data-post] .post-actions>button[data-intent=hello] svg{background:#1744c4;color:white}
+body .floor-main .feed .floor-post[data-post] .post-actions>button[data-intent=manage] svg{background:#e7ecf7}
+@media(hover:hover){
+ body .floor-main .feed .floor-post[data-post] .post-actions>button:hover{background:#eef2fb!important}
+}
+body .floor-main .feed .floor-post[data-post] .post-actions>button:focus-visible{outline:2px solid #1744c4;outline-offset:-2px}

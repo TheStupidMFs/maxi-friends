@@ -10,7 +10,12 @@ export function readClip(link){
   try{return clipLink(value)===link?value:null}catch{return null}
 }
 export function publicClipLink(link){
-  return readClip(link)?'https://maxi-friends-beta.foolyonsol.workers.dev/media/clip/'+link.slice(base.length):link
+  if(!readClip(link))throw Error('Invalid clip')
+  return link
+}
+// Legacy social cards remain reachable, separate from the clipboard URL.
+export function clipPreviewURL(link){
+  return 'https://maxi-friends-beta.foolyonsol.workers.dev/media/clip/'+publicClipLink(link).slice(base.length)
 }
 export async function copyLink(url,button,status){
   try{

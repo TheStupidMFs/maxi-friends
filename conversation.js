@@ -1,3 +1,4 @@
+import {shareURL} from './media/links.js'
 import {clipAttachment} from './live/share.js'
 // Floor conversations use the app's React instance and existing authenticated API.
 const drafts = new Map()
@@ -5,7 +6,7 @@ const limit = 800
 const person = item => item.authorEmployeeId || item.employeeId
 const name = item => item.author || item.displayName || 'MAXI member'
 const handle = item => String(item.username || item.xUsername || '').replace(/^@/,'')
-const postLink = id => 'https://maxi-friends-beta.foolyonsol.workers.dev/p/'+id
+const postLink = id => shareURL('post',id)
 
 export function prefixFor(item, quote) {
   const tag = handle(item)

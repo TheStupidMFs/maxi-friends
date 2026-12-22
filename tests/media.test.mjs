@@ -69,3 +69,18 @@ test('only public identifiers can form links and graphic wrapping preserves code
  assert.throws(()=>publicURL('community','sandbox:solana:TEST'))
  assert.deepEqual(wrap('🌊🌊🌊🌊🌊',s=>Array.from(s).length,2,2),['🌊🌊','🌊…'])
 })
+
+import {shareURL} from '../media/links.js'
+import {clipLink,publicClipLink} from '../live/share.js'
+import {stuck as pilot} from '../markets/stuck.js'
+test('shares open branded app routes and keep metadata requests separate',()=>{
+ assert.equal(shareURL('post',42),'https://maxifriends.com/?post=42&thread=1')
+ assert.equal(shareURL('profile',42),'https://maxifriends.com/people/42')
+ assert.equal(shareURL('community',pilot.assetKey),'https://maxifriends.com/c/stuck/')
+ assert.equal(shareURL('community','solana:FOO'),'https://maxifriends.com/c/token/?asset=solana%3AFOO')
+ const clip=clipLink({video:'a'.repeat(32),start:0,length:15})
+ assert.equal(publicClipLink(clip),clip)
+ assert.throws(()=>publicClipLink('https://example.org'))
+ assert.throws(()=>shareURL('post','1&draft=1'))
+ assert.throws(()=>shareURL('community','sandbox:solana:FOO'))
+})

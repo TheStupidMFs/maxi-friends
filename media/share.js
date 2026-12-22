@@ -1,11 +1,6 @@
 import {paint,code,image,sizes,looks} from './design.js'
-const origin='https://maxi-friends-beta.foolyonsol.workers.dev'
-const urls={profile:'media/profile/',post:'p/',community:'media/community/'}
-export function publicURL(kind,id){
- const key=String(id)
- if(!Object.hasOwn(urls,kind)||!(kind==='community'?/^[a-z0-9-]{1,32}:[A-Za-z0-9._-]{2,120}$/.test(key)&&!/^.+:\.+$/.test(key):/^[1-9]\d{0,14}$/.test(key)))throw Error('Unavailable')
- return origin+'/'+urls[kind]+key.replace(':','/')
-}
+import {publicURL,shareURL} from './links.js'
+export {publicURL}
 const css=`
 :host{font:15px/1.4 Arial,sans-serif;color:#101936}*{box-sizing:border-box}
 dialog{background:#fffdf6;color:inherit;width:min(920px,96vw);border:0;padding:0;max-height:92dvh;overflow:auto;border-radius:24px;box-shadow:0 25px 100px #0c16375c}
@@ -56,7 +51,8 @@ export async function share(kind,id,extras={}){
    const r=await fetch(url+'/public.json',{credentials:'omit',cache:'no-store',signal:controller.signal})
    if(!r.ok)throw Error()
    data=await r.json()
-   if(!data.url?.startsWith(origin+'/'))throw Error()
+   if(data.url!==url)throw Error()
+   data.url=shareURL(kind,id)
   }
  }catch{
   if(!dialog.open)return
@@ -123,7 +119,7 @@ export async function share(kind,id,extras={}){
   skills.onclick=()=>{const active=$('textarea').value===data.skills;$('textarea').value=active?data.detail:data.skills;skills.textContent=active?'Use profile skills':'Use profile intro';update()}
  }
  for(const el of ['textarea','#cta','#code'])$(el).oninput=update
- $('#note').textContent=kind==='clip'?'This clip link may expire. Video exports animate the card only.':'Share the link for a public preview, or save your custom graphic.'
+ $('#note').textContent=kind==='clip'?'This clip link may expire. Video exports animate the card only.':'Copy the Maxi Friends link. Share the graphic separately for a custom preview.'
  task('#download',async()=>save(canvas,'-'+opts.shape+'.png'))
  task('#qr',async()=>save(art.qr,'-QR.png'))
  task('#file',async()=>{if(cached){await navigator.share({files:[cached]});count('Shares')}})
