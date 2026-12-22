@@ -349,8 +349,8 @@
         item('Live','/creator-studio/','Go live')+
         item('Boiler','/boiler/','Boiler Room')+
         '<div class="nav-section">Manage</div>'+
-        item('Markets','/desk/','MAXI Desk')+
         item('Membership','/membership/','My Membership')+
+        item('Markets','/desk/','MAXI Desk')+
         item('More','','Menu')
       if(!nav.querySelector('.mf-discover'))nav.insertAdjacentHTML('afterbegin','<div class="nav-section mf-discover">Discover</div>')
       nav.querySelector('a[href="/profile"]').after(extra)
