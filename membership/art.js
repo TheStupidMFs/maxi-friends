@@ -20,5 +20,5 @@ const rooms=[
 ]
 export function renderTools(){
  document.querySelector('#benefits .tiles').innerHTML=rooms.map(([href,name,text])=>
-  '<a href="'+href+'"><h3>'+name+' <span aria-hidden="true">→</span></h3><p>'+text+'</p></a>').join('')
+  '<a href="'+href+'"><h3>'+name+' <span aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span></h3><p>'+text+'</p></a>').join('')
 }
