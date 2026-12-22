@@ -1,0 +1,46 @@
+name: Deploy share previews
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['share-pages/**', '.github/workflows/share-previews.yml']
+permissions:
+  contents: read
+concurrency: share-maxifriends
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/*.mjs
+      - name: Install Pages CLI
+        run: npm install --prefix "$RUNNER_TEMP/preview" wrangler@4
+      - name: Configure only the share subdomain
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          project=maxifriends-share
+          domain=share.maxifriends.com
+          base="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          api() {
+            curl --silent --show-error --fail-with-body -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@"
+          }
+          if api "$base/$project" > "$RUNNER_TEMP/project.json"; then
+            jq -e '.result.domains | index("share.maxifriends.com") != null' "$RUNNER_TEMP/project.json" || { echo "Inspect existing project before using it"; exit 1; }
+          else
+            jq -e '.errors[] | select(.code == 8000007)' "$RUNNER_TEMP/project.json" || { jq '.errors' "$RUNNER_TEMP/project.json"; exit 1; }
+            api "$base" -d '{"name":"maxifriends-share","production_branch":"main"}' > "$RUNNER_TEMP/project.json"
+          fi
+          jq -er '.result.subdomain' "$RUNNER_TEMP/project.json"
+          "$RUNNER_TEMP/preview/node_modules/.bin/wrangler" pages deploy share-pages --project-name="$project" --branch=main
+          if ! jq -e '.result.domains | index("share.maxifriends.com")' "$RUNNER_TEMP/project.json"; then
+            api "$base/$project/domains" -d '{"name":"share.maxifriends.com"}' | jq -e '.result | {name,status}'
+          fi
