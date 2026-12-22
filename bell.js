@@ -1,5 +1,6 @@
+import {mission} from './moments/discovery.js'
 import {offerShift, markClockedIn} from './opening-shift.js?v=1'
-import {mountPulse} from './moments/floor.js?v=clear1'
+import {mountPulse} from './moments/floor.js?v=daily1'
 import {calendar} from './seasons/rules.js'
 const launchKey='maxi.hide.founding-class'
 let dismissed=false
@@ -49,13 +50,15 @@ function market(){
  return group((sorted.length?'Watchlist':'Markets')+' · 24h'+stamp,text.map(a=>anchor('/markets/?asset='+encodeURIComponent(a.id||a.symbol),a.symbol+'   $'+Number(a.priceUsd).toLocaleString('en-US',{maximumSignificantDigits:6})+'   '+(a.change24h>0?'+':'')+fmt(a.change24h)+'%')).join('')||anchor('/markets/','Check available market data'))
 }
 function showBrief(host,d){
- const jobs=group('Open work',d.jobs.slice(0,2).map(x=>anchor('/work',x.title+(x.project?' · '+x.project:''))).join(''))
- const people=group('People to meet',d.people.slice(0,2).map(x=>anchor('/people/'+x.id,x.name+' · '+(x.specialty||x.headline||'View profile'))).join(''))
+ const pick=mission(d,focus?.role,watched.length>0)
+ const jobs=group('Open work',d.jobs.filter(x=>pick.title!=='Open role · '+x.title).slice(0,2).map(x=>anchor('/work',x.title+(x.project?' · '+x.project:''))).join(''))
+ const people=group('People to meet',d.people.filter(x=>pick.url!=='/people/'+x.id).slice(0,2).map(x=>anchor('/people/'+x.id,x.name+' · '+(x.specialty||x.headline||'View profile'))).join(''))
  const events=group('Coming up',d.events.slice(0,2).map(x=>anchor('/calendar',x.title+' · '+x.day+' '+(x.time||'')+' '+(x.zone||''))).join(''))
  const updates=group('Boiler Room',ideas.slice(0,2).map(x=>anchor('/boiler/?id='+x.id,x.title+' · '+x.author)).join('')||anchor('/boiler/','Pitch an idea'))+group('Boardroom',anchor('/boardroom/','Explore projects & people')+anchor('/district/#projects','Review introductions')+anchor('/community/#wrapped','Your week in MAXI Wrapped'))
  const live=group('Live',anchor($('.maxi-live-watch')?.getAttribute('href')||'/live/',$('.maxi-live-watch strong')?.textContent||'Browse broadcasts'))
  const order={Builder:[updates,people,jobs,market(),events,live],Professional:[jobs,people,events,market(),updates,live],Creator:[live,updates,jobs,market(),people,events]}
- host.innerHTML='<div class="bell-grid">'+(order[focus?.role]||[market(),updates,jobs,people,events,live]).join('')+'</div><div class="bell-end">'+anchor('/shift/','Full briefing in MAXI HQ')+'<button data-bell="close">Shift notes</button></div>'
+ const next='<div class="daily-next"><div><small>Daily missions · '+pick.done+' of 3 done</small><strong>'+e(pick.title)+'</strong></div>'+anchor(pick.url,pick.label)+'</div>'
+ host.innerHTML=next+'<div class="bell-grid">'+(order[focus?.role]||[market(),updates,jobs,people,events,live]).join('')+'</div><div class="bell-end">'+anchor('/shift/#progressHQ','Update missions in HQ')+'<button data-bell="close">Shift notes</button></div>'
 }
 function showClose(host,d,brief){
  const today=d.items.find(x=>x.day===d.day)
@@ -82,7 +85,7 @@ async function loadPanel(el,mode){
  const host=el.querySelector('.bell-panel'),v=++version
  const hide=mode===el.dataset.view
  el.dataset.view=hide?'':mode
- for(const btn of el.querySelectorAll('[aria-expanded]'))btn.setAttribute('aria-expanded',String(!hide&&btn.dataset.bell===mode))
+ for(const btn of el.querySelectorAll('[data-bell][aria-expanded]'))btn.setAttribute('aria-expanded',String(!hide&&btn.dataset.bell===mode))
  host.hidden=hide
  if(hide){host.replaceChildren();return}
  host.innerHTML='<p role="status">Opening your '+(mode==='close'?'notes':'briefing')+'…</p>'

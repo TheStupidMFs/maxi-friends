@@ -1,3 +1,4 @@
+import {matchPost} from './moments/discovery.js'
 (()=>{
         const slug=location.pathname.match(/^\/c\/([a-z0-9][a-z0-9-]{2,31})\/?$/i)?.[1]?.toLowerCase()
         if(!slug||['stuck','token'].includes(slug))return
@@ -159,14 +160,6 @@ document.addEventListener('maxi:rank',({detail})=>{
   if(feed){feed.dataset.show='personal';sortFeed(feed)}
  }
 })
-function priority(card,r){
- const body=card.querySelector('p')?.textContent||''
- const watched=Array.from(body.toUpperCase().matchAll(/\$([A-Z0-9]{2,20})\b/g)).some(m=>stars.has(m[1]))
- const role=preference?.role
- const matches=role==='Creator'?!!card.querySelector('.floor-post-image'):
-  role==='Market watcher'?r.market:role==='Builder'||role==='Professional'?/hire|hiring|collab|design|project|looking for|building|launch/i.test(body):false
- return Number(watched)*2+Number(matches)
-}
 function sortFeed(feed){
  const mode=feed.dataset.show
  let count=0
@@ -177,7 +170,11 @@ function sortFeed(feed){
   c.classList.toggle('off-floor',!visible)
   if(visible)count++
   const value=[...c.querySelectorAll('.post-actions span')].reduce((n,x)=>n+(Number(x.textContent)||0),0)+(r.rows||[]).reduce((n,x)=>n+x.total,0)
-  c.style.order=mode==='hot'?-value:mode==='personal'?-priority(c,r):0
+  const meta=c.querySelector('.post-meta')
+  const match=mode==='personal'?matchPost(c.querySelector('p')?.textContent||'',stars,preference?.role,!!c.querySelector('.floor-post-image'),r.market,!!c.querySelector('.profile-peek-actions .following')):null
+  if(meta&&match?.reason)meta.dataset.mixReason=match.reason
+  else if(meta)delete meta.dataset.mixReason
+  c.style.order=mode==='hot'?-value:-(match?.score||0)
  }
  const tip=feed.querySelector('.floor-sort small')
  const filtered=!count&&(mode==='markets'||mode==='media')
@@ -295,6 +292,14 @@ function mount(){
   })
  }
 }
-let queued=false
-new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;mount()})}}).observe(document.body,{childList:true,subtree:true})
+// Recompute reasons when a follow changes without loading another page of posts.
+let queued=false,followChanged=false
+new MutationObserver(changes=>{
+ if(changes.some(x=>x.target.closest?.('.profile-peek-actions')))followChanged=true
+ if(!queued){queued=true;requestAnimationFrame(()=>{queued=false
+  mount()
+  const feed=followChanged&&$('.floor-main .feed[data-show="personal"]')
+  followChanged=false
+  if(feed)sortFeed(feed)
+ })}}).observe(document.body,{childList:true,subtree:true})
 mount()

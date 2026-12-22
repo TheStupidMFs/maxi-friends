@@ -275,3 +275,15 @@ dialog.floor-plan{border:0;padding:0;margin:auto;width:min(480px,94vw);max-width
 .floor-main .floor-next :is(a,button),.floor-main .floor-sort .reset-floor button{display:inline-flex;align-items:center;background:#edf2ff;color:#153ca6;font:700 14px/1.3 Arial;border:0;border-radius:12px;min-height:44px;padding:10px 14px;cursor:pointer;text-decoration:none}
 .floor-main .floor-next a{background:#153ec6;color:white}
 .floor-main .floor-sort .reset-floor{margin-top:8px}
+
+/* Show one reason only in the member's personalized feed. */
+.floor-main .post-meta[data-mix-reason]::after{
+ content:attr(data-mix-reason);display:block;max-width:100%;overflow-wrap:anywhere;
+ padding:3px 8px;font:700 12px/1.4 Arial;color:#163d9b;background:#edf3ff;border-radius:12px
+}
+.floor-main .floor-extras summary span.pulse-new{border-radius:18px;color:#142653;background:#ffe371;font-weight:700;padding:4px 9px}
+.bell .daily-next{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:16px 18px;background:#142f86;border-radius:16px;color:#fff;margin-bottom:18px}
+.bell .daily-next>div{flex:1 1 190px;min-width:0}
+.bell .daily-next small{color:#ffe467;letter-spacing:1px}
+.bell .daily-next strong{display:block;font:800 20px/1.2 Arial;letter-spacing:-.03em;overflow-wrap:anywhere;margin-top:5px}
+.bell .daily-next>a{background:#ffda32;color:#101f44;border-radius:12px;min-height:44px;padding:8px 14px;font-weight:700}
