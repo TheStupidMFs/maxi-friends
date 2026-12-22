@@ -276,6 +276,7 @@ async function init(el){
  }
  await refresh(el)
 }
+const about=document.getElementById('maxi-intro')
 function mount(){
  const floor=$('.floor-main')
  if(floor&&snapshot)move()
@@ -285,6 +286,7 @@ function mount(){
  el.className='bell'
  el.setAttribute('aria-label','Your daily Floor')
  floor.prepend(el)
+ if(about && !token() && location.pathname==='/')el.after(about)
  init(el)
 }
 let queued=false
