@@ -180,8 +180,17 @@ function sortFeed(feed){
   c.style.order=mode==='hot'?-value:mode==='personal'?-priority(c,r):0
  }
  const tip=feed.querySelector('.floor-sort small')
- const text=!count?'No matching posts here. Try Latest.':mode==='hot'?'Most interactions on loaded posts':''
+ const filtered=!count&&(mode==='markets'||mode==='media')
+ const text=filtered?'No '+(mode==='media'?'media':'market')+' posts in this batch.':mode==='hot'?'Most interactions on loaded posts':''
  if(tip.textContent!==text)tip.textContent=text
+ const reset=tip.parentElement.querySelector('.reset-floor')
+ if(filtered&&!reset){
+  const button=add(tip.parentElement,'reset-floor','<button type="button">Show latest posts</button>').firstElementChild
+  button.onclick=()=>{
+   const filter=$('.floor-main .floor-filter select')
+   if(filter){filter.value='latest';filter.dispatchEvent(new Event('change',{bubbles:true}));filter.focus({preventScroll:true})}
+  }
+ }else if(!filtered)reset?.remove()
 }
 let liveHosts=new Set()
 function markLive(){
@@ -209,7 +218,26 @@ function communityUpdates(feed){
   feed.prepend(row)
  }).catch(()=>{})
 }
+function offerNextStep(){
+ const card=$('.floor-main > .state-card')
+ if(!card||card.querySelector('.floor-next'))return
+ const following=card.textContent==='Follow builders to create your personal Floor feed.'
+ if(!following&&card.textContent!=='No Floor posts yet. Start the shift.')return
+ const row=add(card,'floor-next','<a href="/district/">Find people</a>')
+ if(following){
+  const btn=document.createElement('button')
+  btn.type='button'
+  btn.textContent='Back to For You'
+  btn.onclick=()=>{
+   const tab=$('.floor-main .floor-tabs button')
+   tab?.click()
+   tab?.focus({preventScroll:true})
+  }
+  row.append(btn)
+ }
+}
 function mount(){
+ offerNextStep()
  const box=$('.floor-main .floor-composer')
  if(box)composer(box)
  const feed=$('.floor-main .feed')

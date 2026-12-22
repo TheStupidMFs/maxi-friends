@@ -152,9 +152,9 @@ function render(el){
  const role=focus?.role==='Builder'?['My pitches','/boiler/?mine=1']:roles[focus?.role]
  const streak=Number(state?.streak||0),total=Number(state?.total||0),award=Number(state?.award||0)
  const date=pt({weekday:'short',month:'short',day:'numeric'})
- const title=active?streak+'-day streak':name?'Ready, '+name+'?':'Start your shift'
- const caption=active?total+(total===1?' shift':' shifts')+(award>0?' · +'+award+' MAXI Bucks today':''):identity&&streak?'Clock in to keep your '+streak+'-day streak.':'Clock in for your daily brief and rewards.'
- const cta=active?'Daily brief':identity?'Clock in':'Sign in to clock in'
+ const title=!identity?'Join the Floor':active?streak+'-day streak':name?'Ready, '+name+'?':'Start your shift'
+ const caption=!identity?'Browse for free. Sign in to post and follow people.':active?total+(total===1?' shift':' shifts')+(award>0?' · +'+award+' MAXI Bucks today':''):identity&&streak?'Clock in to keep your '+streak+'-day streak.':'Clock in for your daily brief.'
+ const cta=active?'Daily brief':identity?'Clock in':'Sign in or join'
  const topic=focus?.topic&&focus.topic!=='All'?'?topic='+encodeURIComponent(focus.topic):''
  el.dataset.view=''
  el.classList.remove('bell-rung')
