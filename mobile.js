@@ -74,11 +74,25 @@
    })
   }
  }
+ let signingIn=false
+ panel.addEventListener('close',()=>{
+  if(signingIn&&!token()&&!sessionStorage.getItem('maxi.guest.signin'))sessionStorage.removeItem('maxi.auth.return')
+  signingIn=false
+ })
  function signIn(){
+  signingIn=true
   if(!sessionStorage.getItem('maxi.auth.return'))sessionStorage.setItem('maxi.auth.return',location.pathname+location.search+location.hash)
   draw('Welcome to MAXI','<p>Already a member? Use your usual sign-in to keep your profile and benefits.</p><p class="hint">By signing in you confirm you’re 18+ and agree to the <a href="/terms/">Terms</a>. See our <a href="/privacy/">Privacy Policy</a> or <a href="/support/">get help</a>.</p>'+btn('v6wallet','Continue with wallet')+'<div id="otherMethods"></div><p class="hint">A different sign-in may create a second profile. Never share a seed phrase or a sign-in code.</p>'+btn('v6browse','Keep browsing','soft'))
   $('#v6wallet').onclick=()=>{sessionStorage.setItem('maxi.guest.signin','1');location.assign('/')}
-  $('#v6browse').onclick=()=>{sessionStorage.removeItem('maxi.auth.return');panel.close()}
+  $('#v6browse').onclick=()=>{
+   sessionStorage.removeItem('maxi.auth.return')
+   panel.close()
+   if(sessionStorage.getItem('maxi.guest.signin')){
+    sessionStorage.removeItem('maxi.guest.signin')
+    sessionStorage.removeItem('mf.pendingWatch')
+    location.replace('/')
+   }
+  }
   const host=$('#otherMethods')
   api('/access/methods').then(d=>{
    if(!host.isConnected||!panel.open)return
@@ -91,9 +105,9 @@
      window.google.accounts.id.renderButton(host.appendChild(document.createElement('div')),{type:'standard',size:'large',width:Math.min(340,host.clientWidth)})
     }
     if(window.google?.accounts)return google()
-    const js=document.createElement('script');js.src='https://accounts.google.com/gsi/client';js.onload=()=>google().catch(()=>note('Reopen sign-in to retry Google.'));document.head.append(js)
+    const js=document.createElement('script');js.src='https://accounts.google.com/gsi/client';js.onerror=()=>{if(host.isConnected)note('Google could not load. Try email or your wallet.')};js.onload=()=>google().catch(()=>note('Reopen sign-in to retry Google.'));document.head.append(js)
    }
-  }).catch(()=>{})
+  }).catch(()=>{if(host.isConnected)note('Email and Google sign-in are temporarily unavailable. Please try again shortly.')})
  }
  window.maxiSignIn=signIn
  const incoming=new URL(location.href).searchParams.get('invite')
@@ -246,11 +260,11 @@
   for(const f of panel.querySelectorAll('form'))f.onsubmit=ev=>{ev.preventDefault();action(f.querySelector('button'),async()=>review(await api('/access/cases',{report:Number(f.dataset.case),decision:f.querySelector('select').value,reason:f.querySelector('input').value})))}
  }
  const nav=menu.querySelector('nav')
- nav.insertAdjacentHTML('beforebegin','<div class="v6tools"><input type="search" placeholder="Find a page" aria-label="Find a page">'+btn('v6hub',account?'Account':'Sign in')+'</div><div id="v6short"></div>')
+ nav.insertAdjacentHTML('beforebegin','<div class="v6tools"><input type="search" placeholder="Find a page" aria-label="Find a page">'+btn('v6hub',account?'Settings':'Sign in')+'</div><div id="v6short"></div>')
  const search=menu.querySelector('input')
  const sheet=document.createElement('link')
  sheet.rel='stylesheet'
- sheet.href='/member-tools.css?v=4'
+ sheet.href='/member-tools.css?v=journey1'
  document.head.append(sheet)
  const links=new Map([...nav.querySelectorAll('a')].map(a=>[a.getAttribute('href'),a]))
  const shortcuts=[
@@ -261,11 +275,12 @@
   ['/membership/','Membership','Plans & billing','cancel subscription upgrade apple pay manage benefits']
  ]
  const groups=[
-  ['Account & rewards',['/wallet','/career','/shift/#bank','/shift/','/shift/#bot','/community/#wrapped','/seasons/']],
-  ['Markets & tracking',['/markets/','/markets/?watchlist=1','/community/#calls','/community/#alerts','/community/']],
-  ['Community',['/district/','/district/?panel=handshakes','/community/#circles','/holder-chat','/seasons/#audio']],
-  ['Work & creators',['/creator-studio/','/studio/','/calendar','/district/#projects','/seasons/#tasks','/work','/teams','/quick-find','/boardroom/','/boiler/']],
-  ['Help & more',['/support/','/coffee/','/terms/','/privacy/','https://x.com/maxifriendscom']]
+  ['Account & rewards',['/seasons/#store','/wallet','/career','/shift/#bank','/shift/#bot','/community/#wrapped','/seasons/']],
+  ['Markets & tracking',['/markets/','/markets/?watchlist=1','/seasons/#markets','/community/#calls','/community/#alerts','/community/']],
+  ['Community',['/','/district/','/district/?panel=handshakes','/community/#circles','/holder-chat','/seasons/#audio']],
+  ['Live & recordings',['/live/','/live/#clips','/creator-studio/drive/']],
+  ['Work & projects',['/calendar','/district/#projects','/seasons/#tasks','/work','/teams','/quick-find','/boardroom/','/boiler/']],
+  ['Help & more',['/support/','/billing/','/coffee/','/terms/','/privacy/','https://x.com/maxifriendscom']]
  ]
  function extra(path,title,icon){
   const a=links.get(icon).cloneNode(true)
@@ -279,14 +294,21 @@
  const quick=document.createElement('div'),plus=document.createElement('div')
  quick.className='mt-quick'
  plus.className='mt-plus'
- plus.innerHTML='<strong>MAXI<span>+</span></strong>'
+ plus.innerHTML='<strong>Tools &amp; membership</strong>'
  nav.prepend(quick,plus)
  for(const path of ['/profile','/inbox','/alerts'])quick.append(links.get(path))
- for(const [path,label,hint,keywords] of shortcuts){
+ const tools=[
+  shortcuts[0],shortcuts[1],
+  ['/studio/','Brand tools','Design a post','creator studio media kit brand graphics create content'],
+  ['/creator-studio/','Go live','Set up OBS','creator studio stream key broadcast streaming simulcast'],
+  ['/shift/','MAXI HQ','Rewards & business','bucks time clock business licenses team dashboard'],
+  shortcuts[4]
+ ]
+ for(const [path,label,hint,keywords] of tools){
   const a=links.get(path)
   if(!a)continue
-  if(path==='/desk/')a.style.gridColumn='1 / -1'
-  a.dataset.keywords='maxi+ '+keywords
+
+  a.dataset.keywords=keywords
   a.insertAdjacentHTML('beforeend','<small>'+hint+'</small>')
   plus.append(a)
  }
@@ -302,7 +324,7 @@
  const result=$('#v6short')
  result.setAttribute('role','status')
  search.placeholder='Find a tool or page'
- const terms={'/studio/':'maxi studio personal branding graphics creator media kit design weekly planner drafts','/alerts':'notifications messages mentions settings','/wallet':'wallet access nft holder','/profile':'account bio profile settings','/inbox':'chat direct messages dm','/membership/':'subscription billing cancel upgrade payments','/district/':'network people talent jobs hiring','/markets/':'charts tokens prices crypto'}
+ const terms={'/':'home feed timeline posts','/live/':'watch streams live video','/live/#clips':'recording highlights','/creator-studio/drive/':'save google drive livestream recording automatic upload obs','/boardroom/':'boardroom directory','/boiler/':'ideas feedback pitch','/quick-find':'quick find','/seasons/#store':'customize badges styles','/seasons/#markets':'wallet calls sentiment','/shift/#bank':'balance transaction clock in rewards','/inbox':'chat inbox direct messages dm','/studio/':'maxi studio personal branding graphics creator media kit design weekly planner drafts','/alerts':'notifications messages mentions settings','/wallet':'wallet access nft holder','/profile':'account bio profile settings','/membership/':'maxi+ subscription billing cancel upgrade payments','/district/':'network people talent jobs hiring','/markets/':'charts tokens prices crypto'}
  for(const [path,words] of Object.entries(terms)){
   const link=links.get(path)
   if(link)link.dataset.keywords=[link.dataset.keywords,words].join(' ')
@@ -322,10 +344,17 @@
     else if(g.dataset.wasOpen){g.open=g.dataset.wasOpen==='true';delete g.dataset.wasOpen}
    }
   }
-  result.textContent=found?'':'No matches. Try billing, badges or alerts.'
+  result.textContent=found?'':'No matches. Try “podcast”, “live” or “billing”.'
+  menu.classList.toggle('has-search',!!term)
   menu.scrollTop=0
  }
  menu.addEventListener('close',()=>{for(const g of nav.querySelectorAll('details')){delete g.dataset.wasOpen;g.open=false}})
+ search.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&search.value){event.preventDefault();search.value='';search.oninput();return}
+  if(event.key!=='Enter'||!search.value.trim()||event.isComposing)return
+  const matches=nav.querySelectorAll('a:not([hidden]),button:not([hidden])')
+  if(matches.length===1){event.preventDefault();matches[0].click()}
+ })
  const host=$('main:is(#desk,#membership,#cm)')
  if(host&&/^\/(desk|membership|seasons)\/?$/.test(location.pathname)){
   const rail=document.createElement('nav')
@@ -377,7 +406,9 @@
    found||=on;a.classList.toggle('selected',on)
    if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
   }
-  $('.mf-bottom button')?.classList.toggle('selected',!found)
+  const more=$('.mf-bottom button')
+  more?.classList.toggle('selected',!found)
+  if(more){if(found)more.removeAttribute('aria-current');else more.setAttribute('aria-current','page')}
  }
  let lastPending=0,pendingTotal=0
  async function refresh(){

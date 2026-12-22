@@ -42,7 +42,7 @@
         <img src="/assets/Icy.jpg" alt=""><img src="/assets/Fooly.jpg" alt=""><img src="/assets/konrad.jpg" alt="">
       </div>
       <h2 id="guest-auth-title" tabindex="-1" autofocus>Join the <em>Floor.</em></h2>
-      <p id="guest-auth-info">Connect your Solana wallet to post, follow friends and save your watchlist.</p>
+      <p id="guest-auth-info">Sign in with Google, email or your wallet to join the conversation.</p>
       <button class="guest-auth-primary" type="button">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14q0 2 2 2h15v-5m0-9v4m1 0h-5a2.5 2.5 0 0 0 0 5h5z"/></svg>
         Sign in with wallet
@@ -87,6 +87,18 @@
     const signinMode = isGuest() && sessionStorage.getItem(SIGNIN_KEY) && location.pathname === '/';
     document.body.classList.toggle('maxi-wallet-signin', Boolean(signinMode));
 
+    if (signinMode && window.maxiSignIn) {
+      const wallet = document.querySelector('.mf-entrance .mf-entry > button.mf-enter');
+      if (wallet && !document.getElementById('mf-use-account')) {
+        const other = document.createElement('button');
+        other.id = 'mf-use-account';
+        other.type = 'button';
+        other.textContent = 'More sign-in options';
+        other.style.cssText = 'border:0;border-radius:12px;padding:14px;background:#173ec7;color:white;font-weight:700;cursor:pointer;width:100%';
+        other.onclick = showPrompt;
+        wallet.after(other);
+      }
+    }
     if (isGuest() && protectedRoutes.test(location.pathname)) {
       sessionStorage.setItem(RETURN_KEY, location.pathname + location.search + location.hash);
       sessionStorage.setItem(SIGNIN_KEY, '1');
@@ -142,6 +154,7 @@
     if (protectedRoutes.test(href) || protectedSelector || protectedAction.test(label)) {
       event.preventDefault();
       event.stopPropagation();
+      if(protectedRoutes.test(href)&&target.origin===location.origin)sessionStorage.setItem(RETURN_KEY,href)
       if(target.closest('.mf-menu'))target.closest('.mf-menu').close()
       showPrompt();
     }

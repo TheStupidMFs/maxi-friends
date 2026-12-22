@@ -250,7 +250,7 @@ async function route(keep=false,posted=false){
   },60000)
  }catch(err){
   if(keep&&draft&&seq===generation&&!/unavailable|sign in/i.test(err.message)){notify(err.message);return}
-  if(seq===generation)view.innerHTML=intro('Couldn’t load this view',err.message,btn('refresh','Retry'))+link('#radar','Back to Radar')
+  if(seq===generation)view.innerHTML=intro('Couldn’t load this view',window.MF.viewError(err),btn('refresh','Retry'))+link('#radar','Back to Radar')
  }
 }
 function navigate(hash){

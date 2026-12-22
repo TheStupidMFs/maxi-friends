@@ -188,7 +188,7 @@ async function load(current){
 
   await briefing(v)
  }catch(err){
-  if(v===version)root.innerHTML=block('Desk unavailable',empty(err.message)+'<button class="btn" id="retry">Try again</button> '+btn('/','Back to Floor'))
+  if(v===version)root.innerHTML=block('MAXI HQ unavailable',empty(window.MF.viewError(err))+'<button class="btn" id="retry">Try again</button> '+btn('/','Back to Floor'))
  }
 }
 root.onclick=async ev=>{

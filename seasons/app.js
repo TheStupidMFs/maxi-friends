@@ -84,7 +84,7 @@ async function route(keep=false){
   draw(n)
   if(keep)scrollTo(0,before)
  }catch(err){
-  if(n===seq)view.innerHTML=intro('Couldn’t open '+label,err.message,btn('refresh','Try again'))+link('#season','Back to Seasons')
+  if(n===seq)view.innerHTML=intro('Couldn’t open '+label,window.MF.viewError(err),btn('refresh','Try again'))+link('#season','Back to Seasons')
  }
 }
 const warnings={

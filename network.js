@@ -63,8 +63,13 @@
     ['My Membership','/membership/',icons.Membership],
     ['MAXI Desk','/desk/','M3 4h18v16H3zM3 10h18M11 10v10'],
     ['MAXI Studio','/studio/record/',icons.Studio],
+    ['The Floor','/',icons.Floor],
+    ['Watch live','/live/',icons.Live],
+    ['Clips','/live/#clips',icons.Live],
+    ['Save a stream to Drive','/creator-studio/drive/',icons.Live],
+    ['Billing & refunds','/billing/',icons.Membership],
     ['Help & support','/support/','M3 13v-2a9 9 0 0 1 18 0v5q0 5-6 5h-3M3 11h4v6H5q-2 0-2-2zM21 11h-4v6h3'],
-    ['Inbox','/inbox',icons.Inbox],
+    ['Messages','/inbox',icons.Inbox],
     ['Notifications','/alerts','M5 10a7 7 0 1 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
     ['Holder chat','/holder-chat','M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3'],
     ['My progress','/career',icons.Seasons],
@@ -81,7 +86,7 @@
     ['MAXI Radar','/community/',icons.Radar],
     ['Circles','/community/#circles',icons.Network],
     ['Convictions','/community/#calls',icons.Markets],
-    ['Boardroom','/boardroom/',icons.Boardroom],
+    ['Project directory','/boardroom/',icons.Boardroom],
     ['Boiler Room','/boiler/',icons.Boiler],
     ['Markets','/markets/',icons.Markets],
     ['Network','/district/','M4 21V5h10v16M14 9h6v12M2 21h20M8 9h2M8 13h2'],
@@ -89,10 +94,10 @@
     ['Watchlist','/markets/?watchlist=1',icons.Watchlist],
     ['Radar alerts','/community/#alerts','M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
     ['Work','/work','M3 7h18v13H3zM9 7V4h6v3M3 11q9 5 18 0M12 13v2'],
-    ['Quick Find','/quick-find','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7z'],
+    ['Find people','/quick-find','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7z'],
     ['Teams','/teams','M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20a7 6 0 0 1 14 0M17 4a4 4 0 0 1 0 8m1 3q4 1 4 5'],
     ['Brand tools','/studio/','M4 20l4-1L21 6l-3-3L5 16zM13 4H3v17h17v-9'],
-    ['Creator Studio','/creator-studio/','M3 5h13v14H3zM16 10l6-4v12l-6-4M7 9l4 3-4 3z'],
+    ['Go live','/creator-studio/','M3 5h13v14H3zM16 10l6-4v12l-6-4M7 9l4 3-4 3z'],
     ['Terms of Service','/terms/','M5 3h10l4 4v14H5zM14 3v6h5M9 12h6m-6 4h4'],
     ['Privacy Policy','/privacy/','M12 2l9 4v5q-1 8-9 11-8-3-9-11V6zM8 12l3 3 5-6'],
     ['Follow us on X','https://x.com/maxifriendscom','M3 3h5l13 18h-5zM20 3l-7.1 8M4 21l7.2-8'],
@@ -120,6 +125,19 @@
   grip.addEventListener('pointerup',e=>{if(drag!=null&&e.clientY-drag>65)menu.close()})
   menu.addEventListener('close',()=>{drag=null;menu.style.transform=''})
   document.body.append(menu)
+  if(!document.querySelector('script[src^="/gather.js"]'))menu.querySelector('.gs-menu')?.remove()
+  // Keep guest sign-in in context even on pages outside the Floor app.
+  document.addEventListener('click',event=>{
+    const a=event.target.closest('a[href]')
+    if(!a||token()||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||
+       a.target==='_blank'||a.origin!==location.origin||!window.maxiSignIn)return
+    if(!/^\/(inbox|holder-chat|profile|career|wallet|alerts|clock-in|creator-studio)(\/|$)/.test(a.pathname))return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    if(menu.open)menu.close()
+    sessionStorage.setItem('maxi.auth.return',a.pathname+a.search+a.hash)
+    window.maxiSignIn()
+  },true)
   document.addEventListener('click',e=>{
     if(e.target.closest('[data-more]')){
       e.preventDefault()
@@ -155,6 +173,7 @@
         if(a===current)a.setAttribute('aria-current','page')
         else a.removeAttribute('aria-current')
       }
+      menu.querySelectorAll('details').forEach(g=>g.open=!!current&&current.pathname!=='/'&&g.contains(current))
       menu.showModal()
       menu.scrollTop=0
     }
@@ -271,10 +290,12 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=record7'
+  controls.src='/mobile.js?v=journey1'
   controls.defer=true
   document.head.append(controls)
-  window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
+  const viewError=err=>err instanceof TypeError||err instanceof SyntaxError||err instanceof ReferenceError||err?.name==='AbortError'
+    ? 'We couldn’t load this section. Check your connection and try again.' : err.message
+  window.MF={viewError,coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
   const motion=document.createElement('link')
   motion.rel='stylesheet';motion.href='/moments/moments.css?v=clear1'
   document.head.append(motion)
@@ -321,10 +342,10 @@
         item('Studio','/studio/record/','MAXI Studio')+
         item('Coffee','/coffee/','MAXI Coffee')+
         '<div class="nav-section">Community</div>'+
-        item('Network','/district/','People &amp; teams')+
+        item('Network','/district/','Network')+
         item('Seasons','/seasons/','MAXI Seasons')+
         item('Radar','/community/','MAXI Radar')+
-        item('Boiler','/boiler/','Ideas &amp; feedback')+
+        item('Boiler','/boiler/','Boiler Room')+
         item('Boardroom','/boardroom/','Project directory')+
         item('Inbox','/inbox','Messages')+item('More','','Menu')
       nav.querySelector('a[href="/profile"]').after(extra)
@@ -332,7 +353,7 @@
       extra.querySelector('[href="/boardroom/"]').title='Boardroom · Browse projects and request introductions'
       const sidebar=nav.closest('.sidebar')
       const labels={
-        '/':'Home feed','/profile':'My profile','/alerts':'Notifications','/holder-chat':'Holder chat',
+        '/':'The Floor','/profile':'My profile','/alerts':'Notifications','/holder-chat':'Holder chat',
         '/career':'My progress','/calendar':'Calendar','/wallet':'Wallet & access'
       }
       for(const [href,label] of Object.entries(labels)){
@@ -348,6 +369,11 @@
       for(const el of nav.querySelectorAll('.mf-extra .mf-item')){
         el.setAttribute('aria-label',el.textContent)
       }
+    }
+    const network=nav?.querySelector('.mf-extra [href="/district/"]')
+    if(network&&/^\/(work|teams|quick-find)(?:\/|$)/.test(location.pathname)){
+      network.classList.add('selected')
+      network.setAttribute('aria-current','location')
     }
     const messages=nav?.querySelector('.mf-extra [href="/inbox"]')
     if(messages){

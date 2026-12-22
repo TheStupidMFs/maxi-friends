@@ -335,4 +335,7 @@ async function episode(id){
  e.markers.forEach((m,i)=>on('seek'+i,()=>$('watch').src='https://www.youtube-nocookie.com/embed/'+e.video+'?start='+m.time+'&autoplay=1'))
  on('share',async()=>{if(navigator.share)return navigator.share({title:e.title,url:location.href});await navigator.clipboard.writeText(location.href);say('Episode link copied.')})
 }
-home().catch(e=>{root.innerHTML=back+'<h1>Creator Studio</h1><p>'+esc(e.message)+'</p><a class="primary" href="/membership/">My membership</a>'})
+home().catch(e=>{
+ root.innerHTML=back+'<h1>MAXI Studio</h1><p>'+esc(e instanceof TypeError?'We couldn’t load the studio. Check your connection and try again.':e.message)+'</p>'+btn('retry','Try again','primary')+' <a href="/membership/">My membership</a>'
+ on('retry',()=>location.reload())
+})

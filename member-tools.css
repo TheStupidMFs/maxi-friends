@@ -55,3 +55,33 @@ body a.cm-short:is([href="/community/#profile"],[href^="/community/#calls?owner=
  body:has(main:is(#membership,#desk)) header .gift{white-space:nowrap;margin:0}
 }
 #membership nav.mt-rail{margin-top:12px}#membership .plus-choices:has(button:nth-child(4)) button{flex-basis:42%;text-align:center;min-height:44px}
+
+/* One row of member destinations, even when labels wrap on small phones. */
+body main nav.mt-rail{grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch}
+body main nav.mt-rail a{min-width:0;white-space:normal;text-align:center;overflow-wrap:anywhere}
+body main nav.mt-rail svg{flex:none}
+@media(max-width:920px){body main nav.mt-rail a{flex-direction:column;gap:4px;padding:7px 1px;font-size:clamp(10px,2.8vw,13px)}}
+@media(max-width:420px){body main nav.mt-rail{gap:1px;padding:3px}body main nav.mt-rail a{font-size:10px;letter-spacing:-.03em}}
+body dialog.mf-grouped.mf-menu .mt-plus{background:#122c77;padding:10px;gap:6px}
+body dialog.mf-grouped.mf-menu .mt-plus>strong{font:700 11px/1.2 system-ui;text-transform:uppercase;letter-spacing:.09em;color:#ffdf50}
+body dialog.mf-grouped.mf-menu .mt-plus a:nth-child(n){min-width:0;grid-template-columns:20px minmax(0,1fr);background:#ffffff17;border:1px solid #ffffff14;font-size:13px;letter-spacing:-.015em;line-height:1.2;padding:9px 8px}
+body dialog.mf-grouped.mf-menu .mt-plus a:hover{background:#ffffff2a}
+body dialog.mf-grouped.mf-menu .mt-plus small{color:#e4ebff}
+body dialog.mf-grouped.mf-menu nav{overflow:visible;padding:0}
+body dialog.mf-grouped.mf-menu nav>details:has([aria-current=page]) summary{color:#153dc9}
+body dialog.mf-grouped.mf-menu.has-search .mt-plus,body dialog.mf-grouped.mf-menu.has-search .mt-quick{grid-template-columns:1fr}
+body dialog.mf-grouped.mf-menu.has-search .mt-quick a:nth-child(n){flex-direction:row;justify-content:flex-start;padding-inline:12px}
+body dialog.mf-grouped.mf-menu.has-search .mt-plus small{grid-column:2}
+@media(max-width:370px){
+ body dialog.mf-grouped.mf-menu .mt-plus a:nth-child(n){padding:7px 4px;gap:4px;font-size:12px;grid-template-columns:16px minmax(0,1fr)}
+ body dialog.mf-grouped.mf-menu .mt-plus svg{width:16px}
+ body dialog.mf-grouped.mf-menu h2:before{display:none}
+}
+body>header:has(#tier) [data-more]{background:#e9efff;color:#1437a7;min-height:42px;padding:8px 11px}
+@media(max-width:560px){body>header:has(#tier) .studio-desk{display:none}body>header:has(#tier) strong{font-size:16px}body>header:has(#tier){padding:10px;gap:6px}}
+@media(max-width:360px){body>header:has(#tier) img{width:52px}body>header:has(#tier) strong{font-size:14px}}
+
+@media(max-width:740px){
+ #workspace nav[aria-label="Studio"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #workspace nav[aria-label="Studio"]>*{padding:10px 2px;min-height:44px;text-align:center;align-content:center;font-size:14px}
+}

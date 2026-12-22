@@ -33,10 +33,15 @@ function quota(){
  $('make').disabled=left===0||writing
  $('make').textContent=writing?'Preparing drafts…':left?'Create content pack':'Monthly limit reached'
 }
-function show(id){
+function currentTab(){
+ const id=location.hash.slice(1)
+ return ['create','brand','week','insights','press'].includes(id)?id:'create'
+}
+function show(id,push=true){
+ if(push&&currentTab()!==id)history.pushState(history.state,'','#'+id)
  const locked=!state.premium&&['week','insights','press'].includes(id)
  for(const key of ['create','week','insights','press','brand','upgrade'])$(key).hidden=key!==(locked?'upgrade':id)
- for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.go===id?'page':'false')
+ for(const b of document.querySelectorAll('nav [data-go]'))b.setAttribute('aria-current',b.dataset.go===id?'page':'false')
  if(id==='press'&&!locked)press()
  window.scrollTo(0,0)
 }
@@ -316,6 +321,7 @@ async function boot(){
    if(r.ok){const data=await r.json();$('idea').value=clip(data.detail||data.headline||'',260)}
   }catch{}
  }
- $('loading').hidden=true;$('workspace').hidden=false;show(location.hash==='#insights'?'insights':'create')
+ $('loading').hidden=true;$('workspace').hidden=false;show(currentTab(),false)
+ window.addEventListener('hashchange',()=>show(currentTab(),false))
 }
 boot().catch(err=>{console.warn('Studio load failed',err.message);$('loading').innerHTML='<h1>Studio unavailable</h1><p>Your drafts have not been changed.</p><button id="retry">Try again</button> <a href="/">Back to Floor</a>';$('retry').onclick=()=>location.reload()})
