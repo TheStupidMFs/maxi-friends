@@ -33,3 +33,24 @@ test('public preview gateway limits paths, preserves privacy and serves branded 
  assert.equal((await get('/p/4')).status,404)
  assert.equal((await get('/p/5')).status,502)
 })
+
+import {checkedPreview} from '../media/links.js'
+test('only a validated, reachable branded preview replaces the direct link',async t=>{
+ const direct='https://maxifriends.com/?post=3&thread=1'
+ let response
+ t.mock.method(globalThis,'fetch',async (url,init)=>{
+  assert.equal(url,base+'/p/3')
+  assert.equal(init.method,'HEAD')
+  assert.equal(init.credentials,'omit')
+  if(!response)throw Error('Offline')
+  return response
+ })
+ const resolve=()=>checkedPreview(origin+'/p/3',direct)
+ assert.equal(await resolve(),direct)
+ response=new Response(null,{status:200,headers:{'content-type':'text/html'}})
+ assert.equal(await resolve(),direct)
+ response.headers.set('x-maxi-preview','1')
+ assert.equal(await resolve(),base+'/p/3')
+ response=new Response(null,{status:404,headers:response.headers})
+ assert.equal(await resolve(),direct)
+})

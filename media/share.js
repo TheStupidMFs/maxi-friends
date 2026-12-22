@@ -1,5 +1,6 @@
 import {paint,code,image,sizes,looks} from './design.js'
-import {publicURL,shareURL} from './links.js'
+import {clipPreviewURL} from '../live/share.js'
+import {publicURL,shareURL,checkedPreview} from './links.js'
 export {publicURL}
 const css=`
 :host{font:15px/1.4 Arial,sans-serif;color:#101936}*{box-sizing:border-box}
@@ -45,14 +46,14 @@ export async function share(kind,id,extras={}){
  let data
  const timer=setTimeout(()=>controller.abort(),8500)
  try{
-  if(kind==='clip')data={url:extras.url,author:extras.author,label:'LIVE CLIP',headline:'Watch the replay',detail:extras.length+' seconds on MAXI Live',title:'MAXI Live · '+extras.author}
+  if(kind==='clip')data={url:await checkedPreview(clipPreviewURL(extras.url),extras.url),author:extras.author,label:'LIVE CLIP',headline:'Watch the replay',detail:extras.length+' seconds on MAXI Live',title:'MAXI Live · '+extras.author}
   else{
    const url=publicURL(kind,id)
    const r=await fetch(url+'/public.json',{credentials:'omit',cache:'no-store',signal:controller.signal})
    if(!r.ok)throw Error()
    data=await r.json()
    if(data.url!==url)throw Error()
-   data.url=shareURL(kind,id)
+   data.url=await checkedPreview(url,shareURL(kind,id))
   }
  }catch{
   if(!dialog.open)return

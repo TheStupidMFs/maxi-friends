@@ -1,3 +1,4 @@
+import {checkedPreview} from '../media/links.js'
 const base='https://maxifriends.com/live/clip/?id='
 export function clipLink({video,start,length}){
   if(!/^[a-f0-9]{32}$/.test(video)||!Number.isSafeInteger(start)||start<0||!Number.isInteger(length)||length<5||length>60)throw Error('Invalid clip')
@@ -16,6 +17,11 @@ export function publicClipLink(link){
 // Legacy social cards remain reachable, separate from the clipboard URL.
 export function clipPreviewURL(link){
   return 'https://maxi-friends-beta.foolyonsol.workers.dev/media/clip/'+publicClipLink(link).slice(base.length)
+}
+export function readyClipLink(link){
+  let current=publicClipLink(link)
+  checkedPreview(clipPreviewURL(link),link).then(value=>{current=value})
+  return ()=>current
 }
 export async function copyLink(url,button,status){
   try{
