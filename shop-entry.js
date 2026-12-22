@@ -9,8 +9,8 @@
   if(!desk||!post)return
   const banner=document.createElement('div')
   banner.className='work-banner'
-  banner.innerHTML=`<div><small>MAXI FRIENDS</small><h1>Work</h1><p>Meet creators and plan projects in Inbox.</p>
-    <div><button>Post a job</button><button>Share an offer</button></div></div><img alt="" src="/shop/dash.svg">`
+  banner.innerHTML=`<div><small>MAXI FRIENDS</small><h1>Work</h1><p>Find a job or offer your services.</p>
+    <div><button>Post a job</button><button>Share an offer</button></div></div>`
   const panel=document.createElement('div')
   panel.className='work-offers'
   const root=panel.attachShadow({mode:'open'})

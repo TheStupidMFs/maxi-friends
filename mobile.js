@@ -264,7 +264,7 @@
  const search=menu.querySelector('input')
  const sheet=document.createElement('link')
  sheet.rel='stylesheet'
- sheet.href='/member-tools.css?v=journey1'
+ sheet.href='/member-tools.css?v=paths2'
  document.head.append(sheet)
  const links=new Map([...nav.querySelectorAll('a')].map(a=>[a.getAttribute('href'),a]))
  const shortcuts=[
@@ -275,12 +275,10 @@
   ['/membership/','Membership','Plans & billing','cancel subscription upgrade apple pay manage benefits']
  ]
  const groups=[
-  ['Account & rewards',['/seasons/#store','/wallet','/career','/shift/#bank','/shift/#bot','/community/#wrapped','/seasons/']],
-  ['Markets & tracking',['/markets/','/markets/?watchlist=1','/seasons/#markets','/community/#calls','/community/#alerts','/community/']],
-  ['Community',['/','/district/','/district/?panel=handshakes','/community/#circles','/holder-chat','/seasons/#audio']],
-  ['Live & recordings',['/live/','/live/#clips','/creator-studio/drive/']],
-  ['Work & projects',['/calendar','/district/#projects','/seasons/#tasks','/work','/teams','/quick-find','/boardroom/','/boiler/']],
-  ['Help & more',['/support/','/billing/','/coffee/','/terms/','/privacy/','https://x.com/maxifriendscom']]
+  ['Discover','The Floor, markets and live streams',['/','/markets/','/markets/?watchlist=1','/live/','/live/#clips','/seasons/#audio','/community/#calls','/seasons/','/coffee/']],
+  ['Connect','People, communities and work',['/district/','/quick-find','/district/?panel=handshakes','/community/','/community/#circles','/holder-chat','/teams','/boardroom/','/work','/seasons/#tasks','/district/#projects']],
+  ['Create','Design a post, record or go live',['/studio/','/studio/record/','/creator-studio/','/creator-studio/drive/','/boiler/']],
+  ['Manage','Membership, rewards and tools',['/membership/','/billing/','/desk/','/shift/','/shift/#bank','/wallet','/calendar','/career','/seasons/#store','/seasons/#markets','/community/#alerts','/community/#wrapped','/shift/#bot']]
  ]
  function extra(path,title,icon){
   const a=links.get(icon).cloneNode(true)
@@ -291,49 +289,54 @@
  extra('/seasons/#markets','Analytics','/markets/')
  extra('/seasons/#store','Profile store','/profile')
  extra('/shift/#bank','MAXI Bucks history','/wallet')
- const quick=document.createElement('div'),plus=document.createElement('div')
+ const quick=document.createElement('div')
  quick.className='mt-quick'
- plus.className='mt-plus'
- plus.innerHTML='<strong>Tools &amp; membership</strong>'
- nav.prepend(quick,plus)
+ nav.prepend(quick)
  for(const path of ['/profile','/inbox','/alerts'])quick.append(links.get(path))
  const tools=[
-  shortcuts[0],shortcuts[1],
+  ...shortcuts,
   ['/studio/','Brand tools','Design a post','creator studio media kit brand graphics create content'],
   ['/creator-studio/','Go live','Set up OBS','creator studio stream key broadcast streaming simulcast'],
-  ['/shift/','MAXI HQ','Rewards & business','bucks time clock business licenses team dashboard'],
-  shortcuts[4]
+  ['/shift/','MAXI HQ','Rewards & business','bucks time clock business licenses team dashboard']
  ]
  for(const [path,label,hint,keywords] of tools){
   const a=links.get(path)
   if(!a)continue
-
   a.dataset.keywords=keywords
   a.insertAdjacentHTML('beforeend','<small>'+hint+'</small>')
-  plus.append(a)
  }
- for(const [name,paths] of groups){
+ for(const [name,hint,paths] of groups){
   const group=document.createElement('details')
-  group.innerHTML='<summary>'+e(name)+'</summary>'
+  group.innerHTML='<summary><span>'+e(name)+'<small>'+e(hint)+'</small></span></summary>'
   group.firstChild.prepend(links.get(paths[0]).querySelector('svg').cloneNode(true))
   for(const path of paths)if(links.has(path))group.append(links.get(path))
-  if(name==='Community'&&menu.querySelector('.gs-menu'))group.append(menu.querySelector('.gs-menu'))
+  if(name==='Connect'&&menu.querySelector('.gs-menu'))group.append(menu.querySelector('.gs-menu'))
   nav.append(group)
  }
+ const footer=document.createElement('div')
+ footer.className='mt-help'
+ for(const path of ['/support/','/terms/','/privacy/','https://x.com/maxifriendscom'])footer.append(links.get(path))
+ nav.append(footer)
  menu.classList.add('mf-grouped')
  const result=$('#v6short')
  result.setAttribute('role','status')
  search.placeholder='Find a tool or page'
- const terms={'/':'home feed timeline posts','/live/':'watch streams live video','/live/#clips':'recording highlights','/creator-studio/drive/':'save google drive livestream recording automatic upload obs','/boardroom/':'boardroom directory','/boiler/':'ideas feedback pitch','/quick-find':'quick find','/seasons/#store':'customize badges styles','/seasons/#markets':'wallet calls sentiment','/shift/#bank':'balance transaction clock in rewards','/inbox':'chat inbox direct messages dm','/studio/':'maxi studio personal branding graphics creator media kit design weekly planner drafts','/alerts':'notifications messages mentions settings','/wallet':'wallet access nft holder','/profile':'account bio profile settings','/membership/':'maxi+ subscription billing cancel upgrade payments','/district/':'network people talent jobs hiring','/markets/':'charts tokens prices crypto'}
+ const terms={'/':'home feed timeline posts','/live/':'watch streams live video','/live/#clips':'recording highlights','/creator-studio/drive/':'save google drive livestream recording automatic upload obs','/district/#projects':'my projects pitches collaborations','/boardroom/':'boardroom directory','/boiler/':'ideas feedback pitch','/quick-find':'quick find','/seasons/#store':'customize badges styles','/seasons/#markets':'wallet calls sentiment','/shift/#bank':'balance transaction clock in rewards','/inbox':'chat inbox direct messages dm','/studio/':'maxi studio personal branding graphics creator media kit design weekly planner drafts','/alerts':'notifications messages mentions settings','/wallet':'wallet access nft holder','/profile':'account bio profile settings','/membership/':'maxi+ subscription billing cancel upgrade payments','/district/':'network people talent jobs hiring','/markets/':'charts tokens prices crypto'}
  for(const [path,words] of Object.entries(terms)){
   const link=links.get(path)
   if(link)link.dataset.keywords=[link.dataset.keywords,words].join(' ')
  }
+ nav.addEventListener('toggle',event=>{
+  const group=event.target
+  if(group.tagName!=='DETAILS'||!group.open||search.value.trim()||!menu.open)return
+  for(const other of nav.querySelectorAll('details[open]'))if(other!==group)other.open=false
+  group.querySelector('summary').scrollIntoView({block:'nearest'})
+ },true)
  search.oninput=()=>{
   const term=search.value.trim().toLowerCase()
   let found=0
   for(const a of nav.querySelectorAll('a,button')){
-   const words=[a.textContent,a.dataset.keywords,a.closest('details')?.querySelector('summary').textContent].join(' ').toLowerCase()
+   const words=[a.textContent,a.dataset.keywords,a.closest('details')?.querySelector('summary span')?.firstChild.textContent].join(' ').toLowerCase()
    a.hidden=!term.split(/\s+/).every(w=>words.includes(w))
    if(!a.hidden)found++
   }

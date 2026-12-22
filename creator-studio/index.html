@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#fffaf1">
-  <title>Creator Studio — Maxi Friends</title>
+  <title>Go live — Maxi Friends</title>
   <meta name="description" content="Set up OBS and manage a Maxi Friends live broadcast.">
 
   <link rel="stylesheet" href="/live-platform.css?v=fast1">
@@ -21,7 +21,7 @@
 <body class="studio-body">
   <header class="live-topbar"><a class="live-brand" href="/"><img src="/assets/maxi-wordmark.svg" alt="Maxi Friends"></a><nav aria-label="Main navigation"><a href="/">Floor</a><a href="/markets/">Markets</a><a class="active" aria-current="page" href="/live/">Live</a><a href="/district/">Network</a><button type="button" data-more aria-haspopup="dialog">Menu</button></nav><a class="studio-link secondary" href="/live/">View channel</a></header>
   <main class="studio-shell">
-    <header class="studio-heading"><div><span>LIVE CONTROL ROOM</span><h1>Creator Studio</h1><p>Set the show, connect OBS and preview exactly what viewers will see.</p></div><a class="studio-link secondary" href="/studio/record/">Record a podcast</a><div class="connection-pill"><i></i><span><b>OFFLINE</b><small>Waiting for OBS</small></span></div></header>
+    <header class="studio-heading"><div><span>LIVE CONTROL ROOM</span><h1>Go live</h1><p>Set the show, connect OBS and preview exactly what viewers will see.</p></div><a class="studio-link secondary" href="/studio/record/">Record a podcast</a><div class="connection-pill"><i></i><span><b>OFFLINE</b><small>Waiting for OBS</small></span></div></header>
     <section id="access-panel" aria-live="polite">Checking creator access…</section><section class="studio-grid" hidden>
       <div class="studio-column">
         <article class="studio-card"><header><span>01</span><div><h2>Stream details</h2><p>These details appear on your public channel when you go live.</p></div></header><label>Stream title<input id="studio-title" maxlength="100" placeholder="Give your stream a clear title"></label><div class="form-row"><label>Category<select id="studio-category"><option>Gaming</option><option>Music</option><option>Talk & Podcasts</option><option>Art & Design</option><option>IRL</option><option>Market Talk</option><option>Project Research</option><option>Trading Education</option><option>Building</option><option>Community Spaces</option></select></label><label>Audience<select id="studio-audience" disabled><option>Everyone</option></select></label></div><p>Public and live only. Cloudflare temporarily records video for playback. Finished broadcasts are automatically deleted. <a href="/creator-studio/drive/" target="_blank" rel="noopener"><strong>Save my next broadcast to Google Drive</strong></a> · Set up before going live.</p><label>Next stream · optional, local time<input type="datetime-local" id="next-show"></label><label>Notification message<textarea id="studio-message" maxlength="180" placeholder="Tell followers what is happening..."></textarea></label><button class="save-details" id="save-details">Save details</button><span class="save-status" id="save-status"></span></article>
@@ -31,6 +31,6 @@
       <aside class="studio-preview"><span>PUBLIC PREVIEW</span><div class="preview-frame"><iframe id="channel-preview" title="Creator channel preview" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div><div class="preview-meta"><img src="/assets/maxi.svg" alt=""><div><b id="preview-title">Your channel</b><small>Maxi Friends Creator</small></div></div><div class="studio-security"><b>STREAM KEY SAFETY</b><p>Never publish, screenshot or send your stream key. Anyone with it can broadcast to your channel.</p></div></aside>
     </section>
   </main>
-  <script src="/account-guard.js?v=6"></script><nav class="live-mobile-nav" hidden></nav><script src="/network.js?v=journey1"></script><script src="/creator-studio.js?v=stream4"></script>
+  <script src="/account-guard.js?v=6"></script><nav class="live-mobile-nav" hidden></nav><script src="/network.js?v=paths2"></script><script src="/creator-studio.js?v=paths2"></script>
 </body>
 </html>

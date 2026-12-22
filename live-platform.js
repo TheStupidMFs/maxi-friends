@@ -159,25 +159,6 @@ function viewerButtons(item,playing){
   return buttons
 }
 let spotlight=''
-function television(creator){
- return `<div class="signal-art">
- <svg viewBox="0 0 380 270" aria-hidden="true">
- <g stroke="#111b39" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
- <path d="M62 223l-5 24h23l12-24m169 0 12 24h22l-6-24" fill="#ff9351"/>
- <path d="M184 71 114 17m70 54 57-60" fill="none" stroke="white" stroke-width="4"/>
- <circle cx="114" cy="17" r="7" fill="#ffdb42"/><circle cx="241" cy="11" r="7" fill="#ffdb42"/>
- <rect x="40" y="58" width="291" height="175" rx="27" fill="#f28232"/>
- <rect x="27" y="52" width="285" height="175" rx="25" fill="#ffda31"/>
- <rect x="42" y="68" width="198" height="144" rx="20" fill="#162353"/>
- <path d="M47 96q0-23 23-23h147" stroke="#6d8eff" stroke-width="3" fill="none"/>
- <circle cx="275" cy="95" r="19" fill="#fff9e6"/><path d="m267 104 16-18"/>
- <circle cx="275" cy="142" r="19" fill="#fff9e6"/><path d="m265 135 20 14"/>
- <path d="M257 179h36m-36 9h36m-36 9h36"/>
- <path d="m329 37 4-19m10 27 16-16m-9 30 20-2M14 182l-8 12m10 3-5 12" stroke="#fff"/>
- </g></svg>
- ${creator?creatorPhoto(creator,105):'<img class="station-id" alt="" src="/assets/maxi-wordmark.svg">'}
- </div>`
-}
 // The service uses “Live” as a default category, even while a channel is offline.
 const categoryLabel=c=>!c.category||/^live$/i.test(c.category.trim())?'Community':c.category
 function renderStage(){
@@ -187,20 +168,20 @@ function renderStage(){
     const creator=requested?target:ordered.find(c=>c.uid===spotlight)||upcoming[0]||ordered[0]
     const scheduled=creator&&upcoming.includes(creator)
     const checking=creator?.inputState==='checking'
-    const title=requested&&!target?'Channel unavailable':creator?creator.displayName||'Creator':'Take the stage.'
+    const title=requested&&!target?'Channel unavailable':creator?creator.displayName||'Creator':'No one is live right now.'
     const note=scheduled?showTime(creator.nextShow):live.length?'Other creators are on air now.':
-      requested&&!target?'Check the channel link or browse the guide.':creator?'Get an alert when this creator goes live.':'Start a broadcast in Creator Studio or meet people on the Floor.'
+      requested&&!target?'Check the channel link or browse the guide.':creator?'Get an alert when this creator goes live.':'Explore recent clips or start your own broadcast.'
     const tag=scheduled?(creator===upcoming[0]?'UP NEXT':'SCHEDULED'):checking?'CHECKING SIGNAL':creator?'OFFLINE · CREATOR SPOTLIGHT':'MAXI LIVE'
     main.innerHTML=`<section class="standby signal">
-      ${television(creator)}
+      ${creator?'<div class="signal-avatar">'+creatorPhoto(creator,105)+'</div>':''}
       <div class="signal-copy"><span>${tag}</span>
       <h2>${escapeHtml(title)}</h2>
       ${creator?'<strong>'+escapeHtml(scheduled&&creator.title||categoryLabel(creator))+'</strong>':''}
       <p>${escapeHtml(note)}</p>
       <div class="tune">
       ${!requested&&ordered.length>1?'<button type="button" id="surf">Next creator</button>':''}
-      <a class="standby-link" href="${requested?'/live/':creator?'#guide':'/creator-studio/'}">${live.length?'Watch live':requested?'Browse Live':creator?'Channel guide':'Creator Studio'}</a>
-      ${!creator&&!requested?'<a href="/">Visit the Floor</a>':''}</div></div>
+      <a class="standby-link" href="${requested?'/live/':creator?'#guide':'/creator-studio/'}">${live.length?'Watch live':requested?'Browse Live':creator?'Channel guide' :'Go live'}</a>
+      ${!creator&&!requested?'<a href="#clips">Browse clips</a>':''}</div></div>
     </section>`
     if(creator)main.querySelector('.tune').before(viewerButtons(creator,false))
     if($('#surf'))$('#surf').onclick=()=>{

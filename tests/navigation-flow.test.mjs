@@ -22,3 +22,12 @@ test('Recording, branding and streaming each have a distinct entry and a return 
   if(path.startsWith('/studio/'))assert.match(page,/<button[^>]*data-more/)
  }
 })
+test('Each menu destination is assigned to one section or shortcut',()=>{
+ const source=read('mobile.js')
+ const groups=source.split('const groups=[')[1].split('function extra(')[0]
+ assert.deepEqual([...groups.matchAll(/^\s*\['([A-Z][a-z]+)',/gm)].map(m=>m[1]),['Discover','Connect','Create','Manage'])
+ const paths=[...groups.matchAll(/'(\/[^']*)'/g)].map(m=>m[1])
+ const assigned=[...paths,'/profile','/inbox','/alerts','/support/','/terms/','/privacy/']
+ assert.equal(new Set(assigned).size,assigned.length)
+ assert.deepEqual(assigned.sort(),[...links.map(([,url])=>url),'/seasons/#markets','/seasons/#store','/shift/#bank'].sort())
+})

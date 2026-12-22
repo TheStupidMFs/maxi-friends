@@ -63,7 +63,7 @@ function activityBox(){
  <div class="minor-links">${gather('handshakes','Handshakes')}${startLink('/boardroom/?kind=saved','Shortlist')}</div></section>`
 }
 function projectSection(){
- return '<section id="project-feed" aria-busy="true">'+heading('Projects & ideas','/boardroom/?kind=project','Boardroom')+'<p>Checking recent projects…</p></section>'
+ return '<section id="project-feed" aria-busy="true">'+heading('Projects & ideas','/boardroom/?kind=project','Project directory')+'<p>Checking recent projects…</p></section>'
 }
 async function fillProjects(v){
  const [ideas,board]=await Promise.allSettled([api('/ideas/list?recent=1'),api('/boardroom/browse?kind=project')])
@@ -71,10 +71,10 @@ async function fillProjects(v){
  const items=projectFeed(ideas.value?.items||[],board.value?.items||[])
  const engaged=items.some(x=>x.replies||x.votes)
  const title=engaged?'Projects getting attention':'Projects & ideas'
- $('project-feed').innerHTML=heading(title,'/boardroom/?kind=project','Boardroom')+
+ $('project-feed').innerHTML=heading(title,'/boardroom/?kind=project','Project directory')+
   list(items.slice(0,tab==='home'?3:12).map(x=>{
    const feedback=[x.replies&&x.replies+(x.replies===1?' reply':' replies'),x.votes&&x.votes+(x.votes===1?' vote':' votes')].filter(Boolean)
-   return `<a class="idea" href="/boiler/?id=${Number(x.id)}"><div><small>${e(x.topic)} · ${x.listed?'Boardroom':'Boiler Room'}</small><b>${e(x.title)}</b><span>${e(x.ask||x.summary)}</span><em>${e([x.author,...feedback].filter(Boolean).join(' · '))}</em></div><strong>View</strong></a>`
+   return `<a class="idea" href="/boiler/?id=${Number(x.id)}"><div><small>${e(x.topic)} · ${x.listed?'Project directory':'Boiler Room'}</small><b>${e(x.title)}</b><span>${e(x.ask||x.summary)}</span><em>${e([x.author,...feedback].filter(Boolean).join(' · '))}</em></div><strong>View</strong></a>`
   }),ideas.status==='rejected'||board.status==='rejected'?'Project updates are unavailable right now.':'No public projects yet. Share an idea to get feedback.')+
   '<div class="after-list">'+startLink('/boiler/','Explore the Boiler Room')+'</div>'
  $('project-feed').setAttribute('aria-busy','false')
@@ -114,7 +114,7 @@ function home(){
 function build(){
  root.innerHTML=`<div class="build-paths">
  <a href="/boiler/"><small>Boiler Room</small><b>Get feedback</b><span>Share an early idea and ask the community what needs work.</span></a>
- <a href="/boardroom/?kind=project"><small>Boardroom</small><b>Join a project</b><span>See what’s in progress and request an introduction.</span></a>
+ <a href="/boardroom/?kind=project"><small>Project directory</small><b>Join a project</b><span>See what’s in progress and request an introduction.</span></a>
  <a href="/teams"><small>Teams</small><b>Build a team</b><span>Find a group or bring your own collaborators together.</span></a></div>
  ${projectSection()}`
  fillProjects(revision)
@@ -205,7 +205,7 @@ async function load(){
   mine=self
   if(tab==='projects'){
    projects()
-   root.insertAdjacentHTML('afterbegin','<div class="extras">'+gather('handshakes','Handshakes')+gather('mine','Invites')+startLink('/boardroom/?kind=saved','My shortlist')+startLink('/inbox','Inbox')+'</div>')
+   root.insertAdjacentHTML('afterbegin','<div class="extras">'+gather('handshakes','Handshakes')+gather('mine','Invites')+startLink('/boardroom/?kind=saved','My shortlist')+startLink('/inbox','Messages')+'</div>')
    return
   }
   if(tab==='space')return space()

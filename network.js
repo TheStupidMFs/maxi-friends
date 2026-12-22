@@ -23,6 +23,7 @@
   const coin=s=>'/markets/?'+(major.includes(s.toUpperCase())?'asset=':'search=')+encodeURIComponent(s)
   const linkCoins=text=>esc(text).replace(/(^|[^\w$])\$([a-z0-9]{1,20})\b/gi,(_,space,s)=>space+'<a class="mf-tag" href="'+coin(s)+'">$'+s.toUpperCase()+'</a>')
   const icons={
+    Brand:'M4 20l4-1L21 6l-3-3L5 16zM13 4H3v17h17v-9',
     Coffee:'M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 10h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2',
     Seasons:'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6M12 15v6m-5 0h10',
     Radar:'M12 12L20 4M15 3a9.5 9.5 0 1 0 6 6M12 7a5 5 0 1 0 5 5',
@@ -90,7 +91,7 @@
     ['Boiler Room','/boiler/',icons.Boiler],
     ['Markets','/markets/',icons.Markets],
     ['Network','/district/','M4 21V5h10v16M14 9h6v12M2 21h20M8 9h2M8 13h2'],
-    ['Projects','/district/#projects','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2'],
+    ['Your activity','/district/#projects','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2'],
     ['Watchlist','/markets/?watchlist=1',icons.Watchlist],
     ['Radar alerts','/community/#alerts','M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
     ['Work','/work','M3 7h18v13H3zM9 7V4h6v3M3 11q9 5 18 0M12 13v2'],
@@ -290,7 +291,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=journey1'
+  controls.src='/mobile.js?v=paths2'
   controls.defer=true
   document.head.append(controls)
   const viewError=err=>err instanceof TypeError||err instanceof SyntaxError||err instanceof ReferenceError||err?.name==='AbortError'
@@ -337,17 +338,21 @@
     if(nav?.querySelector('a[href="/profile"]')&&!nav.querySelector('.mf-extra')){
       const extra=document.createElement('div')
       extra.className='mf-extra'
-      extra.innerHTML=item('Membership','/membership/','My Membership')+
-        item('Watchlist','/markets/?watchlist=1')+item('Markets','/desk/','MAXI Desk')+
-        item('Studio','/studio/record/','MAXI Studio')+
-        item('Coffee','/coffee/','MAXI Coffee')+
-        '<div class="nav-section">Community</div>'+
+      extra.innerHTML=item('Watchlist','/markets/?watchlist=1')+
+        '<div class="nav-section">Connect</div>'+
         item('Network','/district/','Network')+
-        item('Seasons','/seasons/','MAXI Seasons')+
-        item('Radar','/community/','MAXI Radar')+
-        item('Boiler','/boiler/','Boiler Room')+
+        item('Inbox','/inbox','Messages')+
         item('Boardroom','/boardroom/','Project directory')+
-        item('Inbox','/inbox','Messages')+item('More','','Menu')
+        '<div class="nav-section">Create</div>'+
+        item('Studio','/studio/record/','MAXI Studio')+
+        item('Brand','/studio/','Brand tools')+
+        item('Live','/creator-studio/','Go live')+
+        item('Boiler','/boiler/','Boiler Room')+
+        '<div class="nav-section">Manage</div>'+
+        item('Markets','/desk/','MAXI Desk')+
+        item('Membership','/membership/','My Membership')+
+        item('More','','Menu')
+      if(!nav.querySelector('.mf-discover'))nav.insertAdjacentHTML('afterbegin','<div class="nav-section mf-discover">Discover</div>')
       nav.querySelector('a[href="/profile"]').after(extra)
       extra.querySelector('[href="/boiler/"]').title='Boiler Room · Pitch an idea or give feedback'
       extra.querySelector('[href="/boardroom/"]').title='Boardroom · Browse projects and request introductions'
@@ -361,7 +366,7 @@
         if(text)text.textContent=label
       }
       const heading=sidebar.querySelector('.utility-label')
-      if(heading)heading.textContent='My account'
+      if(heading)heading.textContent='Account shortcuts'
       nav.setAttribute('aria-label','Browse Maxi Friends')
       sidebar.querySelector('.utility-nav')?.setAttribute('aria-label','My account')
       const clock=sidebar.querySelector('.clock-button')

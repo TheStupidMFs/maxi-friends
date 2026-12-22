@@ -32,7 +32,7 @@
     });
     window.MFAccount?.checkResponse(token,response);
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.success === false) throw new Error(data.error || 'Creator Studio is unavailable.');
+    if (!response.ok || data.success === false) throw new Error(data.error || 'Live setup is unavailable.');
     return data;
   }
   function showStatus(message, kind = '') {
@@ -223,7 +223,7 @@
               await post(adminPath,{action:'grant',employeeId:a.employee,status:'approved',version:a.code,review:a.review,confirm:true})
               matches.textContent='Streaming access granted.'
               await queue()
-              panel.querySelector('#matches').textContent=a.name+' can now open Creator Studio.'
+              panel.querySelector('#matches').textContent=a.name+' can now go live.'
             }catch(err){matches.textContent=err.message}
           }
         })
