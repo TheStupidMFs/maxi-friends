@@ -26,9 +26,9 @@ function notice(msg){
  if(msg)timer=setTimeout(()=>$('#message').textContent='',8000)
 }
 function preview(){
- $('#board').innerHTML=`<section class="wide"><span class="kicker">MAXI+ / STUPID MF HOLDERS</span><h2>Your morning on Maxi.</h2><p>Clock in, see what moved, check your wallets and plan your next post. Arrange your Desk around the things you follow.</p><div class="actions">${session?'':button('login','Sign in','','primary')}<a class="btn" href="/membership/">My Membership</a></div></section>
+ $('#board').innerHTML=`<section class="wide"><span class="kicker">MAXI+ / STUPID MF HOLDERS</span><h2>Your personal dashboard</h2><p>Keep your watchlist, wallet overview and creator stats together. Open your Desk with MAXI+ or a verified Stupid MFs NFT.</p><div class="actions">${session?'':button('login','Sign in','','primary')}<a class="btn" href="/membership/#plus">View plans</a></div></section>
  <section><h2>Free</h2><p>Explore Markets, build a watchlist, and join live chat. Upgrade to start earning MAXI Bucks.</p>${link('/markets/','Explore markets')}</section>
- <section><h2>MAXI+</h2><p>$4.99 monthly or $49.99 yearly. Includes Desk, saved dashboards, creator analytics, member referrals and 50 Bucks per daily clock-in.</p><small>Verified Stupid MF holders get Desk with their existing holder rate. Rewards don’t stack.</small>${link('/membership/','Check membership availability')}</section>`
+ <section><h2>MAXI+</h2><p>$4.99 monthly or $49.99 yearly. Includes Desk, saved dashboards, creator analytics, member referrals and 50 Bucks per daily clock-in.</p><small>Verified Stupid MF holders get Desk with their existing holder rate. Rewards don’t stack.</small></section>`
  if(d?.unavailable)notice('Membership verification is temporarily unavailable. Please reload.')
 }
 function invitation(){

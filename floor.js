@@ -226,7 +226,8 @@ function offerNextStep(){
  if(!card||card.querySelector('.floor-next'))return
  const following=card.textContent==='Follow builders to create your personal Floor feed.'
  if(!following&&card.textContent!=='No Floor posts yet. Start the shift.')return
- const row=add(card,'floor-next','<a href="/district/">Find people</a>')
+ if(!following&&!token()&&card.firstChild?.nodeType===3)card.firstChild.textContent='No posts yet. Meet people in the Network.'
+ const row=add(card,'floor-next','<a href="/district/#people">Find people</a>')
  if(following){
   const btn=document.createElement('button')
   btn.type='button'

@@ -93,7 +93,7 @@
         const other = document.createElement('button');
         other.id = 'mf-use-account';
         other.type = 'button';
-        other.textContent = 'More sign-in options';
+        other.textContent = 'Email or Google sign-in';
         other.style.cssText = 'border:0;border-radius:12px;padding:14px;background:#173ec7;color:white;font-weight:700;cursor:pointer;width:100%';
         other.onclick = showPrompt;
         wallet.after(other);
@@ -102,6 +102,7 @@
     if (isGuest() && protectedRoutes.test(location.pathname)) {
       sessionStorage.setItem(RETURN_KEY, location.pathname + location.search + location.hash);
       sessionStorage.setItem(SIGNIN_KEY, '1');
+      sessionStorage.setItem('mf.chooseLogin', '1');
       window.location.replace('/');
       return;
     }

@@ -291,7 +291,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=paths2'
+  controls.src='/mobile.js?v=start4'
   controls.defer=true
   document.head.append(controls)
   const viewError=err=>err instanceof TypeError||err instanceof SyntaxError||err instanceof ReferenceError||err?.name==='AbortError'

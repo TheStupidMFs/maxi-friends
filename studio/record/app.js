@@ -42,7 +42,7 @@ async function home(){
   return green(r.by)
  }
  if(!session){
-  root.innerHTML='<h1>Record a podcast</h1><p>Host with MAXI+ or a verified Stupid MFs NFT. Guests can join by invitation.</p>'+btn('login','Sign in','primary')
+  root.innerHTML='<h1>Record a podcast</h1><p>Host with MAXI+ or a verified Stupid MFs NFT. Invite guests, record up to 60 minutes and save to your device or Google Drive.</p>'+btn('login','Sign in','primary')+'<p><a href="/membership/">View membership options</a> · <a href="/studio/">Design a post</a></p>'
   on('login',login);return
  }
  user=await call('home')

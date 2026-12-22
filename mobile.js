@@ -82,7 +82,13 @@
  function signIn(){
   signingIn=true
   if(!sessionStorage.getItem('maxi.auth.return'))sessionStorage.setItem('maxi.auth.return',location.pathname+location.search+location.hash)
-  draw('Welcome to MAXI','<p>Already a member? Use your usual sign-in to keep your profile and benefits.</p><p class="hint">By signing in you confirm you’re 18+ and agree to the <a href="/terms/">Terms</a>. See our <a href="/privacy/">Privacy Policy</a> or <a href="/support/">get help</a>.</p>'+btn('v6wallet','Continue with wallet')+'<div id="otherMethods"></div><p class="hint">A different sign-in may create a second profile. Never share a seed phrase or a sign-in code.</p>'+btn('v6browse','Keep browsing','soft'))
+  draw('Sign in or join',`
+   <p>New here? Create a free profile to post and follow people. No wallet required.</p>
+   <div id="otherMethods" aria-live="polite"><small>Loading sign-in options…</small></div>`+
+   btn('v6wallet','Continue with wallet','soft')+`
+   <p class="hint">Already a member? Use your usual sign-in to keep your profile and benefits. Never share a seed phrase or sign-in code.</p>
+   <p class="hint">By signing in you confirm you’re 18+ and agree to the <a href="/terms/">Terms</a>. See our <a href="/privacy/">Privacy Policy</a> or <a href="/support/">get help</a>.</p>`+
+   btn('v6browse','Keep browsing','soft'))
   $('#v6wallet').onclick=()=>{sessionStorage.setItem('maxi.guest.signin','1');location.assign('/')}
   $('#v6browse').onclick=()=>{
    sessionStorage.removeItem('maxi.auth.return')
@@ -96,7 +102,8 @@
   const host=$('#otherMethods')
   api('/access/methods').then(d=>{
    if(!host.isConnected||!panel.open)return
-   if(d.email){host.innerHTML=btn('v6email','Continue with email','soft');$('#v6email').onclick=()=>email()}
+   host.replaceChildren()
+   if(d.email){host.innerHTML=btn('v6email','Continue with email');$('#v6email').onclick=()=>email()}
    if(d.client){
     const google=async()=>{
      const {ticket}=await api('/access/nonce',{})
@@ -107,7 +114,7 @@
     if(window.google?.accounts)return google()
     const js=document.createElement('script');js.src='https://accounts.google.com/gsi/client';js.onerror=()=>{if(host.isConnected)note('Google could not load. Try email or your wallet.')};js.onload=()=>google().catch(()=>note('Reopen sign-in to retry Google.'));document.head.append(js)
    }
-  }).catch(()=>{if(host.isConnected)note('Email and Google sign-in are temporarily unavailable. Please try again shortly.')})
+  }).catch(()=>{if(host.isConnected){host.querySelector('small')?.remove();note('Email or Google sign-in is temporarily unavailable. Please try again shortly.')}})
  }
  window.maxiSignIn=signIn
  const incoming=new URL(location.href).searchParams.get('invite')
@@ -119,7 +126,7 @@
  const goalKey=()=> 'mf.start.'+hub.me.code
  function welcome(){
   const roles=['Builder','Creator','Professional','Market watcher','Explore']
-  draw('Make the Floor yours','<p>Choose what to see first. Only you can see these preferences.</p><form><label>I’m here as a<select name="role">'+roles.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Boiler Room interests<select name="topic">'+['All','Art','Crypto','Tech','Business','Media','Other'].map(x=>'<option>'+x+'</option>').join('')+'</select></label><button>Save preferences</button></form>'+btn('v6later','Skip for now','soft'))
+  draw('Personalize the Floor','<p>Choose what to highlight in your daily brief. Only you can see these preferences.</p><form><label>I’m here as a<select name="role">'+roles.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Ideas you’re interested in<select name="topic">'+['All','Art','Crypto','Tech','Business','Media','Other'].map(x=>'<option>'+x+'</option>').join('')+'</select></label><button>Save preferences</button></form>'+btn('v6later','Skip for now','soft'))
   const f=panel.querySelector('form')
   const key=goalKey()
   let touched=false
@@ -150,15 +157,15 @@
   if(automatic&&(panel.open||menu.open||p.displayName!=='Member '+p.employeeNumber))return
   const onboarding=automatic||(!hub.wallet&&placeholder(p.displayName))
   if(automatic)document.querySelector('.opening-shift[open]')?.close()
-  draw(onboarding?'Make it yours':'Edit profile',`
-   <div style="color:#143fce;font-weight:750">${onboarding?'1 of 2 · Your profile':'Your profile'}</div>
+  draw(onboarding?'Set up your profile':'Edit profile',`
+   <div style="color:#143fce;font-weight:750">${onboarding?'Step 1 of 2':'Your profile'}</div>
    <form>
     <label>Display name<input name="display" required maxlength="24" autocomplete="nickname" placeholder="What should we call you?"></label>
     <label>Username<input name="handle" ${onboarding||p.username?"required":""} pattern="@?[a-zA-Z0-9_]{3,20}" maxlength="21" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="@yourname"></label>
     <small>Use 3–20 letters, numbers or underscores.</small>
     <label><input type="checkbox" name="visible"> Make my profile public</label>
-    <small>Leave this off to keep your profile private. This also controls your published résumé and spaces.</small>
-    <button>${onboarding?'Save &amp; see membership options':'Save changes'}</button>
+    <small>Keep this off for a private profile. This also controls your published résumé and spaces.</small>
+    <button>${onboarding?'Save and continue':'Save changes'}</button>
    </form>`+btn('v6skip','Finish later','soft'))
   const form=panel.querySelector('form'),fields=form.elements
   fields.display.value=onboarding?'':p.displayName
@@ -193,12 +200,13 @@
     sessionStorage.removeItem(setupKey())
     if(!onboarding)return location.reload()
     draw('Welcome, @'+username,`
-     <div style="color:#143fce;font-weight:750">2 of 2 · Membership</div>
-     <p>Post on the Floor with your verified email or Google account. Upgrade to MAXI+ or verify a Stupid MF NFT to start earning MAXI Bucks.</p>`+
-     link('/membership/#plus','MAXI+ · $4.99/month','See availability and the $49.99 yearly plan. Earn 50 MAXI Bucks per daily clock-in.')+
-     link('/membership/#holder-options','Stupid MFs NFT','See holder benefits and how to sign in with your wallet.')+
+     <div style="color:#143fce;font-weight:750">Step 2 of 2 · You’re ready</div>
+     <p>Your profile is ${visible?'public':'private'}. You can post on the Floor and follow people for free.</p>`+
      btn('v6free','Continue free')+
-     link('/profile','Add a photo and bio'))
+     link('/profile','Add a photo and bio')+
+     '<details class="start-plans"><summary>How do I earn MAXI Bucks?</summary><p>Upgrade to MAXI+ or verify a Stupid MF NFT to earn rewards when you clock in.</p>'+
+     link('/membership/#plus','MAXI+ · $4.99/month','Or $49.99 yearly. Earn 50 MAXI Bucks per daily clock-in.')+
+     link('/membership/#holder-options','Stupid MFs NFT','See holder benefits and how to sign in with your wallet.')+'</details>')
     let following=false
     for(const a of panel.querySelectorAll('a'))a.onclick=()=>{
      following=true
@@ -259,12 +267,18 @@
   draw('Past reports',link('/manager','View other moderation tools')+'<p>Review previously submitted reports.</p>'+d.items.map(r=>'<details><summary>'+e(r.name)+' · '+e(r.decision||'Open')+'</summary><p>'+e(r.room)+' · '+e(new Date(r.created).toLocaleString())+'</p><p>'+e(r.reason)+'</p><form data-case="'+r.id+'"><select aria-label="Decision"><option value="dismiss">Dismiss</option><option value="timeout">24-hour timeout</option><option value="restore">Restore</option></select><input required maxlength="300" placeholder="Reason for decision"><button>Record decision</button></form></details>').join('')+'<h3>Recent decisions</h3>'+d.audit.map(r=>'<p>#'+r.report+' · '+e(r.decision)+' by '+r.moderator+' · '+e(r.reason)+'</p>').join(''))
   for(const f of panel.querySelectorAll('form'))f.onsubmit=ev=>{ev.preventDefault();action(f.querySelector('button'),async()=>review(await api('/access/cases',{report:Number(f.dataset.case),decision:f.querySelector('select').value,reason:f.querySelector('input').value})))}
  }
+ const identityLink=document.querySelector('header #identity[href="/profile"]')
+ if(!account&&identityLink){
+  identityLink.textContent='Sign in'
+  identityLink.href='/'
+  identityLink.onclick=event=>{event.preventDefault();signIn()}
+ }
  const nav=menu.querySelector('nav')
  nav.insertAdjacentHTML('beforebegin','<div class="v6tools"><input type="search" placeholder="Find a page" aria-label="Find a page">'+btn('v6hub',account?'Settings':'Sign in')+'</div><div id="v6short"></div>')
  const search=menu.querySelector('input')
  const sheet=document.createElement('link')
  sheet.rel='stylesheet'
- sheet.href='/member-tools.css?v=paths2'
+ sheet.href='/member-tools.css?v=start4'
  document.head.append(sheet)
  const links=new Map([...nav.querySelectorAll('a')].map(a=>[a.getAttribute('href'),a]))
  const shortcuts=[
@@ -433,7 +447,10 @@
  window.visualViewport?.addEventListener('resize',adjust)
  window.addEventListener('mf:alerts-read',refresh)
  if(account){getHub(true).catch(()=>{}).finally(refresh);setInterval(refresh,15000);document.addEventListener('visibilitychange',refresh)}
- else if(incoming&&!sessionStorage.getItem('maxi.guest.signin'))signIn()
+ else if(location.pathname==='/'&&sessionStorage.getItem('mf.chooseLogin')){
+  sessionStorage.removeItem('mf.chooseLogin')
+  if(sessionStorage.getItem('maxi.guest.signin')&&sessionStorage.getItem('maxi.auth.return'))signIn()
+ }else if(incoming&&!sessionStorage.getItem('maxi.guest.signin'))signIn()
  let last=''
  setInterval(()=>{
   if(document.hidden)return

@@ -69,6 +69,12 @@ body>header:has(#tier) [data-more]{background:#e9efff;color:#1437a7;min-height:4
  #workspace nav[aria-label="Studio"]>*{padding:10px 2px;min-height:44px;text-align:center;align-content:center;font-size:14px}
 }
 
+dialog.mf-pane6 .start-plans{margin-top:18px;border-top:1px solid #e1e6ef;padding-top:8px}
+dialog.mf-pane6 .start-plans summary{color:#153cb2;cursor:pointer;font-weight:700;padding:12px 0}
+dialog.mf-pane6 #otherMethods{grid-template-columns:minmax(0,1fr)}
+dialog.mf-pane6 #otherMethods>div{justify-self:center;max-width:100%}
+dialog.mf-pane6 #v6wallet{margin-block:10px}
+dialog.mf-pane6 .hint a{text-decoration:underline}
 /* Task navigation */
 body dialog.mf-grouped.mf-menu nav summary{min-height:68px;line-height:1.2;padding:10px 6px;gap:12px}
 body dialog.mf-grouped.mf-menu nav summary>svg{box-sizing:border-box;width:36px;height:36px;padding:8px;flex:none;border-radius:11px;background:#eef3ff}

@@ -21,7 +21,7 @@ const $=s=>document.querySelector(s)
 const identity=token()
 let snapshot
 let version=0,focus=null,state,ideas=[],watched=[],quotes,loadedDay=day()
-const roles={Builder:['Ideas','/boiler/'],Creator:['Studio','/creator-studio/'],Professional:['Work','/work'],'Market watcher':['Watchlist','/markets/?watchlist=1']}
+const roles={Builder:['Ideas','/boiler/'],Creator:['Brand tools','/studio/'],Professional:['Work','/work'],'Market watcher':['Watchlist','/markets/?watchlist=1']}
 const fmt=(n)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2})
 const anchor=(url,name)=>'<a href="'+e(url)+'">'+e(name)+' <span><i class="mi mi-next" aria-hidden="true"></i></span></a>'
 const marks={
@@ -159,21 +159,21 @@ function render(el){
  const streak=Number(state?.streak||0),total=Number(state?.total||0),award=Number(state?.award||0)
  const date=pt({weekday:'short',month:'short',day:'numeric'})
  const milestone=active&&([3,7,14,30,60,90,180,365].includes(streak)||streak>0&&streak%100===0)
- const title=!identity?'Join the Floor':active?streak+'-day streak':name&&name.length<=12?floorClock().greeting+', '+name:'Start your shift'
- const caption=!identity?'Browse for free. Sign in to post and follow people.':active?total+(total===1?' shift':' shifts')+(award>0?' · +'+award+' MAXI Bucks today':''):identity&&streak?'Clock in to keep your '+streak+'-day streak.':'Clock in for your daily brief.'
+ const title=!identity?'The Floor':active?streak+'-day streak':name&&name.length<=12?floorClock().greeting+', '+name:'Start your shift'
+ const caption=!identity?'Read posts for free. Sign in to share ideas and follow people.':active?total+(total===1?' shift':' shifts')+(award>0?' · +'+award+' MAXI Bucks today':''):identity&&streak?'Clock in to keep your '+streak+'-day streak.':'Clock in for your daily brief.'
  const cta=active?'Daily brief':identity?'Clock in':'Sign in or join'
  const topic=focus?.topic&&focus.topic!=='All'?'?topic='+encodeURIComponent(focus.topic):''
  el.dataset.view=''
  el.classList.remove('bell-rung')
  el.innerHTML=`<div class="bell-face ${milestone?'lf-win ':''}${active?'on-shift':''}">
- ${recorder(active)}
- <div class="bell-copy">
- <div class="punch-meta">${active?'<strong role="status"><i></i> '+(milestone?'Streak milestone':'Clocked in')+'</strong>':'<strong>MAXI TIME CLOCK</strong>'}<time datetime="${day()}">${e(date)}</time></div>
+ ${identity?recorder(active):''}
+ <div class="bell-copy"${identity?'':' style="max-width:100%"'}>
+ <div class="punch-meta">${active?'<strong role="status"><i></i> '+(milestone?'Streak milestone':'Clocked in')+'</strong>':identity?'<strong>MAXI TIME CLOCK</strong>':'<strong>MAXI FRIENDS</strong>'}<time datetime="${day()}">${e(date)}</time></div>
  <h2>${e(title)}</h2><p>${e(caption)}</p>
  <div class="bell-actions"><button class="bell-button" data-bell="${active?'brief':'punch'}" ${active?'aria-expanded="false" aria-controls="daily-panel"':''}>${cta}<span aria-hidden="true"><i aria-hidden="true" class="mi mi-${active?'down':'forward'}"></i></span></button>
- ${active?'<button data-bell="close" aria-controls="daily-panel" aria-expanded="false">Shift notes</button>':identity?'<a href="/shift/#bank">My timecard</a>':''}</div></div></div>
+ ${active?'<button data-bell="close" aria-controls="daily-panel" aria-expanded="false">Shift notes</button>':identity?'<a href="/shift/#bank">My timecard</a>':'<a href="/markets/">Explore markets</a>'}</div></div></div>
  <div class="bell-panel" id="daily-panel" hidden></div>
- <details class="floor-extras"><summary>Explore the Floor <span>Boiler Room · Pulse</span></summary>
+ <details class="floor-extras"><summary>Explore the Floor <span>Ideas &amp; activity</span></summary>
  ${launch()}
  <div class="bell-line"><a class="boiler-link" href="/boiler/${topic}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ec3826" d="M10 1c1 7-7 8-7 15a9 9 0 0 0 18 0c0-5-3-8-4-9 0 2-1 3-2 4 0-4-1-8-5-10Z"/><path fill="#ffda32" d="M12 11c0 3-4 4-4 8a4 4 0 0 0 8 0c0-3-2-5-4-8Z"/></svg>Boiler Room</a>
  <div class="bell-trail"><a href="/boiler/">Pitch an idea</a></div>

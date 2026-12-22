@@ -125,3 +125,10 @@ footer{margin-top:36px}
 #holder-options p{max-width:72ch;font-size:15px}
 #holder-options a{text-decoration:underline;color:var(--blue);font-weight:bold}
 #plus .plus-choices:empty{display:none}
+
+#membership .metrics[hidden]{display:none}
+#benefits .tiles{grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:12px}
+#benefits .tiles a{border-radius:14px;min-height:0}
+#benefits .tiles h3{font-size:1.08rem;display:flex;justify-content:space-between;gap:8px}
+#benefits .tiles h3 span{color:#1745cc}
+#benefits .tiles p{font-size:.92rem}
