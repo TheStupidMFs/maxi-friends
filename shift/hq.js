@@ -168,7 +168,7 @@ export async function fill(data,s,request){
 }
 export function dashboard(d,s,focus,jobs,people,events){
  const busy='<p>Checking…</p>',slot=id=>'<div id="'+id+'">'+busy+'</div>'
- return '<div id="hq"><section class="hero"><div><small>Clocked in · '+e(s.today)+' · PT</small><h2>Welcome, '+e(s.person.name)+'.</h2><p id="pulse">Building your briefing…</p><div class="inline"><button class="btn" data-gs="handshakes">Handshakes</button>'+a('/live/','Live')+a('/district/','Network')+'</div></div><aside><b>'+s.balance+' <small>MB</small></b><span>+'+s.award+' today · '+s.streak+' day streak</span>'+summary(d,s)+'</aside></section>'+
+ return '<div id="hq"><section class="hero"><div><small>Clocked in · '+e(s.today)+' · PT</small><h2>Welcome, '+e(s.person.name)+'.</h2><p id="pulse">Building your briefing…</p><div class="inline"><button class="btn" data-gs="handshakes">Handshakes</button>'+a('/live/','Live')+a('/district/','Network')+'</div></div><aside><b>'+s.balance+' <small>MAXI Bucks</small></b><span>+'+s.award+' today · '+s.streak+' day streak</span>'+summary(d,s)+'</aside></section>'+
  '<div class="newsline"><b>WIRE</b><div id="wire">Checking news…</div>'+button('pauseWire','Pause')+'</div>'+
  botPanel(true)+'<nav class="jump">'+[['deskMoney','Money'],['career','Career'],['networkHQ','Network'],['macro','Calendar'],['progressHQ','Progress']].map(([id,k])=>'<button data-jump="'+id+'">'+k+'</button>').join('')+'</nav>'+
  '<div class="grid"><div class="stack">'+

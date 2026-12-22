@@ -179,7 +179,7 @@ function createProfile(page,identity,data,own){
  $('.profile-actions').append(tools)
  const banner=document.createElement('div')
  banner.className='ps-banner'
- banner.innerHTML='<img alt="" src="/assets/maxi-wordmark.svg">'
+ banner.setAttribute('aria-hidden','true')
  $('.default-profile-banner')?.append(banner)
  const panel=sub.querySelector('.ps-panel')
  const match=data.match||{}
@@ -231,13 +231,15 @@ function createProfile(page,identity,data,own){
    return '<div class="ps-heading"><h2>Projects & credits</h2>'+(own?link('/district/#projects','Your activity'):'')+'</div>'+
     (all.join('')||(own?link('/district/#projects','Add your first project'):'<p>No public projects yet.</p>'))+(own?link('/boiler/?mine=1','My pitches'):'')
   }
-  if(tab==='Work')return '<div class="ps-heading"><h2>Experience</h2>'+(own?link('/studio/','MAXI Studio')+link('/shift/#resume','Edit résumé'):'')+'</div>'+
+  if(tab==='Work')return '<div class="ps-heading"><h2>Experience</h2>'+(own?link('/studio/','Brand tools')+link('/shift/#resume','Edit résumé'):'')+'</div>'+
    [p.specialty,p.experience,p.goal,p.open].map((v,i)=>v?'<p><b>'+['MAXI of','Experience','Next goal','Open to'][i]+'</b> · '+e(v)+'</p>':'').join('')+
    entries.project+(!own&&!byName('work')?'<h3>Services</h3>':'')
   if(tab==='Markets')return '<div class="ps-heading"><h2>Markets</h2>'+(own?link('/markets/?watchlist=1','Edit watchlist'):'')+'</div>'+
     (!assets.length&&!$('.mf-profile .portfolio')?.textContent?'<p>No public market interests to show.</p>':'')
   if(tab==='Manage')return `<div class="ps-heading"><h2>Manage profile</h2>${btn('Overview','Done')}</div>
-   <div class="ps-grid">${btn('edit',$('.profile-editor')?'Cancel editing':'Edit profile')}${btn('custom','Customize showcase')+link('/community/#profile','Banner & badges')+link('/seasons/#career','Edit highlights')}${link('/shift/#resume','Edit résumé')}${btn('settings','Privacy & account')}${link('/district/#space','Directory listing')}${link('/desk/','MAXI Desk')+link('/shift/','MAXI HQ')}${link('/membership/','My Membership')}${btn('out','Sign out')}</div>`
+   <h3>Appearance</h3><div class="ps-grid">${btn('edit',$('.profile-editor')?'Cancel editing':'Edit profile')}${btn('custom','Customize showcase')}${link('/community/#profile','Banner & badges')}${link('/seasons/#career','Edit highlights')}</div>
+   <h3>Work</h3><div class="ps-grid">${link('/shift/#resume','Edit résumé')}${link('/district/#space','Directory listing')}${link('/desk/','MAXI Desk')}${link('/shift/','MAXI HQ')}</div>
+   <h3>Account</h3><div class="ps-grid">${btn('settings','Privacy & account')}${link('/membership/','My Membership')}${btn('out','Sign out')}</div>`
   if(tab==='More')return '<div class="ps-grid ps-more">'+(own?
    btn('Replies','Replies')+btn('Reposts','Reposts')+btn('Career Passport','Career Passport')+link('/boiler/?saved=1','Saved ideas')+btn('Manage','Manage profile'):
    ['Services','Teams','Reviews'].filter(byName).map(n=>btn(n,n)).join(''))+'</div>'

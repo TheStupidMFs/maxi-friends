@@ -147,3 +147,14 @@ body #cm .arena :is(h1,p){max-width:100%}
  body .parity-shell .sidebar .primary-nav :is(a,.mf-item){min-height:34px!important;padding-block:6px!important}
  body .parity-shell .sidebar .nav-section{margin-block:6px 2px}
 }
+
+dialog.mf-pane6 .account-list h3{font:750 12px/1.4 system-ui;letter-spacing:.06em;text-transform:uppercase;margin:17px 0 4px;color:#545f73}
+dialog.mf-pane6 .account-list :is(a.v6link,button){margin:0;padding:10px 4px;min-height:45px;background:transparent;display:flex;align-items:center;border:0;border-bottom:1px solid #e6e8ee;border-radius:0;text-align:left;color:#162343;font:650 15px/1.35 system-ui}
+dialog.mf-pane6 .account-list button.soft{color:#123eb7}
+dialog.mf-pane6 .account-list :is(button,a):hover{background:#f2f5fc}
+dialog.mf-pane6 .account-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+dialog.mf-pane6 .account-foot a.v6link{border:0;font-size:14px}
+dialog.mf-pane6 .account-foot a b{display:none}
+dialog.mf-pane6 .account-foot button.danger{background:#fff0eb;color:#a02c21;border:0;border-radius:12px;padding-inline:14px;width:auto;flex:none}
+dialog.mf-menu #account-match[hidden]{display:none!important}
+dialog.mf-menu #account-match:not([hidden]){display:block;width:100%;background:#edf2ff;color:#153caa;font:700 15px system-ui;text-align:left;border:0;border-radius:12px;padding:14px;margin:6px 0;cursor:pointer}

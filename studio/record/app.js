@@ -51,14 +51,14 @@ async function home(){
  try{local=await list(user.id)}catch{say('Browser recovery storage unavailable.')}
  const left=Math.ceil(user.left/60000)
  root.innerHTML=`<h1>MAXI Studio</h1><nav><a href="/studio/">Create</a><button aria-current="page">Record</button><a href="#recent">Library</a><a href="/studio/#insights">Insights</a></nav>
- <div class="hero">${micArt}<div class="tag">MAXI+　 /　 PRIVATE ROOM</div><h2>Record a podcast</h2>
- ${user.busy?'<p>Close your other room to begin.</p>':left?btn('new','New session','gold'):'<p>Monthly allowance reached.</p>'}
- <p>${left} min left this month</p><progress value="${user.left}" max="3600000"></progress></div>
+ <div class="hero"><div class="tag">PRIVATE ROOM</div><h2>Record a podcast</h2>
+ ${user.busy?'<p>Close your other room to begin.</p>':left?btn('new','New session','gold'):'<p>Time used. Resets on the first of the month (UTC).</p>'}
+ <p>${left} of 60 minutes left this month</p><progress aria-label="Recording time remaining" value="${user.left}" max="3600000"></progress></div>
  <div class="row"><h2 id="recent">Recent sessions</h2>${btn('publish','Link an episode')}</div>
  <p>Drafts stay in this browser on this device. Download a copy before clearing site data.</p>
  ${local.map((t,i)=>'<div class="line"><b>'+esc(t.title)+'<small>'+new Date(t.created).toLocaleString()+' · '+(t.done?'Local draft':'Interrupted · recovery may be incomplete')+'</small></b>'+btn('read'+i,'Open')+btn('del'+i,'Delete','danger')+'</div>').join('')}
  ${user.episodes.map((e,i)=>'<div class="line"><b>'+esc(e.title)+'<small>Public episode</small></b><a href="?episode='+e.id+'">View</a>'+btn('hide'+i,'Unpublish')+'</div>').join('')}
- ${local.length||user.episodes.length?'':'<article>Start a session to save your first recording here.</article>'}`
+ ${local.length||user.episodes.length?'':'<article>Your local recordings and linked episodes will appear here.</article>'}`
  if($('new'))on('new',setup)
  on('publish',publish)
  local.forEach((t,i)=>{
@@ -336,6 +336,10 @@ async function episode(id){
  on('share',async()=>{if(navigator.share)return navigator.share({title:e.title,url:location.href});await navigator.clipboard.writeText(location.href);say('Episode link copied.')})
 }
 home().catch(e=>{
+ if(!invite&&!new URLSearchParams(location.search).has('episode')&&e.message==='Host with MAXI+ or a verified Stupid MFs NFT.'){
+  root.innerHTML='<h1>Record a podcast</h1><p>Host up to four people for 60 minutes a month with MAXI+ or a verified Stupid MFs NFT. Save recordings to your device or Google Drive.</p><a class="primary" href="/membership/">View membership options</a><p>Joining as a guest? Open the invitation link from your host.</p><a href="/studio/">Back to Brand tools</a>'
+  return
+ }
  root.innerHTML=back+'<h1>MAXI Studio</h1><p>'+esc(e instanceof TypeError?'We couldn’t load the studio. Check your connection and try again.':e.message)+'</p>'+btn('retry','Try again','primary')+' <a href="/membership/">My membership</a>'
  on('retry',()=>location.reload())
 })

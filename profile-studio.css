@@ -22,8 +22,10 @@
 .ps-ready .profile-banner{height:clamp(128px,23vw,198px);isolation:isolate}
 .ps-ready .default-profile-banner{position:relative;overflow:hidden;background-color:var(--ps-color);background-image:linear-gradient(135deg,#00000042,transparent 80%)}
 .ps-ready .default-profile-banner>img{display:none}
-.ps-ready .ps-banner{position:absolute;inset:0;background: url('/assets/profile-sky.svg') center/cover no-repeat;display:grid;place-items:center}
-.ps-ready .profile-banner .ps-banner img{position:static;width:34%;min-width:122px;max-width:232px;height:auto;object-fit:contain;transform:rotate(-5deg) translateY(-12%);filter:drop-shadow(1px 3px 0 white) drop-shadow(1px 3px 0 #182141)}
+.ps-ready .ps-banner{position:absolute;inset:0;background:linear-gradient(115deg,transparent 48%,#ffffff12 48% 49%,transparent 49% 68%,#ffffff10 68% 80%,transparent 80%),linear-gradient(120deg,#101f45,var(--ps-color) 145%);pointer-events:none}
+.ps-ready[data-ps=Manage] .ps-panel>h3{margin:18px 0 6px;font:700 13px/1.4 system-ui;color:#50617a}
+.ps-ready[data-ps=Manage] .ps-grid{margin-top:6px}
+
 .ps-ready .banner-edit{z-index:2}
 .ps-ready .profile-identity{padding:66px var(--ps-gap) 8px;min-width:0}
 .ps-ready .profile-identity .profile-avatar{width:118px;height:118px;top:-62px;left:var(--ps-gap);border:5px solid white;background:white;box-shadow:0 0 0 1px #151c3022}

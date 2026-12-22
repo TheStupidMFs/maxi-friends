@@ -35,3 +35,7 @@ output{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);width:max-
 @media(max-width:740px){.layout{display:flex;flex-direction:column;gap:18px}.layout>div{width:100%}.layout>div:first-child{padding-top:0}nav{padding:10px 0 18px}nav button{padding:8px;font-size:13px}header{gap:8px}header strong{font-size:19px}header img{width:70px}.editor{padding:6px 10px}button{padding:9px 11px;font-size:13px}.pair{grid-template-columns:1fr;gap:0}canvas{max-height:42vh}.stage{padding:8px}.row{gap:4px}form{padding:14px}}
 #today{display:grid;gap:6px}#today button{justify-content:start;text-align:left;overflow-wrap:anywhere}.eyebrow{overflow-wrap:anywhere}#workspace .plain{white-space:normal}output{pointer-events:none}
 @media print{header,nav,#printBar,output,section:not(#press){display:none!important}main{padding:0;width:100%}body,article{background:white;box-shadow:none}#sheet{border:0}#sheet h2{break-after:avoid}}
+
+nav .record-link{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;color:#52607a}
+
+#ideaHint:not([hidden]){margin-top:14px;background:#edf3ff;color:#153878;border-radius:12px;padding:12px;font-size:15px;line-height:1.4}

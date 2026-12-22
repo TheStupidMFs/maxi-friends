@@ -132,3 +132,5 @@ footer{margin-top:36px}
 #benefits .tiles h3{font-size:1.08rem;display:flex;justify-content:space-between;gap:8px}
 #benefits .tiles h3 span{color:#1745cc}
 #benefits .tiles p{font-size:.92rem}
+
+#membership .metrics>div[hidden]{display:none}

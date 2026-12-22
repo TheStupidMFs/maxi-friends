@@ -159,9 +159,19 @@ function creator(){
  topic.onchange=()=>{
   $('recent').hidden=topic.selectedIndex!==7||!recent.length
   if(!$('recent').hidden&&!idea.value.trim())$('source').onchange()
+  $('ideaHint').hidden=true
   idea.placeholder=prompts[topic.selectedIndex];render()
  }
- $('prompt').onclick=()=>{const i=ideaIndex++%7;topic.selectedIndex=i;topic.onchange();idea.focus();say(prompts[i])}
+ $('prompt').onclick=()=>{
+  const i=ideaIndex++%7
+  topic.selectedIndex=i
+  topic.onchange()
+  $('ideaHint').textContent=prompts[i]
+  $('ideaHint').hidden=false
+  $('prompt').textContent='Another idea'
+  idea.placeholder='Write your answer here'
+  idea.focus()
+ }
  if(window.LanguageModel)LanguageModel.availability(modelOptions).then(result=>{
   if(result==='available')$('aiRow').hidden=false
  }).catch(()=>{})

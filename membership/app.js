@@ -20,7 +20,7 @@ function signIn(event){
  sessionStorage.setItem('maxi.auth.return','/membership/'+(event.currentTarget.closest('#plus')?'#plus':location.hash))
  login()
 }
-function render(member,balance,award){
+function render(member,balance,award,clockedIn){
  const rates=[member?.plus?50:0,50,65,80,100]
  const active=member?.level
  const current=tiers[active]
@@ -57,25 +57,26 @@ function render(member,balance,award){
    count?count+' verified Stupid MF'+(count===1?'':'s')+' on this account.':
    member.privatePass?'Your daily rate is 50 MAXI Bucks. Earlier rewards stay the same.':
    member.preview?'Test card only. Your real account and MAXI Bucks balance are unchanged.':
-   member.plus?'Your subscription includes 50 MAXI Bucks per daily clock-in.':
+   member.plus?'Your MAXI+ subscription is active.':
    'Your free membership includes a profile and a watchlist. Upgrade to start earning MAXI Bucks.'
   $('#bucks').textContent=Number.isFinite(balance)?balance.toLocaleString('en-US'):'—'
   $('#bucks + span').textContent=member?'MAXI Bucks':'MAXI Bucks balance'
+  $('#licenses').parentElement.parentElement.hidden=!preview&&!count
   $('#licenses').textContent=count
   $('#licenseName').textContent=(preview?'Sample ':'')+(count===1?'business license':'business licenses')
   const rate=preview?rates[i]:member.dailyBucks
-  const daily=rate?(preview?'Sample rate · ':award?'Earned today · +':'Clock in for ')+(preview?rate:award||rate)+' MAXI Bucks'+(preview?' per day. ':award?' · Resets at midnight PT. ':' today. '):''
+  const daily=!preview&&clockedIn&&!award?'Clocked in today. Resets at midnight PT. ':rate?(preview?'Sample rate · ':award?'Earned today · +':'Clock in for ')+(preview?rate:award||rate)+' MAXI Bucks'+(preview?' per day. ':award?' · Resets at midnight PT. ':' today. '):''
   $('#perk').textContent=freePreview?'MAXI+ members and verified Stupid MFs holders earn MAXI Bucks when they clock in.':daily+(preview?'':
    count?'Manage businesses in MAXI HQ.':
    member.privatePass?'One reward per Pacific day.':
    member.preview?'Test billing is available below.':
-   member.plus?'Manage billing in the MAXI+ section below.':
+   member.plus?'':
    'Hold a Stupid MF? Sign in with the wallet that holds it to see your holder card.')
   const next=document.createElement('a')
   if(!preview&&!member.preview){
    next.className='member-next'
-   next.href=rate?(award?'/shift/#bank':'/'):'#plus'
-   next.textContent=rate?(award?'Bucks history':'Go to clock-in'):'View MAXI+'
+   next.href=rate?(clockedIn||award?'/shift/#bank':'/'):'#plus'
+   next.textContent=rate?(clockedIn||award?'Bucks history':'Go to clock-in'):'View MAXI+'
    if(rate||!$('#plus').hidden)$('#perk').append(next)
   }
   $('#manage').textContent=!member?'Sign in':preview?'Show my card':'Manage membership'
@@ -83,7 +84,7 @@ function render(member,balance,award){
  }
  function manage(){
   modal('Manage membership',
-   '<p>'+current.title+' · '+member.count+' verified Stupid MF'+(member.count===1?'':'s')+'</p>'+
+   '<p>'+current.title+(member.count?' · '+member.count+' verified Stupid MF'+(member.count===1?'':'s'):'')+'</p>'+
    '<a class="plan" href="/profile">Edit name and profile image</a>'+
    '<a class="plan" href="/wallet">Wallet &amp; access</a>'+
    (member.count?'<a class="plan" href="/shift/#membership">Manage business licenses</a><a class="plan" href="/holder-chat">Holder chat</a>':'')+
@@ -132,7 +133,7 @@ function jumpToPlan(){
 }
 window.addEventListener('hashchange',jumpToPlan)
 async function start(){
- let member,balance,award
+ let member,balance,award,clockedIn
  let person={name:'Maxi Friend',handle:'@maxifriends',number:'DEMO',image:'/assets/maxi-touch.png'}
  if(session){
   const [auth,verified,state]=await Promise.all([api('/auth/me'),api('/shift/member'),api('/shift/state').catch(()=>null)])
@@ -196,13 +197,14 @@ async function start(){
   }
   balance=state?.balance
   award=state?.award
+  clockedIn=state?.active===true
   const p=auth.profile
   person={name:p.displayName?.trim()||'Maxi Friend',handle:p.username?'@'+p.username.replace(/^@/,''):'Maxi Friends',
    number:p.employeeNumber||'—',image:p.avatarUrl||p.nftImage||''}
  }
  if(!session)showPlans()
  await prepare(person)
- if(window.MFAccount.current()&&token()===session){render(member,balance,award);jumpToPlan()}
+ if(window.MFAccount.current()&&token()===session){render(member,balance,award,clockedIn);jumpToPlan()}
 }
 start().catch(()=>{
  $('#status').innerHTML='Couldn’t load your card. <button>Try again</button>'

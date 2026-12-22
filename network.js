@@ -291,7 +291,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=start4'
+  controls.src='/mobile.js?v=member5'
   controls.defer=true
   document.head.append(controls)
   const viewError=err=>err instanceof TypeError||err instanceof SyntaxError||err instanceof ReferenceError||err?.name==='AbortError'
@@ -313,7 +313,7 @@
   import('/seasons/connect.js?v=clarity1').catch(()=>{})
   if(document.getElementById('root')){
     const css=document.createElement('link');css.rel='stylesheet';css.href='/shift/connect.css'
-    const app=document.createElement('script');app.src='/shift/connect.js?v=member1'
+    const app=document.createElement('script');app.src='/shift/connect.js?v=member5'
     document.head.append(css,app)
   }
   const topNav=$('nav[aria-label="Main navigation"]')

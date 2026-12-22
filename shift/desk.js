@@ -1,5 +1,5 @@
 import {cosmetics} from '../seasons/rules.js'
-import {idCard,store,dashboard,fill,clearHQ,botPanel,setupBot} from './hq.js?v=season1'
+import {idCard,store,dashboard,fill,clearHQ,botPanel,setupBot} from './hq.js?v=member5'
 const {token,api,login,esc:e}=window.MF
 const $=id=>document.getElementById(id)
 const root=$('body'),pt='America/Los_Angeles'
@@ -15,7 +15,7 @@ const row=(url,name,meta='',end='')=>'<a class="row" href="'+url+'"><div><strong
 const btn=(url,text)=>'<a class="btn" href="'+url+'">'+e(text)+'</a>'
 const fine=text=>'<p class="fine">'+e(text)+'</p>'
 const msg=text=>{clearTimeout(toastTimer);$('error').textContent=text;$('error').hidden=false;toastTimer=setTimeout(()=>$('error').hidden=true,4600)}
-const amount=v=>Number(v).toLocaleString('en-US')+' MB'
+const amount=v=>v!=null&&Number.isFinite(Number(v))?Number(v).toLocaleString('en-US')+' MAXI Bucks':'Balance unavailable'
 const empty=text=>'<p>'+e(text)+'</p>'
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 function ensureAccount(){if(token()!==account){clearHQ();root.replaceChildren();location.reload();throw Error('Your session changed.')}}

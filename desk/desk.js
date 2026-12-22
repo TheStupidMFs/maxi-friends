@@ -8,7 +8,7 @@ if(!session){
  account.onclick=event=>{event.preventDefault();login()}
 }
 const money=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:8})
-const titles={brief:'Daily brief',markets:'Watchlist',alerts:'Price alerts',wallets:'Wallet activity',network:'My network',studio:'Creator studio',news:'Market news',season:'My season',invites:'Refer a friend',communities:'Community tools'}
+const titles={brief:'Daily brief',markets:'Watchlist',alerts:'Price alerts',wallets:'Wallet activity',network:'My network',studio:'Creator tools',news:'Market news',season:'My season',invites:'Refer a friend',communities:'Community tools'}
 const names=Object.keys(titles)
 const button=(act,label,i='',style='')=>`<button type="button" class="${style}" data-act="${act}" data-i="${e(i)}">${e(label)}</button>`
 const link=(url,label)=>`<a href="${e(url)}">${e(label)}</a>`
@@ -38,7 +38,7 @@ function invitation(){
  (!session?button('login','Sign in to review'):d.eligible?form('accept',input('code','Invite code',12),'Accept invitation'):'<small>This account has already accepted an invite or is past the first day.</small>')
  if(valid&&$('#invite input'))$('#invite input').value=ref
 }
-const collapsed=new Set()
+const collapsed=new Set(['communities','invites','season'])
 function setPanel(key,hide){
  const body=$('#d-'+key)
  if(!body)return
@@ -65,7 +65,7 @@ function arrange(){
   jump.className='mt-jump'
   $('#message').before(jump)
  }
- const visible=names.filter(k=>!p.hidden.includes(k))
+ const visible=p.order.filter(k=>!p.hidden.includes(k))
  function go(id){
   setPanel(id==='portfolio'?'markets':id,false)
   const target=id==='portfolio'?$('#portfolio'):$('#d-'+id)?.parentElement
@@ -123,7 +123,7 @@ function market(only,submitted){
  const hits=p.alerts.filter(x=>{const a=quote(x.symbol);return !prices?.stale&&a&&(x.side==='above'?a.priceUsd>=x.price:a.priceUsd<=x.price)})
  const total=p.holdings.reduce((sum,x)=>sum+x.amount*(quote(x.symbol)?.priceUsd||0),0)
  const complete=p.holdings.every(x=>quote(x.symbol))
- set('brief',`<p>Welcome, <b>${e(d.name)}</b>. ${mover?e(mover.symbol)+' moved the most among your priced assets over 24h at '+pct(mover.change24h)+'.':'Open Markets to follow your first assets.'} ${hits.length?'<b>'+hits.length+' price conditions met.</b>':''}</p><div class="actions"><a class="btn primary" href="/">Visit the Floor</a><a class="btn" href="/seasons/#markets">Conviction analytics</a>${button('refresh','Refresh prices')}</div><small>${prices?((prices.stale?'Delayed · ':'')+'Market snapshot · '+new Date(prices.updatedAt).toLocaleString()):'Price data unavailable'} · ${d.holder?'Holder access':'MAXI+'}</small>`)
+ set('brief',`<p>Welcome, <b>${e(d.name)}</b>. ${mover?e(mover.symbol)+' moved the most among your priced assets over 24h at '+pct(mover.change24h)+'.':'Choose assets in Markets to update your watchlist.'} ${hits.length?'<b>'+hits.length+' price conditions met.</b>':''}</p><div class="actions"><a class="btn primary" href="/markets/?watchlist=1">Open watchlist</a><a class="btn" href="/seasons/#markets">Conviction analytics</a>${button('refresh','Refresh prices')}</div><small>${prices?((prices.stale?'Delayed · ':'')+'Market snapshot · '+new Date(prices.updatedAt).toLocaleString()):'Price data unavailable'} · ${d.holder?'Holder access':'MAXI+'}</small>`)
  if(only==='brief')return
  if(only!=='alerts')set('markets',`<div class="actions">${button('board','Watching',-1,selected===-1?'primary':'')}${p.boards.map((b,i)=>button('board',b.name,i,selected===i?'primary':'')).join('')}</div>
  ${!tracked.length&&selected<0?'<small>'+(watch?'Starter markets':'Watchlist unavailable · starter markets')+'</small>':''}
@@ -156,10 +156,10 @@ function network(){
  p.contacts.map((x,i)=>fold('Contact · '+e(d.people.find(y=>y.id===x.id)?.name||'#'+x.id),link('/people/'+x.id,'View profile')+form('note','<input name="i" type="hidden" value="'+i+'"><input aria-label="Private note" name="note" placeholder="Private note" maxlength="240" value="'+e(x.note)+'">','Save note')+button('removeContact','Remove contact',i))).join(''))
 }
 function studio(){
- set('studio','<p>'+link('/studio/','Create in MAXI Studio')+'</p>'+(d.stats?numbers({Posts:d.stats.posts,Likes:d.stats.likes,Replies:d.stats.replies})+'<small>Engagement on active posts from the past 30 days</small>':'<p>Stats unavailable</p>')+
+ set('studio','<p>'+link('/studio/','Design a post')+' · '+link('/studio/record/','Record a podcast')+'</p>'+(d.stats?numbers({Posts:d.stats.posts,Likes:d.stats.likes,Replies:d.stats.replies})+'<small>Engagement on active posts from the past 30 days</small>':'<p>Stats unavailable</p>')+
  (schedule?schedule.items.map(x=>row(e(x.body.slice(0,70)||'Photo')+'<small>'+x.state+' · '+new Date(x.due).toLocaleString()+'</small>',button('cancel','Cancel post',x.id))).join(''):'<small>Queue unavailable</small>')+
  (d.holder?fold('Schedule a Floor post',form('post',input('body','Write a post',800)+'<input aria-label="Publish in local time" name="due" type="datetime-local" required>','Schedule')):'<p>Schedule text from My week in MAXI Studio after your first 24 hours.</p>')+
- '<p>'+link('/creator-studio/','Open Creator Studio')+' · '+link('/live/','Live & clips')+'</p>'+button('monitor','Open chat monitor')+'<small>Approved creators can monitor MAXI and Twitch side by side.</small>')
+ '<p>'+link('/creator-studio/','Go live with OBS')+' · '+link('/live/','Live & clips')+'</p>'+button('monitor','Open chat monitor')+'<small>Approved creators can monitor MAXI and Twitch side by side.</small>')
 }
 function extras(){
  set('communities',(d.benefits||[]).filter(x=>x.kind!=='merch').map(x=>row(e(x.kind)+' member code',e(x.code))).join('')+'<div id="claim"></div><p>'+link('/c/stuck/','$STUCK community')+' · '+link('/markets/?asset=stuck&view=tks','Explore TKS')+' · '+link('/coffee/','MAXI Coffee')+'</p><h3>What should we add next?</h3><p>Save your interest. No purchase or reservation.</p>'+

@@ -252,7 +252,14 @@
   }catch(err){draw('Account unavailable','<p>'+e(err.message)+'</p>')}
  })
  function profile(){
-  draw('My account','<h3>Profile &amp; privacy</h3>'+btn('v6edit','Edit name, username and privacy','soft')+link('/profile','My profile','Photo, bio and profile layout')+'<h3>Membership &amp; rewards</h3>'+link('/membership/','My Membership','MAXI+ monthly, yearly and NFT options')+link('/shift/#bank','MAXI ID','Attendance, rewards and finishes')+'<h3>Preferences</h3>'+link('/alerts','Alerts & preferences')+btn('v6goal','Personalize my Floor','soft')+btn('v6copy','Invite a friend · '+hub.count+' accepted','soft')+(hub.moderator?btn('v6cases','Past reports','soft')+link('/boiler/?reports=1','Boiler Room reports')+link('/manager','Manager panel'):'')+'<h3>Account access</h3>'+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger'))
+  draw('My account','<div class="account-list">'+
+   '<h3>Profile &amp; privacy</h3>'+btn('v6edit','Name, username & visibility','soft')+
+   link('/profile','Photo, bio & showcase')+link('/wallet','Wallet & sign-in')+
+   '<h3>Membership</h3>'+link('/membership/','My membership & billing')+link('/shift/#bank','MAXI Bucks history')+
+   '<h3>Preferences</h3>'+link('/alerts','Notifications')+btn('v6goal','Personalize my Floor','soft')+
+   btn('v6copy','Invite friends · '+hub.count+' accepted','soft')+
+   (hub.moderator?'<h3>Moderation</h3>'+btn('v6cases','Past reports','soft')+link('/boiler/?reports=1','Boiler Room reports')+link('/manager','Manager panel'):'')+
+   '<div class="account-foot">'+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger')+'</div></div>')
   $('#v6edit').onclick=ev=>action(ev.target,()=>setupProfile())
   $('#v6goal').onclick=welcome
   $('#v6copy').onclick=async()=>{
@@ -278,7 +285,7 @@
  const search=menu.querySelector('input')
  const sheet=document.createElement('link')
  sheet.rel='stylesheet'
- sheet.href='/member-tools.css?v=start4'
+ sheet.href='/member-tools.css?v=member5'
  document.head.append(sheet)
  const links=new Map([...nav.querySelectorAll('a')].map(a=>[a.getAttribute('href'),a]))
  const shortcuts=[
@@ -335,7 +342,13 @@
  const result=$('#v6short')
  result.setAttribute('role','status')
  search.placeholder='Find a tool or page'
- const terms={'/':'home feed timeline posts','/live/':'watch streams live video','/live/#clips':'recording highlights','/creator-studio/drive/':'save google drive livestream recording automatic upload obs','/district/#projects':'my projects pitches collaborations','/boardroom/':'boardroom directory','/boiler/':'ideas feedback pitch','/quick-find':'quick find','/seasons/#store':'customize badges styles','/seasons/#markets':'wallet calls sentiment','/shift/#bank':'balance transaction clock in rewards','/inbox':'chat inbox direct messages dm','/studio/':'maxi studio personal branding graphics creator media kit design weekly planner drafts','/alerts':'notifications messages mentions settings','/wallet':'wallet access nft holder','/profile':'account bio profile settings','/membership/':'maxi+ subscription billing cancel upgrade payments','/district/':'network people talent jobs hiring','/markets/':'charts tokens prices crypto'}
+ const accountResult=document.createElement('button')
+ accountResult.type='button'
+ accountResult.id='account-match'
+ accountResult.hidden=true
+ accountResult.onclick=()=>$('#v6hub').click()
+ result.after(accountResult)
+ const terms={'/':'home feed timeline posts','/live/':'watch streams live video','/live/#clips':'recording highlights','/creator-studio/drive/':'save google drive livestream recording automatic upload obs','/district/#projects':'my projects pitches collaborations','/boardroom/':'boardroom directory','/boiler/':'ideas feedback pitch','/quick-find':'quick find','/seasons/#store':'customize badges styles','/seasons/#markets':'wallet calls sentiment','/shift/#bank':'balance transaction clock in rewards','/inbox':'chat inbox direct messages dm','/studio/':'maxi studio personal branding graphics creator media kit design weekly planner drafts','/alerts':'notifications messages mentions settings','/wallet':'wallet access nft holder sign in','/profile':'account bio profile edit banner picture photo showcase','/membership/':'maxi+ subscription billing payment cancel upgrade renew manage plan payments','/district/':'network people talent jobs hiring','/markets/':'charts tokens prices crypto'}
  for(const [path,words] of Object.entries(terms)){
   const link=links.get(path)
   if(link)link.dataset.keywords=[link.dataset.keywords,words].join(' ')
@@ -361,7 +374,10 @@
     else if(g.dataset.wasOpen){g.open=g.dataset.wasOpen==='true';delete g.dataset.wasOpen}
    }
   }
-  result.textContent=found?'':'No matches. Try “podcast”, “live” or “billing”.'
+  const settings=account&&term&&term.split(/\s+/).every(word=>'account settings privacy public private visibility change username name edit handle logout log out sign signout preferences invite friends personalize'.split(' ').some(key=>key.startsWith(word)))
+  accountResult.hidden=!settings
+  accountResult.textContent=/out/.test(term)?'Account settings · Sign out':'Account settings'
+  result.textContent=found||settings?'':'No matches. Try “podcast”, “live” or “billing”.'
   menu.classList.toggle('has-search',!!term)
   menu.scrollTop=0
  }
@@ -369,6 +385,7 @@
  search.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&search.value){event.preventDefault();search.value='';search.oninput();return}
   if(event.key!=='Enter'||!search.value.trim()||event.isComposing)return
+  if(!accountResult.hidden){if(!nav.querySelector('a:not([hidden]),button:not([hidden])')){event.preventDefault();accountResult.click()}return}
   const matches=nav.querySelectorAll('a:not([hidden]),button:not([hidden])')
   if(matches.length===1){event.preventDefault();matches[0].click()}
  })

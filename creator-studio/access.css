@@ -29,3 +29,5 @@
 #access-panel .candidate span{display:block;color:#51607a;font-size:14px}
 #access-panel .candidate a{padding:0}
 #access-panel #matches:not(:empty){margin-top:14px;color:#163c9c;font-weight:700}
+
+body.studio-body .studio-heading a.studio-link.secondary{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:10px 15px;background:#eaf0ff;border:0;color:#143fb1;border-radius:12px;font:700 14px system-ui;text-decoration:none;white-space:nowrap}

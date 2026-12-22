@@ -2,24 +2,24 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>MAXI Studio · Maxi Friends</title>
-<link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="studio.css">
-<script src="/account-guard.js?v=6"></script><script defer src="/network.js?v=start4"></script>
-<script type="module" src="app.js?v=start4"></script><link rel="stylesheet" href="/network.css?v=profile1"><link rel="stylesheet" href="/mobile.css?v=6"></head>
+<link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="studio.css?v=member5">
+<script src="/account-guard.js?v=6"></script><script defer src="/network.js?v=member5"></script>
+<script type="module" src="app.js?v=member5"></script><link rel="stylesheet" href="/network.css?v=profile1"><link rel="stylesheet" href="/mobile.css?v=6"></head>
 <body>
 <header><a href="/" aria-label="Back to the Floor"><img src="/assets/maxi-wordmark.svg" alt="MAXI"></a><strong>Brand tools</strong><a href="/desk/" class="studio-desk">My Desk</a><a href="/membership/" id="tier">MAXI+</a><button type="button" data-more aria-haspopup="dialog">Menu</button></header>
 <main>
 <section id="loading"><h1>MAXI Studio</h1><p>Loading your workspace…</p></section>
 <div id="workspace" hidden>
-<nav aria-label="Studio"><button data-go="create">Create</button><a class="primary" href="/studio/record/">Record</a><button data-go="brand">Brand kit</button><button data-go="week">My week</button><button data-go="insights">Insights</button><button data-go="press">Media kit</button></nav>
+<nav aria-label="Studio"><button data-go="create">Create</button><a class="record-link" href="/studio/record/">Podcast</a><button data-go="brand">Brand kit</button><button data-go="week">My week</button><button data-go="insights">Insights</button><button data-go="press">Media kit</button></nav>
 <div id="upgrade" hidden><h1>Make it yours.</h1><p>MAXI+ and verified Stupid MFs holders get 30 packs a month, saved branding, weekly planning, extra styles, insights and a printable media kit.</p><a class="primary" href="/membership/">See membership options</a> <button data-go="create">Back to Create</button><button id="forget" hidden>Delete saved kit and plan</button></div>
 <section id="create">
 <div class="layout">
 <div>
 <div class="eyebrow" id="welcome">Personal brand studio</div>
-<h1>What’s the story<span>?</span></h1>
-<div id="today" hidden></div><label>Promote<select id="topic"><option>My work</option><option>My business</option><option>My community</option><option>An announcement</option><option>A live event</option><option>A product</option><option>A milestone</option><option>A Floor post</option></select></label>
+<h1>Design a post</h1>
+<div id="today" hidden></div><label>What are you sharing?<select id="topic"><option>My work</option><option>My business</option><option>My community</option><option>An announcement</option><option>A live event</option><option>A product</option><option>A milestone</option><option>A Floor post</option></select></label>
 <label id="recent" hidden>Recent posts<select id="source"></select></label>
-<label>Your idea<textarea id="idea" rows="3" maxlength="260" placeholder="I’m hosting a Space on Sunday about building a personal brand."></textarea></label>
+<div id="ideaHint" hidden role="status"></div><label>Your idea<textarea aria-describedby="ideaHint" id="idea" rows="3" maxlength="260" placeholder="What did you make this week, and who is it for?"></textarea></label>
 <button id="prompt" class="plain">Give me an idea</button>
 <label id="aiRow" hidden class="check"><input id="ai" type="checkbox"> Refine the caption with on-device AI</label>
 <button class="primary wide" id="make">Create content pack</button>

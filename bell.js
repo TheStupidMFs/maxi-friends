@@ -262,7 +262,7 @@ async function init(el){
   if(shift?.person?.id)import('/floor-blocks.js?v=clarity1').then(m=>m.install(el,identity,shift.person.id)).catch(()=>{})
   state=shift;focus=pref?.focus;watched=list||[]
   if(shift?.person?.id===25&&!['open','paused'].includes(shift.emailFloor))import('/member-test/floor.js?v=2').then(m=>m.attach(identity)).catch(()=>{})
-  else if(['open','paused'].includes(shift?.emailFloor))import('/email-floor.js?v=1').then(m=>m.attach(identity,shift.emailFloor)).catch(()=>{})
+  else if(['open','paused'].includes(shift?.emailFloor))import('/email-floor.js?v=member5').then(m=>m.attach(identity,shift.emailFloor)).catch(()=>{})
   document.dispatchEvent(new CustomEvent('maxi:rank',{detail:{focus,watched}}))
  }
  loadedDay=day()

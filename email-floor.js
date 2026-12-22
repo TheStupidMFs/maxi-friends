@@ -6,11 +6,23 @@ export function attach(identity,mode){
  detach?.()
  if(!identity||token()!==identity)return
  const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
- root.innerHTML=`<style>form,p{padding:16px;border-bottom:1px solid #dedfe4;font:15px/1.5 system-ui;color:#172441}
- textarea{box-sizing:border-box;width:100%;padding:12px;border-radius:12px;border:1px solid #ccc;font:inherit;resize:vertical}
+ root.innerHTML=`<style>form,p{margin:0;padding:12px 16px;border-bottom:1px solid #dedfe4;font:15px/1.5 system-ui;color:#172441}
+ textarea{box-sizing:border-box;width:100%;padding:12px;border-radius:12px;border:1px solid #ccd3e0;font:16px/1.4 system-ui;resize:vertical;display:block}
+ textarea:focus-visible{outline:2px solid #1544c9;outline-offset:1px}
+ .actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px}
+ small,span{font:13px/1.4 system-ui;color:#48556b}
+ span{font-variant-numeric:tabular-nums;margin-left:auto}
+ button:disabled{background:#e6ebf5;color:#52617a}
+ output:not(:empty){margin:8px 0;color:#982423}
  button{background:#1744cd;border:0;border-radius:12px;color:white;padding:12px 18px;font:inherit;font-weight:700}
  output{display:block;overflow-wrap:anywhere}</style>`+(mode==='paused'?'<p>Free posting is paused. You can still browse and reply.</p>':
- '<form><label>Public Floor<textarea rows="3" required maxlength="800" placeholder="What’s happening?"></textarea></label><small style="display:block;margin:4px 0 12px">Anyone can see your post, including guests.</small><button>Post publicly</button><output role="status"></output></form>')
+ '<form><textarea aria-label="Public Floor post" aria-describedby="audience" rows="2" required maxlength="800" placeholder="What’s happening?"></textarea><div class="actions"><small id="audience">Public, including guests</small><span>0/800</span><button disabled>Post publicly</button></div><output role="status"></output></form>')
+ const input=root.querySelector('textarea')
+ input?.addEventListener('input',()=>{
+  root.querySelector('span').textContent=input.value.length+'/800'
+  root.querySelector('button').disabled=input.readOnly||!input.value.trim()
+  root.querySelector('output').textContent=''
+ })
  let gate
  const reset=()=>{if(gate)gate.style.removeProperty('display');gate=null;host.remove()}
  const sync=()=>{

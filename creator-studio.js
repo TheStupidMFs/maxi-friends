@@ -139,7 +139,7 @@
     channelLoaded=false
     setCredentials()
     panel.hidden=false
-    document.querySelector('.studio-heading p').textContent=review?'Manage streaming access and review applications.':'Sign in with a Stupid MF NFT or verify your creator profile.'
+    document.querySelector('.studio-heading p').textContent=review?'Manage streaming access and review applications.':'Use OBS to broadcast to the Live page.'
     document.querySelector('.connection-pill').hidden=true
     panel.innerHTML=`<div class="gate-title"><small>MAXI LIVE</small><h2>${title}</h2></div><div class="gate-body">${content}<p role="alert"></p></div>`
   }
@@ -149,15 +149,16 @@
     finally{btn.disabled=false}
   }
   function gate(a){
+    if(!a?.status)return screen('Couldn’t check streaming access','<p>Reload to check your channel again.</p><a href="/creator-studio/">Try again</a>')
     if(a.status==='pending'||a.status==='denied'){
       screen(a.status==='pending'?'Application under review':'Access restricted',`<p>${a.status==='pending'?'Keep your code in your public bio until the team reviews it. Check Alerts for the decision.':escape(a.reason||'Contact support about your account.')}</p>
       ${a.status==='pending'?`<code>${escape(a.code)}</code>`:''}<a href="/support/?topic=Live">Get help</a>`)
       return
     }
     if(a.status!=='draft'){
-      screen('Verify your channel',`${a.reason?'<p>Review note · '+escape(a.reason)+'</p>':''}
-        <p>Already a holder? Sign in with the wallet that holds your Stupid MF to unlock streaming.</p>
-        <h3>Don’t have an NFT?</h3><p>Verify a public profile and tell us what you’ll stream. A Maxi Friends manager will review your request.</p>
+      screen('Get streaming access',`${a.reason?'<p>Review note · '+escape(a.reason)+'</p>':''}
+
+        <p>Verify a public profile and tell us what you’ll stream. The Maxi Friends team will review your request.</p><p>Already a Stupid MF holder? <a href="/wallet">Check wallet access</a></p>
         <button>Apply to stream</button><a href="/live/">Keep watching</a>`)
       panel.querySelector('button').onclick=e=>task(e.target,async()=>gate({...await post(applyPath,{action:'start'}),status:'draft'}))
       return
