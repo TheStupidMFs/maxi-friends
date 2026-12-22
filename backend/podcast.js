@@ -33,7 +33,8 @@ export async function podcast(request,url,env,cors,h){
   if(!valid(b.host)||!uuid(b.invite))fail(400,'Check your invitation.')
   return relay(b.host,{action:b.action,invite:b.invite,name:clean(b.name,32),consent:b.consent===true})
  }
- const id=Number((await h.requireSession(request,env)).employee_id)
+ const session=await h.requireSession(request,env)
+ const id=Number(session.employee_id)
  if(!valid(id))fail(401,'Sign in first.')
  const person=await q("SELECT display_name name FROM employees WHERE id=? AND status='ACTIVE'",id).first()
  if(!person)fail(403,'Account unavailable.')
@@ -42,8 +43,19 @@ export async function podcast(request,url,env,cors,h){
   await q('DELETE FROM mf_episodes WHERE owner=? AND id=?',id,b.id).run()
   return ok({})
  }
- const plus=await entitlement(env,id,b.action==='home')
- if(!plus?.active)fail(403,'An active MAXI+ membership is required to host.')
+ // Match Desk's collection check. Both routes use the same employee's room and meter.
+ let holder=false,verificationFailed=false
+ if(session.wallet_address&&!session.wallet_address.startsWith('member:')){
+  try{holder=(await h.ownedNfts(session.wallet_address,env.HELIUS_API_KEY)).length>0}
+  catch{verificationFailed=true}
+ }
+ if(!holder){
+  const plus=await entitlement(env,id,b.action==='home')
+  if(!plus?.active){
+   if(verificationFailed||plus?.unavailable)fail(409,'Membership verification unavailable. Please retry shortly.')
+   fail(403,'Host with MAXI+ or a verified Stupid MFs NFT.')
+  }
+ }
  if(b.action==='home'){
   await schema()
   const episodes=(await q('SELECT id,body FROM mf_episodes WHERE owner=? ORDER BY rowid DESC LIMIT 50',id).all()).results.map(e=>({id:e.id,title:JSON.parse(e.body).title}))

@@ -42,7 +42,7 @@ async function home(){
   return green(r.by)
  }
  if(!session){
-  root.innerHTML='<h1>Record a podcast</h1><p>Host with MAXI+ or use a guest invitation.</p>'+btn('login','Sign in','primary')
+  root.innerHTML='<h1>Record a podcast</h1><p>Host with MAXI+ or a verified Stupid MFs NFT. Guests can join by invitation.</p>'+btn('login','Sign in','primary')
   on('login',login);return
  }
  user=await call('home')
@@ -50,7 +50,7 @@ async function home(){
  let local=[]
  try{local=await list(user.id)}catch{say('Browser recovery storage unavailable.')}
  const left=Math.ceil(user.left/60000)
- root.innerHTML=`<h1>Creator Studio</h1><nav><a href="/studio/">Create</a><button aria-current="page">Record</button><a href="#recent">Library</a><a href="/studio/#insights">Insights</a></nav>
+ root.innerHTML=`<h1>MAXI Studio</h1><nav><a href="/studio/">Create</a><button aria-current="page">Record</button><a href="#recent">Library</a><a href="/studio/#insights">Insights</a></nav>
  <div class="hero">${micArt}<div class="tag">MAXI+　 /　 PRIVATE ROOM</div><h2>Record a podcast</h2>
  ${user.busy?'<p>Close your other room to begin.</p>':left?btn('new','New session','gold'):'<p>Monthly allowance reached.</p>'}
  <p>${left} min left this month</p><progress value="${user.left}" max="3600000"></progress></div>

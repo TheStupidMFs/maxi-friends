@@ -103,3 +103,41 @@ test('Drive resumes after interruption and never sends media to MAXI',async t=>{
  await drive(new Blob([new Uint8Array(524288)]),'Sunday.webm','demo',()=>{})
  assert.deepEqual(ranges,['bytes 0-524287/524288','bytes */524288','bytes 262144-524287/524288'])
 })
+
+test('verified collection holders share one 60-minute meter with MAXI+ regardless of count',async t=>{
+ const {DB,room}=setup(t)
+ let count=1
+ const env={DB,HELIUS_API_KEY:'fixture',WORLD:{idFromName:x=>x,get:key=>{
+  assert.equal(key,'podcast-v1:1')
+  return {fetch:(url,options)=>room.fetch(new Request(url,options))}
+ }}}
+ const run=(action,wallet='wallet-one')=>podcast({method:'POST'},new URL('https://maxifriends.com/desk/podcast'),env,{},{
+  securityRateLimit(){},requireSession:()=>({employee_id:1,wallet_address:wallet}),
+  readJson:()=>({action,title:'Fooly test',consent:true,premium:true,holder:true,wallet_address:'fake',count:100}),
+  json:x=>x,ownedNfts:(address,key)=>{
+   assert.equal(address,'wallet-one');assert.equal(key,'fixture')
+   if(count<0)throw Error('Unavailable')
+   return Array.from({length:count},()=>({}))
+  }
+ })
+ for(count of [1,2,3,5,10,16]){
+  assert.equal((await run('home')).left,3600000)
+  assert.ok((await run('open')).ticket)
+ }
+ const now=Date.now()
+ room.start(now);room.finish(now+60000)
+ assert.equal((await run('home')).left,3540000)
+ count=0
+ await assert.rejects(run('open'),{status:403})
+ await assert.rejects(run('open','member:1'),{status:403})
+ count=-1
+ await assert.rejects(run('open'),{status:409})
+ env.PLUS_CHECKOUT='open'
+ await assert.rejects(run('home'),{status:409})
+ DB.db.prepare('INSERT INTO maxi_plus_accounts(owner,customer,snapshot,refreshed) VALUES(1,?,?,unixepoch())').run('demo',JSON.stringify({active:true,until:Date.now()/1000+200}))
+ assert.equal((await run('home')).left,3540000)
+ count=16
+ assert.equal((await run('home')).left,3540000)
+ room.start(now);room.finish(now+3540000)
+ await assert.rejects(run('open'),{status:409})
+})

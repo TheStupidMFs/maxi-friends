@@ -34,6 +34,7 @@
     HQ:'M4 21V9L12 3L20 9V21H15V14H9V21Z',
     Floor:'M3 10L12 3L21 10V21H15V14H9V21H3Z',
     Live:'M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
+    Studio:'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8',
     Markets:'M3 17L10 10L14 14L21 6M15 6H21V12',
     Watchlist:'M12 3L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z',
     Inbox:'M3 4H21V18H9L3 22ZM7 9H17M7 13H14',
@@ -61,6 +62,7 @@
     ['My profile','/profile',icons.Me],
     ['My Membership','/membership/',icons.Membership],
     ['MAXI Desk','/desk/','M3 4h18v16H3zM3 10h18M11 10v10'],
+    ['MAXI Studio','/studio/record/',icons.Studio],
     ['Help & support','/support/','M3 13v-2a9 9 0 0 1 18 0v5q0 5-6 5h-3M3 11h4v6H5q-2 0-2-2zM21 11h-4v6h3'],
     ['Inbox','/inbox',icons.Inbox],
     ['Notifications','/alerts','M5 10a7 7 0 1 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0'],
@@ -89,7 +91,7 @@
     ['Work','/work','M3 7h18v13H3zM9 7V4h6v3M3 11q9 5 18 0M12 13v2'],
     ['Quick Find','/quick-find','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7z'],
     ['Teams','/teams','M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20a7 6 0 0 1 14 0M17 4a4 4 0 0 1 0 8m1 3q4 1 4 5'],
-    ['MAXI Studio','/studio/','M4 20l4-1L21 6l-3-3L5 16zM13 4H3v17h17v-9'],
+    ['Brand tools','/studio/','M4 20l4-1L21 6l-3-3L5 16zM13 4H3v17h17v-9'],
     ['Creator Studio','/creator-studio/','M3 5h13v14H3zM16 10l6-4v12l-6-4M7 9l4 3-4 3z'],
     ['Terms of Service','/terms/','M5 3h10l4 4v14H5zM14 3v6h5M9 12h6m-6 4h4'],
     ['Privacy Policy','/privacy/','M12 2l9 4v5q-1 8-9 11-8-3-9-11V6zM8 12l3 3 5-6'],
@@ -269,7 +271,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=polish6'
+  controls.src='/mobile.js?v=record7'
   controls.defer=true
   document.head.append(controls)
   window.MF={coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
@@ -316,6 +318,7 @@
       extra.className='mf-extra'
       extra.innerHTML=item('Membership','/membership/','My Membership')+
         item('Watchlist','/markets/?watchlist=1')+item('Markets','/desk/','MAXI Desk')+
+        item('Studio','/studio/record/','MAXI Studio')+
         item('Coffee','/coffee/','MAXI Coffee')+
         '<div class="nav-section">Community</div>'+
         item('Network','/district/','People &amp; teams')+

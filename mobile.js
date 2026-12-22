@@ -255,6 +255,7 @@
  const links=new Map([...nav.querySelectorAll('a')].map(a=>[a.getAttribute('href'),a]))
  const shortcuts=[
   ['/desk/','Desk','Holdings & alerts','portfolio price assets dashboards creator stats referrals'],
+  ['/studio/record/','MAXI Studio','Record a podcast','podcast guest audio video recording clips drive'],
   ['/seasons/#markets','Analytics','Calls & wallets','convictions sentiment intelligence wallet feed briefing'],
   ['/seasons/#store','Profile store','Badges & styles','customize designs nameplate background prism'],
   ['/membership/','Membership','Plans & billing','cancel subscription upgrade apple pay manage benefits']
@@ -283,6 +284,8 @@
  for(const path of ['/profile','/inbox','/alerts'])quick.append(links.get(path))
  for(const [path,label,hint,keywords] of shortcuts){
   const a=links.get(path)
+  if(!a)continue
+  if(path==='/desk/')a.style.gridColumn='1 / -1'
   a.dataset.keywords='maxi+ '+keywords
   a.insertAdjacentHTML('beforeend','<small>'+hint+'</small>')
   plus.append(a)
@@ -299,7 +302,7 @@
  const result=$('#v6short')
  result.setAttribute('role','status')
  search.placeholder='Find a tool or page'
- const terms={'/studio/':'personal branding graphics creator media kit design weekly planner drafts','/alerts':'notifications messages mentions settings','/wallet':'wallet access nft holder','/profile':'account bio profile settings','/inbox':'chat direct messages dm','/membership/':'subscription billing cancel upgrade payments','/district/':'network people talent jobs hiring','/markets/':'charts tokens prices crypto'}
+ const terms={'/studio/':'maxi studio personal branding graphics creator media kit design weekly planner drafts','/alerts':'notifications messages mentions settings','/wallet':'wallet access nft holder','/profile':'account bio profile settings','/inbox':'chat direct messages dm','/membership/':'subscription billing cancel upgrade payments','/district/':'network people talent jobs hiring','/markets/':'charts tokens prices crypto'}
  for(const [path,words] of Object.entries(terms)){
   const link=links.get(path)
   if(link)link.dataset.keywords=[link.dataset.keywords,words].join(' ')
