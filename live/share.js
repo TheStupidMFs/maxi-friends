@@ -9,6 +9,9 @@ export function readClip(link){
   const value={video,start:Number(s),length:Number(l)}
   try{return clipLink(value)===link?value:null}catch{return null}
 }
+export function publicClipLink(link){
+  return readClip(link)?'https://maxi-friends-beta.foolyonsol.workers.dev/media/clip/'+link.slice(base.length):link
+}
 export async function copyLink(url,button,status){
   try{
     await navigator.clipboard.writeText(url)

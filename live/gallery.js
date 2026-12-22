@@ -1,4 +1,4 @@
-import {copyLink,readClip} from './share.js?v=gallery1'
+import {copyLink,readClip,publicClipLink} from './share.js?v=media2'
 const root=document.querySelector('#clips')
 const grid=root.querySelector('.clips-grid'),search=root.querySelector('input'),more=root.querySelector('button'),status=root.querySelector('p')
 const esc=window.MF.esc
@@ -29,7 +29,7 @@ function show(item){
     get('[data-next]').hidden=get('[data-prev]').hidden=items.length===1&&!next
   }
   get('button').onclick=()=>d.close()
-  get('[data-copy]').onclick=e=>copyLink(item.url,e.target,get('small'))
+  get('[data-copy]').onclick=e=>copyLink(publicClipLink(item.url),e.target,get('small'))
   get('[data-prev]').onclick=()=>play(items[items.indexOf(item)-1])
   get('[data-next]').onclick=async e=>{
     const i=items.indexOf(item)+1

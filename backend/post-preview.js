@@ -1,3 +1,4 @@
+import {readClip} from '../live/share.js'
 import {canonical,pageFor} from './claim-asset.js'
 import {stuck} from '../markets/stuck.js'
 import {renderCard} from './post-card.js'
@@ -107,6 +108,28 @@ function raster(mime,data){
 }
 async function mediaPreview(request,url,env,cors){
   if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}})
+  const clip=/^\/media\/clip\/([a-f0-9]{32}\.\d{1,6}\.\d{1,2})(?:\/(card\.png))?$/.exec(url.pathname)
+  if(clip){
+    const destination=app+'live/clip/?id='+clip[1],cut=readClip(destination)
+    if(!cut||cut.start>864000)return missing()
+    const now=Date.now()
+    // Match the public clip gallery, with no archive creation or retention changes.
+    const row=await env.DB.prepare(`SELECT s.archive,e.app_username,e.display_name FROM mf_clip_shares s
+      JOIN employees e ON e.id=s.host AND e.status='ACTIVE'
+      JOIN creator_stream_channels c ON c.employee_id=e.id AND c.live_input_uid=s.input
+      JOIN creator_stream_access a ON a.employee_id=e.id AND a.status='approved'
+      LEFT JOIN creator_stream_profiles p ON p.employee_id=e.id
+      WHERE s.link=? AND s.state='ready' AND s.expires>? AND s.created>? AND s.created<=?
+      AND c.status NOT IN ('blocked','restricted','disabled') AND COALESCE(p.audience,'Everyone')='Everyone'`)
+      .bind(destination,now,now-604800000,now).first()
+    if(!row||!/^[a-f0-9]{32}$/.test(row.archive))return missing()
+    const author=brief(row.app_username?'@'+row.app_username:row.display_name,42)||'MAXI Live'
+    const detail=cut.length+' seconds on MAXI Live'
+    const card={author,label:'LIVE CLIP',headline:'Watch the replay',detail,title:author+' · '+detail,description:'Watch this clip before it expires.'}
+    const page=origin+'/media/clip/'+clip[1],head=request.method==='HEAD'
+    if(clip[2])return new Response(head?null:await renderCard(card),{headers:{...common,'Content-Type':'image/png'}})
+    return landing(card,page,destination,page+'/card.png','image/png',head,'clip')
+  }
   const m=/^\/media\/(profile|community)\/([A-Za-z0-9._-]{1,32})(?:\/([A-Za-z0-9._-]{2,120}))?(?:\/(public\.json|card\.png))?$/.exec(url.pathname)
   if(!m)return missing()
   const [,kind,id,part,suffix]=m,profile=kind==='profile',file=profile?part:suffix

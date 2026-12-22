@@ -1,4 +1,4 @@
-import {readClip,copyLink} from '../share.js'
+import {readClip,copyLink,publicClipLink} from '../share.js?v=media2'
 const embedded=window.self!==window.top
 if(embedded&&new URLSearchParams(location.search).get('play')==='1'){const v=document.querySelector('video');v.muted=true;v.autoplay=true}
 document.body.classList.toggle('embedded',embedded)
@@ -6,7 +6,8 @@ const video=document.querySelector('video'),note=document.querySelector('[role=s
 const id=new URLSearchParams(location.search).get('id')
 const link='https://maxifriends.com/live/clip/?id='+id
 const cut=readClip(link)
-document.querySelector('button').onclick=e=>copyLink(link,e.target,document.querySelector('#copied'))
+let shareLink=link
+document.querySelector('button').onclick=e=>copyLink(shareLink,e.target,document.querySelector('#copied'))
 const root='https://customer-ko2dihwrdhm1mxrf.cloudflarestream.com/'
 let player,timer,attempts=0
 function stop(message){
@@ -21,6 +22,7 @@ async function load(){
   if(r.status===404&&attempts++<2){timer=setTimeout(start,1600);return}
   if(!r.ok&&r.status!==404)return stop('Couldn’t load this clip. Refresh to retry.')
   const info=r.ok?await r.json():{}
+  if(info.archive)shareLink=publicClipLink(link)
   if(info.tag){
     host.textContent=info.tag
     host.href='/people/'+info.id+'/'
@@ -32,6 +34,7 @@ async function load(){
     const refresh=async()=>{
       try{
         const next=await (await fetch('https://maxi-friends-beta.foolyonsol.workers.dev/stream/clip?id='+id)).json()
+        if(next.archive)shareLink=publicClipLink(link)
         if(next.archive)note.textContent='Available until '+new Date(next.expires).toLocaleString()
         else if(next.state==='temporary')note.textContent='Temporary clip · available while the original recording remains online.'
         else if(++checks<6)timer=setTimeout(refresh,8000)

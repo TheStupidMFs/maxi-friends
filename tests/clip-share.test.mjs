@@ -4,7 +4,7 @@ import worker from '../backend/worker.js'
 import {memory} from './memory-db.js'
 import {ensureTables} from '../backend/stream-backend.js'
 import {resolveClip,expireClips} from '../backend/clip-share.js'
-import {clipLink,readClip} from '../live/share.js'
+import {clipLink,readClip,publicClipLink} from '../live/share.js'
 import {createHash} from 'node:crypto'
 const input='a'.repeat(32),video='b'.repeat(32),archive='c'.repeat(32)
 const clip=clipLink({video,start:125,length:15})
@@ -75,6 +75,12 @@ test('gallery filters access and expiry, paginates tied dates, and searches by h
  assert.equal((await list()).items.length,0)
  for(let i=1;i<=17;i++)db.prepare(`INSERT INTO mf_clip_shares(link,host,input,created,expires,state,archive) VALUES(?,2,?,?,?,?,?)`)
    .run(clipLink({video,start:i,length:15}),input,i===16?now-604800000:now-10,i===17?now:now+10000,i===15?'processing':i===14?'temporary':'ready',i.toString(16).padStart(32,'0'))
+ const card=(i,suffix='')=>worker.fetch(new Request(publicClipLink(clipLink({video,start:i,length:15}))+suffix),{DB})
+ const html=await (await card(1)).text()
+ assert.match(html,/twitter:card/);assert.match(html,/og:image/);assert.match(html,/@icyeuro/)
+ assert.ok(html.includes(clipLink({video,start:1,length:15})))
+ assert.equal((await card(1,'/card.png')).headers.get('content-type'),'image/png')
+ for(const i of [14,15,16,17,18])assert.equal((await card(i)).status,404)
  const first=await list({q:'@ICYeuro'})
  assert.equal(first.items.length,12)
  assert.equal(first.items[0].url,clipLink({video,start:13,length:15}))
@@ -85,9 +91,15 @@ test('gallery filters access and expiry, paginates tied dates, and searches by h
  assert.equal((await list({q:'unknown'})).items.length,0)
  await assert.rejects(list({before:'x'}),{status:400})
  db.exec("UPDATE creator_stream_channels SET status='blocked'")
+ assert.equal((await card(1)).status,404)
+ assert.equal((await card(1,'/card.png')).status,404)
  assert.equal((await list()).items.length,0)
  db.exec("UPDATE creator_stream_channels SET status='ready';UPDATE creator_stream_access SET status='denied'")
+ assert.equal((await card(1)).status,404)
+ assert.equal((await card(1,'/card.png')).status,404)
  assert.equal((await list()).items.length,0)
  db.exec("UPDATE creator_stream_access SET status='approved';INSERT INTO creator_stream_profiles(employee_id,audience) VALUES(2,'Private')")
+ assert.equal((await card(1)).status,404)
+ assert.equal((await card(1,'/card.png')).status,404)
  assert.equal((await list()).items.length,0)
 })
