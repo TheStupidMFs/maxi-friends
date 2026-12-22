@@ -1,3 +1,4 @@
+import {PodcastRoom} from './podcast.js'
 import {VoiceRelay} from './season-voice.js'
 import {stage,startShow,showState,showMessage,stepShow} from './says.js'
 import {seconds} from './paused-play/grand-prix.js'
@@ -33,6 +34,7 @@ export class WorldRoom {
  constructor(ctx,env){this.env=env;this.ctx=ctx;this.rooms=new Map();this.tickets=new Map();this.plaza=new Plaza(this)}
  async fetch(request){
   const path=new URL(request.url).pathname,now=Date.now()
+  if(path==='/podcast'||path==='/desk/podcast/socket'){this.pod??=new PodcastRoom(this.ctx.storage.sql);return this.pod.fetch(request)}
   if(path.startsWith('/sx/')||path==='/seasons/socket'){
    this.audio??=new VoiceRelay((room,live)=>{
     this.ctx.waitUntil(this.env.DB.prepare('UPDATE sx_voice SET live=? WHERE id=?').bind(+live,room).run())

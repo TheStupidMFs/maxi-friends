@@ -316,6 +316,6 @@ async function boot(){
    if(r.ok){const data=await r.json();$('idea').value=clip(data.detail||data.headline||'',260)}
   }catch{}
  }
- $('loading').hidden=true;$('workspace').hidden=false;show('create')
+ $('loading').hidden=true;$('workspace').hidden=false;show(location.hash==='#insights'?'insights':'create')
 }
 boot().catch(err=>{console.warn('Studio load failed',err.message);$('loading').innerHTML='<h1>Studio unavailable</h1><p>Your drafts have not been changed.</p><button id="retry">Try again</button> <a href="/">Back to Floor</a>';$('retry').onclick=()=>location.reload()})

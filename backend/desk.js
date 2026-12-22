@@ -1,3 +1,4 @@
+import {podcast} from './podcast.js'
 import {brandStudio,studioVisit} from './brand-studio.js'
 import {entitlement} from './plus.js'
 import {referralSchema} from './referral.js'
@@ -25,6 +26,7 @@ function settings(b){
   interest:list('interest',4,x=>['pro','coffee','merch','relay'].includes(x))}
 }
 export async function desk(request,url,env,cors,h){
+ if(['/desk/podcast','/desk/podcast/socket'].includes(url.pathname))return podcast(request,url,env,cors,h)
  const db=env.DB,s=await h.requireSession(request,env),id=Number(s.employee_id)
  const q=(sql,...a)=>db.prepare(sql).bind(...a)
  const ok=data=>h.json({success:true,...data},200,{...cors,'Cache-Control':'private, no-store'})

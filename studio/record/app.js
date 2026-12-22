@@ -1,0 +1,338 @@
+import {list,persist,read,erase,connect,drive} from './files.js'
+import {mix,preview,recorder} from './media.js'
+const {api,esc,token,login}=window.MF
+const $=id=>document.getElementById(id),root=$('app'),session=token()
+const hash=new URLSearchParams(location.hash.slice(1)),endpoint='/desk/podcast'
+const invite=hash.get('invite'),guest=Number(hash.get('host'))
+const link=location.origin+location.pathname
+const clock=s=>[Math.floor(s/60),Math.floor(s%60)].map(x=>('0'+x).slice(-2)).join(':')
+const btn=(id,text,style='')=>'<button id="'+id+'" class="'+style+'">'+text+'</button>'
+const back='<a href="/studio/record/">‹ Record</a>'
+const micArt=`<svg viewBox="0 0 180 230" aria-hidden="true"><defs><linearGradient id="gold"><stop stop-color="#ffae09"/><stop offset=".45" stop-color="#fff2a6"/><stop offset="1" stop-color="#ffb617"/></linearGradient></defs><g fill="url(#gold)" stroke="#121e49" stroke-width="4"><rect x="80" y="144" width="20" height="64"/><rect x="28" y="200" width="124" height="19" rx="9"/><rect x="37" y="9" width="106" height="136" rx="48"/></g><path d="M22 82v18a68 68 0 00136 0V82" fill="none" stroke="#ffdb4a" stroke-width="13"/><path d="M66 35h48M56 53h68M56 71h68M56 89h68M66 107h48" stroke="#111d47" stroke-width="10" stroke-linecap="round"/></svg>`
+let user,media,ctx,ws,take,parts=[],active=false,recording=false,mixer,rec,started,dead,tick,ping,inviteUrl,saveDrive=false,storageFailed=false,queue=Promise.resolve(),busy=false
+let audio=false,title='',name='',objectURL,warning
+const peers=new Map()
+function say(msg){$('status').textContent=msg;clearTimeout(warning);warning=setTimeout(()=>$('status').textContent='',6500)}
+function on(id,action){
+ const b=$(id)
+ b.onclick=async()=>{
+  b.disabled=true
+  try{await action()}catch(e){say(e.message||'Try again.')}finally{b.disabled=false;if(id==='join'&&$('test'))$('test').disabled=false}
+ }
+}
+async function call(action,fields={}){
+ if(session!==token())throw Error('Account changed. Reload Studio.')
+ const r=await api(endpoint,{...fields,action})
+ if(session!==token())throw Error('Account changed. Reload Studio.')
+ return r
+}
+function release(){media?.getTracks().forEach(t=>t.stop());media=null;ctx?.close().catch(()=>{});ctx=null}
+window.addEventListener('beforeunload',e=>{if(active||busy||recording||storageFailed){e.preventDefault();e.returnValue=true}})
+window.addEventListener('pagehide',()=>{ws?.close();release()})
+window.addEventListener('storage',()=>{if(session!==token()){ws?.close();release();location.reload()}})
+function driveScript(){
+ if($('gis'))return
+ const s=document.createElement('script');s.id='gis';s.src='https://accounts.google.com/gsi/client';document.head.append(s)
+}
+async function home(){
+ const page=new URLSearchParams(location.search).get('episode');if(page)return episode(page)
+ if(invite){
+  const r=await call('preview',{host:guest,invite})
+  audio=r.audio;title=r.title
+  return green(r.by)
+ }
+ if(!session){
+  root.innerHTML='<h1>Record a podcast</h1><p>Host with MAXI+ or use a guest invitation.</p>'+btn('login','Sign in','primary')
+  on('login',login);return
+ }
+ user=await call('home')
+ name=user.name||'Host'
+ let local=[]
+ try{local=await list(user.id)}catch{say('Browser recovery storage unavailable.')}
+ const left=Math.ceil(user.left/60000)
+ root.innerHTML=`<h1>Creator Studio</h1><nav><a href="/studio/">Create</a><button aria-current="page">Record</button><a href="#recent">Library</a><a href="/studio/#insights">Insights</a></nav>
+ <div class="hero">${micArt}<div class="tag">MAXI+　 /　 PRIVATE ROOM</div><h2>Record a podcast</h2>
+ ${user.busy?'<p>Close your other room to begin.</p>':left?btn('new','New session','gold'):'<p>Monthly allowance reached.</p>'}
+ <p>${left} min left this month</p><progress value="${user.left}" max="3600000"></progress></div>
+ <div class="row"><h2 id="recent">Recent sessions</h2>${btn('publish','Link an episode')}</div>
+ <p>Drafts stay in this browser on this device. Download a copy before clearing site data.</p>
+ ${local.map((t,i)=>'<div class="line"><b>'+esc(t.title)+'<small>'+new Date(t.created).toLocaleString()+' · '+(t.done?'Local draft':'Interrupted · recovery may be incomplete')+'</small></b>'+btn('read'+i,'Open')+btn('del'+i,'Delete','danger')+'</div>').join('')}
+ ${user.episodes.map((e,i)=>'<div class="line"><b>'+esc(e.title)+'<small>Public episode</small></b><a href="?episode='+e.id+'">View</a>'+btn('hide'+i,'Unpublish')+'</div>').join('')}
+ ${local.length||user.episodes.length?'':'<article>Start a session to save your first recording here.</article>'}`
+ if($('new'))on('new',setup)
+ on('publish',publish)
+ local.forEach((t,i)=>{
+  on('read'+i,async()=>{const blobs=await read(t.id);if(!blobs.length)throw Error('No recoverable recording.');take=t;parts=blobs;handoff()})
+  on('del'+i,async()=>{if(confirm('Delete this local recording and its markers?')){await erase(t.id);await home()}})
+ })
+ user.episodes.forEach((e,i)=>on('hide'+i,async()=>{if(confirm('Remove this public episode page?')){await call('remove',{id:e.id});await home()}}))
+}
+function setup(){
+ driveScript()
+ root.innerHTML=back+`<h1>New session</h1><div class="grid"><article>
+ <label>Episode title<input id="title" placeholder="Sunday Sessions" maxlength="80"></label>
+ <label>Format<select id="mode"><option>Video</option><option>Audio only</option></select></label>
+ <h3 style="margin-top:24px">Storage destination</h3><div class="row">${btn('local','✓ This device','primary')}${btn('drive','Connect Google Drive')}</div>
+ <p id="target">This browser keeps a recovery copy. Save the original after recording.</p>
+ <p>Up to 4 people · ${Math.ceil(user.left/60000)} min available. Time begins when you open the room and resets on the first of each month at 00:00 UTC.</p>
+ ${btn('check','Check my setup','primary wide')}</article>
+ <div class="hero">${micArt}<div class="tag">MAXI STUDIO</div><h2 id="cover">Sunday Sessions</h2><p>with ${esc(name)}</p></div></div>`
+ $('title').oninput=()=>$('cover').textContent=$('title').value.trim()||'Sunday Sessions'
+ on('local',()=>{saveDrive=false;$('drive').textContent='Connect Google Drive';$('local').textContent='✓ This device';$('target').textContent='Save the original after recording.'})
+ on('drive',async()=>{await connect(user.client);saveDrive=true;$('local').textContent='This device';$('drive').textContent='✓ Google Drive';$('target').textContent='Confirm the Drive upload after recording. A local recovery copy stays in this browser.'})
+ on('check',()=>{title=$('title').value.trim();audio=$('mode').selectedIndex===1;if(!title)throw Error('Name your episode first.');green()})
+}
+function green(by){
+ root.innerHTML=(invite?'':back)+'<h1>Green room</h1><h2>'+esc(title)+'</h2><div class="grid"><div class="console"><figure><video id="self" muted autoplay playsinline></video><figcaption id="checkmsg">Preview only</figcaption></figure><meter id="level" min="0" max="100"></meter><div id="devices"></div>'+btn('test',audio?'Enable microphone':'Enable camera & mic','gold')+'</div><article><h3>'+esc(invite?'Invitation from '+by:'Ready, '+name+'?')+'</h3>'+(invite?'<label>Guest name<input id="name" maxlength="32"></label>':'')+'<p>Private peer-to-peer room. Join only with people you trust. Participants may see your network address. The host can record and save the conversation.</p><p>Use headphones. Keep this tab visible and your screen unlocked.</p><label><input id="consent" type="checkbox"> I agree to be recorded</label>'+btn('join',invite?'Request to join':'Open room & get invite','primary wide')+'<small>'+(invite?'No account needed.':'The room clock starts on entry.')+'</small></article></div>'
+ const choices={}
+ async function enable(){
+  release()
+  if(!navigator.mediaDevices||!window.RTCPeerConnection||(!invite&&!window.MediaRecorder))throw Error('Try a current browser with media support.')
+  ctx=new AudioContext();await ctx.resume()
+  media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,...choices.audio},video:audio?false:{...choices.video,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24}}})
+  $('self').srcObject=media;$('checkmsg').textContent=audio?'Mic enabled':'Camera and mic enabled'
+  $('test').textContent='Test again'
+  const meter=ctx.createAnalyser(),data=new Uint8Array(256)
+  ctx.createMediaStreamSource(media).connect(meter)
+  const current=media
+  function level(){if(media!==current||!$('level'))return;meter.getByteTimeDomainData(data);$('level').value=Math.max(...data)-128;requestAnimationFrame(level)}
+  level()
+  const devices=await navigator.mediaDevices.enumerateDevices()
+  $('devices').replaceChildren()
+  for(const t of media.getTracks()){
+   const label=document.createElement('label'),sel=document.createElement('select')
+   label.textContent=t.kind==='audio'?'Microphone':'Camera'
+   for(const d of devices.filter(d=>d.kind===t.kind+'input'&&d.deviceId))sel.add(new Option(d.label||label.textContent,d.deviceId,false,d.deviceId===t.getSettings().deviceId))
+   if(sel.length>1){
+    label.append(sel);$('devices').append(label)
+    sel.onchange=()=>{choices[t.kind]={deviceId:{exact:sel.value}};$('test').click()}
+   }
+  }
+ }
+ on('test',async()=>{try{await enable()}catch(e){release();$('checkmsg').textContent='Check device permissions';throw e}})
+ on('join',async()=>{
+  if(!media?.active||!ctx||media.getTracks().some(t=>t.readyState!=='live'))throw Error('Enable your microphone first.')
+  if(invite)name=$('name').value.trim()
+  if(!name||!$('consent').checked)throw Error('Check your name and recording consent.')
+  $('test').disabled=true
+  await ctx.resume()
+  const r=await call(invite?'join':'open',{host:guest,invite,title,name,consent:true,audio})
+  openRoom(r)
+ })
+}
+function send(type,fields={}){if(ws?.readyState===1)ws.send(JSON.stringify({type,...fields}))}
+function openRoom(r){
+ active=true
+ root.innerHTML=`<div class="row"><h2>${esc(title)}</h2>${invite?'':btn('copy','Invite guest')}</div>
+ <div class="console"><div class="row"><b id="live">${invite?'Waiting for admission':'Opening…'}</b><span id="time"></span></div>
+ <div class="feeds" id="feeds"></div><div class="row">${btn('mute','Mute')}${audio?'':btn('cam','Camera off')}${invite?'':btn('start','● Record','gold')+btn('mark','Mark clip','gold')}${btn('end',invite?'Leave':'End session')}</div><div id="wait"></div></div><div id="fallback"></div><div id="markers"></div>`
+ tile('me',name,media,true)
+ if(!invite){
+  try{mixer=mix(audio,ctx);recorder(mixer.stream)}catch{active=false;mixer?.close();release();green();throw Error('This device cannot record this format. Try audio only or another browser.')}
+  mixer.add('me',$('vme'),name)
+  $('mark').hidden=true;$('start').disabled=true
+  on('start',start)
+  on('mark',()=>{if(take.markers.length>=24)throw Error('24 markers saved.');take.markers.push({time:Math.floor((Date.now()-started)/1000),label:'Moment '+(take.markers.length+1)});markers();cache()})
+  on('copy',async()=>{if(!inviteUrl)throw Error('Wait for the room to open.');try{await navigator.clipboard.writeText(inviteUrl);say('Private invite copied.')}catch{$('fallback').innerHTML='<label>Copy invitation<input readonly value="'+esc(inviteUrl)+'"></label>'}})
+ }
+ for(const [id,kind] of [['mute','audio'],['cam','video']])if($(id))on(id,()=>{
+  const t=media.getTracks().find(t=>t.kind===kind);t.enabled=!t.enabled
+  $(id).textContent=id==='mute'?(t.enabled?'Mute':'Unmute'):(t.enabled?'Camera off':'Camera on')
+ })
+ on('end',()=>{if(!invite)send('end');finish()})
+ ws=new WebSocket('wss://maxi-friends-beta.foolyonsol.workers.dev/desk/podcast/socket?host='+r.host,['studio',r.ticket])
+ ws.onclose=()=>{if(active){if(!invite)say('Room closed. Check any saved recording.');finish()}}
+ ws.onmessage=e=>message(JSON.parse(e.data)).catch(err=>say(err.message))
+ ping=setInterval(()=>send('ping'),10000)
+}
+function tile(id,label,stream,self=false){
+ $('feeds').insertAdjacentHTML('beforeend','<figure id="f'+id+'"><video playsinline autoplay '+(self?'muted':'')+' id="v'+id+'"></video><span>'+(audio?'Audio':'')+'</span><figcaption>'+esc(label)+' <small style="color:white" id="s'+id+'">'+(self?'You':'Connecting…')+'</small></figcaption></figure>')
+ const v=$('v'+id);v.srcObject=stream
+ if(!self)v.onclick=()=>v.play()
+}
+async function message(m){
+ if(!active)return
+ const {id,type}=m
+ if(type==='ready'){
+  dead=Date.now()+m.left
+  if(!invite){inviteUrl=link+'#host='+user.id+'&invite='+m.invite;$('live').textContent='Private · Not recording';$('start').disabled=false}
+  tick=setInterval(()=>{
+   const now=Date.now()
+   if(now>=dead)return finish()
+   $('time').textContent=(recording?clock((now-started)/1000)+' · ':'')+clock((dead-now)/1000)+' left'
+  },250)
+ }
+ if(type==='waiting'){
+  $('wait').insertAdjacentHTML('beforeend','<div class="line" id="w'+id+'"><b>'+esc(m.name)+'</b>'+btn('a'+id,'Admit')+btn('r'+id,'Decline')+'</div>')
+  on('a'+id,()=>{send('admit',{to:id});$('w'+id).remove()})
+  on('r'+id,()=>send('remove',{to:id}))
+ }
+ if(type==='leave'){
+  $('w'+id)?.remove();$('f'+id)?.remove();$('kick'+id)?.remove()
+  mixer?.remove(id);peers.get(id)?.pc.close();peers.delete(id)
+ }
+ if(type==='record')$('live').dataset.rec='yes'
+ if(type==='record')$('live').textContent='REC · Recording'+(invite?'':' · This device')
+ if(type==='peer'){
+  if(invite&&!$('live').textContent.includes('REC'))$('live').textContent='Private room'
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]})
+  const stream=new MediaStream(),p={pc,stream,pending:[]}
+  peers.set(id,p);tile(id,m.name,stream)
+  if(!invite){
+   $('wait').insertAdjacentHTML('beforeend',btn('kick'+id,'Remove '+esc(m.name)))
+   on('kick'+id,()=>send('remove',{to:id}))
+  }
+  media.getTracks().forEach(t=>pc.addTrack(t,media))
+  const relay=data=>send('rtc',{to:id,data})
+  pc.onicecandidate=e=>{if(e.candidate)relay({ice:e.candidate})}
+  pc.ontrack=e=>{
+   if(!peers.has(id))return
+   stream.addTrack(e.track);const v=$('v'+id);v.srcObject=stream;v.play().catch(e=>{if(e.name==='NotAllowedError')say('Tap to play guest audio.')})
+   mixer?.add(id,v,m.name)
+  }
+  pc.onconnectionstatechange=()=>{
+   if($('s'+id))$('s'+id).textContent=pc.connectionState==='failed'?'Connection failed · try another network':pc.connectionState
+  }
+  if(m.offer){await pc.setLocalDescription(await pc.createOffer());relay({desc:pc.localDescription})}
+ }
+ if(type==='rtc'){
+  const p=peers.get(id)
+  if(!p)return
+  const {pc,pending}=p,{desc,ice}=m.data
+  if(ice){if(pc.remoteDescription)await pc.addIceCandidate(ice);else pending.push(ice)}
+  if(desc){
+   await pc.setRemoteDescription(desc)
+   for(const candidate of pending.splice(0))await pc.addIceCandidate(candidate)
+   if(desc.type==='offer'){await pc.setLocalDescription(await pc.createAnswer());send('rtc',{to:id,data:{desc:pc.localDescription}})}
+  }
+ }
+}
+function cache(blob){
+ const t=structuredClone(take)
+ queue=queue.then(()=>persist(t,blob)).catch(()=>{storageFailed=true;say('Browser storage full. Download before leaving.')})
+}
+function markers(){
+ $('markers').innerHTML='<h3>Clip markers</h3>'+take.markers.map((m,i)=>'<label class="line">'+clock(m.time)+'<input maxlength="55" id="m'+i+'" value="'+esc(m.label)+'"></label>').join('')
+ take.markers.forEach((m,i)=>$('m'+i).onchange=e=>{m.label=e.target.value;cache()})
+}
+async function start(){
+ if([...peers.values()].some(p=>p.pc.connectionState!=='connected'))throw Error('Wait for guests to connect or remove disconnected guests.')
+ if(recording)return
+ await ctx.resume()
+ rec=recorder(mixer.stream)
+ started=Date.now()
+ take={owner:user.id,id:crypto.randomUUID(),title,audio,created:started,count:0,markers:[],mime:rec.mimeType}
+ rec.ondataavailable=e=>{if(e.data.size){parts.push(e.data);take.count++;take.mime=e.data.type||take.mime;cache(e.data)}}
+ rec.onstop=async()=>{
+  if(active)finish()
+  take.done=true;cache();await queue
+  if(parts.length)handoff()
+  else root.innerHTML=back+'<p>No media was captured. Please retry on another device.</p>'
+ }
+ rec.onerror=()=>say('Recording interrupted. Check the file before leaving.')
+ rec.start(3000);recording=true;send('record')
+ $('start').hidden=true;$('mark').hidden=false;$('end').textContent='End recording'
+ markers()
+}
+function finish(){
+ if(!active)return
+ active=false;clearInterval(tick);clearInterval(ping)
+ if(recording){
+  take.duration=(Date.now()-started)/1000
+  if(rec.state!=='inactive')rec.stop()
+  root.innerHTML='<h2>Finishing recording…</h2>'
+ }else root.innerHTML='<h1>Session ended</h1>'+(invite?'<a href="/">Explore MAXI Friends</a>':back)
+ ws?.close();for(const {pc} of peers.values())pc.close()
+ mixer?.close();release()
+}
+function file(blob,label){
+ const ext=blob.type.includes('mp4')?(blob.type.includes('audio')?'m4a':'mp4'):'webm'
+ return label.replace(/[^a-zA-Z0-9 _-]/g,'_').slice(0,88)+'.'+ext
+}
+function handoff(){
+ recording=false;driveScript()
+ const blob=new Blob(parts,{type:take.mime}),filename=file(blob,take.title)
+ if(objectURL)URL.revokeObjectURL(objectURL)
+ objectURL=URL.createObjectURL(blob)
+ const tag=take.audio?'audio':'video'
+ root.innerHTML=back+'<h1>Save your recording</h1><div class="grid"><div><'+tag+' id="play" controls playsinline src="'+objectURL+'"></'+tag+'><p>'+esc(filename)+' · '+(blob.size/1e6).toFixed(1)+' MB · Private</p></div><article><h3>'+esc(take.title)+'</h3><p class="warn" id="saved">'+(storageFailed?'Browser recovery failed. Download now.':'Keep this tab open until you have saved a copy.')+'</p><a id="download" class="primary wide" href="'+objectURL+'" download="'+esc(filename)+'">Download recording</a>'+btn('upload',saveDrive?'Confirm Google Drive upload':'Save to Google Drive',saveDrive?'gold wide':'wide')+'<div class="row">'+btn('edit','Edit clips')+btn('public','Link an episode')+'</div></article></div><div id="markers"></div>'
+ markers()
+ $('download').onclick=()=>$('saved').textContent='Check your downloads before leaving.'
+ on('upload',async()=>{
+  busy=true;$('edit').disabled=$('public').disabled=true
+  const info=$('saved');info.textContent='Connecting…'
+  try{
+   await drive(blob,filename,user.client,n=>info.textContent='Uploading · '+n+'%')
+   info.textContent='Saved to your Google Drive.';$('upload').hidden=true
+  }catch(e){info.textContent='Save unconfirmed. Check Drive, retry or download locally.';throw e}
+  finally{busy=false;$('edit').disabled=$('public').disabled=false}
+ })
+ on('edit',editor);on('public',publish)
+}
+function editor(){
+ const duration=Math.max(.1,take.duration||($('play')?.duration<Infinity?$('play').duration:0)||1)
+ root.innerHTML=btn('back','‹ Recording')+'<h1>Edit highlights</h1><div class="grid"><div class="console"><canvas id="cut" '+(take.audio?'hidden':'')+'></canvas><video playsinline controls id="v" src="'+objectURL+'" style="'+(take.audio?'height:60px':'height:56px')+'"></video><div id="label"></div><label>Start<input type="range" id="from" min="0" max="'+duration+'" step=".1" value="0"></label><label>End<input type="range" id="to" min="0" max="'+duration+'" step=".1" value="'+Math.min(30,duration)+'"></label></div><article><h3>Marked moments</h3>'+take.markers.map((m,i)=>btn('pick'+i,clock(m.time)+' '+esc(m.label))).join(' ')+'<div '+(take.audio?'hidden':'')+'><label>Caption<input id="caption" maxlength="65"></label><label>Format<select id="format"><option>Wide · 16×9</option><option>Vertical · Center</option><option>Vertical · Left speaker</option><option>Vertical · Right speaker</option></select></label></div>'+btn('export','Export clip','gold wide')+'<p id="note">Exports play in real time. Keep this tab visible.</p><div id="result"></div></article></div>'
+ const v=$('v'),canvas=$('cut'),from=$('from'),to=$('to')
+ const paint=()=>{if(!take.audio)preview(canvas,v,$('format').selectedIndex>0,$('caption').value,[.5,.5,.25,.75][$('format').selectedIndex])}
+ const adjust=()=>{$('label').textContent=clock(+from.value)+' – '+clock(+to.value);v.currentTime=+from.value}
+ from.oninput=to.oninput=adjust;v.onseeked=v.onloadeddata=$('caption').oninput=$('format').onchange=paint
+ v.onloadedmetadata=adjust
+ const timer=setInterval(()=>{if(!v.paused)paint()},40)
+ let graph,src,url
+ on('back',()=>{clearInterval(timer);v.pause();graph?.close();if(url)URL.revokeObjectURL(url);handoff()})
+ take.markers.forEach((m,i)=>on('pick'+i,()=>{from.value=Math.max(0,m.time-10);to.value=Math.min(duration,m.time+20);adjust()}))
+ on('export',async()=>{
+  if(+to.value<=+from.value)throw Error('End must be after start.')
+  if(!graph){graph=new AudioContext();src=graph.createMediaElementSource(v);src.connect(graph.destination)}
+  await graph.resume()
+  const sound=graph.createMediaStreamDestination();src.connect(sound)
+  const output=take.audio?new MediaStream():canvas.captureStream(24)
+  output.addTrack(sound.stream.getAudioTracks()[0])
+  const writer=recorder(output),chunks=[]
+  writer.ondataavailable=e=>chunks.push(e.data)
+  const done=new Promise((ok,no)=>{writer.onstop=ok;writer.onerror=no})
+  busy=true;v.controls=false
+  const controls=[...root.querySelectorAll('button,input,select')]
+  controls.forEach(b=>b.disabled=true)
+  try{
+   v.pause();adjust();await v.play();paint();writer.start()
+   $('note').textContent='Exporting…'
+   await new Promise((ok,no)=>{
+    const end=Date.now()+1000*(+to.value-from.value)+15000
+    const t=setInterval(()=>{
+     if(v.ended||v.currentTime>=+to.value){clearInterval(t);ok()}
+     else if(Date.now()>end){clearInterval(t);no(Error('Playback stalled. Retry.'))}
+    },40)
+   })
+   writer.stop();await done
+   const blob=new Blob(chunks,{type:chunks[0]?.type||writer.mimeType})
+   if(!blob.size)throw Error('No clip captured.')
+   if(url)URL.revokeObjectURL(url)
+   url=URL.createObjectURL(blob)
+   $('result').innerHTML='<a class="primary wide" download="'+file(blob,take.title+' clip')+'" href="'+url+'">Download clip</a>'
+  }finally{
+   if(writer.state==='recording')writer.stop()
+   v.pause();src.disconnect(sound);output.getTracks().forEach(t=>t.stop());v.controls=true;busy=false
+   controls.forEach(b=>b.disabled=false);$('note').textContent='Review the clip before sharing.'
+  }
+ })
+}
+function publish(){
+ $('play')?.pause()
+ root.innerHTML=(take?btn('back','‹ Recording'):back)+'<h1>Share episode</h1><article><p>Upload your edited episode to YouTube first. Only the link, credits, title and markers become public. Your original stays private.</p><label>Title<input id="title" maxlength="80" value="'+esc(take?.title||'')+'"></label><label>YouTube link<input id="video" type="url" placeholder="https://youtu.be/…"></label><label>Guest credits<input id="credits" maxlength="100"></label><label><input id="public" type="checkbox"> Everyone agreed to publish this episode and credits.</label><label><input type="checkbox" id="chapters"> Include my marked moments as public chapters</label>'+btn('publish','Publish episode page','primary wide')+'</article>'
+ if(take)on('back',handoff)
+ on('publish',async()=>{
+  const u=new URL($('video').value)
+  const video=u.hostname==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname)?u.searchParams.get('v'):''
+  if(!$('public').checked||!video)throw Error('Check the YouTube link and publishing consent.')
+  const r=await call('publish',{title:$('title').value,credits:$('credits').value,public:true,markers:$('chapters').checked?take?.markers:[],video})
+  location.assign(link+'?episode='+r.id)
+ })
+}
+async function episode(id){
+ const e=await call('view',{id})
+ root.innerHTML='<a href="/">‹ The Floor</a><h1>'+esc(e.title)+'</h1><iframe id="watch" title="Episode player" allowfullscreen src="https://www.youtube-nocookie.com/embed/'+e.video+'"></iframe><div class="row"><h2>With <a style="font:inherit" href="/people/'+e.owner+'/">'+esc(e.by)+'</a>'+esc(e.credits?' & '+e.credits:'')+'</h2>'+btn('share','Share episode','gold')+'</div>'+e.markers.map((m,i)=>'<div class="line">'+btn('seek'+i,clock(m.time))+'<b>'+esc(m.label)+'</b></div>').join('')
+ e.markers.forEach((m,i)=>on('seek'+i,()=>$('watch').src='https://www.youtube-nocookie.com/embed/'+e.video+'?start='+m.time+'&autoplay=1'))
+ on('share',async()=>{if(navigator.share)return navigator.share({title:e.title,url:location.href});await navigator.clipboard.writeText(location.href);say('Episode link copied.')})
+}
+home().catch(e=>{root.innerHTML=back+'<h1>Creator Studio</h1><p>'+esc(e.message)+'</p><a class="primary" href="/membership/">My membership</a>'})
