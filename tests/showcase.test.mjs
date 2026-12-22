@@ -48,3 +48,16 @@ test('Only opt-in streaks are visible and matches are specific to the visitor',a
  assert.equal(guest.match,undefined)
  assert.equal(guest.joined,'2026-12')
 })
+test('Guestbook stays attached to an active owned thread and optional status can be cleared',async()=>{
+ const {DB,request:r}=init()
+ await assert.rejects(r(1,'showcase',{...config,guestbook:8}))
+ await assert.rejects(r(1,'showcase',{...config,working:'a'.repeat(81)}))
+ await r(1,'showcase',{...config,guestbook:7,working:'  Building  ',listening:'Jazz'})
+ const read=async()=> (await r(0,'showcase?id=1')).style
+ assert.equal((await read()).working,'Building')
+ assert.equal((await read()).guestbook,7)
+ DB.db.exec("UPDATE maxi_floor_posts SET status='deleted' WHERE id=7")
+ assert.equal((await read()).guestbook,undefined)
+ await r(1,'showcase',config)
+ assert.equal((await read()).listening,undefined)
+})

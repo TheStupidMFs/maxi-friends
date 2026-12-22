@@ -1,4 +1,4 @@
-import {presets,sections,accents,layout,safeLink} from './profile-layout.js'
+import {presets,sections,accents,layout,safeLink} from './profile-layout.js?v=living1'
 const {api,esc:e,token}=window.MF
 const btn=(key,label,attrs='')=>`<button type="button" data-ps="${key}" ${attrs}>${label}</button>`
 const link=(href,label)=>`<a href="${e(href)}">${e(label)}</a>`
@@ -56,6 +56,12 @@ function customize(page,data,style){
  const el=dialog(page,'Customize showcase',`<form class="ps-form">
  <div class="ps-duo"><label>Starting layout<select name="preset">${choices(presets,style.preset)}</select></label>
  <label>Accent<select name="accent">${choices(accents,style.accent)}</select></label></div>
+ <details><summary>Right now & guestbook</summary>
+ <p>Optional. These details appear on your profile. Guestbook replies are public Floor replies.</p>
+ <label>Working on<input name="working" maxlength="80" value="${e(style.working||'')}"></label>
+ <label>Listening to<input name="listening" maxlength="80" value="${e(style.listening||'')}"></label>
+ <label>Guestbook thread<select name="guestbook"><option value="0">Off</option></select></label>
+ <p>Select a post inviting visitors to leave a message. Turning this off keeps the original post and replies.</p></details>
  <h3>On your overview</h3><p>Show your best work first. Empty sections stay out of sight. Removing a section here leaves the original content and its privacy settings unchanged.</p>
  <div class="ps-order"></div>
  <fieldset><legend>Featured link</legend>
@@ -92,14 +98,18 @@ function customize(page,data,style){
  fields.accent.onchange=shade;shade();draw()
  const addPin=p=>fields.pin.add(new Option(p.body.slice(0,72)||'Post #'+p.id,String(p.id),false,p.id===style.pin))
  if(data.pin)addPin(data.pin)
+ if(style.guestbook)fields.guestbook.add(new Option('Current guestbook · #'+style.guestbook,style.guestbook,true,true))
  api('/floor/posts?mine=1&limit=30').then(r=>{
-  for(const p of r.items||r.posts||[])if(p.id!==data.pin?.id&&Number(p.authorEmployeeId||p.employeeId)===data.owner)addPin(p)
+  for(const p of r.items||r.posts||[])if(Number(p.authorEmployeeId||p.employeeId)===data.owner){
+   if(p.id!==data.pin?.id)addPin(p)
+   if(p.id!==style.guestbook)fields.guestbook.add(new Option(p.body.slice(0,72)||'Post #'+p.id,p.id))
+  }
  }).catch(()=>{f.querySelector('output').textContent='Could not load recent posts. Reopen to retry.'})
  f.onsubmit=async ev=>{
   ev.preventDefault()
   const b=f.querySelector('[type=submit]'),out=f.querySelector('output')
   const {accent,preset,kind,href,title,pin}=Object.fromEntries(new FormData(f))
-  const prefs=layout({accent,preset,order:order.filter(k=>enabled.has(k)),showStreak:fields.showStreak.checked,pin:Number(pin),feature:href||title?{kind,href,title}:null})
+  const prefs=layout({accent,preset,working:fields.working.value,listening:fields.listening.value,guestbook:Number(fields.guestbook.value),order:order.filter(k=>enabled.has(k)),showStreak:fields.showStreak.checked,pin:Number(pin),feature:href||title?{kind,href,title}:null})
   if(!prefs){out.textContent='Enter a title and HTTPS link, or leave both blank.';return}
   if(!session||session!==token()||!page.isConnected||!el.open)return
   b.disabled=true;out.textContent='Saving…'
@@ -130,6 +140,18 @@ function createProfile(page,identity,data,own){
  const here=()=>own?location.pathname.replace(/\/$/,'')==='/profile':Number(pathId())===owner
  const guard=token()
  const valid=()=>page.isConnected&&here()&&guard===token()
+ let presenceTimer
+ const avatar=$('.profile-avatar')
+ async function online(){
+  if(document.hidden||!valid())return
+  const data=await api('/seasons/pulse').catch(()=>null)
+  if(!valid())return
+  const shown=!!data?.friends?.some(f=>Number(f.id)===Number(owner))
+  avatar.classList.toggle('lf-online',shown)
+  if(shown)avatar.title='Online now'
+  else if(avatar.title==='Online now')avatar.removeAttribute('title')
+ }
+ if(guard&&!own&&!preview){online();presenceTimer=setInterval(online,90000)}
  page.style.setProperty('--ps-color',accents[style.accent])
  page.classList.toggle('ps-preview',preview)
  const sub=document.createElement('div')
@@ -188,7 +210,7 @@ function createProfile(page,identity,data,own){
    feature:f&&safeLink(f.href)?card('feature',f.kind,f.title,new URL(f.href).hostname,f.href):'',
    project:card('project','Selected work',p.project|| (p.url?'Portfolio':''),p.specialty,p.url),
    seeking:card('seeking','Looking for',need,'',own?'':preview?'':'/district/?pitch='+owner),
-   post:data.pin?card('post','Pinned post',data.pin.body||'View post','','','Posts'):'',
+   post:data.pin?card('post','Pinned post',data.pin.body||'View post','','/?post='+data.pin.id):'',
    credits:proof[0]||endorsements[0]||'',
    ideas:ideas[0]?card('ideas','Boiler Room',ideas[0].title,'','/boiler/?id='+ideas[0].id):'',
    business:business[0]?card('business',business[0].category||'Business',business[0].name,business[0].description,business[0].url):'',
@@ -197,6 +219,10 @@ function createProfile(page,identity,data,own){
   const list=style.order.map(k=>entries[k]).filter(Boolean)
   if(tab==='Overview')return (reason?'<div class="ps-common">'+icon('star')+e(reason)+'</div>':'')+
    `<div class="ps-heading"><h2>Showcase</h2>${own?btn('custom','Customize') : ''}</div>`+
+   (style.working||style.listening||style.guestbook?'<div class="lf-status">'+
+    (style.working?'<div><b>Working on</b> '+e(style.working)+'</div>':'')+
+    (style.listening?'<div><b>Listening to</b> '+e(style.listening)+'</div>':'')+
+    (style.guestbook?link('/?post='+style.guestbook,own?'Open guestbook':'Sign the guestbook'):'')+'</div>':'')+
    (list.length?'<div class="ps-deck">'+list.join('')+'</div>':own?'<div class="ps-deck">'+card('star','Start here','Feature your work','Add a video, link or pinned post.','','custom')+'</div>':
      card('post','On the Floor','See posts','','','Posts'))+
    (proof.length||endorsements.length?`<div class="ps-heading"><h2>Reputation</h2>${btn('Projects','See all')}</div><div class="ps-stats"><b>${proof.length}</b> Confirmed projects <b>${endorsements.length}</b> Credits</div>`:'')
@@ -271,6 +297,9 @@ function createProfile(page,identity,data,own){
  page.classList.add('ps-ready')
  select('Overview')
  return ()=>{
+  clearInterval(presenceTimer)
+  avatar.classList.remove('lf-online')
+  if(avatar.title==='Online now')avatar.removeAttribute('title')
   watcher.disconnect()
   page.removeEventListener('click',click);page.removeEventListener('maxi:resume',refresh)
   page.classList.remove('ps-ready','ps-preview','ps-stream')

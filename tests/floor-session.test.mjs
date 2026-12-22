@@ -73,6 +73,9 @@ test('authenticated Floor lifecycle and rejection of expired sessions',async t=>
   await call('posts?postId=bad',null,false,400)
   db.prepare("UPDATE maxi_floor_posts SET status='deleted' WHERE id=?").run(postId+1)
   assert.deepEqual((await call('posts?postId='+(postId+1),null,false)).items,[])
+  const living=(await call('posts?living=1',null,false)).items
+  assert.equal(living.find(p=>p.id===postId).body,'Testing $SOL')
+  assert.equal(living.some(p=>p.id===postId+1),false)
   const prefs={preset:'Creator',accent:'Plum',order:['post'],pin:postId}
   await call('../district/showcase',prefs)
   assert.equal((await call('../district/showcase?id=7',null,false)).pin.body,'Testing $SOL')
@@ -83,6 +86,7 @@ test('authenticated Floor lifecycle and rejection of expired sessions',async t=>
   await call('../discovery/profile?employeeId=8',null,true,404)
   assert.equal((await call('../discovery/quick')).items.length,0)
   db.exec('UPDATE employees SET is_public=0')
+  assert.deepEqual((await call('posts?living=1',null,false)).items,[])
   await call('../discovery/profile?employeeId=7',null,false,404)
   assert.equal((await call('../discovery',null,false)).items.length,0)
   assert.equal((await call('comments?postId='+postId,null,false)).items[0].avatarUrl,'')

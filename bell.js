@@ -1,6 +1,7 @@
+import {clock as floorClock} from './moments/living.js'
 import {mission} from './moments/discovery.js'
 import {offerShift, markClockedIn} from './opening-shift.js?v=1'
-import {mountPulse} from './moments/floor.js?v=daily1'
+import {mountPulse} from './moments/floor.js?v=living1'
 import {calendar} from './seasons/rules.js'
 const launchKey='maxi.hide.founding-class'
 let dismissed=false
@@ -58,7 +59,9 @@ function showBrief(host,d){
  const live=group('Live',anchor($('.maxi-live-watch')?.getAttribute('href')||'/live/',$('.maxi-live-watch strong')?.textContent||'Browse broadcasts'))
  const order={Builder:[updates,people,jobs,market(),events,live],Professional:[jobs,people,events,market(),updates,live],Creator:[live,updates,jobs,market(),people,events]}
  const next='<div class="daily-next"><div><small>Daily missions · '+pick.done+' of 3 done</small><strong>'+e(pick.title)+'</strong></div>'+anchor(pick.url,pick.label)+'</div>'
- host.innerHTML=next+'<div class="bell-grid">'+(order[focus?.role]||[market(),updates,jobs,people,events,live]).join('')+'</div><div class="bell-end">'+anchor('/shift/#progressHQ','Update missions in HQ')+'<button data-bell="close">Shift notes</button></div>'
+ const highlight=Number(host.closest('.bell')?.querySelector('.bell-face')?.dataset.yesterday)
+ const recap=highlight?group('Yesterday on the Floor',anchor('/?post='+highlight,'Open a standout post')):''
+ host.innerHTML=next+'<div class="bell-grid">'+(order[focus?.role]||[market(),updates,jobs,people,events,live]).join('')+recap+'</div><div class="bell-end">'+anchor('/shift/#progressHQ','Update missions in HQ')+'<button data-bell="close">Shift notes</button></div>'
 }
 function showClose(host,d,brief){
  const today=d.items.find(x=>x.day===d.day)
@@ -155,16 +158,17 @@ function render(el){
  const role=focus?.role==='Builder'?['My pitches','/boiler/?mine=1']:roles[focus?.role]
  const streak=Number(state?.streak||0),total=Number(state?.total||0),award=Number(state?.award||0)
  const date=pt({weekday:'short',month:'short',day:'numeric'})
- const title=!identity?'Join the Floor':active?streak+'-day streak':name?'Ready, '+name+'?':'Start your shift'
+ const milestone=active&&([3,7,14,30,60,90,180,365].includes(streak)||streak>0&&streak%100===0)
+ const title=!identity?'Join the Floor':active?streak+'-day streak':name&&name.length<=12?floorClock().greeting+', '+name:'Start your shift'
  const caption=!identity?'Browse for free. Sign in to post and follow people.':active?total+(total===1?' shift':' shifts')+(award>0?' · +'+award+' MAXI Bucks today':''):identity&&streak?'Clock in to keep your '+streak+'-day streak.':'Clock in for your daily brief.'
  const cta=active?'Daily brief':identity?'Clock in':'Sign in or join'
  const topic=focus?.topic&&focus.topic!=='All'?'?topic='+encodeURIComponent(focus.topic):''
  el.dataset.view=''
  el.classList.remove('bell-rung')
- el.innerHTML=`<div class="bell-face ${active?'on-shift':''}">
+ el.innerHTML=`<div class="bell-face ${milestone?'lf-win ':''}${active?'on-shift':''}">
  ${recorder(active)}
  <div class="bell-copy">
- <div class="punch-meta">${active?'<strong role="status"><i></i> Clocked in</strong>':'<strong>MAXI TIME CLOCK</strong>'}<time datetime="${day()}">${e(date)}</time></div>
+ <div class="punch-meta">${active?'<strong role="status"><i></i> '+(milestone?'Streak milestone':'Clocked in')+'</strong>':'<strong>MAXI TIME CLOCK</strong>'}<time datetime="${day()}">${e(date)}</time></div>
  <h2>${e(title)}</h2><p>${e(caption)}</p>
  <div class="bell-actions"><button class="bell-button" data-bell="${active?'brief':'punch'}" ${active?'aria-expanded="false" aria-controls="daily-panel"':''}>${cta}<span aria-hidden="true"><i aria-hidden="true" class="mi mi-${active?'down':'forward'}"></i></span></button>
  ${active?'<button data-bell="close" aria-controls="daily-panel" aria-expanded="false">Shift notes</button>':identity?'<a href="/shift/#bank">My timecard</a>':''}</div></div></div>
@@ -179,6 +183,7 @@ function render(el){
  try{extras.open=sessionStorage.getItem('mf.floor.extras')==='open'}catch{}
  extras.ontoggle=()=>{try{sessionStorage.setItem('mf.floor.extras',extras.open?'open':'closed')}catch{}}
  mountPulse(extras)
+ import('./moments/living-floor.js').then(m=>{if(el.isConnected&&extras.isConnected&&token()===identity)m.living(el,state)}).catch(()=>{})
  trail(el)
 }
 function trail(el){

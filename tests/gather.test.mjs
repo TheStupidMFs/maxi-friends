@@ -203,3 +203,10 @@ test('blocking either direction hides handshakes and stops new contact',async()=
   await assert.rejects(call(id,'handshake',{action:'hello',target:3-id}),/unavailable/)
  }
 })
+test('Handshake accepts preset reasons only, visible to the recipient',async()=>{
+ const {call}=setup()
+ await call(1,'handshake',{target:2,action:'send',context:'Profile',reason:'Great post'})
+ assert.equal((await call(2,'handshakes')).links[0].context,'Profile · Great post')
+ await call(1,'handshake',{target:3,action:'send',reason:'anything else'})
+ assert.equal((await call(3,'handshakes')).links[0].context,'Floor')
+})

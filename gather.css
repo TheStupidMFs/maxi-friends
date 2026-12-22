@@ -78,3 +78,10 @@ body:has(.gs-dialog[open]) {overflow:hidden}
 .gs-dialog .gs-share input {display:inline-block;width:auto;margin-right:6px}
 .gs-new {padding:0 14px 0 48px;border-bottom:1px solid var(--rule)}
 .gs .gs-chip {display:inline-flex;align-items:center;min-height:44px;padding:9px 17px;border-radius:12px;background:#fff2b9;color:#191510}
+dialog.lf-shake{padding:22px;width:min(90vw,375px);border:0;border-radius:20px;background:#fffdf6;color:#101f44;box-sizing:border-box;margin:auto;font:16px/1.4 Arial}
+.lf-shake::backdrop{background:#0b1738a0}
+.lf-shake h2{margin:0 0 16px;letter-spacing:-.04em}
+.lf-shake select{display:block;margin:6px 0 18px;padding:12px;border:1px solid #bbc7de;border-radius:12px;background:white;width:100%;font:inherit;color:inherit}
+.lf-shake form div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lf-shake form button{border:0;border-radius:12px;background:#eaf0ff;color:#153aae;padding:12px;font:bold 15px Arial;cursor:pointer;min-height:44px}
+.lf-shake form button[value=send]{background:#153ec6;color:white}

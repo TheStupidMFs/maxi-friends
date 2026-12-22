@@ -252,7 +252,9 @@ export async function gather(request,url,env,cors,h){
   if(action==='send'){
    if(previous?.state==='declined'&&previous.created>now-604800000)error(409,'Please wait a week before reconnecting.')
    if(previous&&previous.state!=='declined')error(409,'A handshake already exists.')
-   const context=['Floor','Live','Teams','Work','Markets','Network','Profile','HQ'].includes(b.context)?b.context:'Floor'
+   const source=['Floor','Live','Teams','Work','Markets','Network','Profile','HQ'].includes(b.context)?b.context:'Floor'
+   const reason=['Respect your work','Let’s collaborate','Welcome aboard','Great post','GM'].includes(b.reason)?b.reason:''
+   const context=reason?source+' · '+reason:source
    await h.securityRateLimit(request,env,'handshake',12,3600)
    const r=await q("INSERT INTO mf_links VALUES(?,?,?,'pending',?,?) ON CONFLICT(lo,hi) DO UPDATE SET state='pending',sender=excluded.sender,context=excluded.context,created=excluded.created WHERE state='declined' AND created<=?",lo,hi,id,context,now,now-604800000).run()
    if(!r.meta.changes)error(409,'Request unavailable.')

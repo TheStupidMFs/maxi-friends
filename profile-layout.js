@@ -25,6 +25,16 @@ export function layout(input){
      order.some(x=>typeof x!=='string'||!Object.hasOwn(sections,x)))return null
   if(!Number.isSafeInteger(pin)||pin<0)return null
   const result={preset,accent,order,showStreak:showStreak===true,pin:order.includes('post')?pin:0}
+  for(const field of ['working','listening']){
+    if(input[field]!=null&&typeof input[field]!=='string')return null
+    const value=input[field]?.trim()
+    if(value&&value.length>80)return null
+    if(value)result[field]=value
+  }
+  if(input.guestbook){
+    if(!Number.isSafeInteger(input.guestbook)||input.guestbook<1)return null
+    result.guestbook=input.guestbook
+  }
   if(feature&&order.includes('feature')){
     const href=safeLink(feature.href)
     if(!href||typeof feature.title!=='string'||!feature.title.trim()||feature.title.length>80||

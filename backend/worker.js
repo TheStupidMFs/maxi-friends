@@ -4250,6 +4250,20 @@ async function listFloorPosts(request,env,cors){
   const mediaBase=new URL('/floor/image',request.url).href
   const mine=params.get('mine')==='1'
   if(mine&&!viewerId)throw httpError(401,'Sign in to see your posts.')
+  // A small view of the public feed for the Living Floor. Reuse the feed's visibility policy.
+  if(params.get('living')==='1'&&!mine&&!followingOnly&&!params.has('postId')){
+    const {results}=await env.DB.prepare(`SELECT p.id,p.employee_id employeeId,e.display_name author,p.body,p.created_at createdAt,
+      CASE WHEN e.is_public=1 AND e.created_at>=datetime('now','-7 days') THEN 1 ELSE 0 END newcomer,
+      p.team_id teamId,t.name teamName,
+      (SELECT count(*) FROM maxi_floor_likes WHERE post_id=p.id AND employee_id<>p.employee_id) likeCount,
+      (SELECT count(*) FROM maxi_floor_reposts WHERE post_id=p.id AND employee_id<>p.employee_id) repostCount,
+      (SELECT count(*) FROM mf_floor_replies r WHERE r.post_id=p.id AND r.employee_id<>p.employee_id AND ${visible('r.employee_id','?')}) commentCount,
+      EXISTS(SELECT 1 FROM maxi_people_follows f WHERE f.follower_employee_id=? AND f.target_employee_id=p.employee_id) following
+      FROM maxi_floor_posts p JOIN employees e ON e.id=p.employee_id LEFT JOIN maxi_teams t ON t.id=p.team_id
+      WHERE p.status='active' AND e.status='ACTIVE' AND e.is_public=1 AND ${visible('p.employee_id','?')} ORDER BY p.created_at DESC,p.id DESC LIMIT 80`)
+      .bind(...Array(5).fill(viewerId)).all()
+    return json({success:true,items:results.map(row=>({...row,mine:row.employeeId===viewerId}))},200,cors)
+  }
   const requested=params.has('postId')?positiveId(params.get('postId'),'Choose a post.'):null
   const followingFilter=mine?' AND p.employee_id=?':followingOnly?` AND (p.employee_id=? OR EXISTS(SELECT 1 FROM maxi_people_follows f2 WHERE f2.follower_employee_id=? AND f2.target_employee_id=p.employee_id))`:``
   const statement=env.DB.prepare(`SELECT p.id,p.body,p.created_at,p.employee_id,p.team_id,p.post_type,

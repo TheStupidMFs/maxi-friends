@@ -303,3 +303,24 @@ new MutationObserver(changes=>{
   if(feed)sortFeed(feed)
  })}}).observe(document.body,{childList:true,subtree:true})
 mount()
+
+// Keep visible totals current without replacing a focused control or an optimistic update.
+document.addEventListener('maxi:refresh-reactions',async()=>{
+ const who=token()
+ const cards=[...document.querySelectorAll('.floor-main .floor-post[data-post]')].filter(c=>{
+  const box=c.getBoundingClientRect()
+  return records.get(c)?.rows&&box.height&&box.bottom>0&&box.top<innerHeight
+ }).slice(0,20)
+ if(!cards.length)return
+ const prior=cards.map(c=>records.get(c).rows)
+ try{
+  const data=await api('/gather/reactions?ids='+cards.map(c=>Number(c.dataset.post)).join(','))
+  if(token()!==who||document.hidden)return
+  cards.forEach((c,i)=>{
+   const r=records.get(c)
+   if(!c.isConnected||!r||r.busy||r.rows!==prior[i]||c.matches(':focus-within,:hover'))return
+   const next=data.items.filter(x=>x.post===+c.dataset.post)
+   if(JSON.stringify(next)!==JSON.stringify(r.rows))draw(c,next)
+  })
+ }catch{}
+})

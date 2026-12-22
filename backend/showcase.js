@@ -19,6 +19,7 @@ export async function showcase({req,env,h,id,get,param,first,query,rows,blocked,
   if(!get){
     const style=layout(await h.readJson(req,5000))
     if(!style)fail(400,'Check the layout and featured link.')
+    if(style.guestbook&&!await pinned(style.guestbook))fail(400,'Choose one of your active posts for the guestbook.')
     if(style.pin&&!await pinned(style.pin))fail(400,'Choose one of your active posts.')
     await query('INSERT INTO profile_showcase(owner,prefs) VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET prefs=excluded.prefs',owner,JSON.stringify(style)).run()
     return ok({saved:true})
@@ -27,6 +28,7 @@ export async function showcase({req,env,h,id,get,param,first,query,rows,blocked,
   const style=row?layout(JSON.parse(row.prefs)):null
   const pin=await pinned(style?.pin)
   if(style&&!pin)style.pin=0
+  if(style?.guestbook&&!await pinned(style.guestbook))delete style.guestbook
   const result={owner,mine,visible:!!user.is_public,joined:user.joined,style,pin:pin||null}
   // Badge visibility is opt-in. Never include private Desk settings in public profiles.
   if(await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE name='mf_desk' AND type='table'").first()){

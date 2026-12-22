@@ -90,8 +90,20 @@ function card(t,id,detail=false){
 function cards(d){
  return d.cards.map(t=>card(t,d.viewer)+(d.interested||[]).filter(p=>p.post===t.post).map(p=>row(person(p)+btn('person','Connect',p.id))).join('')).join('')||empty('Nothing here yet. Open a chart to start something.')
 }
+const reasons='<label>Reason (optional)<select name="reason"><option value="">Just a handshake</option>'+['Respect your work','Let’s collaborate','Welcome aboard','Great post','GM'].map(t=>'<option>'+t+'</option>').join('')+'</select></label>'
+function pickReason(){
+ const d=document.createElement('dialog')
+ d.className='lf-shake'
+ d.setAttribute('aria-label','Send handshake')
+ d.innerHTML='<form method="dialog"><h2>Send a handshake</h2>'+reasons+'<div><button value="cancel">Cancel</button><button value="send" autofocus>Send handshake</button></div></form>'
+ document.body.append(d)
+ return new Promise(resolve=>{
+  d.onclose=()=>{const value=d.returnValue==='send'?d.querySelector('select').value:null;d.remove();resolve(value)}
+  d.showModal()
+ })
+}
 const handshake=(target,rel,me)=>!me?login():target===me?btn('mine','My activity'):!rel?
- `<form data-form="handshake"><label>Where did you meet?<select name="context">${['Floor','Markets','Live','Teams','Work','Network','Profile','HQ'].map(x=>'<option>'+x+'</option>').join('')}</select></label><button class="gs-btn gs-main">Send handshake</button></form>`:
+ `<form data-form="handshake"><label>Where did you meet?<select name="context">${['Floor','Markets','Live','Teams','Work','Network','Profile','HQ'].map(x=>'<option>'+x+'</option>').join('')}</select></label>${reasons}<button class="gs-btn gs-main">Send handshake</button></form>`:
  empty(esc(rel.context)+' · '+fmt(rel.created))+actions(rel.state==='accepted'?btn('remove','Remove connection',target):rel.sender===me?btn('remove','Cancel request',target):btn('accept','Accept handshake',target,'gs-main')+btn('decline','Decline',target))
 function makeChart(d){
  if(!d.history.length)return empty('No public activity in the last 24 hours. Private visits never count.')
@@ -191,7 +203,9 @@ document.addEventListener('click',async ev=>{
   if(identity!==token())return
   if(action==='manage'||action!==gesture(peers.get(target))[0])return open('person',String(target))
   const context=({'district':'Network','people':'Profile',live:'Live',shift:'HQ',markets:'Markets',teams:'Teams',work:'Work'})[location.pathname.split('/')[1]]||'Floor'
-  await api('handshake',{target,action,context})
+  const reason=action==='send'?await pickReason():''
+  if(reason===null||identity!==token()||!el.isConnected)return
+  await api('handshake',{target,action,context,reason})
   if(identity===token())feedback(action==='hello'?'Hello sent!':action==='accept'?'You’re connected!':'Handshake sent!')
  }catch(err){
   if(identity===token()){feedback(err.message);syncHands().catch(()=>{})}

@@ -287,3 +287,41 @@ dialog.floor-plan{border:0;padding:0;margin:auto;width:min(480px,94vw);max-width
 .bell .daily-next small{color:#ffe467;letter-spacing:1px}
 .bell .daily-next strong{display:block;font:800 20px/1.2 Arial;letter-spacing:-.03em;overflow-wrap:anywhere;margin-top:5px}
 .bell .daily-next>a{background:#ffda32;color:#101f44;border-radius:12px;min-height:44px;padding:8px 14px;font-weight:700}
+
+/* Living Floor uses the existing recorder and one daily question. */
+.floor-main .bell[data-sky=morning] .bell-face{background:radial-gradient(circle at 86% 75%,#ffdc67 0 14%,transparent 14.3%),linear-gradient(120deg,#102886 20%,#1766bd 63%,#ffad61)}
+.floor-main .bell[data-sky=sunset] .bell-face{background:radial-gradient(circle at 80% 64%,#ffdc6d 0 16%,transparent 16.4%),linear-gradient(120deg,#202171 23%,#6b328e 61%,#ff7756 92%)}
+.floor-main .bell[data-sky=night] .bell-face{background:radial-gradient(circle at 90% 35%,#4254bf,transparent 43%),linear-gradient(115deg,#09112e,#1b296e)}
+.floor-main .bell[data-sky=night] .bell-face:after{background:radial-gradient(#fff9 1px,transparent 1.4px) 0 0/43px 39px,radial-gradient(#ffe580 1px,transparent 2px) 11px 13px/65px 71px;opacity:.85}
+.bell .lf-win .punch-meta strong{color:#ffe462}
+@media(prefers-reduced-motion:no-preference){.bell .lf-win .punch-meta strong{animation:lfshine .9s ease-out}@keyframes lfshine{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}}
+.bell .lf-now{background:linear-gradient(110deg,#fff7d7,#fffcf1);border-bottom:1px solid #eee6cf}
+.bell .lf-question{display:grid;width:100%;grid-template-columns:minmax(0,1fr) auto;text-align:left;gap:3px 10px;padding:11px 18px;color:#112046}
+.bell .lf-question small{font-size:11px;letter-spacing:.08em;color:#183eb3}
+.bell .lf-question strong{font:750 16px/1.28 var(--mf-display,Arial);letter-spacing:-.02em}
+.bell .lf-question:after{content:'';grid-column:2;grid-row:1/3;transform:rotate(-45deg);border-right:2px solid #163eb9;border-bottom:2px solid #163eb9;width:8px;height:8px}
+.bell .lf-badges:has(:not([hidden])){display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.bell .lf-badges :is(button,a):not([hidden]){padding:8px 14px;border-radius:30px;background:#153ec6;color:white;font:bold 14px Arial;min-height:40px}
+.bell .lf-badges [hidden]{display:none!important}
+.floor-post .post-avatar.lf-online,.ps-ready .profile-avatar.lf-online{outline:3px solid #00a96c;outline-offset:2px}
+.mx-dialog.lf-modal h2{font:800 27px/1.1 var(--mf-display,Arial);letter-spacing:-.04em;margin:18px 0 8px}
+.mx-dialog.lf-modal h3{margin:21px 0 6px}
+.mx-dialog.lf-modal p{margin:6px 0 12px;color:#465372}
+.mx-dialog.lf-modal .lf-row{display:grid;gap:3px;padding:14px;background:white;border:1px solid #e2e6ef;border-radius:14px;color:#101f44;text-decoration:none;margin-bottom:8px}
+.mx-dialog.lf-modal .lf-row small{font:700 12px Arial;color:#1545c1}
+.mx-dialog.lf-modal :is(.lf-start,.lf-suggest){background:#153ec6;color:white;border:0;border-radius:12px;padding:12px 18px;min-height:46px}
+.mx-dialog.lf-modal summary{padding:14px 0;color:#173eaf;font-weight:bold;cursor:pointer}
+.mx-dialog.lf-modal details{border-top:1px solid #dedfd8;margin-top:14px}
+.mx-dialog.lf-modal output{float:none;display:block;margin-top:8px}
+.lf-status{padding:14px;border-radius:14px;background:#edf3ff;color:#122047;overflow-wrap:anywhere;font:15px/1.6 Arial;margin:0 0 12px}
+.lf-status b{margin-right:8px}
+.lf-status a{display:inline-flex;align-items:center;min-height:42px;color:#123cb2;font-weight:bold}
+.ps-form details summary{padding:14px 0;cursor:pointer;font-weight:bold}
+.mx-dialog.lf-modal details label{display:flex;gap:10px;min-height:44px;align-items:center;cursor:pointer}
+.mx-dialog.lf-modal details input[type=checkbox]{width:20px;height:20px;accent-color:#153ec6}
+.floor-main .bell[data-sky] .bell-copy h2{overflow-wrap:anywhere}
+.floor-main .bell:is([data-sky=night],[data-sky=sunset]) .bell-face:before{
+ inset:auto 0 0 auto;width:54%;height:42%;opacity:.65;mask-image:none;
+ background:linear-gradient(90deg,#142249 65%,transparent 65%) 0 0/13px 12px,linear-gradient(#142249 65%,#ffe397 65%) 0 0/13px 12px;
+ clip-path:polygon(0 100%,0 72%,12% 72%,12% 48%,23% 48%,23% 28%,33% 28%,33% 48%,46% 48%,46% 12%,51% 12%,51% 0,53% 0,53% 12%,60% 12%,60% 50%,88% 50%,88% 28%,100% 28%,100% 100%)
+}

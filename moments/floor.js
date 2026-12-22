@@ -35,10 +35,14 @@ function summary(count=0){
  if(label.textContent!==copy)label.textContent=copy
  label.classList.toggle('pulse-new',!!count)
 }
+export function presence(){
+ return session===token()&&feed&&host?.isConnected&&!host.hidden?{friends:feed.friends,shifts:feed.shifts}:{friends:[]}
+}
 function draw(firstLive=false){
  if(!host?.isConnected||!feed||session!==token())return
  host.hidden=false
  summary(sinceVisit(items(),feed.viewer,lastVisit,feed.now).length)
+ document.dispatchEvent(new CustomEvent('maxi:floor-presence',{detail:{friends:feed.friends,shifts:feed.shifts}}))
  const faces=host.querySelector('.mx-faces')
  if(!faces.matches(':focus-within'))faces.innerHTML=feed.friends.slice(0,3).map(avatar).join('')
  const ids=items().map(x=>x[2])
@@ -99,7 +103,7 @@ function toggle(){
 async function refresh(){
  if(loading||document.hidden||!host?.isConnected||Date.now()-last<45000)return
  const guard=token()
- if(session!==guard){session=guard;feed=previous=null;host.hidden=true;summary()}
+ if(session!==guard){session=guard;feed=previous=null;host.hidden=true;summary();document.dispatchEvent(new CustomEvent('maxi:floor-presence',{detail:{friends:[]}}))}
  loading=true;last=Date.now()
  try{
   const data=await api('/seasons/pulse')
@@ -110,7 +114,7 @@ async function refresh(){
    localStorage.setItem(key,String(data.now))
   }
   feed=data;draw()
- }catch{if(!feed||Date.now()-feed.now>120000){host.hidden=true;summary()}}
+ }catch{if(!feed||Date.now()-feed.now>120000){host.hidden=true;summary();document.dispatchEvent(new CustomEvent('maxi:floor-presence',{detail:{friends:[]}}))}}
  finally{loading=false}
 }
 export function mountPulse(el){
@@ -125,7 +129,7 @@ export function mountPulse(el){
  host.querySelector('[data-daily]').onclick=open
  draw();refresh()
  if(!timer){
-  window.addEventListener('storage',ev=>{if(!ev.key||ev.key==='maxi.employee.session.v1'){feed=previous=null;host.hidden=true;summary();last=0;refresh()}})
+  window.addEventListener('storage',ev=>{if(!ev.key||ev.key==='maxi.employee.session.v1'){feed=previous=null;host.hidden=true;summary();document.dispatchEvent(new CustomEvent('maxi:floor-presence',{detail:{friends:[]}}));last=0;refresh()}})
   timer=setInterval(()=>{if(!document.hidden&&host?.isConnected){refresh();if(!paused)rotate()}},7000)
   document.addEventListener('visibilitychange',refresh)
  }
