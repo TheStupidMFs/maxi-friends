@@ -85,12 +85,12 @@ function decorate(){
   hub.dataset.cm='1'
   fetchProfile(id).then(({profile:p})=>{
    if(path!==location.pathname||!hub.isConnected||session!==token())return
-   const details=hub.querySelector('.ps-details')
+   const details=hub.querySelector('.ps-extras')||hub.querySelector('.ps-details')
    const banner=$('.ps-ready .default-profile-banner')
    if(banner&&p.customized)banner.dataset.theme=p.theme
-   if(p.interests.length||p.feature||p.earned.length||p.stats.open||p.stats.decided||p.stats.unscored||p.theme!=='Cobalt')details.insertAdjacentHTML('afterend',strip(p))
-   else details.insertAdjacentHTML('afterend','<a class="cm-short" href="/community/#calls?owner='+Number(p.id)+'">Conviction record</a>')
-   if(own)details.insertAdjacentHTML('afterend','<a class="cm-short" href="/community/#profile">Customize banner &amp; badges</a>')
+   if(p.interests.length||p.feature||p.earned.length||p.stats.open||p.stats.decided||p.stats.unscored||p.theme!=='Cobalt')details.insertAdjacentHTML('beforeend',strip(p))
+   else details.insertAdjacentHTML('beforeend','<a class="cm-short" href="/community/#calls?owner='+Number(p.id)+'">Conviction record</a>')
+   if(own)details.insertAdjacentHTML('beforeend','<a class="cm-short" href="/community/#profile">Banner &amp; badges</a>')
   }).catch(()=>{})
  }
 }

@@ -19,6 +19,7 @@ const ink='#101d45',blue='#1438aa'
 const tau=2*Math.PI
 function draw(canvas,tier,level,reverse,preview,count){
  const c=canvas.getContext('2d')
+ c.clearRect(0,0,canvas.width,canvas.height)
  c.save();c.scale(1.6,1.6)
  const rect=(x,y,w,h,r,fill,line,lw=1)=>{c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(line){c.lineWidth=lw;c.strokeStyle=line;c.stroke()}}
  const gradient=(x,y,w,h,colors)=>{const g=c.createLinearGradient(x,y,w,h);colors.forEach((s,j)=>g.addColorStop(j/(colors.length-1),s));return g}
@@ -127,18 +128,21 @@ function draw(canvas,tier,level,reverse,preview,count){
  c.restore()
 }
 export function paint(tier,level,preview,count){
+ reset()
+ card.classList.remove('flip')
+ card.setAttribute('aria-pressed','false')
  draw(front,tier,level,false,preview,count)
  draw(back,tier,level,true,preview,count)
  card.setAttribute('aria-label','Flip '+tier.title+(preview?' preview':'')+' card')
 }
 function flip(){
- card.classList.remove('moving')
+ reset()
  card.setAttribute('aria-pressed',String(card.classList.toggle('flip')))
 }
 card.onclick=flip;$('#flip').onclick=flip
 function reset(){card.classList.remove('moving');card.style.removeProperty('--rx');card.style.removeProperty('--ry')}
 holder.onpointermove=ev=>{
- if(matchMedia('(prefers-reduced-motion:reduce)').matches)return
+ if(ev.pointerType!=='mouse'||card.classList.contains('flip')||matchMedia('(prefers-reduced-motion:reduce)').matches)return
  const r=holder.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width,y=(ev.clientY-r.top)/r.height
  card.classList.add('moving')
  for(const [key,value] of Object.entries({x:x*100+'%',y:y*100+'%',rx:(.5-y)*13+'deg',ry:(x-.5)*15+'deg'}))card.style.setProperty('--'+key,value)

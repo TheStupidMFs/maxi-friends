@@ -280,12 +280,12 @@
   communityStyle.rel='stylesheet'
   communityStyle.href='/community/connect.css'
   document.head.append(communityStyle)
-  import('/community/connect.js').catch(()=>{})
+  import('/community/connect.js?v=clarity1').catch(()=>{})
   const identityStyle=document.createElement('link')
   identityStyle.rel='stylesheet'
   identityStyle.href='/seasons/identity.css'
   document.head.append(identityStyle)
-  import('/seasons/connect.js?v=clear1').catch(()=>{})
+  import('/seasons/connect.js?v=clarity1').catch(()=>{})
   if(document.getElementById('root')){
     const css=document.createElement('link');css.rel='stylesheet';css.href='/shift/connect.css'
     const app=document.createElement('script');app.src='/shift/connect.js?v=member1'

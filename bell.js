@@ -251,7 +251,7 @@ async function init(el){
  if(identity){
   const [shift,pref,list]=await Promise.all([api('/shift/state').catch(()=>null),api('/ideas/focus').catch(()=>null),watch()])
   if(v!==version||token()!==identity||!el.isConnected)return
-  if(shift?.person?.id)import('/floor-blocks.js?v=polish6').then(m=>m.install(el,identity,shift.person.id)).catch(()=>{})
+  if(shift?.person?.id)import('/floor-blocks.js?v=clarity1').then(m=>m.install(el,identity,shift.person.id)).catch(()=>{})
   state=shift;focus=pref?.focus;watched=list||[]
   if(shift?.person?.id===25&&!['open','paused'].includes(shift.emailFloor))import('/member-test/floor.js?v=2').then(m=>m.attach(identity)).catch(()=>{})
   else if(['open','paused'].includes(shift?.emailFloor))import('/email-floor.js?v=1').then(m=>m.attach(identity,shift.emailFloor)).catch(()=>{})

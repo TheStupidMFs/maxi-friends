@@ -135,7 +135,7 @@ function createProfile(page,identity,data,own){
  const sub=document.createElement('div')
  sub.className='ps-hub'
  const tabs=['Overview','Posts','Projects','Work','Markets','More']
- sub.innerHTML=`<div class="ps-details"></div><nav class="ps-tabs" aria-label="Profile sections">${tabs.map(k=>btn(k,k)).join('')}</nav><div class="ps-panel"></div>`
+ sub.innerHTML=`<div class="ps-details"></div><div class="ps-extras"></div><nav class="ps-tabs" aria-label="Profile sections">${tabs.map(k=>btn(k,k)).join('')}</nav><div class="ps-panel"></div>`
  identity.after(sub)
  const top=document.createElement('div')
  top.className='ps-top'
@@ -151,7 +151,7 @@ function createProfile(page,identity,data,own){
  $('.profile-nav').append(top)
  const tools=document.createElement('div')
  tools.className='ps-tools'
- if(own)tools.innerHTML=btn('Manage','Manage profile')
+ if(own)tools.innerHTML=btn('quick-edit','Edit profile')+btn('Manage','Manage')
  else if(!preview)tools.innerHTML=`<button type="button" data-shake="${Number(owner)}">Handshake</button>`
  else tools.innerHTML='<span>Visitor view</span>'
  $('.profile-actions').append(tools)
@@ -197,13 +197,13 @@ function createProfile(page,identity,data,own){
   const list=style.order.map(k=>entries[k]).filter(Boolean)
   if(tab==='Overview')return (reason?'<div class="ps-common">'+icon('star')+e(reason)+'</div>':'')+
    `<div class="ps-heading"><h2>Showcase</h2>${own?btn('custom','Customize') : ''}</div>`+
-   (list.length?'<div class="ps-deck">'+list.join('')+'</div>':own?card('star','Start here','Feature your work','Add a video, link or post.','','custom'):
+   (list.length?'<div class="ps-deck">'+list.join('')+'</div>':own?'<div class="ps-deck">'+card('star','Start here','Feature your work','Add a video, link or pinned post.','','custom')+'</div>':
      card('post','On the Floor','See posts','','','Posts'))+
    (proof.length||endorsements.length?`<div class="ps-heading"><h2>Reputation</h2>${btn('Projects','See all')}</div><div class="ps-stats"><b>${proof.length}</b> Confirmed projects <b>${endorsements.length}</b> Credits</div>`:'')
   if(tab==='Projects'){
    const all=[entries.project,...business.map(x=>card('business',x.category,x.name,x.description,x.url)),...ideas.map(x=>card('ideas','Boiler Room',x.title,'','/boiler/?id='+x.id)),...proof,...endorsements].filter(Boolean)
    return '<div class="ps-heading"><h2>Projects & credits</h2>'+(own?link('/district/#projects','Your activity'):'')+'</div>'+
-    (all.join('')||'<p>No public projects yet.</p>')+(own?link('/boiler/?mine=1','My pitches'):'')
+    (all.join('')||(own?link('/district/#projects','Add your first project'):'<p>No public projects yet.</p>'))+(own?link('/boiler/?mine=1','My pitches'):'')
   }
   if(tab==='Work')return '<div class="ps-heading"><h2>Experience</h2>'+(own?link('/shift/#resume','Edit résumé'):'')+'</div>'+
    [p.specialty,p.experience,p.goal,p.open].map((v,i)=>v?'<p><b>'+['MAXI of','Experience','Next goal','Open to'][i]+'</b> · '+e(v)+'</p>':'').join('')+
@@ -211,7 +211,7 @@ function createProfile(page,identity,data,own){
   if(tab==='Markets')return '<div class="ps-heading"><h2>Markets</h2>'+(own?link('/markets/?watchlist=1','Edit watchlist'):'')+'</div>'+
     (!assets.length&&!$('.mf-profile .portfolio')?.textContent?'<p>No public market interests to show.</p>':'')
   if(tab==='Manage')return `<div class="ps-heading"><h2>Manage profile</h2>${btn('Overview','Done')}</div>
-   <div class="ps-grid">${btn('edit',$('.profile-editor')?'Cancel editing':'Edit profile')}${btn('custom','Customize showcase')}${link('/shift/#resume','Edit résumé')}${btn('settings','Privacy & account')}${link('/district/#space','Directory listing')}${link('/shift/','My desk')}${link('/membership/','My Membership')}${btn('out','Sign out')}</div>`
+   <div class="ps-grid">${btn('edit',$('.profile-editor')?'Cancel editing':'Edit profile')}${btn('custom','Customize showcase')+link('/community/#profile','Banner & badges')+link('/seasons/#career','Edit highlights')}${link('/shift/#resume','Edit résumé')}${btn('settings','Privacy & account')}${link('/district/#space','Directory listing')}${link('/desk/','MAXI Desk')+link('/shift/','MAXI HQ')}${link('/membership/','My Membership')}${btn('out','Sign out')}</div>`
   if(tab==='More')return '<div class="ps-grid ps-more">'+(own?
    btn('Replies','Replies')+btn('Reposts','Reposts')+btn('Career Passport','Career Passport')+link('/boiler/?saved=1','Saved ideas')+btn('Manage','Manage profile'):
    ['Services','Teams','Reviews'].filter(byName).map(n=>btn(n,n)).join(''))+'</div>'
@@ -241,19 +241,25 @@ function createProfile(page,identity,data,own){
   refresh()
  }
  function click(ev){
-  const action=ev.target.closest('[data-ps]')?.dataset.ps
+  const action=ev.target.closest('button[data-ps]')?.dataset.ps
   if(!action||!valid())return
   if(action==='share')return share(page,owner)
   if(action==='custom')return customize(page,data,style)
   if(action==='settings')return document.dispatchEvent(new Event('maxi:account'))
   if(action==='out')return $('.maxi-signout-button')?.click()
+  if(action==='quick-edit'){
+   select('Manage')
+   if(!$('.profile-editor'))$('.edit-profile')?.click()
+   requestAnimationFrame(()=>{refresh();$('.profile-editor input')?.focus()})
+   return
+  }
   if(action==='edit'){
    $('.edit-profile')?.click()
    requestAnimationFrame(()=>{refresh();$('.profile-editor input')?.focus()})
    return
   }
   select(action)
-  if(action==='Manage')sub.querySelector('.ps-tabs').scrollIntoView({block:'start'})
+  if(action==='Manage')panel.scrollIntoView({block:'nearest'})
   else if(!ev.target.closest('.ps-tabs'))sub.querySelector('.ps-tabs').scrollIntoView({block:'nearest'})
  }
  page.addEventListener('click',click)

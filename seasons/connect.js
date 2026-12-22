@@ -39,7 +39,11 @@ async function attach(){
    (d.own?'<button type="button">My MAXI ID</button><a href="/seasons/#career">Edit highlights</a>':'')+'</div>'
   if(d.own)panel.querySelector('button').onclick=()=>{if(guard===token()&&path===location.pathname)card(identity(d))}
   if(!Object.keys(d.worn).length&&!d.joined&&!d.history.length)panel.querySelector('.sx-art').remove()
-  hub.querySelector('.ps-tabs')?.before(panel)
+  const drawer=document.createElement('details')
+  drawer.className='ps-career'
+  drawer.innerHTML='<summary>Career &amp; highlights</summary>'
+  drawer.append(panel)
+  hub.querySelector('.ps-tabs')?.before(drawer)
   await ready
   if(peer&&!d.own&&visits&&guard&&guard===token()&&path===location.pathname&&hub.isConnected)
    await api('/seasons/social',{action:'visit',peer:Number(peer)})

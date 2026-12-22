@@ -12,9 +12,13 @@ const sandbox=params.get('sandbox')==='1'
 const route=generic?'/token/community/':'/token/stuck/'
 const suffix='?'+new URLSearchParams({...(generic?{asset:key}:{}),...(sandbox?{sandbox:'1',...(params.has('review')?{review:'1'}:{})}:{})})
 const api=(path,body)=>MF.api(path.startsWith(route)?path+suffix:path,body)
-const market=generic?'/markets/?dex='+encodeURIComponent(key):'/markets/?asset=stuck'
+const market=generic&&!key?'/markets/':generic?'/markets/?dex='+encodeURIComponent(key):'/markets/?asset=stuck'
 let first
-try{first=await api(route+'profile')}
+try{
+  if(generic&&!key)throw new Error('Choose a token in Markets to visit its community.')
+  first=await api(route+'profile')
+  if(!first?.token?.symbol)throw new Error('We couldn’t load this community. Try again or choose another market.')
+}
 catch(err){
   $('#identity').innerHTML='<div class="claim-message"><h2>Community unavailable</h2><p>'+e(err.message)+'</p><a class="primary" href="'+market+'">Back to market</a> <a href="">Try again</a></div>'
   $('#account-action').onclick=()=>token()?location.assign('/profile'):login()

@@ -192,7 +192,7 @@ async function init(){
  if(!same())return location.reload()
  invitation()
  if(!d?.active)return preview()
- p=d.prefs;p.order=[...new Set([...p.order,...names])]
+ p=d.prefs;p.order=[...new Set([...p.order,...names])].filter(k=>names.includes(k))
  $('#tools').innerHTML=button('custom','Customize','','primary')
  arrange()
  refresh();activity()

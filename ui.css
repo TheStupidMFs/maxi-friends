@@ -274,3 +274,229 @@ body .mf-bottom.mf-bottom{max-width:100vw}
  body .floor-main .bell .bell-face{border-radius:20px}
  body .floor-main .floor-extras summary{min-height:50px;padding-inline:22px}
 }
+
+/* Membership — one card, with the member's real balance and actions together. */
+body #membership .hello{padding:22px 0 0;flex-wrap:wrap;gap:6px 14px}
+#membership .hello h1{font-size:clamp(26px,3vw,40px)}
+#membership #refresh{min-height:36px;color:#1644ba}
+body #membership .top:not([hidden]){
+ gap:clamp(18px,3vw,40px);padding:clamp(16px,2.3vw,30px);
+ border-radius:24px;box-shadow:0 8px 28px #101d4508;border:1px solid #dce2ee;
+ background:radial-gradient(ellipse at 8% 5%,#eaf0ff,transparent 55%),white
+}
+#membership .stage{width:100%;max-width:552px;justify-self:center;align-self:center}
+#membership #holder{width:100%;aspect-ratio:8/5}
+#membership #card{appearance:none;background:transparent;border:0;padding:0;isolation:auto;overflow:visible;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#membership #card :is(canvas,#glint){pointer-events:none;display:block;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+#membership #front{transform:translateZ(1px)}
+#membership #card.flip #glint{display:none}
+#membership .commands{margin:12px 0 0;gap:10px}
+#membership .commands button{background:white;padding:8px 14px;min-height:42px;border-radius:24px;border:1px solid #dce2ee;font-size:14px}
+#membership .commands button:hover{background:#fff5bf;border-color:#eed671}
+body #membership .top .panel{padding:0;box-shadow:none;border:0;background:none;display:flex;flex-direction:column;gap:12px}
+#membership .panel h2{font-size:clamp(26px,2.7vw,38px);margin:0}
+#membership .summary{display:grid;gap:13px}
+#membership #intro,#membership #perk{margin:0;font-size:15px;line-height:1.45;min-height:0;color:#43516a}
+#membership .metrics{order:-1;gap:8px;padding:0;border:0;align-items:stretch}
+#membership .metrics>div{border:none;border-radius:15px;background:#fff4c6;padding:14px;gap:9px;color:#122049}
+#membership .metrics>div+div{background:#edf2ff}
+#membership .metrics span{color:#374560;font-weight:600;font-size:13px}
+#membership .member-next{color:#133ebf;display:block;margin-top:6px;width:fit-content}
+#membership .tier-picker{order:2;color:#334466;background:#f3f6fb;border-radius:12px;padding:0 12px}
+#membership .tier-picker summary{font-size:14px;cursor:pointer;padding:12px 0;font-weight:700}
+#membership .tier-picker .tiers{background:transparent;padding:0 0 10px;flex-wrap:wrap}
+#membership .tier-picker button{min-width:58px;font-size:13px}
+#membership .tier-picker button[aria-pressed=true]{background:#133ec8;color:white}
+#membership .cta{margin:0;gap:8px}
+#membership .cta button{border-radius:12px;padding:12px;flex:auto;font-size:14px;min-height:46px}
+#membership #compare{color:#183ea6;background:#edf2ff}
+#membership #manage{background:#153ecd;color:white}
+#membership .is-preview #mode{color:#8a4200}
+#membership :is(.desk-link,#holder-options,#plus,#signins){margin:16px 0!important}
+body #membership #holder-options{padding:6px 18px}
+body #membership #holder-options summary{padding:8px 0}
+#membership .tiles>a{min-width:0;overflow:hidden}
+@media(max-width:800px){
+ body #membership .top:not([hidden]){gap:15px;background:linear-gradient(#eaf1ff,white 41%)}
+ #membership .commands{margin-top:10px}
+ #membership .commands button{padding:6px 11px;font-size:13px}
+ body #membership .top .panel{width:100%;gap:10px}
+ #membership .hello{padding-top:14px}
+ #membership .hello h1{font-size:24px}
+ #membership .metrics>div{padding:12px 10px}
+ #membership .metrics b{font-size:22px}
+ #membership .metrics span{font-size:12px}
+ #membership .cta button{padding-inline:8px}
+ #membership #intro,#membership #perk{font-size:14px}
+}
+@media(max-width:420px){#membership .metrics i{display:none}}
+@media(prefers-reduced-motion:reduce){#membership #card{transition:none}}
+
+/* People — priority actions at the top, secondary actions grouped by task. */
+body .ps-ready .ps-tools{display:flex;gap:6px}
+body .ps-ready .profile-actions .ps-tools button{padding-inline:15px;min-height:42px}
+body .ps-ready .profile-actions button[data-ps=Manage]{color:#173781!important;background:#edf2ff!important}
+body .ps-ready .ps-top button[data-ps=share]{width:42px;height:42px;background:#ffdf4b;border:0}
+body .ps-ready .profile-nav{padding-block:7px}
+body .ps-ready .profile-identity .follow-counts{margin-top:14px;gap:10px 16px;font-size:14px}
+body .ps-ready .profile-identity .profile-meta{font-size:14px}
+body .ps-ready .ps-details{margin-block:4px 10px}
+body .ps-ready .ps-extras:not(:empty){display:flex;gap:8px;flex-wrap:wrap;margin:8px var(--ps-gap);align-items:center}
+body .ps-ready .ps-extras .cm-strip{width:100%;margin:0}
+body .ps-ready .ps-extras .cm-short{display:inline-flex;align-items:center;min-height:39px;border-radius:12px;padding:7px 12px;background:#eef3ff;color:#153b9b;font-size:13px}
+.ps-career{margin:10px var(--ps-gap);border-block:1px solid #e4e8f0}
+.ps-career summary{cursor:pointer;color:#22365a;font-weight:700;padding:12px 2px}
+.ps-career .sx-profile{margin:0 0 12px}
+body .ps-ready .ps-career .mx-cred{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+body .ps-ready .ps-career .mx-cred :is(a,button){padding:10px 12px;border-radius:10px;background:#eef3ff}
+body .ps-ready .ps-tabs{margin:12px var(--ps-gap);gap:4px!important}
+body .ps-ready .ps-tabs button[aria-pressed=true]{background:var(--ps-color);color:white}
+body .ps-ready .ps-panel .ps-heading{margin:16px 0 12px}
+body .ps-ready .ps-heading button{background:#edf2ff;color:#133ea7;padding:9px 14px;border-radius:20px;font-size:13px}
+body .ps-ready .ps-panel .ps-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body .ps-ready .ps-grid :is(a,button){display:flex;align-items:center;text-align:left;padding:14px;min-height:50px;line-height:1.25}
+body .ps-ready .ps-grid [data-ps=out]{color:#b22a24}
+body .ps-ready .ps-deck .ps-card{min-height:94px;padding:18px}
+body .ps-ready .ps-deck .ps-card:first-child{color:white;background:radial-gradient(circle at 107% 100%,#ffffff17 0 23%,transparent 23% 28%,#ffffff0e 28% 36%,transparent 36%),linear-gradient(110deg,#122150,var(--ps-color))}
+body .ps-ready .ps-deck .ps-card:first-child .ps-copy small{color:#ffdf50}
+body .ps-ready .ps-hub .ps-card:hover .ps-stamp{transform:rotate(0)}
+@media(max-width:480px){
+ body .ps-ready .profile-actions .ps-tools button{padding-inline:11px;font-size:13px}
+ body .ps-ready .ps-top{gap:7px}
+ body .ps-ready .profile-identity .follow-counts{gap:7px 12px;font-size:13px}
+ body .ps-ready .ps-extras .cm-short{flex:auto;justify-content:center;padding:6px 8px}
+ body .ps-ready .ps-grid :is(a,button){padding:12px;font-size:13px}
+ body .ps-ready .ps-tabs{margin-inline:12px}
+ body .ps-ready .ps-tabs button{padding-inline:4px}
+}
+
+/* Consistent reading rhythm and obvious controls across the workspace */
+body :is(.scene-copy,.studio-heading,.mx-header,.markets-hero,#desk .topline,#cm .intro) h1{
+ font-family:var(--mf-display,Arial),sans-serif;font-weight:800;letter-spacing:-.045em;line-height:1.1;margin-block:0 6px
+}
+body :is(.scene-copy,.studio-heading,.mx-header) h1{font-size:clamp(26px,3vw,38px)}
+body :is(.scene-copy,.studio-heading,.mx-header,#cm .intro) p{margin-block:4px;line-height:1.45;max-width:60ch}
+body .desktop-page:not(.work-hub) .scene-head .scene-copy>small,
+body .studio-heading>div>span:first-child:not([role]),
+body #desk.wrap .topline .kicker{display:none}
+body .desktop-page:not(.work-hub) .scene-head{padding-block:18px;min-height:0}
+body .desktop-page .scene-copy{min-width:0}
+body :is(.desktop-page,.mx-page,.profile-page) .state-card{margin:16px;border-radius:18px;padding:24px 18px;background:#f7f9ff;border:1px solid #dce4f5;box-shadow:none;font:600 15px/1.5 var(--mf-display,Arial)}
+body .desktop-page .state-card :is(button,a){min-height:42px;border-radius:12px;padding:11px 15px}
+body :is(.mx-page,.desktop-page,.live-shell,#cm,#desk,.studio-shell,.markets-shell,#community) :is(input:not([type]),input[type=text],input[type=search],input[type=url],textarea,select):focus-visible{
+ outline:0;box-shadow:0 0 0 3px #1650cf2a;border-color:#3268db
+}
+body :is(.mx-page,#cm,#desk,.studio-shell,.markets-shell,#community) :is(h1,h2,h3,.line,.row,.box,.pane,.panel,.studio-card){min-width:0;overflow-wrap:anywhere}
+body :is(#cm,#desk,.live-shell,.markets-shell,#community,.studio-shell) :is(.actions,.inline,.meet-actions,.guide-controls){row-gap:9px;flex-wrap:wrap}
+body :is(.mx-page,#desk,#cm,.studio-shell,#community) summary{cursor:pointer;line-height:1.4}
+body :is(.mx-page,#desk,#cm,.studio-shell,#community,.live-shell,.markets-shell) :is(.row,.line,.box,.pane,.panel,.channel-card,.studio-card) p{line-height:1.5;text-wrap:pretty}
+body :is(#cm,#desk,.live-shell,.markets-shell,.mx-page,#membership,.studio-shell,#community) :is(.box,.pane,.panel,.studio-card,.channel-card)>:last-child{margin-bottom:0}
+body :is(.mx-page,#desk,#cm,.studio-shell,#community,.live-shell,.markets-shell) :is(button,a)[aria-disabled=true]{cursor:not-allowed}
+@media(hover:hover){
+ body :is(.mx-page,#desk,#cm,.studio-shell,#community,.live-shell,.markets-shell) :is(a.row,a.line,.mx-alertLink,.mx-row a,.intro-rail a,.channel-card button,.btn.light):hover{background-color:#eef3ff;color:#123aab}
+ body :is(.ps-ready,#membership,#desk,.markets-shell) :is(.ps-grid a,.ps-grid button,.paths a,.tiles a,.desk-link,.tiers button:not([aria-pressed=true])):hover{box-shadow:0 0 0 2px #153ec642}
+}
+body .floor-main .floor-extras .floor-safety{background:#fafbff}
+body .floor-main .floor-extras .floor-safety summary{justify-content:flex-start;gap:10px;min-height:40px;padding:0}
+body .floor-main .floor-extras .floor-safety:not([open]) summary:after{transform:none}
+body .floor-main .floor-tabs :is(button,select){font:700 14px/1.25 var(--mf-display,Arial);letter-spacing:0}
+body .floor-main .floor-tabs button.active{color:#153ec6}
+body .floor-main .maxi-live-stage--empty{min-height:0;padding-block:9px}
+body .floor-main .floor-posting-gate{border-radius:14px;margin:10px 14px;padding:14px;line-height:1.45}
+body .floor-main .floor-posting-gate :is(a,button){min-height:42px;align-content:center}
+body .desktop-page .inbox-overview{display:flex;align-items:center;min-height:0;margin:0 16px 10px;padding:0;background:none;border:none;box-shadow:none;color:#133baf}
+body .desktop-page .inbox-overview:after,body .desktop-page .inbox-overview:before,body .desktop-page .inbox-overview>div>p,
+body .desktop-page:has(.inbox-overview) .scene-copy>p{display:none}
+body .desktop-page .inbox-overview>div{display:flex;align-items:center;gap:8px;background:#edf2ff;border-radius:22px;padding:6px 12px}
+body .desktop-page .inbox-overview>div :is(small,b){font:700 13px/1.4 Arial;color:#173b96;letter-spacing:0}
+body .desktop-page .inbox-filterbar{padding:10px 16px 14px;background:#fff}
+body .desktop-page :is(.inbox-filterbar button,.team-filters button){min-height:40px;font-size:13px;letter-spacing:0}
+body .desktop-page .refined-thread-list>a{padding:16px;gap:13px;align-items:center;border-color:#e6ebf3}
+body .desktop-page .refined-thread-list>a:hover{background:#f5f8ff}
+body .desktop-page .refined-thread-list>a img{width:48px;height:48px;object-fit:cover}
+body .desktop-page .thread-copy{min-width:0;font-family:var(--mf-display,Arial)}
+body .desktop-page .thread-copy :is(p,small){line-height:1.45}
+body .desktop-page .thread-copy p{font-size:14px;color:#43526f}
+body .desktop-page .team-entry{background:#fff4c0;border-radius:16px;box-shadow:none;padding:16px;min-height:0}
+body .desktop-page .team-entry h2{font:800 22px/1.1 var(--mf-display,Arial);letter-spacing:-.04em}
+body .desktop-page .team-entry small{display:none}
+body .mx-page .mx-header{min-height:0;padding-block:18px}
+body .mx-page .mx-alert{margin:6px 0;border:1px solid #e1e7f2;border-radius:16px;padding:12px;align-items:center}
+body .mx-page .mx-alert.mx-unread{background:#f2f6ff;border-color:#d7e3ff;box-shadow:inset 4px 0 #1c4bd1}
+body .mx-page .mx-alertLink{padding:4px;text-align:left}
+body .mx-page .mx-tabs{gap:4px;align-items:center;padding:5px;border-radius:14px}
+body .mx-page .mx-tabs .mx-btn{border-radius:10px;min-height:40px}
+body .mx-page :is(.mx-card,.mx-calendar-grid){border-radius:18px;box-shadow:var(--mf-elevation)}
+body .mx-wallet .mx-card+.mx-card{margin-top:14px}
+body .mx-page .mx-row{gap:12px;padding-block:14px}
+body .mx-page .mx-row .mx-grow{min-width:0;overflow-wrap:anywhere}
+body .mx-page .mx-tools{gap:8px}
+body .mx-page .mx-tools input{min-width:0}
+
+/* Bring useful content above the fold and keep actions with their section. */
+body #desk.wrap #board{align-items:start;gap:16px}
+body #desk.wrap .topline{margin:16px 0;gap:8px}
+body #desk.wrap .topline h1{font-size:clamp(28px,3.5vw,42px);margin:0}
+body #desk.wrap :is(#message,#monitor,#invite):empty{display:none}
+body #desk.wrap #board>section{padding:clamp(15px,1.8vw,22px);border-radius:18px}
+body #desk.wrap #board>section.wide{background:linear-gradient(105deg,#fff3bb,#fffdf2);border-color:#f6e5a0}
+body #desk #board>section:has(.desk-fold[aria-expanded=false]){padding-block:10px}
+body #desk #board>section:has(.desk-fold[aria-expanded=false]) h2{margin:0}
+body #desk #board>section h2{display:flex;align-items:center;justify-content:space-between;font-size:21px;gap:10px}
+body #desk #board button.desk-fold{flex:none;margin-left:auto}
+body #desk #board .row{padding:12px 0}
+body #desk #board .actions{gap:8px}
+body #desk .intro-rail{scroll-snap-type:x proximity;scroll-padding-inline:10px}
+body #desk .intro-rail>article{scroll-snap-align:start;border-radius:16px}
+body #desk .paths a{padding:17px;min-width:0}
+body #desk .paths a strong{font-size:17px}
+body #desk .paths a span{font-size:14px}
+body #desk .sections a,body #cm #sections a{min-height:44px;border-radius:12px;align-content:center;line-height:1.2}
+body #desk #body .pane,body #cm #view .box,body .studio-shell .studio-card,body #community .panel{background-color:white;border-radius:18px;box-shadow:var(--mf-elevation);border:1px solid var(--mf-line);padding:clamp(16px,2vw,24px)}
+body :is(#desk #body,#cm #view) :is(.row,.line){padding-block:13px;line-height:1.35;gap:12px}
+body :is(#desk #body,#cm #view) :is(.grid,.columns){align-items:start;gap:18px}
+body :is(#desk #body,#cm #view) :is(.pane,.box) h2{font-size:clamp(20px,2vw,25px);line-height:1.13;margin:0 0 14px;letter-spacing:-.035em}
+body #cm #view .box :is(.act,button.primary),body #desk #body .pane .btn{min-height:42px;align-content:center;border-radius:12px}
+body #cm #view .stats>div,body #desk #body .stats>div{border-radius:14px;padding:13px}
+body #cm #view .columns .empty{margin:12px 0;line-height:1.45;font-size:15px}
+body #community .trail{padding-block:10px}
+body #community .trail button[data-action=share]{border:0;border-radius:24px;padding:10px 18px;background:#ffdf48;color:#121f44;min-height:42px}
+body #community #identity.panel{padding:0;overflow:hidden}
+body #community #tabs{gap:6px}
+body #community #tabs button{min-height:44px}
+body .live-shell .broadcast-bar{margin-block:8px 16px;gap:10px}
+body.clips-first .live-shell #clips:has(.clips-grid:empty):has(input:placeholder-shown){order:0;margin-block:18px}
+body .live-shell #clips .clips-grid:empty{margin:0}
+body .live-shell #clips .clips-grid:empty+p{margin:8px 0}
+body .live-shell #clips .clips-bar{gap:10px}
+body .studio-shell .studio-heading{margin:12px 0 18px;gap:12px}
+body .studio-shell .studio-card header{gap:12px}
+body .studio-shell .studio-card h2{font-size:22px;letter-spacing:-.035em}
+body .studio-shell .studio-preview{border-radius:20px;background:#101e42}
+body .markets-shell .market-search-wrap{border-radius:16px;border-color:#d9e3f4;box-shadow:var(--mf-elevation)}
+body .markets-shell #tool-nav{gap:4px;border-radius:16px}
+body .markets-shell #tool-nav button{min-height:42px;font-size:14px;border-radius:12px}
+body .markets-shell #tool-nav button[aria-selected=true]{background:#143ecb;color:white}
+body .markets-shell .cp-spot{border-radius:17px}
+@media(max-width:700px){
+ body #membership .hello{flex-direction:row;flex-wrap:wrap;align-items:center;padding:8px 0 0;margin-bottom:10px}
+ #membership .hello #status{width:auto;margin:0;font-size:13px}
+ #membership .hello #refresh{padding:6px}
+ body .live-shell #clips input{width:100%}
+ body .studio-shell .studio-grid .studio-column{order:-1;min-width:0}
+ body .studio-shell .studio-grid .studio-preview{order:1}
+ body .markets-shell .markets-hero{gap:10px;padding-block:12px}
+ body .markets-shell .market-search-wrap{padding:10px 14px}
+ body .markets-shell #tool-nav button{font-size:13px;padding-inline:3px}
+ body #desk.wrap #desk-jump{margin-block:0 14px}
+ body #desk.wrap #desk-jump button{padding:9px 5px;font-size:13px}
+ body #desk.wrap #board .actions>*{min-height:44px}
+ body .desktop-page .filter-row.team-filters button{font-size:12px;padding-inline:5px}
+ body .desktop-page .inbox-filterbar button{padding-inline:11px}
+ body .mx-page .mx-tabs{flex-wrap:wrap}
+ body .mx-page .mx-tabs .mx-btn{padding-inline:7px;font-size:13px}
+ body .mx-page .mx-alertLink{gap:9px}
+ body .mx-page .mx-alert .mx-face{width:36px;height:36px}
+ body #desk #body .pane,body #cm #view .box{padding:16px}
+ body #cm #view .box .actions{gap:8px}
+}

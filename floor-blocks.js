@@ -1,6 +1,6 @@
 const {token,api}=window.MF
 export function install(bell,identity,me){
- if(token()!==identity||!bell.isConnected||bell.nextElementSibling?.classList.contains('floor-safety'))return
+ if(token()!==identity||!bell.isConnected||bell.querySelector('.floor-safety')||bell.nextElementSibling?.classList.contains('floor-safety'))return
  const details=document.createElement('details')
  details.className='floor-safety'
  details.style.cssText='padding:10px 16px;border-bottom:1px solid #dedfe4;font:14px/1.5 system-ui;color:#172441'
@@ -43,5 +43,7 @@ export function install(bell,identity,me){
    }
   }catch(err){out.textContent=err.message}
  }
- bell.after(details)
+ const more=bell.querySelector('.floor-extras')
+ if(more)more.append(details)
+ else bell.after(details)
 }
