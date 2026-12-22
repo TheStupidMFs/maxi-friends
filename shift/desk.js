@@ -167,6 +167,13 @@ async function load(current){
   const data=current||await request('state')
   if(v!==version)return
   state=data
+  if(!data.person.liveManager)$('liveHQTab')?.remove()
+  if(data.person.liveManager&&!$('liveHQTab'))document.querySelector('.sections').insertAdjacentHTML('afterbegin','<a id="liveHQTab" href="#live" class="'+(key==='live'?'on':'')+'">Live controls</a>')
+  if(key==='live'&&data.person.liveManager){
+   const {openLive}=await import('./live-hq.js')
+   if(v===version)openLive(root,()=>v===version&&token()===account)
+   return
+  }
   $('cash').hidden=false;$('cash').textContent=amount(state.balance)+''
   if(state.active&&!state.award){const claimed=await request('claim',{});if(v!==version)return;state=claimed;$('cash').textContent=amount(state.balance)+''}
   if(key==='bank'||key==='store'){

@@ -1,11 +1,14 @@
 import {outputs} from './simulcast.js'
 import {entitlement} from './plus.js'
-import {accessFor,authorize,applications,auditInputs} from './broadcast.js'
+import {liveHQ,storageSample,sampleChannel,held} from './live-hq.js'
+import {inputState,accessFor,authorize,applications,auditInputs} from './broadcast.js'
 export const auditStreams=(env,minute,owned)=>auditInputs(env,minute,owned,cloudflare)
 import {observe} from './health.js'
 import {extras} from './social.js'
 import { handleMarketDataRoute } from './market-data.js'
 
+const stopInput=(env,id)=>inputState(env,id,false,cloudflare)
+export const sampleLive=(env,row,videos,minute)=>sampleChannel(env,row,videos,id=>stopInput(env,id),minute)
 const CF_API = 'https://api.cloudflare.com/client/v4'
 
 // marketSymbol restricts the alphabet. Dots and dashes are literal under SQLite GLOB.
@@ -22,6 +25,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   const marketResponse = await handleMarketDataRoute(request, url, env, cors, { json })
   if (marketResponse) return marketResponse
   const path = url.pathname
+  if(path==='/admin/stream/hq')return liveHQ(request,env,{...helpers,cors},id=>stopInput(env,id))
   const securityLimit=()=>helpers.securityRateLimit(request,env,'broadcast-keys',20,600)
 
   if (path === '/market/trends' && request.method === 'GET') {
@@ -257,6 +261,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   if (path === '/stream/creator/channel' && request.method === 'GET') {
     const session = await requireSession(request, env)
     await ensureTables(env.DB)
+    if(await held(env.DB,session.employee_id))return json({success:true,access:{status:'denied',reason:'Broadcasting is paused by MAXI HQ.'},channel:null},200,cors)
     const access = await accessFor(env,session,helpers,true)
     if(access.status!=='approved')return json({success:true,access,channel:null},200,cors)
     const channel = await channelFor(env.DB, session.employee_id)
@@ -544,26 +549,29 @@ async function playbackStatus(channel, env, httpError) {
 
 // Account-wide storage blocks new broadcasts even after OBS connects.
 // Share only a health flag with Creator Studio. Do not publish usage or billing.
-async function streamCapacity(env, httpError) {
+async function streamCapacity(env, httpError, capture) {
   const cache = globalThis.caches?.default
   const key = 'https://maxi-friends-beta.foolyonsol.workers.dev/_stream-capacity/' + encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID)
-  const cached = await cache?.match(key).catch(() => null)
+  const cached = !capture && await cache?.match(key).catch(() => null)
   if (cached) return cached.json()
   const usage = await cloudflare(env, '/stream/storage-usage', { signal: AbortSignal.timeout(2200) }, httpError)
   const { totalStorageMinutes: used, totalStorageMinutesLimit: limit } = usage
   if (!Number.isFinite(used) || used < 0 || !Number.isFinite(limit) || limit <= 0) return 'unknown'
+  capture?.(usage)
   const level = used >= limit ? 'full' : used >= limit * 0.8 ? 'low' : 'ok'
   if (cache) await cache.put(key, Response.json(level, { headers: { 'Cache-Control': 'public, max-age=30' } })).catch(() => {})
   return level
 }
 
 // Keep the account numbers private. Sample even when no creator has Studio open.
-export async function monitorStorage(env) {
-  const level=await streamCapacity(env,()=>Error('Storage check failed')).catch(()=>'unknown')
+export async function monitorStorage(env,ownerWallet,ensureNotifications) {
+  let usage
+  const level=await streamCapacity(env,()=>Error('Storage check failed'),value=>{usage=value}).catch(()=>'unknown')
   observe('stream-storage',level==='ok'?null:'storage-'+level)
   if(level==='low') console.warn('Stream storage at least 80% used')
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS mf_stream_capacity(id INTEGER PRIMARY KEY,checked INTEGER,level TEXT)').run()
   await env.DB.prepare('INSERT OR REPLACE INTO mf_stream_capacity(id,checked,level) VALUES(1,?,?)').bind(Date.now(),level).run()
+  if(ownerWallet&&usage)await storageSample(env,usage,ownerWallet,ensureNotifications)
 }
 
 async function checkChannel(row, env, httpError, studio = false) {

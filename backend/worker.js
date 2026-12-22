@@ -25,7 +25,7 @@ import {observe} from './health.js'
 import {ownedArtwork} from './collectibles.js'
 import {floorReview,floorImage} from './floor-tools.js'
 import { maintainStreams } from './live-only.js'
-import { handleCreatorStreamRoute, auditStreams, monitorStorage } from './stream-backend.js'
+import { handleCreatorStreamRoute, auditStreams, monitorStorage, sampleLive } from './stream-backend.js'
 
 // Maxi Mart Worker v0.14.0 — NFT-only career progression, paid-job XP and desktop-ready profile contracts,
 // plus workforce discovery, unique usernames, mutual-interest matching,
@@ -94,9 +94,9 @@ export default {
   async scheduled(event, env, ctx) {
     if (event.cron === '* * * * *') {
       const jobs = await Promise.allSettled([
-        maintainStreams(env, Math.floor(event.scheduledTime / 60000)),
+        maintainStreams(env, Math.floor(event.scheduledTime / 60000),(row,videos,m)=>sampleLive(env,row,videos,m)),
         publishDue(env,announceFloorPost),
-        auditStreams(env,Math.floor(event.scheduledTime/60000),ownedNfts), expireClips(env), monitorStorage(env)
+        auditStreams(env,Math.floor(event.scheduledTime/60000),ownedNfts), expireClips(env), monitorStorage(env,MANAGER_WALLET,ensureNotificationTables)
       ])
       observe('stream-maintenance',jobs[0].status==='fulfilled'?null:'maintenance-failed')
       if (jobs[1].status==='rejected') console.error('Scheduled Floor publication failed')
@@ -157,7 +157,7 @@ async function routeRequest(request, env, cors, ctx) {
     if(url.pathname.startsWith('/ideas/'))return ideas(request,url,env,cors,{requireSession,optionalSession,requireModerator,json,readJson,securityRateLimit,pacificDate})
     if(url.pathname.startsWith('/access/'))return access(request,url,env,cors,{ctx,json,readJson,securityRateLimit,sha256,ensureMarketplaceAccounts,createEmployeeNumber,issueEmployeeSession,requireModerator,requireSession,portalRole})
     if(url.pathname.startsWith('/district/'))return district(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ownedNfts,sha256,ensureJobsTables,ensureConversation,ensureDiscoveryTables,pacificDate,ensureV23Tables})
-    if(url.pathname.startsWith('/shift/'))return shift(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,pacificDate,ownedNfts,sha256,ensureDiscoveryTables,ensureJobsTables,ensureMaxiCalendarTables})
+    if(url.pathname.startsWith('/shift/'))return shift(request,url,env,cors,{isPlatformOwner,requireSession,json,readJson,securityRateLimit,pacificDate,ownedNfts,sha256,ensureDiscoveryTables,ensureJobsTables,ensureMaxiCalendarTables})
     // No new deposits. Keep status, confirmation of prior transfers, refunds and release available.
     if(['/jobs/funding-quote','/jobs/fund','/jobs/x402/blockhash','/jobs/verify-paid'].includes(url.pathname))
       throw httpError(410,'Job funding is closed. Discuss terms directly in Inbox.')

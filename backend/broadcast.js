@@ -1,3 +1,4 @@
+import {held} from './live-hq.js'
 import {notice} from './mail.js'
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
 const code=()=> 'MAXI-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase()
@@ -47,7 +48,8 @@ export async function accessFor(env,s,h,poll=false){
   return {status:a?.status||'not_requested',code:a?.code,reason:a?.reason,profile:a?.profile}
 }
 
-async function inputState(env,id,enable,cloudflare){
+export async function inputState(env,id,enable,cloudflare){
+  if(enable&&await held(env.DB,id))fail(403,'Broadcasting is paused by MAXI HQ.')
   const c=await env.DB.prepare('SELECT live_input_uid,status FROM creator_stream_channels WHERE employee_id=?').bind(id).first()
   if(!c||c.status==='disabled'||(enable&&c.status!=='restricted'))return
   if(!enable)await env.DB.prepare("UPDATE creator_stream_channels SET status='restricted' WHERE employee_id=?").bind(id).run()
@@ -57,6 +59,7 @@ async function inputState(env,id,enable,cloudflare){
   await env.DB.prepare("UPDATE creator_stream_channels SET status=? WHERE employee_id=? AND status='restricted'").bind(enable?'ready':'blocked',id).run()
 }
 export async function authorize(env,s,h,cloudflare){
+  if(await held(env.DB,s.employee_id))fail(403,'Broadcasting is paused by MAXI HQ.')
   const access=await accessFor(env,s,h)
   if(access.status!=='approved')fail(403,'Streaming access must be approved before broadcasting.')
   const db=env.DB,id=s.employee_id
@@ -189,7 +192,7 @@ async function restoreExistingCreator(env,cloudflare){
       WHERE mf_broadcast_requests.status IN ('draft','pending')`).bind(code(),now,now).run()
     row=await match()
   }
-  if(row?.review!=='approved'||!['blocked','restricted'].includes(row.status))return
+  if(row?.review!=='approved'||!['blocked','restricted'].includes(row.status)||await held(db,18))return
   await db.prepare(`UPDATE creator_stream_channels SET status='restricted'
     WHERE employee_id=18 AND status='blocked'`).run()
   if((await match())?.review==='approved')await inputState(env,18,true,cloudflare)

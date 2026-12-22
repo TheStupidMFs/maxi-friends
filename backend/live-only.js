@@ -32,7 +32,7 @@ async function announce(db, row, video) {
   ])
 }
 
-export async function maintainStreams(env, minute) {
+export async function maintainStreams(env, minute, sample) {
   const db = env.DB
   if (!env.CLOUDFLARE_STREAM_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) throw Error('Missing Stream configuration')
   const {results} = await db.prepare(`SELECT c.live_input_uid,c.employee_id,c.status,a.status approval,e.display_name,p.title,p.notification_message,p.audience
@@ -47,6 +47,9 @@ export async function maintainStreams(env, minute) {
     try {
       const videos = await stream(env,'live_inputs/' + input + '/videos')
       if (!Array.isArray(videos)) throw Error('Invalid video list')
+      if(sample){
+        try{await sample(row,videos,minute)}catch{console.warn('Live HQ sample unavailable')}
+      }
       const pending = videos.filter(video=>deletable(input,video))
       if (pending.length) {
         // Rotate past stuck items even if a channel is scanned only once per cycle.
@@ -63,7 +66,11 @@ export async function maintainStreams(env, minute) {
           }
         } catch { errors++ }
       }
-    } catch { errors++ }
+    } catch {
+      errors++
+      // Retry emergency holds even if the provider cannot list recordings.
+      if(sample)try{await sample(row,null,minute)}catch{console.warn('Live pause check unavailable')}
+    }
   }
   // One turn per channel before a second pass. Bound all rechecks, including skips.
   for (let attempts=0; queues.length && attempts<12; attempts++) {
