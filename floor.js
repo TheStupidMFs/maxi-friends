@@ -146,6 +146,12 @@ function composer(box){
   const src=box.querySelector('.floor-image-preview img')?.src
   d.innerHTML='<small>PUBLIC POST · PREVIEW</small><p>'+esc(input.value)+'</p>'+(!select.hidden?'<b>Bullish · Neutral · Bearish</b>':'')+'<button>Keep editing</button>'
   if(src){const img=new Image();img.src=src;d.querySelector('button').before(img)}
+  const studio=document.createElement('a')
+  studio.textContent='Open MAXI Studio'
+  studio.href='/studio/'
+  studio.target='_blank'
+  studio.rel='noopener'
+  d.append(studio)
   document.body.append(d);d.onclose=()=>d.remove();d.querySelector('button').onclick=()=>d.close();d.showModal()
  }
 }

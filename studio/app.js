@@ -1,0 +1,321 @@
+import {pack,clip,refine,modelOptions,prompts,titles,suggestions,reminder} from './create.js'
+import {paint,cutFlat,animate} from './art.js'
+import {code,image} from '../media/design.js'
+import {publicURL,shareURL,checkedPreview} from '../media/links.js'
+const $=id=>document.getElementById(id),{api,token,login,esc}=window.MF
+const session=token()
+let timer,state,kit,avatar,photo,upload,qr,writing=false,drafts=[],week=[],track='',videoURL,ideaIndex=0
+const say=text=>{clearTimeout(timer);$('status').textContent=text;timer=setTimeout(()=>$('status').textContent='',4500)}
+const bind=(el,fn)=>{el.onclick=async()=>{
+ if(el.disabled)return
+ el.disabled=true
+ try{await fn()}catch(err){say(err.message||'Please try again.')}finally{el.disabled=false;if(state)quota()}
+}}
+function check(){if(session!==token()){location.reload();throw Error('Your account changed.')}}
+window.addEventListener('storage',check)
+window.addEventListener('pageshow',check)
+async function call(body){
+ check()
+ const r=await api('/desk/studio',body);check()
+ return r
+}
+const art={x:.78,y:.46,zoom:1,cut:false}
+function view(){
+ return {...art,tag:titles[$('topic').selectedIndex],color:$('accent').value,shape:$('shape').value,look:$('look').value,title:$('headline').value||titles[$('topic').selectedIndex],cta:$('cta').value,name:kit.name,font:kit.font,photo,qr}
+}
+function render(){
+ paint($('card'),view())
+ $('movie').hidden=true
+}
+function quota(){
+ const left=Math.max(0,state.limit-state.used)
+ $('quota').textContent=left+' of '+state.limit+' packs left · Resets monthly (UTC)'
+ $('make').disabled=left===0||writing
+ $('make').textContent=writing?'Preparing drafts…':left?'Create content pack':'Monthly limit reached'
+}
+function show(id){
+ const locked=!state.premium&&['week','insights','press'].includes(id)
+ for(const key of ['create','week','insights','press','brand','upgrade'])$(key).hidden=key!==(locked?'upgrade':id)
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.go===id?'page':'false')
+ if(id==='press'&&!locked)press()
+ window.scrollTo(0,0)
+}
+function reset(){
+ photo=upload||avatar
+ Object.assign(art,{x:.78,y:.46,zoom:1,cut:false})
+ $('zoom').value=100;render()
+}
+async function fileImage(input){
+ const file=input.files[0]
+ if(!file)return
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8000000)throw Error('Choose a JPG, PNG or WebP up to 8 MB.')
+ const url=URL.createObjectURL(file)
+ try{const img=await image(url);if(!img||img.width*img.height>24000000)throw Error('Try a smaller image.');return img}
+ finally{URL.revokeObjectURL(url)}
+}
+function thumb(src){
+ $('logoThumb').hidden=!src
+ if(src)$('logoThumb').src=src
+ else $('logoThumb').removeAttribute('src')
+}
+async function save(next=kit){
+ if(!state.premium)return
+ if(writing)throw Error('Finish the previous action first.')
+ writing=true
+ try{
+  if(week[0]?.day!==dateKey(0))throw Error('A new day has started. Copy unsaved drafts before reloading.')
+  const r=await call({action:'save',kit:next,plan:week})
+  state.version=r.version;state.hasSaved=true
+  $('erase').hidden=false;say('Brand and weekly drafts saved privately.')
+ }finally{writing=false}
+}
+function brandTools(){
+ const form=$('kit')
+ for(const key in kit)if(key!=='logo'&&form.elements.namedItem(key))form.elements.namedItem(key).value=kit[key]
+ let logo=kit.logo
+ thumb(logo||state.portrait)
+ $('saveNote').textContent=state.premium?'Saving stores your kit, small logo and weekly drafts on your account.':'Try your branding for this visit. MAXI+ saves it across devices.'
+ $('saveKit').textContent=state.premium?'Save brand kit':'Use for this visit'
+ $('logo').onchange=async()=>{
+  try{
+   const img=await fileImage($('logo'));if(!img)return
+   const c=document.createElement('canvas'),g=c.getContext('2d')
+   c.width=c.height=160;g.fillStyle='white';g.fillRect(0,0,160,160)
+   const scale=160/Math.max(img.width,img.height),w=img.width*scale,h=img.height*scale
+   g.drawImage(img,(160-w)/2,(160-h)/2,w,h)
+   const src=c.toDataURL('image/jpeg',.74)
+   if(src.length>24000)throw Error('Try a smaller logo.')
+   thumb(logo=src)
+  }catch(e){say(e.message)}
+ }
+ $('clearLogo').onclick=()=>{logo='';$('logo').value='';thumb(state.portrait)}
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const next={...Object.fromEntries(new FormData(form)),logo}
+  if(!next.name.trim()||next.link&&!/^https:\/\//i.test(next.link))return say('Add a name and use HTTPS for your website.')
+  $('saveKit').disabled=true
+  try{
+   await save(next);kit=next;$('welcome').textContent='Studio  /  '+kit.name;avatar=await image(logo||state.portrait)
+   $('accent').value=kit.color
+   if(!upload)reset();else render()
+   show('create')
+  }catch(e){say(e.message)}finally{$('saveKit').disabled=false}
+ }
+ for(const id of ['erase','forget']){
+  $(id).hidden=!state.hasSaved
+  bind($(id),async()=>{
+   if(!confirm('Delete your saved brand kit and weekly drafts? Scheduled posts and monthly usage will stay unchanged.'))return
+   await call({action:'clear',version:state.version});location.reload()
+  })
+ }
+}
+function editor(){
+ const canvas=$('card')
+ $('accent').value=kit.color;$('cta').value=state.profile.public?'Meet me on MAXI Friends':'Made with MAXI Studio'
+ $('headline').value=clip(kit.bio||'Meet '+kit.name,55)
+ $('custom').onclick=()=>{
+  const open=$('controls').hidden
+  $('controls').hidden=!open;$('custom').setAttribute('aria-expanded',open);$('custom').textContent=open?'Close −':'Customize +'
+ }
+ if(!state.premium)while($('look').options.length>2)$('look').remove(2)
+ for(const id of ['headline','accent','cta','shape','look'])$(id).oninput=render
+ $('zoom').oninput=()=>{art.zoom=Number($('zoom').value)/100;render()}
+ $('photo').onchange=async()=>{try{const img=await fileImage($('photo'));if(img){upload=img;reset()}}catch(e){say(e.message)}}
+ $('reset').onclick=()=>{upload=null;$('photo').value='';reset()}
+ bind($('cut'),()=>{if(!photo)throw Error('Add a photo first.');if(art.cut){reset();return}photo=cutFlat(photo);art.cut=true;render();say('Top-left background removed. Tap again to undo.')})
+ const move=(x,y)=>{art.x=Math.min(.96,Math.max(.04,x));art.y=Math.min(.94,Math.max(.06,y));render()}
+ canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+ canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  const rect=canvas.getBoundingClientRect();move((e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height)
+ }
+ canvas.onkeydown=e=>{
+  if(!e.key.startsWith('Arrow'))return
+  e.preventDefault();move(art.x+({ArrowLeft:-.02,ArrowRight:.02}[e.key]||0),art.y+({ArrowUp:-.02,ArrowDown:.02}[e.key]||0))
+ }
+ bind($('png'),()=>{const a=document.createElement('a');a.href=canvas.toDataURL();a.download='MAXI-'+$('shape').value+'.png';a.click()})
+ const type=canvas.captureStream&&window.MediaRecorder&&['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
+ if(type&&state.premium){
+  $('motion').hidden=false
+  bind($('motion'),async()=>{
+   say('Rendering on your device…')
+   const v=await animate(view(),type)
+   if(videoURL)URL.revokeObjectURL(videoURL)
+   const a=$('movie');a.href=videoURL=URL.createObjectURL(v);a.download='MAXI-card.'+type.slice(6);a.hidden=false;say('Your video is ready.')
+  })
+ }
+ reset();document.fonts.ready.then(render)
+}
+function creator(){
+ const channel=$('channel'),idea=$('idea'),topic=$('topic')
+ const recent=state.posts?.filter(p=>p.body)||[]
+ for(const p of recent)$('source').add(new Option(clip(p.body,54),p.id))
+ $('source').onchange=()=>{idea.value=clip(recent[$('source').selectedIndex].body,260)}
+ topic.onchange=()=>{
+  $('recent').hidden=topic.selectedIndex!==7||!recent.length
+  if(!$('recent').hidden&&!idea.value.trim())$('source').onchange()
+  idea.placeholder=prompts[topic.selectedIndex];render()
+ }
+ $('prompt').onclick=()=>{const i=ideaIndex++%7;topic.selectedIndex=i;topic.onchange();idea.focus();say(prompts[i])}
+ if(window.LanguageModel)LanguageModel.availability(modelOptions).then(result=>{
+  if(result==='available')$('aiRow').hidden=false
+ }).catch(()=>{})
+ channel.onchange=()=>{$('copy').value=drafts[channel.selectedIndex]}
+ $('copy').oninput=()=>{drafts[channel.selectedIndex]=$('copy').value}
+ bind($('make'),async()=>{
+  const text=idea.value.trim(),index=topic.selectedIndex
+  if(!text){idea.focus();throw Error('Add your idea first.')}
+  if(writing)return
+  writing=true;quota()
+  try{
+   const localAI=$('ai').checked&&!$('aiRow').hidden
+   Object.assign(state,await call({action:'generate'}))
+   let caption=text,mode='Template pack ready'
+   if(localAI)try{caption=await refine(LanguageModel,text,kit);mode='On-device draft · Review facts before sharing'}catch{mode='On-device AI unavailable · Template pack ready'}
+   check();drafts=pack(caption,index,kit);channel.selectedIndex=0;channel.onchange()
+   $('mode').textContent=mode;$('copyArea').hidden=false
+   $('headline').value=clip(text,60);render();say('Six drafts ready. Review before sharing.')
+   $('copyArea').scrollIntoView({block:'nearest'})
+  }finally{writing=false}
+ })
+ bind($('copyText'),async()=>{
+  try{await navigator.clipboard.writeText($('copy').value);say('Copied.')}
+  catch{$('copy').select();say('Select Copy to finish.')}
+ })
+ $('plan').onclick=()=>{
+  if(!state.premium)return show('week')
+  const i=week.findIndex(d=>!d.body.trim())
+  if(i<0)return say('Your week is full. Edit a day in My week.')
+  week[i].body=$('copy').value;days(i);show('week');say('Draft added. Save drafts to keep it.')
+ }
+}
+function dateKey(offset){
+ const d=new Date();d.setDate(d.getDate()+offset)
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+}
+function days(open){
+ $('days').replaceChildren()
+ week.forEach((d,i)=>{
+  const el=document.createElement('details')
+  el.open=i===open
+  el.innerHTML='<summary></summary><textarea maxlength="800" rows="4" aria-label="Draft for '+d.day+'"></textarea><div class="row"><button>Use in Create</button><button>Calendar reminder</button></div>'
+  const field=el.querySelector('textarea'),[use,calendar]=el.querySelectorAll('button')
+  field.value=d.body
+  field.oninput=()=>{d.body=field.value;el.querySelector('summary').textContent=new Date(d.day+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+clip(d.body||'Add draft',50)}
+  field.oninput()
+  use.onclick=()=>{$('idea').value=clip(d.body,260);show('create');$('idea').focus()}
+  calendar.onclick=()=>{
+   if(!d.body.trim())return say('Add a draft first.')
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([reminder(d.day,d.body)],{type:'text/calendar'}))
+   a.download='MAXI-'+d.day+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  }
+  if(state.premium){
+   const when=document.createElement('input'),button=document.createElement('button')
+   when.type='time';when.setAttribute('aria-label','Local posting time');button.textContent='Schedule text on the Floor'
+   let key='',prior=''
+   bind(button,async()=>{
+    check()
+    const due=new Date(d.day+'T'+when.value).getTime()
+    if(!d.body.trim()||!(due>Date.now()))throw Error('Add text and choose a future time.')
+    if(!confirm('Publish this text publicly on the Floor at '+new Date(due).toLocaleString()+'?\n\n'+d.body))return
+    if(prior!==due+d.body){key=crypto.randomUUID();prior=due+d.body}
+    await api('/floor/scheduled',{action:'create',key,body:d.body,due})
+    button.hidden=when.hidden=true;say('Scheduled. Manage it in MAXI Desk.')
+   })
+   el.append(when,button)
+  }
+  $('days').append(el)
+ })
+}
+function planner(){
+ week=Array.from({length:7},(_,i)=>{const day=dateKey(i);return {day,body:state.plan?.find(p=>p.day===day)?.body||''}})
+ const posts=state.posts||[],top=[...posts].sort((a,b)=>b.likes+b.replies-a.likes-a.replies)
+ $('policy').textContent=state.holder?'All times are local. Only explicitly scheduled text publishes. Manage your queue in MAXI Desk.':'Save drafts and add reminders to your calendar. Schedule text after 24 hours with a verified email or Google account. Membership is checked again at posting. Manage the queue in MAXI Desk.'
+ $('suggest').textContent=top.length?'Today’s idea · Follow up on “'+clip(top[0].body||'your recent post',70)+'”':'Today’s idea · '+prompts[0]
+ $('fill').onclick=()=>{const ideas=suggestions(kit,top);week.forEach((d,i)=>{if(!d.body.trim())d.body=ideas[i]});days(0);say('Empty days filled with prompts. Edit before using.')}
+ bind($('saveWeek'),()=>save());days()
+ const now=Date.now(),daysAgo=p=>(now-Date.parse(p.created_at?.replace(' ','T')+'Z'))/86400000
+ const weekPosts=posts.filter(p=>daysAgo(p)<7),prior=posts.filter(p=>daysAgo(p)>=7&&daysAgo(p)<14)
+ const delta=weekPosts.length-prior.length
+ $('summary').textContent=state.posts?'This week you shared '+weekPosts.length+' personal post'+(weekPosts.length===1?'':'s')+' ('+(delta===0?'same as the previous seven days':Math.abs(delta)+(delta>0?' more':' fewer')+' than the previous seven days')+'). '+(weekPosts.length?'Try a follow-up to your strongest conversation.':'Start by sharing one thing you finished.'):'Post history is unavailable.'
+ const stats={'Profile visits · 7 days':state.opens?.profiles??0,'Post link opens · 7 days':state.opens?.posts??0,'New followers · 7 days':state.followers?.week,'Incoming handshakes · 7 days':state.requests,'Personal posts · 30 days':state.posts?.length,'Likes + replies':state.posts?.reduce((n,p)=>n+p.likes+p.replies,0)}
+ for(const [key,v] of Object.entries(stats))$('metrics').insertAdjacentHTML('beforeend','<div><b>'+esc(v??'—')+'</b>'+key+'</div>')
+ $('best').innerHTML=top.slice(0,3).map(p=>'<p><a href="'+esc(shareURL('post',p.id))+'">'+esc(clip(p.body||'Open post',110))+'</a><br>'+p.likes+' likes · '+p.replies+' replies</p>').join('')||'<p>Post on the Floor to start seeing conversations here.</p>'
+}
+function press(){
+ const sheet=$('sheet')
+ sheet.replaceChildren()
+ if(avatar){const img=document.createElement('img');img.src=avatar.src;img.width=img.height=90;sheet.append(img)}
+ function add(tag,text){const el=document.createElement(tag);el.textContent=text;sheet.append(el)}
+ add('h1',kit.name);add('p',kit.bio)
+ for(const [key,value] of Object.entries({Audience:kit.audience,Projects:kit.projects,Highlights:kit.wins,Contact:kit.contact,Website:kit.link,Followers:state.followers?.total,Profile:state.profile.public?shareURL('profile',state.owner):''})){
+  if(value||value===0){add('h2',key);add('p',value)}
+ }
+ sheet.style.borderColor=kit.color
+ $('print').onclick=()=>window.print()
+}
+async function boot(){
+ if(!session){
+  $('loading').innerHTML='<h1>MAXI Studio</h1><p>Turn an idea into six drafts and a shareable graphic. Start with three packs a month.</p><button class="primary" id="login">Sign in to create</button>'
+  $('login').onclick=login;return
+ }
+ state=await call()
+ const p=state.profile
+ kit=state.kit||{name:clip(p.name||p.handle||'MAXI member',48),bio:clip(p.bio||'',280),voice:'Conversational',color:'#183ec6',font:'Display',projects:'',wins:'',audience:'',contact:'',link:'',logo:''}
+ $('tier').textContent=state.holder?'Holder':state.premium?'MAXI+':'Upgrade'
+ $('welcome').textContent='Studio  /  '+kit.name
+ if(state.premium&&state.posts?.length){
+  const last=state.posts[0]
+  const nudge=document.createElement('button')
+  nudge.className='plain'
+  nudge.textContent='Follow up on my latest post'
+  nudge.onclick=()=>{ $('topic').selectedIndex=7;$('topic').onchange();$('idea').value=clip(last.body||'',260);$('idea').focus() }
+  $('prompt').after(nudge)
+ }
+ if(p.public){
+  const url=publicURL('profile',state.owner)
+  const link=await checkedPreview(url,shareURL('profile',state.owner))
+  qr=code(link)
+  try{
+   const r=await fetch(url+'/public.json',{credentials:'omit',signal:AbortSignal.timeout(3500)})
+   if(r.ok)state.portrait=(await r.json()).portrait
+  }catch{}
+ }
+ avatar=await image(kit.logo||state.portrait)
+ check()
+ for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>show(b.dataset.go)
+ if(state.premium)planner()
+ brandTools();editor();creator();quota()
+ if(new URLSearchParams(location.search).has('today')){
+  const box=$('today')
+  box.hidden=false
+  box.innerHTML='<b>Today’s starting points</b><small>Pick one to edit. No pack is used until you create.</small>'
+  const recent=state.posts?.find(p=>p.body)
+  const start=new Date().getDay()
+  const options=[
+   [0,kit.bio||'I’m working on '],
+   [1,kit.projects||'One problem I can help solve is '],
+   [2,'What’s one thing '+(kit.audience||'our community')+' should build together?'],
+   [6,kit.wins||'One thing I finished this week is '],
+   [4,'Join me for a conversation about ']]
+  const picks=[recent?[7,recent.body]:options[start%5],options[(start+1)%5],options[(start+2)%5]]
+  for(const [i,text] of picks){
+   const button=document.createElement('button')
+   button.textContent=clip(text,74)
+   button.onclick=()=>{ $('topic').selectedIndex=i;$('topic').onchange();$('idea').value=clip(text,260);$('idea').focus() }
+   box.append(button)
+  }
+ }
+ const post=new URLSearchParams(location.search).get('post')
+ if(post&&/^[1-9]\d{0,14}$/.test(post)){
+  const match=state.posts?.find(x=>String(x.id)===post)
+  $('topic').selectedIndex=7;$('topic').onchange()
+  if(match)$('idea').value=clip(match.body||'',260)
+  else try{
+   const r=await fetch(publicURL('post',post)+'/public.json',{credentials:'omit',signal:AbortSignal.timeout(3500)})
+   if(r.ok){const data=await r.json();$('idea').value=clip(data.detail||data.headline||'',260)}
+  }catch{}
+ }
+ $('loading').hidden=true;$('workspace').hidden=false;show('create')
+}
+boot().catch(err=>{console.warn('Studio load failed',err.message);$('loading').innerHTML='<h1>Studio unavailable</h1><p>Your drafts have not been changed.</p><button id="retry">Try again</button> <a href="/">Back to Floor</a>';$('retry').onclick=()=>location.reload()})

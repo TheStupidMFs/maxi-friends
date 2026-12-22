@@ -49,6 +49,7 @@ export function useSharedPost(React, open, notify, feed, current) {
   })
   const resolved = React.useRef(false)
   React.useEffect(()=>{
+    if(current&&id&&current.id===id)import('./studio/visit.js').then(m=>m.visit('post',id)).catch(()=>{})
     if (current) resolved.current=true
     if (!id || resolved.current) return
     const match=feed.find(row=>row.id===id)

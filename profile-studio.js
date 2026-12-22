@@ -231,7 +231,7 @@ function createProfile(page,identity,data,own){
    return '<div class="ps-heading"><h2>Projects & credits</h2>'+(own?link('/district/#projects','Your activity'):'')+'</div>'+
     (all.join('')||(own?link('/district/#projects','Add your first project'):'<p>No public projects yet.</p>'))+(own?link('/boiler/?mine=1','My pitches'):'')
   }
-  if(tab==='Work')return '<div class="ps-heading"><h2>Experience</h2>'+(own?link('/shift/#resume','Edit résumé'):'')+'</div>'+
+  if(tab==='Work')return '<div class="ps-heading"><h2>Experience</h2>'+(own?link('/studio/','MAXI Studio')+link('/shift/#resume','Edit résumé'):'')+'</div>'+
    [p.specialty,p.experience,p.goal,p.open].map((v,i)=>v?'<p><b>'+['MAXI of','Experience','Next goal','Open to'][i]+'</b> · '+e(v)+'</p>':'').join('')+
    entries.project+(!own&&!byName('work')?'<h3>Services</h3>':'')
   if(tab==='Markets')return '<div class="ps-heading"><h2>Markets</h2>'+(own?link('/markets/?watchlist=1','Edit watchlist'):'')+'</div>'+
@@ -320,6 +320,7 @@ function mount(){
  api('/district/showcase'+(own?'':'?id='+key)).then(data=>{
   if(current===state&&start===token()&&identity.isConnected&&data.owner&&(own?data.mine:+key===data.owner)){
    state.remove=createProfile(page,identity,data,own)
+   if(!own&&!data.mine&&start)import('./studio/visit.js').then(m=>m.visit('profile',data.owner)).catch(()=>{})
   }
  }).catch(()=>{}) // The standard profile stays usable if the showcase cannot load.
 }

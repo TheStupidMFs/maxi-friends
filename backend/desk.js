@@ -1,3 +1,4 @@
+import {brandStudio,studioVisit} from './brand-studio.js'
 import {entitlement} from './plus.js'
 import {referralSchema} from './referral.js'
 import {calendar} from '../seasons/rules.js'
@@ -29,7 +30,11 @@ export async function desk(request,url,env,cors,h){
  const ok=data=>h.json({success:true,...data},200,{...cors,'Cache-Control':'private, no-store'})
  const write=request.method==='POST',path=url.pathname.slice(6)
  if(!Number.isSafeInteger(id)||id<1)fail(401,'Sign in again.')
- if((write?!['accept','save'].includes(path):request.method!=='GET'||!['home','access'].includes(path)))fail(404,'Unknown Desk action.')
+ if(write&&path==='visit'){
+  await h.securityRateLimit(request,env,'studio-visit-'+id,60,600)
+  return studioVisit({db,id,b:await h.readJson(request,256),ok})
+ }
+ if((write?!['accept','save','studio'].includes(path):request.method!=='GET'||!['home','access','studio'].includes(path)))fail(404,'Unknown Desk action.')
  await h.securityRateLimit(request,env,'desk-'+id,60,60)
  await referralSchema(db)
  const person=await q("SELECT display_name name,created_at FROM employees WHERE id=? AND status='ACTIVE'",id).first()
@@ -59,6 +64,7 @@ export async function desk(request,url,env,cors,h){
  try{holder=!!(await h.ownedNfts(s.wallet_address,env.HELIUS_API_KEY)).length}
  catch(err){if(!plan?.active)throw err}
  const active=holder||!!plan?.active
+ if(path==='studio')return brandStudio({db,id,active,holder,write,b,ok})
  if(path==='access')return ok({active})
  const canAccept=!write && !!await eligible() && !await started()
  if(!active){

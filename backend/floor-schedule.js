@@ -1,3 +1,15 @@
+import {emailWriter,firstDay,paused} from './floor-policy.js'
+import {entitlement} from './plus.js'
+
+// Membership scheduling is text-only and rechecked when the post is due.
+// An unavailable billing service must never authorize a publication.
+async function mayScheduleText(env,session){
+  if(session.account_type!=='builder'||paused(env))return false
+  const member=await emailWriter(env,session)
+  if(!member||member.paused||firstDay(member))return false
+  const plan=await entitlement(env,session.employee_id)
+  return !!plan?.active&&!plan.privatePass
+}
 import {floorImage} from './floor-tools.js'
 
 async function install(db) {
@@ -47,7 +59,12 @@ export async function scheduleFloor(request,url,env,cors,h) {
     if (!result.meta.changes) stale()
     return ok({})
   }
-  if (session.account_type!=='nft_holder') fail(403,'Only verified holders can schedule original Floor posts.')
+  const plus=session.account_type!=='nft_holder'
+  if(plus){
+    await h.securityRateLimit(request,env,'studio-queue',24,3600)
+    if(data.mediaDataUrl||data.clip||!await mayScheduleText(env,session))
+      fail(403,'Text scheduling requires an active MAXI+ membership and a verified account at least 24 hours old.')
+  }
   if (data.teamId) fail(400,'Schedule from your personal profile.')
   const image = floorImage(data.mediaDataUrl,h.httpError)
   const body = typeof data.body==='string' ? data.body.trim() : ''
@@ -58,6 +75,8 @@ export async function scheduleFloor(request,url,env,cors,h) {
   if (!Number.isSafeInteger(due) || due%60000 || !Number.isFinite(new Date(due).getTime())) fail(400,'Choose a date and time.')
   if (create) {
     if (typeof data.key!=='string'||!/^[a-zA-Z0-9-]{16,64}$/.test(data.key)) fail(400,'Reopen Schedule and try again.')
+    // Colon is outside the accepted client key alphabet.
+    if(plus)data.key='plus:'+data.key
     const existing = await db.prepare('SELECT id,due,state,body,image FROM mf_floor_schedule WHERE owner=? AND request_key=?').bind(owner,data.key).first()
     if (existing) {
       if (existing.state==='queued' && existing.due===due && existing.body===body && existing.image===image) return ok({id:existing.id})
@@ -66,6 +85,7 @@ export async function scheduleFloor(request,url,env,cors,h) {
   }
   if (due<=now) fail(400,'Choose a time in the future.')
   if (!create) {
+    if(plus&&!await db.prepare("SELECT 1 FROM mf_floor_schedule WHERE id=? AND owner=? AND request_key LIKE 'plus:%'").bind(data.id,owner).first())stale()
     await h.securityRateLimit(request,env,'floor-schedule-edit',60,600)
     const result = await db.prepare(`UPDATE mf_floor_schedule SET body=?,image=?,due=?,changed=?,revision=revision+1,state='queued'
       WHERE owner=? AND id=? AND revision=? AND ${editable}`).bind(body,image,due,now,owner,data.id,data.revision).run()
@@ -87,13 +107,27 @@ export async function publishDue(env,announce,now=Date.now()) {
   const db = env.DB
   if (!await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mf_floor_schedule'").first()) return
   const due = "state='queued' AND due<=?"
-  const {results} = await db.prepare(`SELECT id,owner,body,revision FROM mf_floor_schedule
+  const {results} = await db.prepare(`SELECT id,owner,body,revision,request_key FROM mf_floor_schedule
     WHERE ${due} ORDER BY due,id LIMIT 20`).bind(now).all()
   const guard = `id=? AND revision=? AND ${due}`
-  const allowed = `EXISTS(SELECT 1 FROM employees e WHERE e.id=mf_floor_schedule.owner
+  const holderAllowed = `EXISTS(SELECT 1 FROM employees e WHERE e.id=mf_floor_schedule.owner
     AND e.status='ACTIVE' AND COALESCE(e.account_type,'nft_holder')='nft_holder')`
   for (const row of results) {
     const args = [row.id,row.revision,now]
+    let allowed=holderAllowed
+    if(row.request_key.startsWith('plus:')){
+      let cleared=false
+      try{
+        const account=await db.prepare("SELECT id employee_id,account_type,wallet_address FROM employees WHERE id=? AND status='ACTIVE'").bind(row.owner).first()
+        cleared=account&&await mayScheduleText(env,account)
+      }catch{ /* Retain the draft for review if verification fails. */ }
+      if(!cleared){
+        await db.prepare(`UPDATE mf_floor_schedule SET state='blocked',revision=revision+1 WHERE ${guard}`).bind(...args).run()
+        continue
+      }
+      allowed=`(image='' AND EXISTS(SELECT 1 FROM employees e JOIN mf_logins l ON l.account=e.wallet_address
+         WHERE e.id=mf_floor_schedule.owner AND e.status='ACTIVE' AND e.account_type='builder' AND l.kind IN ('email','google')))`
+    }
     const [post] = await db.batch([
       db.prepare(`INSERT INTO maxi_floor_posts(employee_id,body,media_url,post_type,status,created_at,updated_at)
         SELECT owner,body,image,'update','active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP FROM mf_floor_schedule

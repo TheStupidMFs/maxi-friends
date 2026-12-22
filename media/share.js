@@ -68,6 +68,12 @@ export async function share(kind,id,extras={}){
  }finally{clearTimeout(timer)}
  const {url,title}=data
  if(!dialog.open)return
+ if(kind==='post'||kind==='profile'){
+  const studio=document.createElement('a')
+  studio.href=kind==='post'?'/studio/?post='+encodeURIComponent(id):'/studio/'
+  studio.textContent=kind==='post'?'Create from this post':'Open my MAXI Studio'
+  $('#note').after(studio)
+ }
  const key='maxi.media.'+url
  function count(action){
   try{

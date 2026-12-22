@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>MAXI Studio · Maxi Friends</title>
+<link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="studio.css">
+<script src="/account-guard.js?v=6"></script><script defer src="/network.js?v=tools1"></script>
+<script type="module" src="app.js"></script></head>
+<body>
+<header><a href="/" aria-label="Back to the Floor"><img src="/assets/maxi-wordmark.svg" alt="MAXI"></a><strong>Studio</strong><a href="/desk/">My Desk</a><a href="/membership/" id="tier">MAXI+</a></header>
+<main>
+<section id="loading"><h1>MAXI Studio</h1><p>Loading your workspace…</p></section>
+<div id="workspace" hidden>
+<nav aria-label="Studio"><button data-go="create">Create</button><button data-go="brand">Brand kit</button><button data-go="week">My week</button><button data-go="insights">Insights</button><button data-go="press">Media kit</button></nav>
+<div id="upgrade" hidden><h1>Make it yours.</h1><p>MAXI+ and verified Stupid MFs holders get 30 packs a month, saved branding, weekly planning, extra styles, insights and a printable media kit.</p><a class="primary" href="/membership/">See membership options</a> <button data-go="create">Back to Create</button><button id="forget" hidden>Delete saved kit and plan</button></div>
+<section id="create">
+<div class="layout">
+<div>
+<div class="eyebrow" id="welcome">Personal brand studio</div>
+<h1>What’s the story<span>?</span></h1>
+<div id="today" hidden></div><label>Promote<select id="topic"><option>My work</option><option>My business</option><option>My community</option><option>An announcement</option><option>A live event</option><option>A product</option><option>A milestone</option><option>A Floor post</option></select></label>
+<label id="recent" hidden>Recent posts<select id="source"></select></label>
+<label>Your idea<textarea id="idea" rows="3" maxlength="260" placeholder="I’m hosting a Space on Sunday about building a personal brand."></textarea></label>
+<button id="prompt" class="plain">Give me an idea</button>
+<label id="aiRow" hidden class="check"><input id="ai" type="checkbox"> Refine the caption with on-device AI</label>
+<button class="primary wide" id="make">Create content pack</button>
+<div class="row"><small id="quota"></small><button class="plain" data-go="brand">Edit brand</button></div>
+<small id="mode">Template writing · No automatic posting</small>
+<div id="copyArea" hidden>
+<label>Draft for<select id="channel"><option>Floor</option><option>X</option><option>Instagram Story</option><option>Telegram</option><option>Video script</option><option>Reminder</option></select></label>
+<textarea id="copy" aria-label="Editable draft" rows="5" maxlength="800"></textarea>
+<div class="row"><button id="copyText">Copy text</button><button id="plan">Add to week</button></div>
+</div>
+</div>
+<div class="editor">
+<div class="row"><b>Artwork</b><select id="shape" aria-label="Format"><option>Square</option><option>Story</option><option>Post</option></select></div>
+<div class="stage"><canvas id="card" tabindex="0" aria-label="Artwork preview. Drag the image or use the arrow keys to reposition it."></canvas></div>
+<div class="row"><button id="png">Save PNG</button><button id="motion" hidden>Animate</button><a id="movie" hidden>Save video</a><button id="custom" class="plain" aria-expanded="false">Customize +</button></div>
+<div hidden id="controls">
+<label>Headline<input id="headline" maxlength="64"></label>
+<label>Call to action<input id="cta" maxlength="46"></label>
+<div class="pair"><label>Style<select id="look"><option>Electric</option><option>Paper</option><option>After dark</option><option>Street</option></select></label><label>Accent<input type="color" id="accent"></label></div>
+<label>Add a photo or NFT<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<label>Image size<input type="range" id="zoom" min="40" max="160" value="100"></label>
+<small>Drag the artwork to reposition it. Uploaded artwork stays on this device.</small>
+<div class="row"><button id="cut">Remove flat background</button><button id="reset">Reset image</button></div>
+</div>
+</div></div></section>
+<section id="brand" hidden><div class="eyebrow">Your identity</div><h1>Brand kit<span>.</span></h1>
+<form id="kit">
+<div class="pair"><label>Name<input name="name" required maxlength="48"></label><label>Audience<input name="audience" maxlength="70" placeholder="Independent creators"></label></div>
+<label>Short bio<textarea name="bio" maxlength="280" rows="3"></textarea></label>
+<div class="pair"><label>Voice<select name="voice"><option>Conversational</option><option>Direct</option><option>Playful</option></select></label><label>Typeface<select name="font"><option>Display</option><option>Classic</option><option>Mono</option></select></label></div>
+<div class="pair"><label>Brand color<input name="color" type="color"></label><label>Logo or avatar<input type="file" id="logo" accept="image/jpeg,image/png,image/webp"></label></div>
+<div class="row"><img id="logoThumb" alt="Brand mark" width="48" height="48" hidden><button type="button" id="clearLogo">Use profile photo</button></div>
+<label>Projects and collaborations<textarea name="projects" maxlength="250"></textarea></label>
+<label>Highlights<textarea name="wins" maxlength="250"></textarea></label>
+<label>Public contact<input name="contact" maxlength="120"></label><label>Website<input name="link" type="url" maxlength="250" placeholder="https://"></label>
+<small id="saveNote"></small><div class="row"><button class="primary" id="saveKit">Save brand kit</button><button type="button" id="erase">Clear saved data</button></div>
+</form></section>
+<section id="week" hidden><div class="eyebrow">Next seven days</div><h1>My week<span>.</span></h1><p id="suggest"></p><div class="row"><button id="fill">Suggest a week</button><button id="saveWeek" class="primary">Save drafts</button></div><p id="policy"></p><div id="days"></div></section>
+<section id="insights" hidden><div class="eyebrow">Your Floor activity</div><h1>Insights<span>.</span></h1><div id="metrics"></div><p id="summary"></p><h2>Top conversations</h2><div id="best"></div><small>Visits and post link opens count signed-in activity only. They are estimates, not unique people. Likes and replies on up to 100 recent personal posts from the last 30 days. External platform views are unavailable.</small></section>
+<section id="press" hidden><div class="row" id="printBar"><b>Review before sharing</b><button id="print" class="primary">Print / Save PDF</button></div><article id="sheet"></article></section>
+</div></main><output role="status" id="status"></output>
+</body></html>

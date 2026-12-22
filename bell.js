@@ -61,7 +61,7 @@ function showBrief(host,d){
  const next='<div class="daily-next"><div><small>Daily missions · '+pick.done+' of 3 done</small><strong>'+e(pick.title)+'</strong></div>'+anchor(pick.url,pick.label)+'</div>'
  const highlight=Number(host.closest('.bell')?.querySelector('.bell-face')?.dataset.yesterday)
  const recap=highlight?group('Yesterday on the Floor',anchor('/?post='+highlight,'Open a standout post')):''
- host.innerHTML=next+'<div class="bell-grid">'+(order[focus?.role]||[market(),updates,jobs,people,events,live]).join('')+recap+'</div><div class="bell-end">'+anchor('/shift/#progressHQ','Update missions in HQ')+'<button data-bell="close">Shift notes</button></div>'
+ host.innerHTML=next+'<div class="bell-grid">'+(order[focus?.role]||[market(),updates,jobs,people,events,live]).join('')+recap+'</div><div class="bell-end">'+anchor('/studio/?today=1','Today’s content ideas')+anchor('/shift/#progressHQ','Update missions in HQ')+'<button data-bell="close">Shift notes</button></div>'
 }
 function showClose(host,d,brief){
  const today=d.items.find(x=>x.day===d.day)

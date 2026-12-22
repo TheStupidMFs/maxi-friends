@@ -263,7 +263,7 @@
   ['Account & rewards',['/wallet','/career','/shift/#bank','/shift/','/shift/#bot','/community/#wrapped','/seasons/']],
   ['Markets & tracking',['/markets/','/markets/?watchlist=1','/community/#calls','/community/#alerts','/community/']],
   ['Community',['/district/','/district/?panel=handshakes','/community/#circles','/holder-chat','/seasons/#audio']],
-  ['Work & creators',['/creator-studio/','/calendar','/district/#projects','/seasons/#tasks','/work','/teams','/quick-find','/boardroom/','/boiler/']],
+  ['Work & creators',['/creator-studio/','/studio/','/calendar','/district/#projects','/seasons/#tasks','/work','/teams','/quick-find','/boardroom/','/boiler/']],
   ['Help & more',['/support/','/coffee/','/terms/','/privacy/','https://x.com/maxifriendscom']]
  ]
  function extra(path,title,icon){
@@ -299,7 +299,7 @@
  const result=$('#v6short')
  result.setAttribute('role','status')
  search.placeholder='Find a tool or page'
- const terms={'/alerts':'notifications messages mentions settings','/wallet':'wallet access nft holder','/profile':'account bio profile settings','/inbox':'chat direct messages dm','/membership/':'subscription billing cancel upgrade payments','/district/':'network people talent jobs hiring','/markets/':'charts tokens prices crypto'}
+ const terms={'/studio/':'personal branding graphics creator media kit design weekly planner drafts','/alerts':'notifications messages mentions settings','/wallet':'wallet access nft holder','/profile':'account bio profile settings','/inbox':'chat direct messages dm','/membership/':'subscription billing cancel upgrade payments','/district/':'network people talent jobs hiring','/markets/':'charts tokens prices crypto'}
  for(const [path,words] of Object.entries(terms)){
   const link=links.get(path)
   if(link)link.dataset.keywords=[link.dataset.keywords,words].join(' ')

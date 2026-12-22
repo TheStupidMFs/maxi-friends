@@ -89,6 +89,7 @@
     ['Work','/work','M3 7h18v13H3zM9 7V4h6v3M3 11q9 5 18 0M12 13v2'],
     ['Quick Find','/quick-find','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7z'],
     ['Teams','/teams','M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20a7 6 0 0 1 14 0M17 4a4 4 0 0 1 0 8m1 3q4 1 4 5'],
+    ['MAXI Studio','/studio/','M4 20l4-1L21 6l-3-3L5 16zM13 4H3v17h17v-9'],
     ['Creator Studio','/creator-studio/','M3 5h13v14H3zM16 10l6-4v12l-6-4M7 9l4 3-4 3z'],
     ['Terms of Service','/terms/','M5 3h10l4 4v14H5zM14 3v6h5M9 12h6m-6 4h4'],
     ['Privacy Policy','/privacy/','M12 2l9 4v5q-1 8-9 11-8-3-9-11V6zM8 12l3 3 5-6'],

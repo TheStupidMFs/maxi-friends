@@ -323,3 +323,34 @@ for(const interval of ['month','year'])test(interval+' renewal failure, retry, d
  await check(false)
  await send('portal')
 })
+
+import {scheduleFloor,publishDue} from '../backend/floor-schedule.js'
+test('Studio scheduled text needs verified MAXI+ at submission and publication, with no photo or first-day bypass',async t=>{
+ const {env,DB,state,helper,send}=setup(t)
+ const db=DB.db
+ db.exec(`ALTER TABLE employees ADD COLUMN created_at TEXT;
+ ALTER TABLE employees ADD COLUMN account_type TEXT;
+ UPDATE employees SET account_type='builder',wallet_address='member:test',created_at=CURRENT_TIMESTAMP WHERE id=2;
+ CREATE TABLE mf_logins(account TEXT,kind TEXT);
+ INSERT INTO mf_logins VALUES('member:test','google');
+ CREATE TABLE maxi_floor_posts(id INTEGER PRIMARY KEY,employee_id,body,media_url,post_type,status,created_at,updated_at)`)
+ env.FLOOR_EMAIL_RELEASE='open'
+ const due=Math.ceil(Date.now()/60000)*60000+3600000
+ const queue=(extra={})=>scheduleFloor(new Request(origin,{method:'POST',body:JSON.stringify({action:'create',body:'Review me',key:crypto.randomUUID(),due,...extra})}),new URL(origin),env,{},{
+  ...helper,requireSession:()=>({employee_id:2,wallet_address:'member:test',account_type:'builder'}),ensureV23Tables(){},httpError:(status,message)=>Object.assign(Error(message),{status})})
+ await send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'month'})
+ state.history=[plan()]
+ await assert.rejects(queue(),{status:403})
+ db.exec("UPDATE employees SET created_at=datetime('now','-2 days')")
+ await assert.rejects(queue({mediaDataUrl:'photo'}),{status:403})
+ await queue()
+ const tick=()=>publishDue(env,async()=>{},due)
+ await Promise.all([tick(),tick()])
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM maxi_floor_posts').get().n,1)
+ await queue()
+ state.history=[{...plan(),status:'canceled'}]
+ await tick()
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM mf_floor_schedule WHERE state='blocked'").get().n,1)
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM maxi_floor_posts').get().n,1)
+ await assert.rejects(queue(),{status:403})
+})
