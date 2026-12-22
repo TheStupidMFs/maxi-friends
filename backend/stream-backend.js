@@ -557,6 +557,15 @@ async function streamCapacity(env, httpError) {
   return level
 }
 
+// Keep the account numbers private. Sample even when no creator has Studio open.
+export async function monitorStorage(env) {
+  const level=await streamCapacity(env,()=>Error('Storage check failed')).catch(()=>'unknown')
+  observe('stream-storage',level==='ok'?null:'storage-'+level)
+  if(level==='low') console.warn('Stream storage at least 80% used')
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS mf_stream_capacity(id INTEGER PRIMARY KEY,checked INTEGER,level TEXT)').run()
+  await env.DB.prepare('INSERT OR REPLACE INTO mf_stream_capacity(id,checked,level) VALUES(1,?,?)').bind(Date.now(),level).run()
+}
+
 async function checkChannel(row, env, httpError, studio = false) {
   const base = publicChannel(row)
   if (!base.enabled) return base

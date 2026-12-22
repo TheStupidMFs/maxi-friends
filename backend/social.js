@@ -36,7 +36,9 @@ export async function extras(request,url,env,cors,helpers) {
   if (path==='/stream/retention' && request.method==='GET') {
     const row=await env.DB.prepare('SELECT checked_at,healthy FROM mf_stream_maintenance WHERE id=1').first().catch(()=>null)
     observe('stream-maintenance',row?.healthy && Date.now()-Date.parse(row.checked_at)<240000 ? null:'unhealthy')
-    return json({success:true,policy:'live-only',checkedAt:row?.checked_at||null,healthy:Boolean(row?.healthy && Date.now()-Date.parse(row.checked_at)<240000)},200,cors)
+    const sample=await env.DB.prepare('SELECT checked,level FROM mf_stream_capacity WHERE id=1').first().catch(()=>null)
+    const capacity=sample && Date.now()-sample.checked<240000 && ['low','ok','full'].includes(sample.level)?sample.level:'unknown'
+    return json({success:true,policy:'live-only',capacity,checkedAt:row?.checked_at||null,healthy:Boolean(row?.healthy && Date.now()-Date.parse(row.checked_at)<240000)},200,cors)
   }
   if (path==='/market/headlines' && request.method==='GET') {
     try {

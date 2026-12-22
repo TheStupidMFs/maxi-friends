@@ -25,7 +25,7 @@ import {observe} from './health.js'
 import {ownedArtwork} from './collectibles.js'
 import {floorReview,floorImage} from './floor-tools.js'
 import { maintainStreams } from './live-only.js'
-import { handleCreatorStreamRoute, auditStreams } from './stream-backend.js'
+import { handleCreatorStreamRoute, auditStreams, monitorStorage } from './stream-backend.js'
 
 // Maxi Mart Worker v0.14.0 — NFT-only career progression, paid-job XP and desktop-ready profile contracts,
 // plus workforce discovery, unique usernames, mutual-interest matching,
@@ -96,7 +96,7 @@ export default {
       const jobs = await Promise.allSettled([
         maintainStreams(env, Math.floor(event.scheduledTime / 60000)),
         publishDue(env,announceFloorPost),
-        auditStreams(env,Math.floor(event.scheduledTime/60000),ownedNfts), expireClips(env)
+        auditStreams(env,Math.floor(event.scheduledTime/60000),ownedNfts), expireClips(env), monitorStorage(env)
       ])
       observe('stream-maintenance',jobs[0].status==='fulfilled'?null:'maintenance-failed')
       if (jobs[1].status==='rejected') console.error('Scheduled Floor publication failed')

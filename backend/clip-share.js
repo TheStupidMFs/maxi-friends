@@ -86,7 +86,7 @@ export async function expireClips(env){
   const db=env.DB,now=Date.now()
   await setup(db)
   const {results}=await db.prepare(`SELECT * FROM mf_clip_shares WHERE expires<=? OR
-    (state='processing' AND checked<?) OR (state='saving' AND created<?) ORDER BY expires LIMIT 8`).bind(now,now-15000,now-60000).all()
+    (state='processing' AND checked<?) OR (state='saving' AND created<?) ORDER BY (expires<=?) DESC,checked,expires LIMIT 8`).bind(now,now-15000,now-60000,now).all()
   for(const row of results){
     try{
       if(row.expires>now){
@@ -94,6 +94,8 @@ export async function expireClips(env){
         else await db.prepare("UPDATE mf_clip_shares SET state='temporary' WHERE link=? AND state='saving'").bind(row.link).run()
         continue
       }
+      // Move failed or mismatched expired copies behind other pending work.
+      await db.prepare('UPDATE mf_clip_shares SET checked=? WHERE link=? AND expires<=?').bind(now,row.link,now).run()
       if(row.archive){
         const cut=readClip(row.link)
         if(!cut||!valid(row.archive)||[cut.video,row.input].includes(row.archive))continue

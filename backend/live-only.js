@@ -38,8 +38,8 @@ export async function maintainStreams(env, minute) {
   const {results} = await db.prepare(`SELECT c.live_input_uid,c.employee_id,c.status,a.status approval,e.display_name,p.title,p.notification_message,p.audience
     FROM creator_stream_channels c LEFT JOIN creator_stream_access a ON a.employee_id=c.employee_id
     LEFT JOIN employees e ON e.id=c.employee_id LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id ORDER BY c.employee_id`).all()
-  if (!results.length) return
-  const offset = (minute * 12) % results.length
+  const offset = (minute * 12) % (results.length || 1)
+  const queues = []
   let deleted = 0, errors = 0, active = 0
   for (const row of results.concat(results).slice(offset,offset+Math.min(12,results.length))) {
     const input = row.live_input_uid
@@ -47,16 +47,15 @@ export async function maintainStreams(env, minute) {
     try {
       const videos = await stream(env,'live_inputs/' + input + '/videos')
       if (!Array.isArray(videos)) throw Error('Invalid video list')
+      const pending = videos.filter(video=>deletable(input,video))
+      if (pending.length) {
+        // Rotate past stuck items even if a channel is scanned only once per cycle.
+        const start = Math.floor(minute / Math.ceil(results.length/12)) % pending.length
+        queues.push({input,items:pending.slice(start).concat(pending.slice(0,start))})
+      }
       for (const video of videos) {
-        if (deleted + errors >= 12) break
         try {
-          if (deletable(input,video)) {
-            // Recheck ownership and final state independently before irreversible deletion.
-            const current = await stream(env,video.uid)
-            if (current?.uid !== video.uid || current.liveInput !== input || !deletable(input,current)) continue
-            await stream(env,video.uid,'DELETE')
-            deleted++
-          } else if (video.status?.state === 'live-inprogress' && uid.test(video.uid) &&
+          if (video?.status?.state === 'live-inprogress' && uid.test(video.uid) &&
               !['blocked','restricted','disabled'].includes(row.status) && row.approval === 'approved' && (!row.audience || row.audience === 'Everyone')) {
             active++
             await db.prepare('CREATE TABLE IF NOT EXISTS maxi_announced_live(video TEXT PRIMARY KEY)').run()
@@ -64,6 +63,18 @@ export async function maintainStreams(env, minute) {
           }
         } catch { errors++ }
       }
+    } catch { errors++ }
+  }
+  // One turn per channel before a second pass. Bound all rechecks, including skips.
+  for (let attempts=0; queues.length && attempts<12; attempts++) {
+    const queue=queues.shift()
+    const video=queue.items.shift()
+    if (queue.items.length) queues.push(queue)
+    try {
+      const current=await stream(env,video.uid)
+      if (current?.uid!==video.uid || current.liveInput!==queue.input || !deletable(queue.input,current)) continue
+      await stream(env,video.uid,'DELETE')
+      deleted++
     } catch { errors++ }
   }
   await db.prepare('CREATE TABLE IF NOT EXISTS mf_stream_maintenance(id INTEGER PRIMARY KEY,checked_at TEXT,healthy INTEGER)').run()
