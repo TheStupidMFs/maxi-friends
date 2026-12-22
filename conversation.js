@@ -26,6 +26,10 @@ export function showFloorNote(text) {
   setTimeout(()=>node.remove(),3000)
 }
 export async function shareFloorPost(post, notify) {
+  if(typeof document!=='undefined'&&typeof HTMLDialogElement!=='undefined'){
+    try{const media=await import('/media/share.js');return await media.share('post',post.id,{fallback:postLink(post.id)})}
+    catch{/* Use the original share action if the editor fails to load. */}
+  }
   const url = postLink(post.id)
   try {
     if (navigator.share) await navigator.share({title:name(post)+' on MAXI Friends',url})

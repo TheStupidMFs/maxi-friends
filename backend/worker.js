@@ -144,7 +144,7 @@ async function routeRequest(request, env, cors, ctx) {
       const link=write?(await readJson(request,1024)).clip:'https://maxifriends.com/live/clip/?id='+url.searchParams.get('id')
       return json({success:true,...await resolveClip(env,link,write)},200,cors)
     }
-    if(url.pathname.startsWith('/p/'))return postPreview(request,url,env)
+    if(url.pathname.startsWith('/p/')||url.pathname.startsWith('/media/'))return postPreview(request,url,env,cors)
     // Pause the game service, including old clients and invite links. Keep all saves.
     if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
       return json({success:false,error:'Play is currently unavailable.'},410,cors)

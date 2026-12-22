@@ -27,7 +27,7 @@ export async function copyLink(url,button,status){
 export function shareTools(panel,cut,channel,signal){
   const url=clipLink(cut),zone=document.createElement('section')
   zone.className='clip-share'
-  zone.innerHTML=`<div class="mx-actions"><button data-copy>Copy link</button><button data-floor>Share to Floor</button></div>
+  zone.innerHTML=`<div class="mx-actions"><button data-copy>Copy link</button><button data-graphic>Share graphic</button><button data-floor>Share to Floor</button></div>
     <small role="status" data-copy-note></small><small data-retain>Sharing lists this clip publicly for up to 7 days if storage allows.</small>
     <form hidden><strong></strong><label>Caption (optional)<textarea rows="2" maxlength="420" placeholder="What happened?"></textarea></label>
     <div class="mx-actions"><button type="submit">Post to Floor</button><button type="button" data-cancel>Cancel</button></div></form>
@@ -52,6 +52,12 @@ export function shareTools(panel,cut,channel,signal){
         catch{retention.textContent='Could not confirm a seven-day copy. Check the clip link.'}
       },8000)
     }
+  }
+  get('[data-graphic]').onclick=async()=>{
+    try{
+      const media=await import('../media/share.js')
+      if(!signal.aborted)await media.share('clip',null,{url,length:cut.length,author:channel.username?'@'+channel.username:channel.displayName||'MAXI Live'})
+    }catch{get('[data-copy-note]').textContent='Could not open the graphic. Use Copy link instead.'}
   }
   get('[data-copy]').onclick=e=>{
     copyLink(url,e.currentTarget,get('[data-copy-note]'))

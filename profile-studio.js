@@ -29,6 +29,12 @@ function dialog(page,title,html){
  return el
 }
 async function share(page,owner){
+ if(typeof HTMLDialogElement!=='undefined'){
+  try{
+   const media=await import('/media/share.js')
+   return await media.share('profile',owner,{fallback:location.origin+'/people/'+owner,portrait:page.querySelector('.profile-avatar img')?.src})
+  }catch{}
+ }
  const url=location.origin+'/people/'+owner
  const el=dialog(page,'Share profile',`<div class="ps-share"><div class="ps-code"></div><a href="${e(url)}">${e(url)}</a><button>Copy link</button><output role="status"></output></div>`)
  el.querySelector('.ps-share button').onclick=async()=>{

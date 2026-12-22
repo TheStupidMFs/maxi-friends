@@ -22,6 +22,7 @@ catch(err){
 if(first)start(first)
 function start(first){
 const asset=first.token
+if(sandbox)document.querySelector('[data-action="share"]').textContent='Copy link'
 const ticker='$'+asset.symbol
 const page=generic?'/c/token/?asset='+encodeURIComponent(asset.assetKey)+'&':'/c/stuck/?'
 const home=page+(sandbox?'sandbox=1&':'')
@@ -182,7 +183,10 @@ $('#community').onclick=async event=>{
   if(tab){state.tab=tab;feed();$('#tabs [aria-pressed=true]').focus({preventScroll:true});return}
   try{
     b.disabled=true
-    if(action==='share')await copy(hq.url()||url)
+    if(action==='share'){
+      if(sandbox)await copy(hq.url()||url)
+      else try{const media=await import('/media/share.js');await media.share('community',asset.assetKey,{fallback:hq.url()||url})}catch{await copy(hq.url()||url)}
+    }
     if(action==='contract')await copy(asset.tokenAddress)
     if(action==='quote')await price()
     if(action==='activity')await activity()
