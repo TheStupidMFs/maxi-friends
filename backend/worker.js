@@ -1,3 +1,4 @@
+import {processDrive} from './live-drive.js'
 import {merchApi,processMerch} from './merch-commerce.js'
 import {manageBlocks,floorSwitch,emailWriter,firstDay,checkLink,blocked,visible,socialTable,sameBody,recent,pauseMessage} from './floor-policy.js'
 import {desk} from './desk.js'
@@ -96,7 +97,7 @@ export default {
       const jobs = await Promise.allSettled([
         maintainStreams(env, Math.floor(event.scheduledTime / 60000),(row,videos,m)=>sampleLive(env,row,videos,m)),
         publishDue(env,announceFloorPost),
-        auditStreams(env,Math.floor(event.scheduledTime/60000),ownedNfts), expireClips(env), monitorStorage(env,MANAGER_WALLET,ensureNotificationTables)
+        auditStreams(env,Math.floor(event.scheduledTime/60000),ownedNfts), expireClips(env), monitorStorage(env,MANAGER_WALLET,ensureNotificationTables), processDrive(env)
       ])
       observe('stream-maintenance',jobs[0].status==='fulfilled'?null:'maintenance-failed')
       if (jobs[1].status==='rejected') console.error('Scheduled Floor publication failed')

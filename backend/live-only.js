@@ -1,3 +1,4 @@
+import {reserveDrive,setupDrive} from './live-drive.js'
 // Only Stream inputs provisioned for this site qualify. A previously retained
 // recording and anything started before this policy are out of scope.
 const cutoff = Date.parse('2026-12-14T02:22:00Z')
@@ -38,6 +39,7 @@ export async function maintainStreams(env, minute, sample) {
   const {results} = await db.prepare(`SELECT c.live_input_uid,c.employee_id,c.status,a.status approval,e.display_name,p.title,p.notification_message,p.audience
     FROM creator_stream_channels c LEFT JOIN creator_stream_access a ON a.employee_id=c.employee_id
     LEFT JOIN employees e ON e.id=c.employee_id LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id ORDER BY c.employee_id`).all()
+  await setupDrive(db)
   const offset = (minute * 12) % (results.length || 1)
   const queues = []
   let deleted = 0, errors = 0, active = 0
@@ -50,7 +52,8 @@ export async function maintainStreams(env, minute, sample) {
       if(sample){
         try{await sample(row,videos,minute)}catch{console.warn('Live HQ sample unavailable')}
       }
-      const pending = videos.filter(video=>deletable(input,video))
+      const reserved=await reserveDrive(db,row,videos)
+      const pending = videos.filter(video=>video.uid!==reserved&&deletable(input,video))
       if (pending.length) {
         // Rotate past stuck items even if a channel is scanned only once per cycle.
         const start = Math.floor(minute / Math.ceil(results.length/12)) % pending.length

@@ -1,3 +1,4 @@
+import {driveControl} from './live-drive.js'
 import {outputs} from './simulcast.js'
 import {entitlement} from './plus.js'
 import {liveHQ,storageSample,sampleChannel,held} from './live-hq.js'
@@ -240,6 +241,18 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   if(['/stream/creator/application','/admin/stream/applications'].includes(path)){
     await ensureTables(env.DB)
     return applications(request,path,env,cors,helpers,cloudflare)
+  }
+  if(path==='/stream/creator/drive'){
+    await ensureTables(env.DB)
+    return driveControl(request,env,{...helpers,approvedInput:async session=>{
+      if(await held(env.DB,session.employee_id)||(await accessFor(env,session,helpers)).status!=='approved')
+        throw httpError(403,'Approved creator access required.')
+      const row=await env.DB.prepare("SELECT live_input_uid FROM creator_stream_channels c JOIN creator_stream_access a ON c.employee_id=a.employee_id WHERE c.employee_id=? AND c.status='ready' AND a.status='approved'").bind(session.employee_id).first()
+      if(!row)return null
+      const videos=await cloudflare(env,'/stream/live_inputs/'+row.live_input_uid+'/videos',{signal:AbortSignal.timeout(6000)},httpError)
+      if(!Array.isArray(videos)||videos.some(v=>v.status?.state==='live-inprogress'))throw httpError(409,'Enable automatic saving before you start streaming.')
+      return row.live_input_uid
+    }},cors)
   }
   if(path==='/stream/creator/outputs'&&['GET','POST'].includes(request.method)){
     const session=await requireSession(request,env)

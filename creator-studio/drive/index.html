@@ -14,14 +14,24 @@ button{background:#153dc9;color:white;font-weight:700;cursor:pointer}button:disa
 <a href="/creator-studio/">Creator Studio</a>
 <section>
 <b>MAXI LIVE</b>
-<h1>Save your broadcast</h1>
+<h1>Save my next broadcast</h1>
+<p>Connect Google Drive before starting OBS. Start your next stream within two hours. Once confirmed, you can close this tab. When you stop streaming, we’ll send the finished MP4 to Drive automatically.</p>
+<small>One broadcast only. Get permission from everyone you record. We temporarily keep the recording during transfer and retry for up to two hours after processing. A disconnect can split your broadcast. Record locally too if you need a guaranteed backup.</small>
+<p id="state" role="status">Checking automatic save…</p>
+<button id="arm" disabled>Connect Google Drive</button>
+<button id="cancel" hidden>Cancel automatic save</button>
+<a href="/privacy/#studio">How automatic saving works</a>
+</section>
+<section>
+<h2>Already recorded in OBS?</h2>
 <p>Maxi Friends automatically deletes finished broadcasts. To keep a copy, start recording in OBS before going live. Once you stop recording, choose <strong>Show Recordings</strong> from the File menu in OBS to find your video.</p>
 <label>Finished OBS recording<input id="file" type="file" accept="video/*,audio/*,.mkv,.flv,.ts,.m4v"></label>
 <small>Only the file you choose goes directly from this device to your Google Drive. Keep this tab open and keep your original until you verify the copy.</small>
-<button id="save" disabled>Save to Google Drive</button>
+<button id="save" disabled>Upload local file to Drive</button>
 <p role="status" id="message"></p>
 <a href="/privacy/#studio">How we use Google Drive</a>
 </section>
 </main>
-<script type="module" src="./save.js"></script>
+<script type="module" src="./auto.js"></script>
+<script type="module" src="./save.js?v=auto1"></script>
 </html>
