@@ -856,3 +856,33 @@ dialog.mx-dialog {
     padding-inline: 6px;
   }
 }
+
+/* Keep the next action within reach in empty social views. */
+.desktop-page .mf-next-step {
+  margin: 16px;
+  padding: clamp(20px, 4vw, 36px) 18px;
+  border: 1px solid #dee5f0;
+  background: #f8faff;
+  border-radius: 16px;
+  color: #101f3c;
+  text-align: center;
+}
+.desktop-page .mf-next-step h2 { font: 750 20px/1.25 system-ui; letter-spacing: -.035em; margin: 0 }
+.desktop-page .mf-next-step p { font: 400 15px/1.45 system-ui; margin: 8px auto 18px; max-width: 38ch; color: #46566e }
+.desktop-page .mf-next-step :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 11px;
+  background: #153dc2;
+  color: white;
+  font: 650 14px/1.25 system-ui;
+  text-decoration: none;
+  cursor: pointer;
+}
+.desktop-page .mf-next-step :is(a,button):hover { background: #102e92 }
+.mx-page.mx-progress .mx-hero { background: linear-gradient(112deg,#0e2351,#183980); padding-block: 20px }
+.mx-page.mx-progress .mx-hero::before, .mx-page.mx-progress .mx-hero::after { display: none }
+.mx-page.mx-progress .mx-heroText { width: 100%; max-width: none }

@@ -389,11 +389,12 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
           : empty(
               query ? 'No results' : tab === 'Unread' ? (count ? 'No unread alerts in recent activity' : 'All caught up') : 'No notifications here',
               query ? 'Try another name or phrase.' : 'New activity will appear here.',
-              tab !== 'All' &&
-                btn('View all', () => {
-                  pick('All')
-                  type('')
-                }),
+              query || tab !== 'All'
+                ? btn(query ? 'Clear search and filters' : 'View all', () => {
+                    pick('All')
+                    type('')
+                  })
+                : link('Browse the Floor', '/'),
             )),
       settings &&
         h(Preferences, {
@@ -557,6 +558,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
             empty(
               query ? 'No messages match' : 'Start the conversation',
               query ? 'Try another name or keyword.' : 'What are you watching today?',
+              query ? btn('Clear search', () => filter('')) : null,
             ),
           list.map((x, i) => {
             const mine = x.mine,
@@ -684,8 +686,8 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
           ? s?.award
             ? '+' + num(s.award) + ' MAXI Bucks today'
             : 'Your shift is recorded.'
-          : 'Clock in to earn today’s MAXI Bucks.',
-        h('img', { src: '/seasons/cup.svg', alt: '' }),
+          : 'Clock in to keep your streak going.',
+        null,
         link(active ? 'View season' : 'Clock in', active ? '/seasons/' : '/shift/', 'mx-yellow'),
       ),
       feedback(d),
@@ -750,7 +752,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
                   b(signed(x.amount)),
                 ),
               )
-            : empty('No rewards yet', 'Your first clock-in will appear here.'),
+            : empty('No rewards yet', 'MAXI+ members and verified Stupid MFs holders earn MAXI Bucks when they clock in.', link('View membership', '/membership/')),
         ),
       tab === 'Rank & XP' &&
         div(
@@ -1415,6 +1417,10 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
                     ? 'No open reports'
                     : 'Nothing here yet',
                 query || filter !== 'All' ? 'Try another filter.' : '',
+                (query || filter !== 'All') && btn('Clear search and filters', () => {
+                  type('')
+                  filterBy('All')
+                }),
               )),
       ),
       event &&
