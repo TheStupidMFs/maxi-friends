@@ -12,7 +12,6 @@
   };
 
   const templates = [
-    { key: "merch", icon: "TS", title: "MERCH DROP", copy: "Collect designs, approve a sample and share cleared sales with the creator." },
     { key: "community", icon: "CM", title: "COMMUNITY BEFORE COIN", copy: "Test the story, recruit useful people and prove demand before launch." },
     { key: "content", icon: "CS", title: "CONTENT SERIES", copy: "Build a repeatable show, clip system or campaign with a credited crew." },
     { key: "service", icon: "SV", title: "SERVICE OFFER", copy: "Package a skill, find the first customers and bring collaborators into delivery." },
@@ -181,10 +180,8 @@
   }
 
   function renderRoomForm(root, selectedType) {
-    const selected = templates.find((item) => item.key === selectedType) || templates[4];
-    const defaults = selected.key === "merch"
-      ? { goal: "Collect qualified designs, approve one sample and sell the first 25 units.", needs: "Apparel designer, product photographer, referral sellers", terms: "Selected designer receives a published amount from every cleared sale. Final terms are approved before printing." }
-      : { goal: "Get ten qualified people to join the waitlist, preorder or request the first version.", needs: "Designer, content creator, early tester", terms: "List the fixed payment, commission or revenue share before anyone contributes." };
+    const selected = templates.find((item) => item.key === selectedType) || templates.at(-1);
+    const defaults = { goal: "Get ten qualified people to join the waitlist, preorder or request the first version.", needs: "Designer, content creator, early tester", terms: "List the fixed payment, commission or revenue share before anyone contributes." };
     root.innerHTML = `
       <section class="maxi-form-page">
         <button type="button" class="maxi-back-button" data-back-launch>BACK TO LAUNCH ROOMS</button>

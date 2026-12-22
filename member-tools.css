@@ -55,5 +55,3 @@ body a.cm-short:is([href="/community/#profile"],[href^="/community/#calls?owner=
  body:has(main:is(#membership,#desk)) header .gift{white-space:nowrap;margin:0}
 }
 #membership nav.mt-rail{margin-top:12px}#membership .plus-choices:has(button:nth-child(4)) button{flex-basis:42%;text-align:center;min-height:44px}
-dialog.mf-grouped.mf-menu nav a.mt-merch:nth-child(n){background:#122553;color:white;border-radius:14px;margin:10px 0;padding:14px;font-weight:800}
-dialog.mf-grouped.mf-menu nav .mt-merch small{margin-left:auto;color:#ffdf49;font-size:13px}

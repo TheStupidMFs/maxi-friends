@@ -23,7 +23,6 @@
   const coin=s=>'/markets/?'+(major.includes(s.toUpperCase())?'asset=':'search=')+encodeURIComponent(s)
   const linkCoins=text=>esc(text).replace(/(^|[^\w$])\$([a-z0-9]{1,20})\b/gi,(_,space,s)=>space+'<a class="mf-tag" href="'+coin(s)+'">$'+s.toUpperCase()+'</a>')
   const icons={
-    Merch:'M4 7h16l1 14H3L4 7zm4 2V6a4 4 0 0 1 8 0v3',
     Coffee:'M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 10h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2',
     Seasons:'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6M12 15v6m-5 0h10',
     Radar:'M12 12L20 4M15 3a9.5 9.5 0 1 0 6 6M12 7a5 5 0 1 0 5 5',
@@ -69,7 +68,6 @@
     ['My progress','/career',icons.Seasons],
     ['Calendar','/calendar','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 14h1m4 0h1m-6 3h1'],
     ['Wallet & access','/wallet','M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14q0 2 2 2h15v-5m0-9v4m1 0h-5a2.5 2.5 0 0 0 0 5h5z'],
-    ['MAXI Merch','/merch/',icons.Merch],
     ['MAXI Coffee','/coffee/',icons.Coffee],
     ['MAXI HQ','/shift/',icons.HQ],
     ['MAXI Bot','/shift/#bot','M12 3v4M4 7h16v12H4ZM8 12v2m8-2v2M1 11v4m22-4v4'],
@@ -317,7 +315,6 @@
       extra.className='mf-extra'
       extra.innerHTML=item('Membership','/membership/','My Membership')+
         item('Watchlist','/markets/?watchlist=1')+item('Markets','/desk/','MAXI Desk')+
-        item('Merch','/merch/','MAXI Merch')+
         item('Coffee','/coffee/','MAXI Coffee')+
         '<div class="nav-section">Community</div>'+
         item('Network','/district/','People &amp; teams')+

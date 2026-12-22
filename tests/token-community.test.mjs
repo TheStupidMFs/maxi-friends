@@ -588,40 +588,16 @@ test('Google tester can rehearse a claim, but cannot review, publish, or start p
 })
 
 import {products as merchProducts} from '../backend/maxi-merch.js'
-test('MAXI Merch keeps house and claimed ownership separate, rejects stale edits and counts one vote',async t=>{
- const {call,db}=fixture(t)
- const draft={action:'save',title:'First shift',story:'The first shift',item:'Tee',artist:'Sam',hub:'house'}
- const house='community/merch-house'
- assert.equal((await call(house,undefined,2)).manage,false)
- await call(house,draft,2,403)
- await call(house,draft,1)
- assert.equal((await call(house)).drops.length,0)
- assert.equal((await call(house,undefined,1)).drops.length,1)
- await call('merch',undefined,2,403)
+test('Community owners and managers cannot reopen retired merch routes',async t=>{
+ const {call}=fixture(t)
  const app=await submit(call)
  await call('review',approve(app),1)
- const hub=app.id
- await call('merch',{...draft,hub},3,403)
- await call('merch',{...draft,hub,image:'https://example.invalid/'},2,400)
- await call('merch',{...draft,hub},2)
- const [row]=(await call('merch',undefined,2)).drops
- assert.equal((await call('merch')).drops.length,0)
- const publish={action:'publish',hub,id:row.id,revision:row.revision,ends:0}
- await call('merch',publish,2,400)
- await call('merch',{...publish,rights:true},2)
- await call('merch',{...draft,hub,id:row.id,revision:1},2,409)
- const vote={action:'vote',hub,id:row.id,revision:2,value:true}
- await call('merch',vote,3)
- await call('merch',vote,3)
- assert.equal((await call('merch')).drops[0].votes,1)
- await call('merch',{...vote,value:false},3)
- assert.equal((await call('merch')).drops[0].votes,0)
- await call('merch',{...vote,action:'archive'},3,403)
- await call('merch',{...vote,action:'archive'},2)
- assert.equal((await call('merch')).drops.length,0)
- await call('merch',vote,3,409)
- db.prepare("UPDATE employees SET is_public=0 WHERE id=2").run()
- await call('merch',undefined,2,403)
+ for(const route of ['community/merch-house','community/merch','merch','community/merch-catalog']){
+   await call(route,undefined,undefined,410)
+   await call(route,{action:'save',hub:app.id},2,410)
+   await call(route,{action:'publish',hub:app.id},1,410)
+   await call(route,{action:'vote',hub:app.id},3,410)
+ }
 })
 test('MAXI Merch imports live available options only and strips supplier details',()=>{
  const product={title:'Uniform',cost:1200,image:'javascript:void(0)',variants:[{title:'M',priceCents:2900,available:true},{available:false,title:'XL',priceCents:3400}]}

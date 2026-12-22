@@ -280,8 +280,6 @@
  plus.className='mt-plus'
  plus.innerHTML='<strong>MAXI<span>+</span></strong>'
  nav.prepend(quick,plus)
- const merch=links.get('/merch/')
- if(merch){merch.classList.add('mt-merch');merch.dataset.keywords='marketplace shop store clothing sell shirts design drops printify';merch.insertAdjacentHTML('beforeend','<small>Shop & design</small>');plus.after(merch)}
  for(const path of ['/profile','/inbox','/alerts'])quick.append(links.get(path))
  for(const [path,label,hint,keywords] of shortcuts){
   const a=links.get(path)

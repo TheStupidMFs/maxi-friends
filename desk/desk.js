@@ -162,8 +162,8 @@ function studio(){
  '<p>'+link('/creator-studio/','Open Creator Studio')+' · '+link('/live/','Live & clips')+'</p>'+button('monitor','Open chat monitor')+'<small>Approved creators can monitor MAXI and Twitch side by side.</small>')
 }
 function extras(){
- set('communities',(d.benefits||[]).map(x=>row(e(x.kind)+' member code',e(x.code))).join('')+'<div id="claim"></div><p>'+link('/c/stuck/','$STUCK community')+' · '+link('/markets/?asset=stuck&view=tks','Explore TKS')+' · '+link('/coffee/','MAXI Coffee')+'</p><h3>What should we add next?</h3><p>Save your interest. No purchase or reservation.</p>'+
- Object.entries({pro:'Community Pro',relay:'Multistream & shared chat',coffee:'Coffee perks',merch:'Merch perks'}).map(([k,v])=>row(v,button('interest',p.interest.includes(k)?'Interested':'Interested?',k,p.interest.includes(k)?'primary':''))).join(''))
+ set('communities',(d.benefits||[]).filter(x=>x.kind!=='merch').map(x=>row(e(x.kind)+' member code',e(x.code))).join('')+'<div id="claim"></div><p>'+link('/c/stuck/','$STUCK community')+' · '+link('/markets/?asset=stuck&view=tks','Explore TKS')+' · '+link('/coffee/','MAXI Coffee')+'</p><h3>What should we add next?</h3><p>Save your interest. No purchase or reservation.</p>'+
+ Object.entries({pro:'Community Pro',relay:'Multistream & shared chat',coffee:'Coffee perks'}).map(([k,v])=>row(v,button('interest',p.interest.includes(k)?'Interested':'Interested?',k,p.interest.includes(k)?'primary':''))).join(''))
 }
 function render(){
  market();network();studio();walletPanel();extras()

@@ -105,7 +105,7 @@ export default {
       return
     }
     const work = Promise.all([
-      processMerch(env).catch(()=>console.warn('Merch update deferred')),
+      processMerch({...env,MERCH_PAYOUTS:'off'}).catch(()=>console.warn('Merch update deferred')),
       refreshClaimPayments(env,{ctx,ensureNotificationTables}).catch(()=>console.warn('Claim payment refresh failed')),
       expireMail(env).catch(()=>console.warn('Email cleanup failed')),
       maintenance(env,communityHooks()).catch(()=>console.error('Season refresh failed')),
@@ -124,7 +124,14 @@ function communityHooks(){
   return {ownedNfts,portalRole,requireSession,optionalSession,readJson,json,securityRateLimit,ensureJobsTables,ensureNotificationTables,ensureDiscoveryTables,ensureV23Tables}
 }
 async function routeRequest(request, env, cors, ctx) {
-    if(new URL(request.url).pathname.startsWith('/merch-api/'))return merchApi(request,new URL(request.url),env,cors,{...communityHooks(),requireManager})
+    // Retain signed payment events and authenticated order history for prior orders.
+    const merchUrl=new URL(request.url)
+    if(merchUrl.pathname.startsWith('/merch-api/')){
+      if(merchUrl.pathname==='/merch-api/list')return json({success:true,items:[]},200,cors)
+      if(!['/merch-api/events','/merch-api/orders'].includes(merchUrl.pathname))return json({success:false,error:'Store closed.'},410,cors)
+      return merchApi(request,merchUrl,{...env,MERCH_PAYOUTS:'off'},cors,{...communityHooks(),requireManager})
+    }
+    if(/^\/token\/(community|stuck)\/merch(?:-|$)/.test(merchUrl.pathname))return json({success:false,error:'Store closed.'},410,cors)
     if(new URL(request.url).pathname==='/seasons/socket')return audioSocket(request,env)
     if(new URL(request.url).pathname.startsWith('/seasons/'))return seasons(request,env,cors,communityHooks())
     if(new URL(request.url).pathname.startsWith('/community/'))return community(request,env,cors,communityHooks())
