@@ -6,6 +6,8 @@ const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;r
 const route=()=>location.pathname.replace(/\/$/,'')||'/'
 const account=()=>window.MF?.token?.()
 const icons={
+ Art:'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M16 7a1.5 1.5 0 1 0 .01 0',
+ Idea:'M9 17h6c0-4 4-4 4-9a7 7 0 0 0-14 0c0 5 4 5 4 9zM10 21h4M12 17v-6l-2-2m2 2 2-2',
  Home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',Markets:'M3 18l7-8 4 4 7-9m-6 0h6v6',Live:'M5 5q-6 7 0 14M19 5q6 7 0 14M8 8q-3 4 0 8m8-8q3 4 0 8M11 12h2',
  Communities:'M4 11v10h16V11M3 5h18l1 6q-3 4-7 0-3 4-6 0-3 4-7 0zM9 21v-5h6v5',
  Network:'M12 21v-2a5 5 0 0 0-10 0v2M7 4a4 4 0 1 0 .01 0M16 5a4 4 0 0 1 0 8m1 2q5 0 5 6',
@@ -13,21 +15,39 @@ const icons={
  Messages:'M3 4h18v14H8l-5 4zM7 9h10M7 13h6',Notifications:'M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 21h4',Rewards:'M12 3l3 6 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',
  Account:'M12 3a5 5 0 1 0 .01 0M3 21a9 7 0 0 1 18 0',Create:'M12 4v16M4 12h16'
 }
-const pages=[['Home','/','The Floor'],['Markets','/markets/'],['Live','/live/'],['Communities','/communities/'],['Network','/district/'],['Podcast','/studio/record/'],['Brand','/studio/','My Brand'],['Messages','/inbox'],['Notifications','/alerts'],['Rewards','/shift/'],['Account']]
+const pages=[['Home','/','The Floor'],['Markets','/markets/'],['Live','/live/'],['Network','/district/'],['Podcast','/studio/record/'],['Brand','/studio/','My Brand'],['Messages','/inbox'],['Notifications','/alerts'],['Rewards','/shift/'],['Account']]
 function action([key,url,name],small=false){
- const label=small&&key==='Home'?'Home':small&&key==='Communities'?'Teams':small&&key==='Account'?'Me':name||key
+ const label=small&&key==='Home'?'Home':small&&key==='Account'?'Me':name||key
  const a=url?link('',url):btn('',key==='Create'?create:()=>one('.mf-menu')?one('.tf-account-trigger,[data-more]')?.click():location.assign('/profile'))
  a.title=name||key;a.setAttribute('aria-label',name||key)
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),d=document.createElementNS(ns,'path')
- svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');d.setAttribute('d',icons[key]);svg.append(d)
+ const svg=glyph(key)
+ if(key==='Create')a.setAttribute('aria-haspopup','dialog')
  a.append(svg,make('span',label));a.className='tf-item tf-'+key
- if(url&&route()===(a.pathname.replace(/\/$/,'')||'/'))a.setAttribute('aria-current','page')
+ if(url&&(route()===(a.pathname.replace(/\/$/,'')||'/')||key==='Network'&&/^\/(communities|groups|teams|c)(\/|$)/.test(route())))a.setAttribute('aria-current','page')
  return a
 }
+function glyph(key){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),d=document.createElementNS(ns,'path')
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');d.setAttribute('d',icons[key]);svg.append(d)
+ return svg
+}
 function create(){
- const d=make('dialog','','tf-panel'),head=make('div','','tf-line')
- head.append(make('strong','Create'),btn('Close',()=>d.close()));d.append(head)
- for(const pair of [['Start a team chat','/groups/?new=1'],['Write a post','/?compose=1'],['Design a graphic','/studio/'],['Start a podcast','/studio/record/'],['Go live','/creator-studio/'],['Pitch an idea','/boiler/']])d.append(link(...pair))
+ const d=make('dialog','','tf-panel tf-launch'),head=make('header'),grid=make('div','','tf-choices')
+ d.setAttribute('aria-label','Create')
+ const close=btn('×',()=>d.close())
+ close.setAttribute('aria-label','Close')
+ head.append(make('strong','Create'),close)
+ for(const [name,url,icon] of [
+  ['Write a post','/?compose=1','Brand'],['Go live','/creator-studio/','Live'],
+  ['Start a team chat','/groups/?new=1','Messages'],['Design a graphic','/studio/','Art'],
+  ['Start a podcast','/studio/record/','Podcast'],['Pitch an idea','/boiler/','Idea']
+ ]){
+  const a=link('',url)
+  a.append(glyph(icon),make('span',name))
+  grid.append(a)
+ }
+ d.append(head,grid)
+ d.onclick=e=>{if(e.target===d&&!d.matches(':hover'))d.close()}
  d.onclose=()=>d.remove();document.body.append(d);d.showModal()
 }
 // Only render room names in the signed-in user's own views.
@@ -44,6 +64,17 @@ function roomLinks(){
  roomPath=path;roomSession=session
  const box=make('section','','tf-box'),row=make('div','','tf-line'),items=make('div','','tf-wrap')
  box.id='tf-rooms'
+ if(path==='/district'||path==='/communities'){
+  const tabs=make('nav','','tf-switch')
+  tabs.setAttribute('aria-label','Browse Network')
+  for(const [label,url,key] of [['People','/district/','Network'],['Teams','/communities/','Communities']]){
+   const a=link(label,url)
+   a.prepend(glyph(key))
+   if(path+'/'===url)a.setAttribute('aria-current','page')
+   tabs.append(a)
+  }
+  box.append(tabs)
+ }
  if(path==='/district'){
   const lead=one('.net-lead h1')
   if(lead)lead.textContent='Your network'
@@ -51,7 +82,7 @@ function roomLinks(){
  }
  row.append(link('Team chats','/groups/'),link('+ Start a team chat','/groups/?new=1'))
  box.append(row,items)
- if(path==='/communities')anchor.before(box)
+ if(path==='/communities')anchor.prepend(box)
  else anchor.after(box)
  const update=async()=>{
   if(!box.isConnected||!session||account()!==session||document.hidden)return
@@ -76,7 +107,7 @@ function mount(){
   if(one('.tf-nav',parent))continue
   const n=make('nav','','tf-nav');n.setAttribute('aria-label','Explore Maxi Friends')
   pages.forEach((v,i)=>{
-   if([0,5,7].includes(i))n.append(make('small',({0:'Explore',5:'Create',7:'Personal'})[i]))
+   if([0,4,6].includes(i))n.append(make('small',({0:'Explore',4:'Create',6:'Personal'})[i]))
    n.append(action(v))
   })
   const anchor=one('.primary-nav,.mx-links',parent)
@@ -88,7 +119,7 @@ function mount(){
  if(me)me.toggleAttribute('data-count',!!notice)
  if(dock&&!one('.tf-item',dock)){
   dock.classList.add('tf-dock')
-  dock.append(...[pages[0],pages[1],['Create'],pages[3],pages[4],pages[10]].map(v=>action(v,true)))
+  dock.append(...[pages[0],pages[1],['Create'],pages[3],pages[9]].map(v=>action(v,true)))
  }
  const bell=one('.bell')
  if(bell?.dataset.memberKey&&account()&&!one('.tf-start')){
