@@ -27,10 +27,50 @@ function action([key,url,name],small=false){
 function create(){
  const d=make('dialog','','tf-panel'),head=make('div','','tf-line')
  head.append(make('strong','Create'),btn('Close',()=>d.close()));d.append(head)
- for(const pair of [['Write a post','/?compose=1'],['Design a graphic','/studio/'],['Start a podcast','/studio/record/'],['Go live','/creator-studio/'],['Pitch an idea','/boiler/']])d.append(link(...pair))
+ for(const pair of [['Start a team chat','/groups/?new=1'],['Write a post','/?compose=1'],['Design a graphic','/studio/'],['Start a podcast','/studio/record/'],['Go live','/creator-studio/'],['Pitch an idea','/boiler/']])d.append(link(...pair))
  d.onclose=()=>d.remove();document.body.append(d);d.showModal()
 }
+// Only render room names in the signed-in user's own views.
+let roomSession,roomPath,refreshRooms
+function roomLinks(){
+ const path=route(),session=account()
+ const anchor=path==='/district'?one('#welcome'):path==='/profile'?one('.own-profile .profile-nav'):
+   ['/inbox','/teams'].includes(path)?one('.desktop-page .scene-head'):path==='/communities'?one('#tf-teams'):null
+ const old=one('#tf-rooms')
+ if(old&&anchor&&path===roomPath&&session===roomSession)return
+ old?.remove()
+ refreshRooms=null
+ if(!anchor)return
+ roomPath=path;roomSession=session
+ const box=make('section','','tf-box'),row=make('div','','tf-line'),items=make('div','','tf-wrap')
+ box.id='tf-rooms'
+ if(path==='/district'){
+  const lead=one('.net-lead h1')
+  if(lead)lead.textContent='Your network'
+  row.append(link('Handshakes','/district/?panel=handshakes'),link('Messages','/inbox/'))
+ }
+ row.append(link('Team chats','/groups/'),link('+ Start a team chat','/groups/?new=1'))
+ box.append(row,items)
+ if(path==='/communities')anchor.before(box)
+ else anchor.after(box)
+ const update=async()=>{
+  if(!box.isConnected||!session||account()!==session||document.hidden)return
+  try{
+   const {mine}=await MF.api('/gather/rooms?summary=1')
+   if(account()!==session||!box.isConnected)return
+   items.replaceChildren(...mine.slice(0,5).map(t=>link(t.name+(t.requests?' · '+t.requests+' requests':t.unread&&!t.muted?' · '+t.unread+' new':''),'/groups/?room='+t.id)))
+   if(mine.length>5)items.append(link('All chats','/groups/'))
+   if(!mine.length)items.append(make('small','Start a private group with MAXI+ or join a team by invitation.'))
+  }catch{items.replaceChildren()}
+ }
+ refreshRooms=update
+ update()
+}
+setInterval(()=>refreshRooms?.(),45000)
+addEventListener('focus',()=>refreshRooms?.())
+addEventListener('storage',roomLinks)
 function mount(){
+ roomLinks()
  accountPanel()
  for(const parent of document.querySelectorAll('.sidebar,.mx-side')){
   if(one('.tf-nav',parent))continue
