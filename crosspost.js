@@ -1,4 +1,4 @@
-// Deliberately excludes private notes, Drive URLs, video, meeting links and guest credits.
+// Only public titles and links. Excludes private notes, Drive URLs, video, meeting links and guest credits.
 export async function crosspost(api,source,session,token){
  if(!session||token()!==session||source.sandbox)throw Error('Check the signed-in account.')
  let url,label

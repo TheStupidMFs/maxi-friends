@@ -1,4 +1,4 @@
-import {attendance} from './attendance.js'
+import {attendance as eventAttendance} from './attendance.js'
 import {friendsActivity} from './friends.js'
 import {emailWriter,visible,blocked,socialTable} from './floor-policy.js'
 import {memberTest} from './member-test.js'
@@ -107,7 +107,7 @@ export async function shift(req,url,env,cors,h){
  }
  if(path==='attendance'&&!get){
   await h.securityRateLimit(req,env,'attendance-'+id,8,60)
-  return ok(await attendance(db,id,body,day,async()=>!!((await licenses(session.wallet_address)).length||(await entitlement(env,id))?.active)))
+  return ok(await eventAttendance(db,id,body,day,async()=>!!((await licenses(session.wallet_address)).length||(await entitlement(env,id))?.active)))
  }
  if(path==='activity'&&!get){
   await h.securityRateLimit(req,env,'friends-'+id,6,60)
