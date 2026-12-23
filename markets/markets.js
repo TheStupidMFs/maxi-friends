@@ -534,7 +534,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     const target=swapTarget(asset)
     if(!target)return ''
     const label=escapeHtml(String(asset.symbol).slice(0,32))
-    return `<button type="button" class="av-open${compact?' av-small':''}" data-av="${target.network}" data-mint="${target.address}" data-symbol="${label}" aria-label="Swap ${label} on ${target.network} via AquaVaults">⇄ Swap${compact?'':' via AquaVaults'}</button>`
+    return `<button type="button" class="av-open${compact?' av-small':''}" data-av="${target.network}" data-mint="${target.address}" data-symbol="${label}" aria-label="Swap ${label} on ${target.network} via AquaVaults">Swap${compact?'':' via AquaVaults'}</button>`
   }
   function showSwap(button){
     const {av:network,mint,symbol}=button.dataset
@@ -561,14 +561,14 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       a.href=url.href
       a.rel='noopener noreferrer'
       a.target='_blank'
-      a.textContent=label+' ↗'
+      a.textContent=label
       links.append(a)
     }
     if(sol){
       const pair=other===solMint?'SOL':'USDC'
-      option(pair+' → '+symbol,other,mint)
-      option(symbol+' → '+pair,mint,other)
-      dialog.querySelector('.av-copy-link').textContent='Copy '+pair+' → '+symbol+' link'
+      option(pair+' to '+symbol,other,mint)
+      option(symbol+' to '+pair,mint,other)
+      dialog.querySelector('.av-copy-link').textContent='Copy '+pair+' to '+symbol+' link'
     }else option('Open AquaVaults',null,null)
     function copy(btn,value){
       btn.onclick=async()=>{
@@ -581,7 +581,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     copy(dialog.querySelector('.av-copy-link'),links.firstChild.href)
     if(sol){
       const reverse=dialog.querySelector('.av-copy-link').cloneNode()
-      reverse.textContent='Copy '+symbol+' → '+(other===solMint?'SOL':'USDC')+' link'
+      reverse.textContent='Copy '+symbol+' to '+(other===solMint?'SOL':'USDC')+' link'
       dialog.querySelector('output').before(reverse)
       copy(reverse,links.lastChild.href)
     }
