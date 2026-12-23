@@ -510,7 +510,6 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
   // Resolve only by exact DEX identity or a curated spot ID, never by ticker.
   const solMint='So11111111111111111111111111111111111111112'
   const usdcMint='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
-  const evmNames=new Map([['ethereum','Ethereum'],['base','Base'],['polygon','Polygon']])
   function swapTarget(asset){
     const {chainId,tokenAddress:address,id}=asset
     if(chainId){
@@ -521,14 +520,12 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         const size=address.match(/^1*/)[0].length+Math.ceil((value?value.toString(2).length:0)/8)
         if(size===32&&value)return {network:'Solana',address}
       }
-      if(evmNames.has(chainId)&&/^0x[0-9a-f]{40}$/i.test(address||'')&&!/^0x0{40}$/.test(address))
-        return {network:evmNames.get(chainId),address}
       return
     }
     if(address)return
     if(id==='solana')return {network:'Solana',address:solMint}
     if(id==='usd-coin')return {network:'Solana',address:usdcMint}
-    if(id==='ethereum')return {network:'Ethereum',address:''}
+    if(id==='tether')return {network:'Solana',address:'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'}
   }
   function swapButton(asset,compact=false){
     const target=swapTarget(asset)
@@ -536,58 +533,138 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     const label=escapeHtml(String(asset.symbol).slice(0,32))
     return `<button type="button" class="av-open${compact?' av-small':''}" data-av="${target.network}" data-mint="${target.address}" data-symbol="${label}" aria-label="Swap ${label} on ${target.network} via AquaVaults">Swap${compact?'':' via AquaVaults'}</button>`
   }
-  function showSwap(button){
-    const {av:network,mint,symbol}=button.dataset
-    const sol=network==='Solana'
+  // Load the community build only on demand. Pin both scripts as they execute
+  // in the Markets origin alongside the user's wallet provider.
+  const scripts=new Map()
+  function library(src,hash){
+    if(!scripts.has(src)){
+      scripts.set(src,new Promise((resolve,reject)=>{
+        const tag=document.createElement('script')
+        tag.src=src
+        tag.crossOrigin='anonymous'
+        tag.integrity='sha384-'+hash
+        tag.referrerPolicy='no-referrer'
+        tag.onload=resolve
+        tag.onerror=()=>{scripts.delete(src);tag.remove();reject(Error('Widget script unavailable'))}
+        document.head.append(tag)
+      }))
+    }
+    return scripts.get(src)
+  }
+  async function showSwap(button){
+    if(document.querySelector('.av-sheet'))return
+    const {mint,symbol}=button.dataset
     const dialog=document.createElement('dialog')
     dialog.className='av-sheet'
     dialog.setAttribute('aria-label','Swap via AquaVaults')
-    dialog.innerHTML=`<form method="dialog"><button aria-label="Close">×</button></form>
-      <small>${escapeHtml(network)} · Spot swap</small><h2>Swap ${escapeHtml(symbol)}</h2>
-      ${mint?`<code>${escapeHtml(mint)}</code><button type="button" class="av-copy">Copy address</button>`:''}
-      <p>${sol?'If AquaVaults asks you to confirm a token, check its mint. If the pair changes, stop.':'Select '+escapeHtml(network)+' on AquaVaults, then '+(mint?'paste the contract above.':'choose native ETH.') } Confirm The Stupid MFs is selected and review fees before approving in your wallet.</p>
-      <div class="av-links"></div><p>On mobile, you can copy the link and open it in your wallet browser.</p>
-      <button class="av-copy-link">Copy swap link</button><output aria-live="polite"></output>`
-    const links=dialog.querySelector('.av-links')
-    const other=mint===solMint?usdcMint:solMint
-    function option(label,input,output){
-      const a=document.createElement('a')
-      const url=new URL(sol?'https://aquavaults.com/swap':'https://aquavaults.com/evm-swap')
-      url.searchParams.set('community','stupidmfs')
-      if(sol){
-        url.searchParams.set('inputMint',input)
-        url.searchParams.set('outputMint',output)
-      }
-      a.href=url.href
-      a.rel='noopener noreferrer'
-      a.target='_blank'
-      a.textContent=label
-      links.append(a)
-    }
-    if(sol){
-      const pair=other===solMint?'SOL':'USDC'
-      option(pair+' to '+symbol,other,mint)
-      option(symbol+' to '+pair,mint,other)
-      dialog.querySelector('.av-copy-link').textContent='Copy '+pair+' to '+symbol+' link'
-    }else option('Open AquaVaults',null,null)
-    function copy(btn,value){
+    dialog.innerHTML=`<header class="av-top"><div><small>SOLANA · THE STUPID MFS</small><h2>Swap ${escapeHtml(symbol)}</h2></div>
+      <button type="button" aria-label="Close swap" autofocus>×</button></header>
+      <div class="av-note" role="status">Loading swap form…</div>
+      <div id="swap-widget" inert hidden></div>
+      <details class="av-help"><summary>Token address & mobile wallet help</summary>
+      <p>Check the mint, quote and fees before approving in your wallet.</p>
+      <code>${escapeHtml(mint)}</code><button type="button">Copy mint</button>
+      <p>If your wallet isn't detected, open this MAXI Friends chart in your wallet's browser and tap Swap.</p>
+      <button type="button">Copy chart link</button><output aria-live="polite"></output></details>`
+    const root=dialog.querySelector('#swap-widget'),note=dialog.querySelector('.av-note')
+    const link=new URL('/markets/',location.origin)
+    if(mint===solMint)link.searchParams.set('asset','solana')
+    else if(mint===usdcMint)link.searchParams.set('asset','usd-coin')
+    else link.searchParams.set('dex','solana:'+mint)
+    dialog.querySelectorAll('.av-help button').forEach((btn,i)=>{
+      const value=i?link.href:mint
       btn.onclick=async()=>{
-        const status=dialog.querySelector('output')
-        try{await navigator.clipboard.writeText(value);status.textContent='Copied'}
-        catch{status.textContent=value}
+        const result=dialog.querySelector('output')
+        try{await navigator.clipboard.writeText(value);result.textContent='Copied'}
+        catch{result.textContent=value}
+      }
+    })
+    let sdk,timeout,closed=false,checked=false
+    function cleanup(){
+      closed=true
+      clearTimeout(timeout)
+      observer.disconnect()
+      sdk?.destroy()
+    }
+    function fail(message){
+      if(closed)return
+      cleanup()
+      root.hidden=true
+      note.textContent=message+' '
+      const retry=document.createElement('button')
+      retry.textContent='Try again'
+      retry.onclick=()=>{if(!closed)cleanup();dialog.close();dialog.remove();showSwap(button)}
+      note.append(retry)
+    }
+    // The SDK resolves custom mints asynchronously. Do not show its initial
+    // fallback pair, or allow URL overrides to replace the chart token.
+    const from=mint===solMint?usdcMint:solMint
+    function ready(){
+      if(closed||!sdk||!checked)return
+      const field=key=>root.querySelector('[data-av-id="'+key+'"]')
+      if(field('fromSelect')?.value!==from||field('toSelect')?.value!==mint)return
+      const config=sdk.getConfig()
+      if(!config.lockCommunity||config.community!=='stupidmfs')return
+      clearTimeout(timeout)
+      observer.disconnect()
+      root.hidden=false
+      root.inert=false
+      note.hidden=true
+      if(field('walletLabel')?.textContent.includes('No wallet detected')){
+        note.hidden=false
+        note.textContent='No wallet detected. Open this chart in your wallet browser to connect.'
       }
     }
-    if(mint)copy(dialog.querySelector('.av-copy'),mint)
-    copy(dialog.querySelector('.av-copy-link'),links.firstChild.href)
-    if(sol){
-      const reverse=dialog.querySelector('.av-copy-link').cloneNode()
-      reverse.textContent='Copy '+symbol+' to '+(other===solMint?'SOL':'USDC')+' link'
-      dialog.querySelector('output').before(reverse)
-      copy(reverse,links.lastChild.href)
-    }
+    const observer=new MutationObserver(ready)
+    dialog.querySelector('.av-top button').onclick=()=>dialog.close()
+    dialog.onclose=()=>{if(!closed)cleanup();dialog.remove();if(!document.querySelector('.av-sheet'))button.focus({preventScroll:true})}
     document.body.append(dialog)
-    dialog.onclose=()=>dialog.remove()
     dialog.showModal()
+    const clean=new URL(location.href)
+    for(const key of ['av_buy','av_sell','input','output','inputMint','outputMint'])clean.searchParams.delete(key)
+    if(clean.href!==location.href)history.replaceState(history.state,'',clean)
+    timeout=setTimeout(()=>fail('Could not confirm this token pair. No swap was started.'),20000)
+    try{
+      await library('https://cdn.jsdelivr.net/npm/@solana/web3.js@1.95.8/lib/index.iife.min.js','ujeTtvHxhu2g5lnu14Roii2ajvVKJ74KQ6eo6GGfAi0IrKZ1YkF8N68Iw5VmIJO0')
+      await library('https://aquavaults.com/sdk/aquavaults-sdk-community.js','57BU+9U+fYwy5uXmRwvMZmYZ+2dG/VsmZVMtsdDcKAPCH6fecEtMGeax/r46q5qe')
+      if(closed||!dialog.open)return
+      observer.observe(root,{childList:true,subtree:true,attributes:true})
+      sdk=window.AquaVaultsSDK.mount('#swap-widget',{
+        apiBase:'https://aquavaults.com/',community:'stupidmfs',lockCommunity:true,
+        defaultFrom:from,defaultTo:mint,wallet:{autoConnect:false},
+        settings:{fee:{default:1.0,locked:false},slippage:{default:1.0}},
+        onReady:()=>queueMicrotask(ready)
+      })
+      // Check access from this origin without a wallet or a transaction.
+      try{
+        const res=await fetch('https://aquavaults.com/api/jupiter/tokens/v2/search?query='+encodeURIComponent(mint),{
+          credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)
+        })
+        if(!res.ok)throw Error()
+        const json=await res.json()
+        const tokens=Array.isArray(json)?json:json.tokens||json.data
+        if(!tokens?.some(t=>(t.id||t.address||t.mint)===mint))return fail('AquaVaults could not confirm this mint.')
+        checked=true
+        ready()
+      }catch{
+        if(closed)return
+        // Only display the form if the SDK has the exact requested pair.
+        // Leave wallet and transaction controls inactive until access works.
+        const field=key=>root.querySelector('[data-av-id="'+key+'"]')
+        if(field('fromSelect')?.value===from&&field('toSelect')?.value===mint&&sdk.getConfig().lockCommunity&&sdk.getConfig().community==='stupidmfs'){
+          clearTimeout(timeout)
+          observer.disconnect()
+          root.hidden=false
+          root.inert=true
+          root.setAttribute('aria-disabled','true')
+          note.textContent='AquaVaults is unavailable on MAXI Friends. Wallet connection and swaps are disabled.'
+          const retry=document.createElement('button')
+          retry.textContent='Retry'
+          retry.onclick=()=>{if(!closed)cleanup();dialog.close();dialog.remove();showSwap(button)}
+          note.append(retry)
+        }else fail('AquaVaults could not load this token on MAXI Friends.')
+      }
+    }catch{fail('Swap form unavailable.')}
   }
   document.addEventListener('click',event=>{
     const button=event.target.closest('button.av-open')
