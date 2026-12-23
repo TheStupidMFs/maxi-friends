@@ -192,6 +192,12 @@ function createProfile(page,identity,data,own){
  const streak=data.streak>0&&(own||style.showStreak)?'<span class="ps-streak">'+icon('star')+Number(data.streak)+'-day streak'+(own&&!style.showStreak?' · only you':'')+'</span>':''
  sub.querySelector('.ps-details').innerHTML+=(joined?'<span>Joined '+joined+'</span>':'')+streak+
  (!own&&!preview?link('/district/?pitch='+owner,'Pitch a project'):'')
+ const details=sub.querySelector('.ps-details')
+ if(own)details.append(Object.assign(document.createElement('a'),{href:'/work?tab=offers&create=1',textContent:'Share an offer',className:'ps-offer'}))
+ else if(!preview&&Number($('.follow-counts span:last-child b')?.textContent)>0&&byName('services')){
+  details.insertAdjacentHTML('afterend','<div class="ps-business">'+btn('Services','View services')+link('/district/?pitch='+owner,'Discuss a project')+'</div>')
+  details.querySelector('a[href$="pitch='+owner+'"]')?.remove()
+ }
  api('/token/community/directory?view=passport&member='+owner).then(({items})=>{
   if(!sub.isConnected||!items.length)return
   const passport=document.createElement('div')

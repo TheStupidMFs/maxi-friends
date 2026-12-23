@@ -35,6 +35,7 @@ function glyph(key){
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');d.setAttribute('d',icons[key]);svg.append(d)
  return svg
 }
+const offerURL='/work?tab=offers&create=1'
 function create(){
  const d=make('dialog','','tf-panel tf-launch'),head=make('header'),grid=make('div','','tf-choices')
  d.setAttribute('aria-label','Create')
@@ -50,7 +51,11 @@ function create(){
   a.append(glyph(icon),make('span',name))
   grid.append(a)
  }
- d.append(head,grid)
+ const offer=link('',offerURL),copy=make('span')
+ offer.className='tf-offer'
+ copy.append(make('strong','Share an offer'),make('small','Services, guides & 1-on-1 sessions'))
+ offer.append(glyph('Communities'),copy)
+ d.append(head,offer,grid)
  d.onclick=e=>{if(e.target===d&&!d.matches(':hover'))d.close()}
  d.onclose=()=>d.remove();document.body.append(d);d.showModal()
 }
@@ -146,9 +151,9 @@ function accountPanel(){
  one('h2',menu).textContent='Me'
  menu.setAttribute('aria-label','Account')
  const panel=make('div','','tf-links')
- for(const pair of [['My profile','/profile'],['Messages','/inbox'],['Notifications','/alerts'],['Live','/live/'],['Podcast','/studio/record/'],['My Brand','/studio/'],['Dashboard','/desk/'],['Rewards','/shift/'],['Membership','/membership/'],['Calendar','/calendar'],['Wallet & access','/wallet'],['Help','/support/']]){
+ for(const pair of [['My profile','/profile'],['Messages','/inbox'],['My work','/work?tab=desk'],['My teams','/communities/?view=mine'],['Notifications','/alerts'],['Live','/live/'],['Podcast','/studio/record/'],['My Brand','/studio/'],['Dashboard','/desk/'],['Rewards','/shift/'],['Membership','/membership/'],['Calendar','/calendar'],['Wallet & access','/wallet'],['Help','/support/']]){
   const a=link(...pair)
-  const key=({'My profile':'Account','My Brand':'Brand',Membership:'Rewards','Wallet & access':'Wallet'})[pair[0]]||pair[0]
+  const key=({'My work':'Communities','My teams':'Network','My profile':'Account','My Brand':'Brand',Membership:'Rewards','Wallet & access':'Wallet'})[pair[0]]||pair[0]
   a.prepend(glyph(key))
   panel.append(a)
  }
@@ -161,7 +166,7 @@ function accountPanel(){
  }
 }
 const key=()=> 'mf.goals.2.'+one('.bell')?.dataset.memberKey?.split('/')[0]
-const choices=[['Grow my brand','/studio/'],['Meet people','/district/'],['Find work','/district/#jobs'],['Find a team','/communities/'],['Record a podcast','/studio/record/'],['Watch live','/live/'],['Follow markets','/markets/']]
+const choices=[['Offer my services',offerURL],['Grow my brand','/studio/'],['Meet people','/district/'],['Find work','/district/#jobs'],['Find a team','/communities/'],['Record a podcast','/studio/record/'],['Watch live','/live/'],['Follow markets','/markets/']]
 async function meet(bell){
  const panel=make('details','','tf-meet'),row=make('div','','tf-wrap')
  let picks=[]
@@ -213,7 +218,7 @@ async function teams(){
  try{
  const {items}=await MF.api('/token/community/directory?view=teams')
  if(account()!==session)return
- let view='All',weekly=false
+ let view=session&&new URLSearchParams(location.search).get('view')==='mine'?'My teams':'All',weekly=false
  function draw(){
   const rows=items.filter(r=>(view==='All'||(view==='My teams'?r.joined:view==='Recruiting'?r.openings:r.recent))&&[r.symbol,r.asset,r.name,r.mission,r.bio].join(' ').toLowerCase().includes(query.value.toLowerCase().trim()))
   out.replaceChildren()

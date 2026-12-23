@@ -160,3 +160,19 @@ body .visitor-post>.ft-actions button{min-height:44px}
 body .visitor-post>.ft-actions button:disabled{opacity:.6}
 body .visitor-post>.ft-actions button[data-kind=reply] svg{fill:none;stroke:currentColor;stroke-width:2}
 body .visitor-post p{white-space:pre-wrap}
+
+body dialog.tf-launch>a.tf-offer{display:flex;align-items:center;gap:12px;margin:14px 16px 0;padding:11px 14px;background:#132856;color:white;border-radius:16px;text-decoration:none}
+body .tf-offer svg{stroke:#ffe044;fill:none;stroke-width:2;stroke-linejoin:round;width:28px;height:28px;flex:none}
+body .tf-offer strong,body .tf-offer small{display:block}
+body .tf-offer strong{font:800 17px system-ui}
+body .tf-offer small{font:500 12px system-ui;color:#e2eaff}
+body .tf-offer:after{content:'›';margin-left:auto;font-size:25px;color:#ffe044}
+body .ps-ready .ps-business{display:flex;gap:8px;margin:10px var(--ps-gap)}
+body .ps-ready .ps-business :is(a,button),body .ps-ready .ps-details .ps-offer{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;font:750 14px system-ui;color:#122146;background:#ffde44;padding:0 12px;text-align:center}
+body .ps-ready .ps-business>*{flex:1}
+body .ps-ready .ps-business a{background:#edf2ff;color:#173da5}
+@media(max-height:740px){
+ body dialog.tf-launch{max-height:94dvh}
+ body .tf-choices a{min-height:84px;gap:6px;padding:9px}
+ body .tf-choices svg{width:20px;height:20px;padding:5px}
+}

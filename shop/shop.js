@@ -343,6 +343,12 @@ async function init(){
    tell('Use the payouts button below to check your Stripe account.')
  }
  if(params.has('item'))view(params.get('item'))
+ else if(hub&&data.signed&&params.get('tab')==='offers'&&params.get('create')==='1'&&root.host.isConnected){
+   const url=new URL(location.href)
+   url.searchParams.delete('create')
+   history.replaceState(history.state,'',url)
+   if(!root.host.hidden)run('sell')
+ }
 }
 const ready=init().catch(e=>{error(e);if(!data)$('#items').innerHTML=btn('retry','Try again')})
 return {
