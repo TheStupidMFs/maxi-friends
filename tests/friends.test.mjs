@@ -171,3 +171,18 @@ test('Podcast host recording signal and room finish settle once at 15 minutes, n
  }
  assert.equal((await sync()).bucks,50)
 })
+test('Ongoing broadcast at launch gets only pre-meter minutes, once on completion',async()=>{
+ const {db,sql}=setup()
+ const launch=Date.UTC(2026,11,23,3,13)
+ for(const id of [1,2,3,4,5]){
+  const start=id===2?launch:launch-41*60000-45000
+  const first=launch+(id===3?8*60000:0)
+  const tick=(i,on)=>friendsLive(db,id,on?start:null,first+i*60000,id===4?0:1,'day',()=>id!==5)
+  for(let i=0;i<22;i++)await tick(i,true)
+  assert.equal(sql.prepare('SELECT ticks FROM friends_live WHERE owner=?').get(id).ticks,22)
+  assert.equal(sql.prepare('SELECT count(*) n FROM shift_ledger WHERE owner=?').get(id).n,0)
+  await tick(22,false);await tick(23,false)
+ }
+ assert.deepEqual(sql.prepare('SELECT owner,amount FROM shift_ledger').all().map(x=>[x.owner,x.amount]),[[1,100]])
+ assert.equal(sql.prepare('SELECT count(*) n FROM friends_points').get().n,2)
+})

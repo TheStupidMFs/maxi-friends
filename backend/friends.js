@@ -89,8 +89,16 @@ export async function friendsLive(db,id,started,at,count,day,eligible){
  }
  const prev=await db.prepare('SELECT * FROM friends_live WHERE owner=? AND last<?').bind(id,at).first()
  if(!prev)return
- if(prev.ticks>=30&&prev.audience>=5&&at-prev.last<=300000){
-  await friendsGrant(db,id,day,[['stream',prev.ticks>=60?100:50]],await eligible())
+ // Launch migration: the minute meter shipped at 03:13:04 UTC during a public
+ // broadcast. Only bridge the pre-launch interval for a continuous input
+ // already sampled at rollout. Preserve raw ticks, viewer checks and caps.
+ const rollout=Date.UTC(2026,11,23,3,13)
+ const firstPossible=prev.last-(prev.ticks-1)*60000
+ const bridgesLaunch=prev.start>=rollout-86400000&&prev.start<rollout&&
+  prev.last>=rollout&&prev.last<rollout+86400000&&firstPossible>=rollout&&firstPossible<=rollout+120000
+ const qualifying=prev.ticks+(bridgesLaunch?Math.floor((rollout-prev.start)/60000):0)
+ if(qualifying>=30&&prev.audience>=5&&at-prev.last<=300000){
+  await friendsGrant(db,id,day,[['stream',qualifying>=60?100:50]],await eligible())
  }
  await db.prepare('DELETE FROM friends_live WHERE owner=? AND last=?').bind(id,prev.last).run()
 }
