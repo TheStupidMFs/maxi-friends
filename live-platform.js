@@ -168,7 +168,7 @@ function renderStage(){
     const creator=requested?target:ordered.find(c=>c.uid===spotlight)||upcoming[0]||ordered[0]
     const scheduled=creator&&upcoming.includes(creator)
     const checking=creator?.inputState==='checking'
-    const title=requested&&!target?'Channel unavailable':creator?creator.displayName||'Creator':'No one is live right now.'
+    const title=requested&&!target?'Channel unavailable':creator?creator.displayName||'Creator':'Between broadcasts'
     const note=scheduled?showTime(creator.nextShow):live.length?'Other creators are on air now.':
       requested&&!target?'Check the channel link or browse the guide.':creator?'Get an alert when this creator goes live.':'Explore recent clips or start your own broadcast.'
     const tag=scheduled?(creator===upcoming[0]?'UP NEXT':'SCHEDULED'):checking?'CHECKING SIGNAL':creator?'OFFLINE · CREATOR SPOTLIGHT':'MAXI LIVE'

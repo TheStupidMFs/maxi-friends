@@ -4,13 +4,13 @@
 <meta name="robots" content="noindex"><title>MAXI Studio · Maxi Friends</title>
 <link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="studio.css?v=member5">
 <script src="/account-guard.js?v=6"></script><script defer src="/network.js?v=member5"></script>
-<script type="module" src="app.js?v=member5"></script><link rel="stylesheet" href="/network.css?v=profile1"><link rel="stylesheet" href="/mobile.css?v=6"><link rel="stylesheet" href="/wayfind.css?v=net1"><script defer src="/wayfind.js?v=net1"></script></head>
+<script type="module" src="app.js?v=three"></script><link rel="stylesheet" href="/network.css?v=profile1"><link rel="stylesheet" href="/mobile.css?v=6"><link rel="stylesheet" href="/wayfind.css?v=net1"><link rel="stylesheet" href="/experience.css?v=3"><script defer src="/wayfind.js?v=net1"></script><script defer src="/experience.js?v=3"></script></head>
 <body>
-<header><a href="/" aria-label="Back to the Floor"><img src="/assets/maxi-wordmark.svg" alt="MAXI"></a><strong>Brand tools</strong><a href="/desk/" class="studio-desk">My Desk</a><a href="/membership/" id="tier">MAXI+</a><button type="button" data-more aria-haspopup="dialog">Menu</button></header>
+<header><a href="/" aria-label="Back to the Floor"><img src="/assets/maxi-wordmark.svg" alt="MAXI"></a><strong>MAXI Studio</strong><a href="/desk/" class="studio-desk">My Desk</a><a href="/membership/" id="tier">MAXI+</a><button type="button" data-more aria-haspopup="dialog">Menu</button></header>
 <main>
 <section id="loading"><h1>MAXI Studio</h1><p>Loading your workspace…</p></section>
 <div id="workspace" hidden>
-<nav aria-label="Studio"><button data-go="create">Create</button><a class="record-link" href="/studio/record/">Podcast</a><button data-go="brand">Brand kit</button><button data-go="week">My week</button><button data-go="insights">Insights</button><button data-go="press">Media kit</button></nav>
+<nav aria-label="Studio"><button data-go="create">Create</button><a class="record-link" href="/studio/record/">Record</a><a href="/studio/record/#recent">Library</a><button data-go="brand">Brand kit</button><button data-go="week">Planner</button><button data-go="insights">Insights</button><button data-go="press">Media kit</button></nav>
 <div id="upgrade" hidden><h1>Make it yours.</h1><p>MAXI+ and verified Stupid MFs holders get 30 packs a month, saved branding, weekly planning, extra styles, insights and a printable media kit.</p><a class="primary" href="/membership/">See membership options</a> <button data-go="create">Back to Create</button><button id="forget" hidden>Delete saved kit and plan</button></div>
 <section id="create">
 <div class="layout">
@@ -27,17 +27,18 @@
 <small id="mode">Template writing · No automatic posting</small>
 <div id="copyArea" hidden>
 <label>Draft for<select id="channel"><option>Floor</option><option>X</option><option>Instagram Story</option><option>Telegram</option><option>Video script</option><option>Reminder</option></select></label>
-<textarea id="copy" aria-label="Editable draft" rows="5" maxlength="800"></textarea>
+<a href="/" id="openFloor">Copy draft and open the Floor</a><textarea id="copy" aria-label="Editable draft" rows="5" maxlength="800"></textarea>
 <div class="row"><button id="copyText">Copy text</button><button id="plan">Add to week</button></div>
 </div>
 </div>
 <div class="editor">
 <div class="row"><b>Artwork</b><select id="shape" aria-label="Format"><option>Square</option><option>Story</option><option>Post</option></select></div>
-<div class="stage"><canvas id="card" tabindex="0" aria-label="Artwork preview. Drag the image or use the arrow keys to reposition it."></canvas></div>
+<div class="v-edit-bar"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="saveLayout">Save layout</button><button id="openLayout">Open layout</button><input type="file" id="layoutInput" hidden accept=".json"></div>
+<small>Drag to position your image. Layout files save text and styling only.</small><div class="stage"><canvas id="card" tabindex="0" aria-label="Artwork preview. Drag the image or use the arrow keys to reposition it."></canvas></div>
 <div class="row"><button id="png">Save PNG</button><button id="motion" hidden>Animate</button><a id="movie" hidden>Save video</a><button id="custom" class="plain" aria-expanded="false">Customize +</button></div>
 <div hidden id="controls">
 <label>Headline<input id="headline" maxlength="64"></label>
-<label>Call to action<input id="cta" maxlength="46"></label>
+<div class="pair"><label>Text size<input type="range" min="65" max="125" value="100" id="typeSize"></label><label>Alignment<select id="align"><option>Left</option><option>Center</option><option>Right</option></select></label></div><label>Call to action<input id="cta" maxlength="46"></label>
 <div class="pair"><label>Style<select id="look"><option>Electric</option><option>Paper</option><option>After dark</option><option>Street</option></select></label><label>Accent<input type="color" id="accent"></label></div>
 <label>Add a photo or NFT<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
 <label>Image size<input type="range" id="zoom" min="40" max="160" value="100"></label>

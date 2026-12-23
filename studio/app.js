@@ -1,5 +1,5 @@
 import {pack,clip,refine,modelOptions,prompts,titles,suggestions,reminder} from './create.js'
-import {paint,cutFlat,animate} from './art.js'
+import {paint,cutFlat,animate} from './art.js?v=three'
 import {code,image} from '../media/design.js'
 import {publicURL,shareURL,checkedPreview} from '../media/links.js'
 const $=id=>document.getElementById(id),{api,token,login,esc}=window.MF
@@ -21,7 +21,7 @@ async function call(body){
 }
 const art={x:.78,y:.46,zoom:1,cut:false}
 function view(){
- return {...art,tag:titles[$('topic').selectedIndex],color:$('accent').value,shape:$('shape').value,look:$('look').value,title:$('headline').value||titles[$('topic').selectedIndex],cta:$('cta').value,name:kit.name,font:kit.font,photo,qr}
+ return {...art,typeSize:Number($('typeSize').value)/100,align:$('align').value,tag:titles[$('topic').selectedIndex],color:$('accent').value,shape:$('shape').value,look:$('look').value,title:$('headline').value||titles[$('topic').selectedIndex],cta:$('cta').value,name:kit.name,font:kit.font,photo,qr}
 }
 function render(){
  paint($('card'),view())
@@ -123,7 +123,7 @@ function editor(){
   $('controls').hidden=!open;$('custom').setAttribute('aria-expanded',open);$('custom').textContent=open?'Close −':'Customize +'
  }
  if(!state.premium)while($('look').options.length>2)$('look').remove(2)
- for(const id of ['headline','accent','cta','shape','look'])$(id).oninput=render
+ for(const id of ['headline','accent','cta','shape','look','typeSize','align'])$(id).oninput=render
  $('zoom').oninput=()=>{art.zoom=Number($('zoom').value)/100;render()}
  $('photo').onchange=async()=>{try{const img=await fileImage($('photo'));if(img){upload=img;reset()}}catch(e){say(e.message)}}
  $('reset').onclick=()=>{upload=null;$('photo').value='';reset()}
@@ -149,7 +149,7 @@ function editor(){
    const a=$('movie');a.href=videoURL=URL.createObjectURL(v);a.download='MAXI-card.'+type.slice(6);a.hidden=false;say('Your video is ready.')
   })
  }
- reset();document.fonts.ready.then(render)
+ reset();historyTools(canvas);document.fonts.ready.then(render)
 }
 function creator(){
  const channel=$('channel'),idea=$('idea'),topic=$('topic')
@@ -335,3 +335,60 @@ async function boot(){
  window.addEventListener('hashchange',()=>show(currentTab(),false))
 }
 boot().catch(err=>{console.warn('Studio load failed',err.message);$('loading').innerHTML='<h1>Studio unavailable</h1><p>Your drafts have not been changed.</p><button id="retry">Try again</button> <a href="/">Back to Floor</a>';$('retry').onclick=()=>location.reload()})
+
+function historyTools(canvas){
+ const keys=['headline','cta','accent','align','typeSize','zoom','look','shape']
+ const read=()=>({fields:Object.fromEntries(keys.map(k=>[k,$(k).value])),x:art.x,y:art.y})
+ const stack=[read()]
+ let at=0
+ function refresh(){
+  $('undo').disabled=at===0
+  $('redo').disabled=at===stack.length-1
+ }
+ function record(){
+  const value=read()
+  if(JSON.stringify(stack[at])===JSON.stringify(value))return
+  stack.splice(at+1);stack.push(value)
+  if(stack.length>40)stack.shift()
+  at=stack.length-1;refresh()
+ }
+ function restore(value){
+  for(const k of keys)$(k).value=value.fields[k]
+  Object.assign(art,{x:value.x,y:value.y,zoom:Number($('zoom').value)/100})
+  render();refresh()
+ }
+ for(const k of keys)$(k).addEventListener('change',record)
+ canvas.addEventListener('lostpointercapture',record)
+ canvas.addEventListener('keyup',record)
+ $('reset').addEventListener('click',record)
+ $('undo').onclick=()=>{if(at)restore(stack[--at])}
+ $('redo').onclick=()=>{if(at<stack.length-1)restore(stack[++at])}
+ $('saveLayout').onclick=()=>{
+  const a=document.createElement('a')
+  a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({layout:1,...read()}))
+  a.download='maxi-layout.json';a.click()
+ }
+ $('openLayout').onclick=()=>$('layoutInput').click()
+ $('layoutInput').onchange=async ev=>{
+  const file=ev.target.files[0];ev.target.value=''
+  if(!file)return
+  try{
+   if(file.size>8000)throw Error()
+   const v=JSON.parse(await file.text());check()
+   if(v.layout!==1||!Number.isFinite(v.x)||!Number.isFinite(v.y)||v.x<0||v.x>1||v.y<0||v.y>1)throw Error()
+   for(const k of keys){
+    const el=$(k),val=v.fields[k]
+    if(typeof val!=='string'||val.length>(el.maxLength>0?el.maxLength:80))throw Error()
+    if(el.options&&![...el.options].some(o=>o.value===val))throw Error()
+    if(el.type==='range'&&(!Number.isInteger(+val)||+val<+el.min||+val>+el.max))throw Error()
+   }
+   if(!/^#[\da-f]{6}$/i.test(v.fields.accent))throw Error()
+   record();restore(v);record();say('Layout opened. Add your image separately.')
+  }catch{say('Choose a MAXI layout compatible with your plan.')}
+ }
+ $('openFloor').onclick=async e=>{
+  e.preventDefault();check()
+  try{await navigator.clipboard.writeText($('copy').value);check();location.assign('/')}
+  catch{$('copy').select();say('Copy the text, then paste it on the Floor.')}
+ }
+}

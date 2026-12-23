@@ -1,7 +1,11 @@
 export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{poolURL,poolHistory,sameAddress},marketModule){
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
   const TOKEN_KEY = 'maxi.employee.session.v1'
-  const state = { assets: [], overview: null, trends: [], watchlist: new Set(), publicWatchlist: new Set(), watchItems: new Map(), dexAssets: [], history: new Map(), activeAsset: null, activeRange: '7d', chartMode:'candles', query: '', sort: 'rank', watchOnly: false, mover: 'change24h' }
+  function preferredRange(){
+    try{const v=localStorage.getItem('maxi.chart.range');if(['1d','7d','30d','1y'].includes(v))return v}catch{}
+    return '7d'
+  }
+  const state = { assets: [], overview: null, trends: [], watchlist: new Set(), publicWatchlist: new Set(), watchItems: new Map(), dexAssets: [], history: new Map(), activeAsset: null, activeRange: preferredRange(), chartMode:'candles', query: '', sort: 'rank', watchOnly: false, mover: 'change24h' }
   const $ = (selector) => document.querySelector(selector)
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
   const finite = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
@@ -947,7 +951,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     $('#market-search')?.addEventListener('input', (event) => { state.query = event.target.value; state.sort='rank'; $('#asset-sort').value='rank'; searchDex(state.query) })
     $('#asset-sort')?.addEventListener('change', (event) => { state.sort = event.target.value; renderAssets() })
     $('#watchlist-filter')?.addEventListener('click', (event) => { if (!token()) return signIn('/markets/?watchlist=1'); if(location.search.includes('watchlist=1'))return location.assign('/markets/'); state.watchOnly = !state.watchOnly; renderDexResults(); event.currentTarget.setAttribute('aria-pressed', String(state.watchOnly)); renderAssets() })
-    document.addEventListener('click', (event) => { const visibility = event.target.closest('[data-visibility]'); if (visibility) { event.preventDefault(); toggleVisibility(visibility.dataset.visibility); return } const watch = event.target.closest('[data-watch]'); if (watch) { event.preventDefault(); toggleWatch(watch.dataset.watch) } const mover = event.target.closest('[data-mover]'); if (mover) { document.querySelectorAll('[data-mover]').forEach((button) => button.classList.toggle('active', button === mover)); state.mover = mover.dataset.mover; renderMovers() } const range = event.target.closest('[data-chart-range]'); if (range && state.activeAsset) loadHistory(state.activeAsset, range.dataset.chartRange) })
+    document.addEventListener('click', (event) => { const visibility = event.target.closest('[data-visibility]'); if (visibility) { event.preventDefault(); toggleVisibility(visibility.dataset.visibility); return } const watch = event.target.closest('[data-watch]'); if (watch) { event.preventDefault(); toggleWatch(watch.dataset.watch) } const mover = event.target.closest('[data-mover]'); if (mover) { document.querySelectorAll('[data-mover]').forEach((button) => button.classList.toggle('active', button === mover)); state.mover = mover.dataset.mover; renderMovers() } const range = event.target.closest('[data-chart-range]'); if (range && state.activeAsset) {try{localStorage.setItem('maxi.chart.range',range.dataset.chartRange)}catch{}loadHistory(state.activeAsset, range.dataset.chartRange)} })
     $('#account-action').addEventListener('click', () => token() ? location.assign('/profile') : signIn(location.pathname+location.search))
   }
 

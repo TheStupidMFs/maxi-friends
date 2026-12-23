@@ -50,7 +50,7 @@ async function home(){
  let local=[]
  try{local=await list(user.id)}catch{say('Browser recovery storage unavailable.')}
  const left=Math.ceil(user.left/60000)
- root.innerHTML=`<h1>MAXI Studio</h1><nav><a href="/studio/">Create</a><button aria-current="page">Record</button><a href="#recent">Library</a><a href="/studio/#insights">Insights</a></nav>
+ root.innerHTML=`<h1>MAXI Studio</h1><nav><a href="/studio/">Create</a><a aria-current="page" href="/studio/record/">Record</a><a href="#recent">Library</a><a href="/studio/#brand">Brand kit</a><a href="/studio/#week">Planner</a><a href="/studio/#insights">Insights</a><a href="/studio/#press">Media kit</a></nav>
  <div class="hero"><div class="tag">PRIVATE ROOM</div><h2>Record a podcast</h2>
  ${user.busy?'<p>Close your other room to begin.</p>':left?btn('new','New session','gold'):'<p>Time used. Resets on the first of the month (UTC).</p>'}
  <p>${left} of 60 minutes left this month</p><progress aria-label="Recording time remaining" value="${user.left}" max="3600000"></progress></div>
@@ -59,6 +59,7 @@ async function home(){
  ${local.map((t,i)=>'<div class="line"><b>'+esc(t.title)+'<small>'+new Date(t.created).toLocaleString()+' · '+(t.done?'Local draft':'Interrupted · recovery may be incomplete')+'</small></b>'+btn('read'+i,'Open')+btn('del'+i,'Delete','danger')+'</div>').join('')}
  ${user.episodes.map((e,i)=>'<div class="line"><b>'+esc(e.title)+'<small>Public episode</small></b><a href="?episode='+e.id+'">View</a>'+btn('hide'+i,'Unpublish')+'</div>').join('')}
  ${local.length||user.episodes.length?'':'<article>Your local recordings and linked episodes will appear here.</article>'}`
+ if(location.hash==='#recent')$('recent').scrollIntoView({block:'center'})
  if($('new'))on('new',setup)
  on('publish',publish)
  local.forEach((t,i)=>{
@@ -72,7 +73,7 @@ function setup(){
  root.innerHTML=back+`<h1>New session</h1><div class="grid"><article>
  <label>Episode title<input id="title" placeholder="Sunday Sessions" maxlength="80"></label>
  <label>Format<select id="mode"><option>Video</option><option>Audio only</option></select></label>
- <h3 style="margin-top:24px">Storage destination</h3><div class="row">${btn('local','✓ This device','primary')}${btn('drive','Connect Google Drive')}</div>
+ <h3 style="margin-top:24px">Where will you save it?</h3><div class="row">${btn('local','✓ This device','primary')}${btn('drive','Connect Google Drive')}</div>
  <p id="target">This browser keeps a recovery copy. Save the original after recording.</p>
  <p>Up to 4 people · ${Math.ceil(user.left/60000)} min available. Time begins when you open the room and resets on the first of each month at 00:00 UTC.</p>
  ${btn('check','Check my setup','primary wide')}</article>
@@ -124,7 +125,7 @@ function send(type,fields={}){if(ws?.readyState===1)ws.send(JSON.stringify({type
 function openRoom(r){
  active=true
  root.innerHTML=`<div class="row"><h2>${esc(title)}</h2>${invite?'':btn('copy','Invite guest')}</div>
- <div class="console"><div class="row"><b id="live">${invite?'Waiting for admission':'Opening…'}</b><span id="time"></span></div>
+ <div class="console"><div class="row"><b id="live">${invite?'Waiting for admission':'Opening…'}</b><span id="time"></span></div>${invite?'':'<small class="v-storage">'+(saveDrive?'Google Drive selected · Confirm upload after recording':'This device · Download after recording')+'</small>'}
  <div class="feeds" id="feeds"></div><div class="row">${btn('mute','Mute')}${audio?'':btn('cam','Camera off')}${invite?'':btn('start','● Record','gold')+btn('mark','Mark clip','gold')}${btn('end',invite?'Leave':'End session')}</div><div id="wait"></div></div><div id="fallback"></div><div id="markers"></div>`
  tile('me',name,media,true)
  if(!invite){

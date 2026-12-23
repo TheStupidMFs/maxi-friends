@@ -129,7 +129,13 @@ export function controls({state,api,route,home,asset,ticker,generic,reload,butto
     form.oninput=()=>{
       const preview=form.querySelector('.hq-sample')
       preview.hidden=false
-      preview.textContent=[ticker,form.elements.bio.value,form.elements.announcement.value].filter(Boolean).join('\n')
+      preview.replaceChildren()
+      const line=(tag,text)=>{if(!text)return;const el=document.createElement(tag);el.textContent=text;preview.append(el)}
+      line('small','COMMUNITY PREVIEW')
+      line('h3',ticker)
+      line('p',form.elements.bio.value)
+      if(form.elements.announcement.value){line('b','Pinned announcement');line('p',form.elements.announcement.value)}
+      line('small',['website','x','telegram'].filter(k=>form.elements[k].value).map(k=>({website:'Website',x:'X',telegram:'Telegram'})[k]).join(' · '))
       sheet.dataset.theme=form.elements.theme.value
     }
     $('#sheet [data-action="add"]').hidden=p.jobs.length>=3

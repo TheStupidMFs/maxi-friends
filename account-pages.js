@@ -304,6 +304,21 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
         (tab === 'All' || (tab === 'Unread' ? unread(x) : group(x) === tab)) &&
         (x.title + ' ' + x.body).toLowerCase().includes(query.trim().toLowerCase()),
     )
+    function timeline() {
+      const today = new Date(), previous = new Date()
+      previous.setDate(today.getDate() - 1)
+      const buckets = new Map()
+      for (const item of visible) {
+        const date = stamp(item.createdAt)
+        const heading = !date ? 'Earlier' : dayString(date) === dayString(today) ? 'Today' :
+          dayString(date) === dayString(previous) ? 'Yesterday' : date.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})
+        if (!buckets.has(heading)) buckets.set(heading, [])
+        buckets.get(heading).push(item)
+      }
+      return [...buckets].flatMap(([heading,list]) => [
+        h('h2', {className:'v-day',key:'day-'+heading},heading), ...list.map(notification)
+      ])
+    }
     async function mark(id) {
       await post('/notifications/read', { id })
       window.dispatchEvent(new Event('mf:alerts-read'))
@@ -385,7 +400,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
       feedback(d),
       d.data &&
         (visible.length
-          ? visible.map(notification)
+          ? timeline()
           : empty(
               query ? 'No results' : tab === 'Unread' ? (count ? 'No unread alerts in recent activity' : 'All caught up') : 'No notifications here',
               query ? 'Try another name or phrase.' : 'New activity will appear here.',
@@ -931,6 +946,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
   }
 
   function Calendar() {
+    const [mode,setMode]=state('Month')
     const [pivot, move] = state(() => new Date()),
       [selected, select] = state(''),
       [tab, pick] = state('All')
@@ -1012,6 +1028,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
           d.loading || teams.loading,
         ),
       ),
+      tabs('Calendar view', ['Month','Agenda'], mode, (next)=>{setMode(next);select('')}),
       tabs('Event source', ['All', 'MAXI', 'Teams'], tab, pick),
       div(
         'month',
@@ -1022,7 +1039,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
           tool('back', 'Previous month', () => change(-1)),
           tool('next', 'Next month', () => change(1)),
         ),
-        div(
+        mode==='Month' && div(
           'days',
           ...['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((s) => small(s)),
           ...Array(first.getDay())

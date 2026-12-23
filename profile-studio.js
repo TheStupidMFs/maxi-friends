@@ -157,7 +157,7 @@ function createProfile(page,identity,data,own){
  const sub=document.createElement('div')
  sub.className='ps-hub'
  const tabs=['Overview','Posts','Projects','Work','Markets','More']
- sub.innerHTML=`<div class="ps-details"></div><div class="ps-extras"></div><nav class="ps-tabs" aria-label="Profile sections">${tabs.map(k=>btn(k,k)).join('')}</nav><div class="ps-panel"></div>`
+ sub.innerHTML=`<div class="ps-details"></div><div class="ps-extras"></div><nav class="ps-tabs" aria-label="Profile sections">${tabs.map(k=>btn(k,({Overview:'Showcase',Projects:'Portfolio',Work:'About'})[k]||k)).join('')}</nav><div class="ps-panel"></div>`
  identity.after(sub)
  const top=document.createElement('div')
  top.className='ps-top'
@@ -173,7 +173,7 @@ function createProfile(page,identity,data,own){
  $('.profile-nav').append(top)
  const tools=document.createElement('div')
  tools.className='ps-tools'
- if(own)tools.innerHTML=btn('quick-edit','Edit profile')+btn('Manage','Manage')
+ if(own)tools.innerHTML=btn('quick-edit','Edit profile')+btn('Manage','Profile tools')
  else if(!preview)tools.innerHTML=`<button type="button" data-shake="${Number(owner)}">Handshake</button>`
  else tools.innerHTML='<span>Visitor view</span>'
  $('.profile-actions').append(tools)
@@ -197,7 +197,7 @@ function createProfile(page,identity,data,own){
   passport.innerHTML='<strong>Community passport</strong>'+items.map(r=>'<a style="padding:7px 11px;background:#edf2ff;border-radius:12px;color:#153ea6;font-size:13px" href="'+e(r.url)+'"><b>$'+e(r.symbol)+'</b> · '+e(r.role)+'</a>').join('')
   sub.querySelector('.ps-details').after(passport)
  }).catch(()=>{})
- let tab='Overview'
+ let tab='Overview',category='All'
  function content(){
   const cv=$('.shift-cv')?.showcase||{},p=cv.profile||{},f=style.feature
   const need=$('.looking-for span,.public-looking')?.textContent.replace(/looking for/i,'').trim()||p.open
@@ -227,9 +227,16 @@ function createProfile(page,identity,data,own){
      card('post','On the Floor','See posts','','','Posts'))+
    (proof.length||endorsements.length?`<div class="ps-heading"><h2>Reputation</h2>${btn('Projects','See all')}</div><div class="ps-stats"><b>${proof.length}</b> Confirmed projects <b>${endorsements.length}</b> Credits</div>`:'')
   if(tab==='Projects'){
-   const all=[entries.project,...business.map(x=>card('business',x.category,x.name,x.description,x.url)),...ideas.map(x=>card('ideas','Boiler Room',x.title,'','/boiler/?id='+x.id)),...proof,...endorsements].filter(Boolean)
-   return '<div class="ps-heading"><h2>Projects & credits</h2>'+(own?link('/district/#projects','Your activity'):'')+'</div>'+
-    (all.join('')||(own?link('/district/#projects','Add your first project'):'<p>No public projects yet.</p>'))+(own?link('/boiler/?mine=1','My pitches'):'')
+   const groups=[
+    ['Selected work',[entries.feature,entries.project,...business.map(x=>card('business',x.category,x.name,x.description,x.url))].filter(Boolean)],
+    ['Ideas',ideas.map(x=>card('ideas','Boiler Room',x.title,'','/boiler/?id='+x.id))],
+    ['Collaborations',[...proof,...endorsements]]
+   ].filter(([,cards])=>cards.length)
+   if(!groups.some(([name])=>name===category))category='All'
+   const filter=groups.length>1?'<div class="v-filter">'+['All',...groups.map(([name])=>name)].map(name=>btn('filter:'+name,name,'aria-pressed="'+(category===name)+'"')).join('')+'</div>':''
+   return '<div class="ps-heading"><h2>Portfolio</h2>'+(own?link('/district/#projects','My Network'):'')+'</div>'+filter+
+    (groups.filter(([name])=>category==='All'||name===category).map(([name,cards])=>'<h3 class="v-day">'+name+'</h3><div class="v-portfolio">'+cards.join('')+'</div>').join('')||
+      (own?btn('custom','Feature your first project'):'<p>No public projects yet.</p>'))+(own?link('/boiler/?mine=1','My pitches'):'')
   }
   if(tab==='Work')return '<div class="ps-heading"><h2>Experience</h2>'+(own?link('/studio/','Brand tools')+link('/shift/#resume','Edit résumé'):'')+'</div>'+
    [p.specialty,p.experience,p.goal,p.open].map((v,i)=>v?'<p><b>'+['MAXI of','Experience','Next goal','Open to'][i]+'</b> · '+e(v)+'</p>':'').join('')+
@@ -271,6 +278,11 @@ function createProfile(page,identity,data,own){
  function click(ev){
   const action=ev.target.closest('button[data-ps]')?.dataset.ps
   if(!action||!valid())return
+  if(action.startsWith('filter:')){
+   category=action.slice(7);refresh()
+   Array.from(panel.querySelectorAll('.v-filter button')).find(b=>b.dataset.ps===action)?.focus({preventScroll:true})
+   return
+  }
   if(action==='share')return share(page,owner)
   if(action==='custom')return customize(page,data,style)
   if(action==='settings')return document.dispatchEvent(new Event('maxi:account'))

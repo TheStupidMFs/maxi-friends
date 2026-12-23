@@ -1,6 +1,6 @@
 import {headquarters} from './headquarters.js?v=studio5'
 import {stuck,getQuote} from '/markets/stuck.js?v=2'
-import {controls} from './studio.js?v=claims2'
+import {controls} from './studio.js?v=three'
 
 const {esc:e,login,token}=window.MF
 const $=s=>document.querySelector(s)
@@ -23,7 +23,8 @@ catch(err){
   $('#identity').innerHTML='<div class="claim-message"><h2>Community unavailable</h2><p>'+e(err.message)+'</p><a class="primary" href="'+market+'">Back to market</a> <a href="">Try again</a></div>'
   $('#account-action').onclick=()=>token()?location.assign('/profile'):login()
 }
-if(first)start(first)
+if(first?.token?.symbol)start(first)
+else for(const part of document.querySelectorAll('#community .columns,#community .trail [data-action=share]'))part.hidden=true
 function start(first){
 const asset=first.token
 if(sandbox)document.querySelector('[data-action="share"]').textContent='Copy link'

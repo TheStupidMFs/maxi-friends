@@ -205,5 +205,5 @@ if(id||params.has('reports')){
  document.title='Project thread · Boiler Room'
 }
 ;(id?detail():params.has('reports')?review():list()).catch(err=>{
- room.innerHTML='<div class="br-card"><p>'+e(err.message)+'</p><a class="text" href="./">All ideas</a><button class="outline" onclick="location.reload()">Retry</button></div>'
+ room.innerHTML='<div class="br-card"><p>' +e(err instanceof TypeError?"Ideas couldn’t load. Please try again.":err.message)+'</p><a class="text" href="./">All ideas</a><button class="outline" onclick="location.reload()">Retry</button></div>'
 })

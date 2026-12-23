@@ -29,7 +29,7 @@ export function paint(canvas,o,t=1){
  g.fillStyle=ink;g.font='bold '+unit*.032+'px monospace'
  g.fillText(o.tag.toUpperCase(),pad,pad+unit*.025,w*.7)
  const width=o.shape==='Post'?w*.49:w*.54
- let size=unit*.113,lines
+ let size=unit*.113*(o.typeSize||1),lines
  do{
   g.font='900 '+size+'px '+font
   lines=wrap(o.title,s=>g.measureText(s).width,width,6)
@@ -37,7 +37,9 @@ export function paint(canvas,o,t=1){
   size-=3
  }while(size>unit*.045)
  g.save();g.shadowColor=paper?'transparent':'#0006';g.shadowBlur=12
- lines.forEach((s,i)=>g.fillText(s,pad,mid+(i-lines.length/2+.8)*size+(1-t)*50,width))
+ const pos=o.align==='Right'?1:o.align==='Center'?.5:0
+ g.textAlign=pos===1?'right':pos?'center':'left'
+ lines.forEach((s,i)=>g.fillText(s,pad+width*pos,mid+(i-lines.length/2+.8)*size+(1-t)*50,width))
  g.restore()
  g.fillStyle=paper?'#0b1b42':'#0b1739';g.fillRect(0,h-unit*.18,w,unit*.18)
  g.fillStyle='white';g.font='bold '+unit*.048+'px '+font;g.fillText(o.name,pad,h-unit*.105,w-unit*.3)

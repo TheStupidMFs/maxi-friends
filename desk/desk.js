@@ -27,6 +27,7 @@ function notice(msg){
 }
 function preview(){
  $('#board').innerHTML=`<section class="wide"><span class="kicker">MAXI+ / STUPID MF HOLDERS</span><h2>Your personal dashboard</h2><p>Keep your watchlist, wallet overview and creator stats together. Open your Desk with MAXI+ or a verified Stupid MFs NFT.</p><div class="actions">${session?'':button('login','Sign in','','primary')}<a class="btn" href="/membership/#plus">View plans</a></div></section>
+ <section class="wide v-example"><span class="kicker">Desk preview · Example</span><h2>Plan your day</h2><div class="v-board"><div><b>Market briefing</b><p>Review watchlist moves and price alerts.</p></div><div><b>Creator insights</b><p>Review reach and activity on your profile.</p></div><div><b>Weekly plan</b><p>Turn one of your recent posts into a follow-up.</p></div></div></section>
  <section><h2>Free</h2><p>Explore Markets, build a watchlist, and join live chat. Upgrade to start earning MAXI Bucks.</p>${link('/markets/','Explore markets')}</section>
  <section><h2>MAXI+</h2><p>$4.99 monthly or $49.99 yearly. Includes Desk, saved dashboards, creator analytics, member referrals and 50 Bucks per daily clock-in.</p><small>Verified Stupid MF holders get Desk with their existing holder rate. Rewards don’t stack.</small></section>`
  if(d?.unavailable)notice('Membership verification is temporarily unavailable. Please reload.')
