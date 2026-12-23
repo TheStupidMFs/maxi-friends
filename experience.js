@@ -54,10 +54,10 @@ function search(){
   if(session!==window.MF.token()){dlg.close();return}
   pending.remove()
   const rows=x=>Array.isArray(x)?x:[]
-  group('People',rows(dir.value?.people).map(p=>result(p.name,p.headline||p.specialty||p.skills,'/people/'+Number(p.id))))
+  if(show('People'))group('People',rows(dir.value?.people).map(p=>result(p.name,p.headline||p.specialty||p.skills,'/people/'+Number(p.id))))
   group('Recent posts',rows(posts.value?.posts||posts.value?.items).filter(p=>matches(p.body,p.author,p.username)).map(p=>result(p.body,p.author||'View post','/?post='+Number(p.id))))
   group('Projects',rows(board.value?.items).map(p=>result(p.title,p.tag,'/boiler/?id='+Number(p.id))))
-  group('Jobs',rows(dir.value?.jobs).map(j=>result(j.title,j.project,'/work/'+Number(j.id))))
+  if(show('Jobs'))group('Jobs',rows(dir.value?.jobs).map(j=>result(j.title,j.project,'/work/'+Number(j.id))))
   group('Live channels',rows(live.value?.channels).filter(c=>c.uid&&c.enabled!==false&&c.inputState!=='disabled'&&matches(c.displayName,c.title,c.category)).map(c=>result(c.displayName,c.title||c.category,'/live/?channel='+encodeURIComponent(c.uid))))
   if(!out.childElementCount)out.append(el('p','','No matches. Try another keyword.'))
   if([dir,board,posts,live].some(r=>r.status==='rejected'))out.append(el('p','','Some results are unavailable. Search again to retry.'))
