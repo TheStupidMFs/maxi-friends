@@ -1,3 +1,4 @@
+import {attendance} from './attendance.js'
 import {friendsActivity} from './friends.js'
 import {emailWriter,visible,blocked,socialTable} from './floor-policy.js'
 import {memberTest} from './member-test.js'
@@ -103,6 +104,10 @@ export async function shift(req,url,env,cors,h){
  if(!get){
   if(req.method!=='POST'||!body)fail(400,'Invalid request.')
   await h.securityRateLimit(req,env,'shift-'+id,40,60)
+ }
+ if(path==='attendance'&&!get){
+  await h.securityRateLimit(req,env,'attendance-'+id,8,60)
+  return ok(await attendance(db,id,body,day,async()=>!!((await licenses(session.wallet_address)).length||(await entitlement(env,id))?.active)))
  }
  if(path==='activity'&&!get){
   await h.securityRateLimit(req,env,'friends-'+id,6,60)

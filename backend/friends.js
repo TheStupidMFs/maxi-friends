@@ -20,7 +20,7 @@ export async function friendsGrant(db,id,day,events,eligible){
    SELECT ?,?,MIN(?,200-COALESCE(SUM(amount),0)),?,? FROM shift_ledger
    WHERE owner=? AND day=? AND entry LIKE 'activity/%' HAVING EXISTS(SELECT 1 FROM friends_points WHERE owner=? AND day=? AND kind=? AND receipt=?) AND COALESCE(SUM(amount),0)<200`).bind(id,entry,amount,day,at,id,day,id,day,key,receipt))
  }
- await db.batch(ops)
+ return await db.batch(ops)
 }
 export async function friendsTeams(db,id,link){
  await friendsInstall(db)

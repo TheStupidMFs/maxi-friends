@@ -1,3 +1,4 @@
+import {crosspost} from '/crosspost.js'
 import {list,persist,read,erase,connect,drive} from './files.js'
 import {mix,preview,recorder} from './media.js'
 const {api,esc,token,login}=window.MF
@@ -322,13 +323,20 @@ function editor(){
 }
 function publish(){
  $('play')?.pause()
- root.innerHTML=(take?btn('back','‹ Recording'):back)+'<h1>Share episode</h1><article><p>Upload your edited episode to YouTube first. Only the link, credits, title and markers become public. Your original stays private.</p><label>Title<input id="title" maxlength="80" value="'+esc(take?.title||'')+'"></label><label>YouTube link<input id="video" type="url" placeholder="https://youtu.be/…"></label><label>Guest credits<input id="credits" maxlength="100"></label><label><input id="public" type="checkbox"> Everyone agreed to publish this episode and credits.</label><label><input type="checkbox" id="chapters"> Include my marked moments as public chapters</label>'+btn('publish','Publish episode page','primary wide')+'</article>'
+ root.innerHTML=(take?btn('back','‹ Recording'):back)+'<h1>Share episode</h1><article><p>Upload your edited episode to YouTube first. Only the link, credits, title and markers become public. Your original stays private.</p><label>Title<input id="title" maxlength="80" value="'+esc(take?.title||'')+'"></label><label>YouTube link<input id="video" type="url" placeholder="https://youtu.be/…"></label><label>Guest credits<input id="credits" maxlength="100"></label><label><input id="public" type="checkbox"> Everyone agreed to publish this episode and credits.</label><label><input type="checkbox" id="shareFloor"> Also post the title and episode link publicly on my Floor profile</label><label><input type="checkbox" id="chapters"> Include my marked moments as public chapters</label>'+btn('publish','Publish episode page','primary wide')+'</article>'
  if(take)on('back',handoff)
  on('publish',async()=>{
   const u=new URL($('video').value)
   const video=u.hostname==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname)?u.searchParams.get('v'):''
   if(!$('public').checked||!video)throw Error('Check the YouTube link and publishing consent.')
-  const r=await call('publish',{title:$('title').value,credits:$('credits').value,public:true,markers:$('chapters').checked?take?.markers:[],video})
+  const share=$('shareFloor').checked,heading=$('title').value
+  const r=await call('publish',{title:heading,credits:$('credits').value,public:true,markers:$('chapters').checked?take?.markers:[],video})
+  if(share)try{
+   await crosspost(api,{kind:'Podcast',id:r.id,title:heading},session,token)
+  }catch{
+   root.innerHTML=back+'<h1>Episode published</h1><p>Could not confirm the Floor post. Check your profile before sharing again.</p><a href="?episode='+encodeURIComponent(r.id)+'">View episode</a>'
+   return
+  }
   location.assign(link+'?episode='+r.id)
  })
 }

@@ -470,7 +470,13 @@
         post.dataset.marketReady='1'
         if(!p||!p.textContent.includes('$'))continue
         const text=p.textContent
-        p.innerHTML=linkCoins(text)
+        // Keep verified clip credits and cross-post destinations intact.
+        for(const child of [...p.childNodes]){
+          if(child.nodeType!==3||!child.data.includes('$'))continue
+          const fragment=document.createElement('template')
+          fragment.innerHTML=linkCoins(child.data)
+          child.replaceWith(fragment.content)
+        }
         const symbol=text.match(/(?:^|\W)\$([a-z0-9]{1,20})\b/i)?.[1]?.toUpperCase()
         if(!major.includes(symbol))continue
         const el=document.createElement('a')

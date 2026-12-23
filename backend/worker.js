@@ -1,3 +1,4 @@
+import {creditFeed,saveCredit} from './clip-credit.js'
 import {friendsSample} from './friends.js'
 import {processDrive} from './live-drive.js'
 import {merchApi,processMerch} from './merch-commerce.js'
@@ -4065,11 +4066,12 @@ async function getDiscoveryProfile(request, url, env, cors) {
       AND NOT EXISTS(SELECT 1 FROM world_social WHERE state='block' AND ((player=? AND peer=e.id) OR (peer=? AND player=e.id))) AND (${id ? 'e.id=?' : 'lower(e.app_username)=?'}) LIMIT 1`).bind(viewerId,viewerId,viewerId,id||username).first()
   if (!r) throw httpError(404,'Worker profile not found.')
   const services = await env.DB.prepare(`SELECT id,title,description,category,price_label,turnaround,portfolio_url FROM maxi_services WHERE employee_id=? AND status='active' ORDER BY updated_at DESC LIMIT 20`).bind(r.id).all()
-  const posts = await env.DB.prepare(`SELECT id,body,created_at FROM maxi_floor_posts WHERE employee_id=? AND status='active' ORDER BY created_at DESC LIMIT 30`).bind(r.id).all()
+  const posts = await env.DB.prepare(`SELECT id,body,created_at,CASE WHEN media_url LIKE 'https://maxifriends.com/live/clip/?id=%' THEN media_url END media_url FROM maxi_floor_posts WHERE employee_id=? AND status='active' ORDER BY created_at DESC LIMIT 30`).bind(r.id).all()
+  try{await creditFeed(env.DB,posts.results||[],viewerId)}catch{console.warn('Profile clip attribution unavailable')}
   const teams = await env.DB.prepare(`SELECT t.id,t.name,m.role,l.mime_type logo_mime,l.data_base64 logo_data FROM maxi_team_members m JOIN maxi_teams t ON t.id=m.team_id LEFT JOIN maxi_team_logos l ON l.team_id=t.id WHERE m.employee_id=? AND t.status='active' ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END,t.updated_at DESC LIMIT 30`).bind(r.id).all()
   const reviews = await env.DB.prepare(`SELECT rv.id,rv.rating,rv.body,rv.created_at,e.display_name author_name FROM maxi_job_reviews rv JOIN employees e ON e.id=rv.author_employee_id WHERE rv.target_employee_id=? ORDER BY rv.created_at DESC LIMIT 30`).bind(r.id).all()
   const follow = Number(r.id) === Number(viewerId) ? null : await env.DB.prepare(`SELECT notifications FROM maxi_people_follows WHERE follower_employee_id=? AND target_employee_id=?`).bind(viewerId,r.id).first()
-  return json({success:true,followerCount:r.followerCount,followingCount:r.followingCount,following:Boolean(follow),notifications:Boolean(follow?.notifications),profile:discoveryRow(r),services:(services.results||[]).map(x=>({id:Number(x.id),title:x.title,description:x.description,category:x.category,priceLabel:x.price_label||'',turnaround:x.turnaround||'',portfolioUrl:x.portfolio_url||''})),posts:(posts.results||[]).map(x=>({id:Number(x.id),body:x.body,createdAt:x.created_at})),teams:(teams.results||[]).map(x=>({id:Number(x.id),name:x.name,role:x.role||'member',logoUrl:x.logo_data?`data:${x.logo_mime};base64,${x.logo_data}`:''})),reviews:(reviews.results||[]).map(x=>({id:Number(x.id),rating:Number(x.rating),body:x.body,authorName:x.author_name,createdAt:x.created_at}))},200,cors)
+  return json({success:true,followerCount:r.followerCount,followingCount:r.followingCount,following:Boolean(follow),notifications:Boolean(follow?.notifications),profile:discoveryRow(r),services:(services.results||[]).map(x=>({id:Number(x.id),title:x.title,description:x.description,category:x.category,priceLabel:x.price_label||'',turnaround:x.turnaround||'',portfolioUrl:x.portfolio_url||''})),posts:(posts.results||[]).map(x=>({id:Number(x.id),body:x.body,createdAt:x.created_at,clipCreator:x.clipCreator,mediaUrl:x.clipCreator?x.media_url:undefined})),teams:(teams.results||[]).map(x=>({id:Number(x.id),name:x.name,role:x.role||'member',logoUrl:x.logo_data?`data:${x.logo_mime};base64,${x.logo_data}`:''})),reviews:(reviews.results||[]).map(x=>({id:Number(x.id),rating:Number(x.rating),body:x.body,authorName:x.author_name,createdAt:x.created_at}))},200,cors)
 }
 async function updateDiscoveryProfile(request, env, cors) {
   const s = await requireSession(request, env), b = await readJson(request)
@@ -4277,7 +4279,8 @@ async function listFloorPosts(request,env,cors){
   const filterArgs=mine?[viewerId]:followingOnly?[viewerId,viewerId]:[]
   if(requested)filterArgs.push(requested)
   const r=await statement.bind(...Array(8).fill(viewerId),...filterArgs).all()
-  return json({success:true,items:(r.results||[]).map(x=>({id:Number(x.id),body:x.body,mediaUrl:x.media_url?.startsWith('data:image/')?mediaBase+'?post='+x.id:x.media_url||'',type:x.post_type,author:x.display_name,username:x.app_username||'',authorEmployeeId:Number(x.employee_id),employeeId:Number(x.employee_id),avatarUrl:!x.is_public||x.author_status!=='ACTIVE'?'':x.avatar_data?mediaBase+"?avatar="+x.employee_id:(x.primary_nft_image||''),isHolder:x.account_type!=='builder',mine:Number(x.employee_id)===Number(viewerId),following:Boolean(x.following),teamId:x.team_id?Number(x.team_id):null,teamName:x.team_name||'',ticker:x.ticker||'',commentCount:Number(x.reply_count||0),liked:Boolean(x.liked),likeCount:Number(x.like_count||0),reposted:Boolean(x.reposted),repostCount:Number(x.repost_count||0),bookmarked:Boolean(x.bookmarked),createdAt:x.created_at}))},200,cors)
+  try{await creditFeed(env.DB,r.results||[],viewerId)}catch{console.warn('Clip attribution unavailable')}
+  return json({success:true,items:(r.results||[]).map(x=>({id:Number(x.id),body:x.body,clipCreator:x.clipCreator,mediaUrl:x.media_url?.startsWith('data:image/')?mediaBase+'?post='+x.id:x.media_url||'',type:x.post_type,author:x.display_name,username:x.app_username||'',authorEmployeeId:Number(x.employee_id),employeeId:Number(x.employee_id),avatarUrl:!x.is_public||x.author_status!=='ACTIVE'?'':x.avatar_data?mediaBase+"?avatar="+x.employee_id:(x.primary_nft_image||''),isHolder:x.account_type!=='builder',mine:Number(x.employee_id)===Number(viewerId),following:Boolean(x.following),teamId:x.team_id?Number(x.team_id):null,teamName:x.team_name||'',ticker:x.ticker||'',commentCount:Number(x.reply_count||0),liked:Boolean(x.liked),likeCount:Number(x.like_count||0),reposted:Boolean(x.reposted),repostCount:Number(x.repost_count||0),bookmarked:Boolean(x.bookmarked),createdAt:x.created_at}))},200,cors)
 }
 async function createFloorPost(request,env,cors){
   const s=await requireSession(request,env),b=await readJson(request,1_210_000);await ensureV23Tables(env.DB);await securityRateLimit(request,env,'floor-post',12,3600)
@@ -4315,16 +4318,18 @@ async function createFloorPost(request,env,cors){
     throw httpError(409,'You already shared that post recently.')
   }
   const id=Number(result.meta?.last_row_id||0)
-  await announceFloorPost(env,s.employee_id,body,id)
-  if(clip&&!clip.tag.startsWith('@')&&clip.id!==s.employee_id)await notifyEmployees(env,[clip.id],'mention','Someone clipped your stream',body.slice(0,180),'post',id)
+  if(clip)await saveCredit(env.DB,id,clip.id,mediaUrl).catch(()=>console.warn('Clip credit pending'))
+  await announceFloorPost(env,s.employee_id,body,id,clip?.id)
+  if(clip&&Number(clip.id)!==Number(s.employee_id)&&!await blocked(env.DB,s.employee_id,clip.id))
+    await notifyEmployees(env,[clip.id],'mention','Someone clipped your stream',body.slice(0,180),'post',id)
   return json({success:true,id,clip:clip||undefined},201,cors)
 }
-async function announceFloorPost(env,owner,body,id){
+async function announceFloorPost(env,owner,body,id,creator=null){
   await ensurePeopleFollowTable(env.DB)
   const followers=await env.DB.prepare(`SELECT follower_employee_id FROM maxi_people_follows WHERE target_employee_id=? AND notifications=1 AND ${visible('follower_employee_id','?')}`).bind(owner,owner,owner).all()
   const author=await env.DB.prepare(`SELECT display_name FROM employees WHERE id=?`).bind(owner).first()
-  await notifyEmployees(env,(followers.results||[]).map(x=>Number(x.follower_employee_id)),'person_update',`${author?.display_name||'A builder'} posted an update`,body.slice(0,180),'post',id)
-  await notifyMentions(env,owner,body,'post',id)
+  await notifyEmployees(env,(followers.results||[]).map(x=>Number(x.follower_employee_id)).filter(x=>x!==creator),'person_update',`${author?.display_name||'A builder'} posted an update`,body.slice(0,180),'post',id)
+  await notifyMentions(env,owner,creator?body.split('\n').slice(1).join('\n'):body,'post',id,creator)
 }
 async function deleteFloorPost(request,env,cors){
   const s=await requireSession(request,env),b=await readJson(request);await ensureV23Tables(env.DB)

@@ -1,3 +1,4 @@
+import {crosspost} from '/crosspost.js'
 export function headquarters({state,asset,api,route,studio,feed,identity,person,ticker,tell,listed,copy}){
  const {esc:e,token,login}=MF
  const $=s=>document.querySelector(s)
@@ -23,11 +24,15 @@ export function headquarters({state,asset,api,route,studio,feed,identity,person,
   if(kind==='Event')rows.sort((x,y)=>(x.starts<Date.now())-(y.starts<Date.now())||x.starts-y.starts)
   return rows.map(x=>{
    const past=kind==='Event'&&x.starts<Date.now()
+   const open=past&&!sandbox&&Date.now()<x.starts+3600000
+   const attendance=open?(manager()?button('host','Show check-in code',x.id):x.reacted?button('attend','Check in · 25 XP',x.id):''):''
    const history=h.history.filter(a=>a.item===x.id)
-   return `<article class="hq-story"><small>${kind==='News'?'TEAM UPDATE':e(x.stage)} · ${date(x.starts||x.created)}${past?' · Ended':''}</small><h3>${e(x.title)}</h3><p>${e(x.body)}</p>
+   return `<article class="hq-story"><small>${kind==='News'?'TEAM UPDATE':e(x.stage)} · ${date(x.starts||x.created)}${past?(open?' · Started':' · Past'):''}</small><h3>${e(x.title)}</h3><p>${e(x.body)}</p>
    ${kind==='Roadmap'?`<details><summary>Update history</summary>${history.map(a=>`<p>${e(a.stage)} · ${date(a.created)}</p>`).join('')}</details>
    ${edit?stage.map(s=>s===x.stage?'':button('stage',s,x.id+'|'+s)).join(''):''}`:
    `<div class="actions">${past?'':button(kind==='News'?'like':'rsvp',kind==='News'?(x.reacted?'Liked':'Like'):(x.reacted?'Cancel RSVP':'RSVP'),x.id,x.reacted?'dark':'soft')}
+   ${attendance}
+   ${kind==='Event'&&!sandbox&&!past?'<small>RSVP before the start. Use the host code in the first hour for 25 XP once a day.</small>':''}
    <small>${x.responses} ${kind==='News'?'likes':'going'}</small>
    ${kind==='Event'&&!past?button('calendar','Add to calendar',x.id,'text'):''}</div>`}
    ${edit?button('archive','Archive',x.id,'text'):''}</article>`
@@ -77,6 +82,7 @@ export function headquarters({state,asset,api,route,studio,feed,identity,person,
     ${field('title',kind==='News'?'Headline':kind==='Event'?'Event name':'Milestone','',90,true)}
     ${kind==='Event'?`<label>Format<select name="stage">${opts(['AMA','Livestream','Meeting','Tournament','Launch','Watch party'])}</select></label><label>Start · your local time<input name="starts" type="datetime-local" required></label>`:''}
     ${field('body','Details','',640)}<div class="hq-sample" hidden></div>
+    ${sandbox?'':'<label class="check"><input type="checkbox" name="shareFloor"> Also post the title and community link publicly on my Floor profile</label>'}
     ${submit(sandbox?'Save private '+(kind==='News'?'update':kind==='Event'?'event':'milestone'):kind==='News'?'Publish to community & Floor':kind==='Event'?'Schedule event':'Add milestone')}</form>
     ${sandbox&&kind==='News'?'<small>Floor preview · only you can see these updates</small>':''}${cards(kind,true)}`
    }
@@ -112,10 +118,18 @@ export function headquarters({state,asset,api,route,studio,feed,identity,person,
   }catch(err){h=null;root.innerHTML=`<p>${e(err.message)}</p>${button('retry','Retry studio')}`}
  }
  const send=async(action,extra={})=>{
-  await api(endpoint,{...extra,action,hub:h.hub})
+  const {shareFloor,...data}=extra,session=token()
+  await api(endpoint,{...data,action,hub:h.hub})
+  let message=sandbox?'Private test saved':'Saved'
+  if(action==='create'&&shareFloor&&!sandbox){
+   try{
+    await crosspost(api,{...data,sandbox,asset:asset.assetKey,ticker,stuck:route==='/token/stuck/'},session,token)
+    message='Saved and posted to the Floor'
+   }catch{message='Community saved. Could not confirm the Floor post. Check your profile.'}
+  }
   if(sheet.open)sheet.close()
   await refresh()
-  tell(sandbox?'Private test saved':'Saved')
+  tell(message)
  }
  const requireLogin=()=>{if(!token()){login();return true}}
  function calendar(x){
@@ -139,6 +153,11 @@ export function headquarters({state,asset,api,route,studio,feed,identity,person,
   if(action==='calendar')return calendar(h.entries.find(x=>x.id===item))
   if(action==='copy')return copy(location.origin+(alias()&&!sandbox?'/c/'+alias()+'/':asset.symbol==='STUCK'&&route==='/token/stuck/'?'/c/stuck/':'/c/token/?asset='+encodeURIComponent(asset.assetKey)))
   if(requireLogin())return
+  if(action==='host'){
+   const r=await api('/shift/attendance',{action,item,hub:h.hub})
+   return studio.show('Event check-in','<p>Give attendees this code during your event.</p><h2>'+e(r.code)+'</h2><p>Expires at '+e(date(r.expires))+'. Reopen for a new code after it expires.</p>')
+  }
+  if(action==='attend')return studio.show('Event check-in','<form data-hq-form="attendance"><input type="hidden" name="item" value="'+item+'"><label>Host code<input name="code" required maxlength="8" autocomplete="off" autocapitalize="characters"></label><p>25 XP for your first event today. Eligible members also earn activity Bucks within the daily limit.</p>'+submit('Check in')+'</form>')
   if(action==='membership')return studio.show('Community passport',`<form data-hq-form="follow"><h3>${e(ticker)} · ${e(manager()?h.info.role||'Manager':state.data.members.find(m=>m.accepted&&m.id===state.data.viewer)?.role||'Member')}</h3>
    <p>${sandbox?'Preview membership on the Studio overview. Nothing appears on your public profile or Floor.':'Get team updates on your Floor. Your likes and RSVPs can appear in manager analytics.'}</p>
    <label class="check"><input type="checkbox" name="visible" ${h.member?.visible?'checked':''}> Show on my ${sandbox?'test passport':'public profile'}</label>
@@ -166,10 +185,26 @@ export function headquarters({state,asset,api,route,studio,feed,identity,person,
   if(!action)return
   ev.preventDefault();ev.stopPropagation()
   const values=Object.fromEntries(new FormData(f))
+  if(action==='attendance')return guard(async()=>{
+   const result=await api('/shift/attendance',{action:'attend',hub:h.hub,item:Number(values.item),code:values.code})
+   sheet.close();tell(result.credited?'Checked in · +25 XP':'Attendance reward already claimed for this event or day.')
+  })
   if(action==='follow')Object.assign(values,{visible:!!values.visible,enabled:true})
   if(values.starts)values.starts=new Date(values.starts).valueOf()
   guard(()=>send(action,action==='info'?{...h.info,alias:alias(),...values}:values))
  },true)
+ // Keep the check-in action current for visitors who arrive before the start.
+ let clock=Date.now()
+ setInterval(()=>{
+  const now=Date.now()
+  if(!document.hidden&&h){
+   if(list('Event').some(x=>[x.starts,x.starts+3600000].some(t=>clock<=t&&t<now))){
+    if(state.tab==='Events')feed()
+    if(section==='Events'&&!root.querySelector('form input[name=title]')?.value)draw()
+   }
+   clock=now
+  }
+ },15000)
  root.oninput=ev=>{
   const f=ev.target.form,preview=f?.querySelector('.hq-sample')
   if(preview){preview.hidden=false;preview.textContent=ticker+' · '+f.elements.title.value+'\n'+f.elements.body.value}

@@ -197,7 +197,7 @@ async function missions(){
  box.append(make('p','Weekly challenge · '+Math.min(r.progress||0,4)+'/4 daily sets for 100 XP.'))
  box.append(make('small','Complete all three for 25 extra XP. MAXI+ and verified NFT holders also earn up to 200 activity Bucks per day. Clock-in is separate.'))
  const d=make('details')
- d.append(make('summary','Recording and streaming rewards'),make('p','Host a recorded podcast for 15 minutes for 50 XP. A public broadcast earns 50 or 100 XP after 30 or 60 verified live samples, with viewers in at least five. First qualifying session of each type per Pacific day.'))
+ d.append(make('summary','Event, recording and streaming rewards'),make('p','RSVP to a community event, then enter the host code in the first hour for 25 XP once a day. Host a recorded podcast for 15 minutes for 50 XP. A public broadcast earns 50 or 100 XP after 30 or 60 verified live samples, with viewers in at least five. First qualifying session of each type per Pacific day.'))
  box.append(d)
  }catch{const box=one('#missions');if(box)box.textContent='Missions unavailable. Your existing balance is unchanged by this display.'}
  finally{pending=false}

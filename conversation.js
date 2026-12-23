@@ -1,3 +1,4 @@
+import {floorContent} from './floor-content.js'
 import {shareURL} from './media/links.js'
 import {clipAttachment} from './live/share.js'
 // Floor conversations use the app's React instance and existing authenticated API.
@@ -250,8 +251,8 @@ export function Conversation({React,post,icons,close,profile,avatar,people,Menti
     ]
   }
   function content(item) {
-    return h('p',null,item.body?.split(/(\$[A-Za-z0-9]{1,20}\b)/g).map((part,i)=>
-      i%2?h('a',{key:i,href:coin(part.slice(1).toUpperCase())},part):part))
+    return h('p',null,floorContent(h,item,text=>text.split(/(\$[A-Za-z0-9]{1,20}\b)/g).map((part,i)=>
+      i%2?h('a',{key:i,href:coin(part.slice(1).toUpperCase())},part):part)))
   }
   function reply(item) {
     return h('article',{key:item.id,className:'ft-item','data-reply':item.id,'data-answering':draft.prefix && draft.target===item.id?'':undefined},
