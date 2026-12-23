@@ -1,5 +1,5 @@
 import {pack,clip,refine,modelOptions,prompts,titles,suggestions,reminder} from './create.js'
-import {paint,cutFlat,animate} from './art.js?v=three'
+import {paint,cutFlat,animate} from './art.js?v=four'
 import {code,image} from '../media/design.js'
 import {publicURL,shareURL,checkedPreview} from '../media/links.js'
 const $=id=>document.getElementById(id),{api,token,login,esc}=window.MF
@@ -19,7 +19,7 @@ async function call(body){
  const r=await api('/desk/studio',body);check()
  return r
 }
-const art={x:.78,y:.46,zoom:1,cut:false}
+const art={x:.79,y:.43,zoom:.83,cut:false}
 function view(){
  return {...art,typeSize:Number($('typeSize').value)/100,align:$('align').value,tag:titles[$('topic').selectedIndex],color:$('accent').value,shape:$('shape').value,look:$('look').value,title:$('headline').value||titles[$('topic').selectedIndex],cta:$('cta').value,name:kit.name,font:kit.font,photo,qr}
 }
@@ -47,8 +47,8 @@ function show(id,push=true){
 }
 function reset(){
  photo=upload||avatar
- Object.assign(art,{x:.78,y:.46,zoom:1,cut:false})
- $('zoom').value=100;render()
+ Object.assign(art,{x:.79,y:.43,zoom:.83,cut:false})
+ $('zoom').value=83;render()
 }
 async function fileImage(input){
  const file=input.files[0]
@@ -100,7 +100,7 @@ function brandTools(){
   if(!next.name.trim()||next.link&&!/^https:\/\//i.test(next.link))return say('Add a name and use HTTPS for your website.')
   $('saveKit').disabled=true
   try{
-   await save(next);kit=next;$('welcome').textContent='Studio  /  '+kit.name;avatar=await image(logo||state.portrait)
+   await save(next);kit=next;$('welcome').textContent='My Brand  /  '+kit.name;avatar=await image(logo||state.portrait)
    $('accent').value=kit.color
    if(!upload)reset();else render()
    show('create')
@@ -116,7 +116,7 @@ function brandTools(){
 }
 function editor(){
  const canvas=$('card')
- $('accent').value=kit.color;$('cta').value=state.profile.public?'Meet me on MAXI Friends':'Made with MAXI Studio'
+ $('accent').value=kit.color;$('cta').value=state.profile.public?'Meet me on MAXI Friends':'Made with MAXI Friends'
  $('headline').value=clip(kit.bio||'Meet '+kit.name,55)
  $('custom').onclick=()=>{
   const open=$('controls').hidden
@@ -278,7 +278,7 @@ async function boot(){
  const p=state.profile
  kit=state.kit||{name:clip(p.name||p.handle||'MAXI member',48),bio:clip(p.bio||'',280),voice:'Conversational',color:'#183ec6',font:'Display',projects:'',wins:'',audience:'',contact:'',link:'',logo:''}
  $('tier').textContent=state.holder?'Holder':state.premium?'MAXI+':'Upgrade'
- $('welcome').textContent='Studio  /  '+kit.name
+ $('welcome').textContent='My Brand  /  '+kit.name
  if(state.premium&&state.posts?.length){
   const last=state.posts[0]
   const nudge=document.createElement('button')
@@ -296,11 +296,56 @@ async function boot(){
    if(r.ok)state.portrait=(await r.json()).portrait
   }catch{}
  }
+ const me=(await api('/auth/me').catch(()=>null))?.profile
+ check()
+ state.portrait=me?.avatarUrl||state.portrait||me?.nftImage
  avatar=await image(kit.logo||state.portrait)
+ if(!avatar&&me?.nftImage)avatar=await image(me.nftImage)
  check()
  for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>show(b.dataset.go)
  if(state.premium)planner()
  brandTools();editor();creator();quota()
+ const gallery=document.createElement('div')
+ gallery.className='tf-gallery';gallery.setAttribute('aria-label','Personalized templates')
+ $('today').before(gallery)
+ const choices=[
+  ['Spotlight',0,kit.bio||me?.headline||'Meet '+kit.name,'Electric','View my profile'],
+  ['Contact card',1,me?.headline||me?.skills?.join(' · ')||kit.projects||kit.name,'Paper','Connect with '+kit.name],
+  ['Podcast',4,'In conversation with '+kit.name,'After dark','Join the conversation'],
+  ['Community',2,kit.projects||'Build with '+kit.name,'Street','Meet the team'],
+  ['Milestone',6,kit.wins||(me?.totalClockIns?me.totalClockIns+' shifts on MAXI Friends':kit.name+' on MAXI Friends'),'Paper','See my work'],
+  ['Live',4,kit.name+' goes live','Electric','Watch on MAXI Friends'],
+  ['Portfolio',0,kit.projects||me?.headline||'Work by '+kit.name,'Street','Explore my portfolio'],
+  ['Quote',7,state.posts?.find(p=>p.body)?.body||kit.bio||kit.name,'After dark','Read my posts'],
+  ['Weekly recap',6,state.posts?state.posts.filter(p=>Date.now()-Date.parse(p.created_at)<604800000).length+' posts this week':'This week with '+kit.name,'Paper','Catch up with me']
+ ]
+ const detail=document.createElement('details'),more=document.createElement('div')
+ more.className='tf-gallery';detail.append(Object.assign(document.createElement('summary'),{textContent:'More designs'}),more)
+ gallery.after(detail)
+ function tiles(){
+  gallery.replaceChildren();more.replaceChildren()
+  choices.forEach(([label,index,text,look,cta],i)=>{
+   const b=document.createElement('button'),thumb=document.createElement('canvas')
+   thumb.setAttribute('aria-hidden','true');b.type='button'
+   if(!state.premium&&!['Electric','Paper'].includes(look))look=i%2?'Paper':'Electric'
+   const opts={...view(),shape:'Square',tag:label,title:clip(text,60),look,cta,photo:avatar,x:.79,y:.43,zoom:.83}
+   const source=document.createElement('canvas')
+   paint(source,opts);thumb.width=thumb.height=270;thumb.getContext('2d').drawImage(source,0,0,270,270);source.width=0
+   b.append(thumb,label);(i<3?gallery:more).append(b)
+   b.onclick=()=>{
+    if($('idea').value.trim()&&$('idea').value!==clip(text,260)&&!confirm('Replace your current text with this design?'))return
+    for(const item of document.querySelectorAll('.tf-gallery button'))item.setAttribute('aria-pressed',String(item===b))
+    $('topic').selectedIndex=index;$('topic').onchange()
+    $('idea').value=clip(text,260);$('look').value=look;$('cta').value=cta;$('headline').value=opts.title
+    $('headline').dispatchEvent(new Event('change',{bubbles:true}));render()
+    if(matchMedia('(max-width:740px)').matches)$('card').scrollIntoView({block:'center'})
+   }
+  })
+ }
+ tiles()
+ const selected=new URLSearchParams(location.search).get('design')
+ if(selected==='podcast')gallery.children[2].click()
+ if(selected==='live')more.children[2].click()
  if(new URLSearchParams(location.search).has('today')){
   const box=$('today')
   box.hidden=false

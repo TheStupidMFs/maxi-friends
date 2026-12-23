@@ -176,6 +176,8 @@ function createProfile(page,identity,data,own){
  if(own)tools.innerHTML=btn('quick-edit','Edit profile')+btn('Manage','Profile tools')
  else if(!preview)tools.innerHTML=`<button type="button" data-shake="${Number(owner)}">Handshake</button>`
  else tools.innerHTML='<span>Visitor view</span>'
+ if(own)tools.insertAdjacentHTML('beforeend',link('/studio/','My Brand'))
+ else if(!preview)tools.insertAdjacentHTML('beforeend',link('/district/?pitch='+Number(owner)+'&purpose=podcast','Invite to podcast'))
  $('.profile-actions').append(tools)
  const banner=document.createElement('div')
  banner.className='ps-banner'
@@ -238,7 +240,7 @@ function createProfile(page,identity,data,own){
     (groups.filter(([name])=>category==='All'||name===category).map(([name,cards])=>'<h3 class="v-day">'+name+'</h3><div class="v-portfolio">'+cards.join('')+'</div>').join('')||
       (own?btn('custom','Feature your first project'):'<p>No public projects yet.</p>'))+(own?link('/boiler/?mine=1','My pitches'):'')
   }
-  if(tab==='Work')return '<div class="ps-heading"><h2>Experience</h2>'+(own?link('/studio/','Brand tools')+link('/shift/#resume','Edit résumé'):'')+'</div>'+
+  if(tab==='Work')return '<div class="ps-heading"><h2>Experience</h2>'+(own?link('/studio/','My Brand')+link('/shift/#resume','Edit résumé'):'')+'</div>'+
    [p.specialty,p.experience,p.goal,p.open].map((v,i)=>v?'<p><b>'+['MAXI of','Experience','Next goal','Open to'][i]+'</b> · '+e(v)+'</p>':'').join('')+
    entries.project+(!own&&!byName('work')?'<h3>Services</h3>':'')
   if(tab==='Markets')return '<div class="ps-heading"><h2>Markets</h2>'+(own?link('/markets/?watchlist=1','Edit watchlist'):'')+'</div>'+

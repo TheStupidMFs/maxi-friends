@@ -24,11 +24,13 @@ export function paint(canvas,o,t=1){
   else{const scale=2.3*r/Math.max(o.photo.width,o.photo.height),a=o.photo.width*scale,b=o.photo.height*scale;g.drawImage(o.photo,x-a/2,y-b/2,a,b)}
   g.restore()
  }else{
-  g.fillStyle=paper?'white':'#10204a';g.font='bold '+r+'px '+font;g.textAlign='center';g.fillText(o.name.slice(0,1).toUpperCase(),x,y+r*.33);g.textAlign='left'
+  g.save();g.clip();g.translate(x,y);g.rotate(-.35);g.fillStyle=paper?'#fff':'#10204a'
+  for(let i=-1;i<=1;i++)g.fillRect(-r*.75,i*r*.34-r*.1,r*1.5,r*.2)
+  g.restore()
  }
  g.fillStyle=ink;g.font='bold '+unit*.032+'px monospace'
  g.fillText(o.tag.toUpperCase(),pad,pad+unit*.025,w*.7)
- const width=o.shape==='Post'?w*.49:w*.54
+ const width=o.shape==='Post'?w*.55:w*.51
  let size=unit*.113*(o.typeSize||1),lines
  do{
   g.font='900 '+size+'px '+font

@@ -1,0 +1,212 @@
+(()=>{
+const one=(s,p=document)=>p.querySelector(s)
+const make=(type,text,cls='')=>{const n=document.createElement(type);n.className=cls;if(text)n.textContent=text;return n}
+const link=(name,url)=>{const a=make('a',name);a.href=url;return a}
+const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;return b}
+const route=()=>location.pathname.replace(/\/$/,'')||'/'
+const account=()=>window.MF?.token?.()
+const icons={
+ Home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',Markets:'M3 18l7-8 4 4 7-9m-6 0h6v6',Live:'M5 5q-6 7 0 14M19 5q6 7 0 14M8 8q-3 4 0 8m8-8q3 4 0 8M11 12h2',
+ Communities:'M4 11v10h16V11M3 5h18l1 6q-3 4-7 0-3 4-6 0-3 4-7 0zM9 21v-5h6v5',
+ Network:'M12 21v-2a5 5 0 0 0-10 0v2M7 4a4 4 0 1 0 .01 0M16 5a4 4 0 0 1 0 8m1 2q5 0 5 6',
+ Podcast:'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M8 22h8',Brand:'M13 4H3v17h17V11M9 15l1-4L20 1l3 3-10 10z',
+ Messages:'M3 4h18v14H8l-5 4zM7 9h10M7 13h6',Notifications:'M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 21h4',Rewards:'M12 3l3 6 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',
+ Account:'M12 3a5 5 0 1 0 .01 0M3 21a9 7 0 0 1 18 0',Create:'M12 4v16M4 12h16'
+}
+const pages=[['Home','/','The Floor'],['Markets','/markets/'],['Live','/live/'],['Communities','/communities/'],['Network','/district/'],['Podcast','/studio/record/'],['Brand','/studio/','My Brand'],['Messages','/inbox'],['Notifications','/alerts'],['Rewards','/shift/'],['Account']]
+function action([key,url,name],small=false){
+ const label=small&&key==='Home'?'Home':small&&key==='Communities'?'Teams':small&&key==='Account'?'Me':name||key
+ const a=url?link('',url):btn('',key==='Create'?create:()=>one('.mf-menu')?one('.tf-account-trigger,[data-more]')?.click():location.assign('/profile'))
+ a.title=name||key;a.setAttribute('aria-label',name||key)
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),d=document.createElementNS(ns,'path')
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');d.setAttribute('d',icons[key]);svg.append(d)
+ a.append(svg,make('span',label));a.className='tf-item tf-'+key
+ if(url&&route()===(a.pathname.replace(/\/$/,'')||'/'))a.setAttribute('aria-current','page')
+ return a
+}
+function create(){
+ const d=make('dialog','','tf-panel'),head=make('div','','tf-line')
+ head.append(make('strong','Create'),btn('Close',()=>d.close()));d.append(head)
+ for(const pair of [['Write a post','/?compose=1'],['Design a graphic','/studio/'],['Start a podcast','/studio/record/'],['Go live','/creator-studio/'],['Pitch an idea','/boiler/']])d.append(link(...pair))
+ d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+}
+function mount(){
+ accountPanel()
+ for(const parent of document.querySelectorAll('.sidebar,.mx-side')){
+  if(one('.tf-nav',parent))continue
+  const n=make('nav','','tf-nav');n.setAttribute('aria-label','Explore Maxi Friends')
+  pages.forEach((v,i)=>{
+   if([0,5,7].includes(i))n.append(make('small',({0:'Explore',5:'Create',7:'Personal'})[i]))
+   n.append(action(v))
+  })
+  const anchor=one('.primary-nav,.mx-links',parent)
+  if(anchor)anchor.after(n)
+ }
+ const dock=one('.mf-bottom')
+ const notice=one('.mf-menu a[href="/alerts"][data-count],.mf-menu a[href="/district/#projects"][data-count]')
+ const me=one('.tf-dock .tf-Account')
+ if(me)me.toggleAttribute('data-count',!!notice)
+ if(dock&&!one('.tf-item',dock)){
+  dock.classList.add('tf-dock')
+  dock.append(...[pages[0],pages[1],['Create'],pages[3],pages[4],pages[10]].map(v=>action(v,true)))
+ }
+ const bell=one('.bell')
+ if(bell?.dataset.memberKey&&account()&&!one('.tf-start')&&!dismissed()){
+  if(+bell.dataset.memberKey.split('/')[1]<2)welcome(bell)
+  else if(!one('.tf-meet'))meet(bell)
+ }
+ if(one('.bell-face.on-shift')&&!one('.tf-mission-link')){
+  const line=link(window.tfMissionCount==null?'Daily missions':'Missions '+window.tfMissionCount+'/3','/shift/#missions');line.className='tf-mission-link'
+  one('.bell-face.on-shift .bell-actions')?.append(line)
+ }
+ if(route()==='/'&&new URLSearchParams(location.search).get('compose')==='1'){
+  const t=one('.floor-composer textarea,.floor-compose textarea,.composer textarea,textarea[placeholder*="happening"]')
+  if(t){history.replaceState(null,'','/');t.scrollIntoView({block:'center'});t.focus()}
+ }
+}
+function accountPanel(){
+ const menu=one('.mf-menu')
+ if(!menu||one('.tf-account-trigger')||!one('#v6hub',menu))return
+ const trig=btn('Account');trig.className='tf-account-trigger';trig.hidden=true;trig.dataset.more='';document.body.append(trig)
+ one('h2',menu).textContent='Account'
+ menu.setAttribute('aria-label','Account')
+ const panel=make('div','','tf-links')
+ for(const pair of [['My profile','/profile'],['Messages','/inbox'],['Notifications','/alerts'],['Live','/live/'],['Podcast','/studio/record/'],['My Brand','/studio/'],['Dashboard','/desk/'],['Rewards','/shift/'],['Membership','/membership/'],['Calendar','/calendar'],['Wallet & access','/wallet'],['Help','/support/']])panel.append(link(...pair))
+ const search=one('.v6tools input',menu)
+ if(search){search.placeholder='Find any tool';search.addEventListener('input',()=>{panel.hidden=!!search.value.trim()});menu.addEventListener('close',()=>panel.hidden=false)}
+ one('nav',menu).before(panel);menu.classList.add('tf-menu')
+ for(const [url,name] of [['/studio/record/','Podcast'],['/studio/','My Brand'],['/desk/','Dashboard'],['/boardroom/','Project listings']]){
+  const a=one('nav a[href="'+url+'"]',menu)
+  if(a)for(const t of a.childNodes)if(t.nodeType===3&&t.nodeValue.trim())t.nodeValue=name
+ }
+}
+const key=()=> 'mf.goals.2.'+one('.bell')?.dataset.memberKey?.split('/')[0]
+async function meet(bell){
+ const panel=make('details','','tf-meet'),row=make('div','','tf-wrap')
+ panel.append(make('summary','People to meet'),row)
+ const session=account()
+ bell.after(panel)
+ panel.ontoggle=async()=>{
+  if(!panel.open||row.children.length)return
+  row.append(link('Browse Network','/district/'),link('Find a team','/communities/'))
+  try{
+   const {people}=await MF.api('/district/browse')
+   if(session!==account())return
+   for(const p of people.filter(p=>p.id!==+bell.dataset.memberKey.split('/')[0]).slice(0,3)){
+    const a=link(p.name+(p.headline?' · '+p.headline:''),'/people/'+Number(p.id))
+    row.prepend(a)
+   }
+  }catch{}
+ }
+}
+function dismissed(){try{return !!localStorage.getItem(key())}catch{return true}}
+function welcome(bell){
+ const card=make('section','','tf-start tf-box'),head=make('div','','tf-line'),row=make('div','','tf-wrap')
+ const close=()=>{try{localStorage.setItem(key(),'1')}catch{}card.remove()}
+ head.append(make('strong','What brings you here?'),btn('Skip',close))
+ const choices=[['Grow my brand','/studio/'],['Meet people','/district/'],['Find work','/district/#jobs'],['Find a team','/communities/'],['Record a podcast','/studio/record/'],['Watch live','/live/'],['Follow markets','/markets/']]
+ const next=make('div','','tf-wrap'),done=btn('Show my picks',()=>{
+  const chosen=choices.filter((_,i)=>row.children[i].getAttribute('aria-pressed')==='true')
+  if(!chosen.length)return close()
+  head.firstChild.textContent='Start here';head.lastChild.textContent='Done'
+  next.append(link('Set up my profile','/profile'),...chosen.map(c=>link(...c)))
+  row.replaceWith(next);done.remove()
+ })
+ choices.forEach(([n])=>{const b=btn(n,()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')));b.setAttribute('aria-pressed','false');row.append(b)})
+ card.append(head,row,done);bell.after(card)
+}
+const rank=n=>['Recruit','Regular','Contributor','Veteran','Captain','Legend'][[250,1000,3000,7500,15000].filter(x=>n>=x).length]
+async function teams(){
+ const host=one('#tf-teams'),session=account()
+ if(!host)return
+ const out=one('#tf-list'),query=one('#tf-query'),filters=one('#tf-filters')
+ try{
+ const {items}=await MF.api('/token/community/directory?view=teams')
+ if(account()!==session)return
+ let view='All',weekly=false
+ function draw(){
+  const rows=items.filter(r=>(view==='All'||(view==='My teams'?r.joined:view==='Recruiting'?r.openings:r.recent))&&[r.symbol,r.asset,r.name,r.mission,r.bio].join(' ').toLowerCase().includes(query.value.toLowerCase().trim()))
+  out.replaceChildren()
+  for(const r of rows){
+   if(!/^\/c\/(token|stuck)\//.test(r.url))continue
+   const box=make('article','','tf-box'),line=make('div','','tf-line')
+   line.append(link(r.symbol?'$'+r.symbol:r.asset,r.url),make('small',r.size+' member'+(r.size===1?'':'s')))
+   box.append(line,link('Led by '+r.name,'/people/'+r.owner),make('p',r.mission||r.bio||r.asset))
+   const actions=make('div','','tf-wrap')
+   actions.append(link(r.joined?'Open community':'View & join',r.url))
+   if(r.openings)actions.append(link(r.openings+' open roles',r.url+'#Recruitment'))
+   if(r.recent)actions.append(link(r.recent+' updates this week',r.url+'#Updates'))
+   box.append(actions)
+   if(r.leaders?.length){
+    const d=make('details'),list=make('ol'),switcher=btn('This week',()=>{weekly=!weekly;leaders()})
+    function leaders(){
+     const field=weekly?'week':'xp';switcher.textContent=weekly?'Show lifetime':'Show this week'
+     list.replaceChildren()
+     for(const l of [...r.leaders].sort((a,b)=>b[field]-a[field]).slice(0,10)){
+      const li=make('li');li.append(link(l.name,'/people/'+l.member),' · '+rank(l.xp)+' · '+l[field]+' XP');list.append(li)
+     }
+    }
+    leaders();d.append(make('summary','Community leaders'),switcher,list,make('small','Public passports only. XP reflects participation since joining.'));box.append(d)
+   }
+   out.append(box)
+  }
+  if(!out.childElementCount)out.append(make('p',view==='My teams'?'No teams here yet. Choose All and open a community to join.':'No matching claimed communities yet.'),link('Explore teams on Network','/teams'),link('Find a token in Markets','/markets/'))
+ }
+ for(const v of ['All','Active this week','Recruiting','My teams']){
+  const b=btn(v,()=>{view=v;for(const n of filters.children)n.setAttribute('aria-pressed',String(n===b));draw()})
+  b.setAttribute('aria-pressed',String(v===view));filters.append(b)
+ }
+ query.oninput=draw;draw()
+ }catch{out.replaceChildren(make('p','Community listings are unavailable.'),btn('Try again',()=>location.reload()))}
+}
+let pending=false,last=0
+async function missions(){
+ const session=account()
+ if(!session||pending||document.hidden||Date.now()-last<30000)return
+ pending=true;last=Date.now()
+ try{
+ const r=await MF.api('/shift/activity',{})
+ if(account()!==session||!r.tasks)return
+ const count=r.tasks.filter(t=>t.done).length
+ window.tfMissionCount=count;const title=one('.tf-mission-link')
+ if(title)title.textContent='Missions '+count+'/3'
+ const box=one('#missions')
+ if(!box)return
+ const line=make('div','','tf-line')
+ line.append(make('strong',rank(r.xp)+' · '+r.xp+' XP'),link('Spend MAXI Bucks','/shift/#store'))
+ box.replaceChildren(line,make('h2','Daily missions · '+count+'/3'),make('p','+'+r.bucks+' activity Bucks today · Resets at midnight Pacific'))
+ for(const t of r.tasks){
+  const row=make('div','','tf-line')
+  row.append(link(t.label,t.url),make('strong',t.done?'Done':'+'+t.xp+' XP'));box.append(row)
+ }
+ if(r.flash){
+  const special=make('div','','tf-line')
+  special.append(link('Flash · '+r.flash.label,r.flash.url),make('strong',r.flash.done?'Done':'+30 XP by '+new Date(r.flash.until).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})))
+  box.append(special)
+ }
+ box.append(make('p','Weekly challenge · '+Math.min(r.progress||0,4)+'/4 daily sets for 100 XP.'))
+ box.append(make('small','Complete all three for 25 extra XP. MAXI+ and verified NFT holders also earn up to 200 activity Bucks per day. Clock-in is separate.'))
+ const d=make('details')
+ d.append(make('summary','Recording and streaming rewards'),make('p','Host a recorded podcast for 15 minutes for 50 XP. A public broadcast earns 50 or 100 XP after 30 or 60 verified live samples, with viewers in at least five. First qualifying session of each type per Pacific day.'))
+ box.append(d)
+ }catch{const box=one('#missions');if(box)box.textContent='Missions unavailable. Your existing balance is unchanged by this display.'}
+ finally{pending=false}
+}
+function init(){
+ accountPanel();mount();teams()
+ if(route()==='/shift'&&account()){
+  const box=make('section','Checking daily missions…','tf-box');box.id='missions'
+  one('#desk .sections')?.after(box)
+  if(location.hash!=='#missions')box.hidden=true
+  const show=()=>{box.hidden=location.hash!=='#missions';if(!box.hidden)requestAnimationFrame(()=>box.scrollIntoView({block:'start'}))}
+  const a=link('Daily missions & XP','/shift/#missions');a.className='tf-show';box.before(a)
+  addEventListener('hashchange',show);show()
+ }
+ let scheduled=false
+ new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;mount()})}}).observe(document.body,{childList:true,subtree:true})
+ if(account()&&['/','/shift','/studio/record','/creator-studio','/district'].includes(route())){
+  missions();addEventListener('focus',missions);setInterval(missions,180000)
+ }
+}
+if(document.readyState==='loading'||!window.MF&&document.readyState!=='complete')document.addEventListener('DOMContentLoaded',init);else init()
+})()

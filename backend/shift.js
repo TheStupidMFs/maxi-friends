@@ -1,3 +1,4 @@
+import {friendsActivity} from './friends.js'
 import {emailWriter,visible,blocked,socialTable} from './floor-policy.js'
 import {memberTest} from './member-test.js'
 import {pairState} from './identity-link.js'
@@ -102,6 +103,10 @@ export async function shift(req,url,env,cors,h){
  if(!get){
   if(req.method!=='POST'||!body)fail(400,'Invalid request.')
   await h.securityRateLimit(req,env,'shift-'+id,40,60)
+ }
+ if(path==='activity'&&!get){
+  await h.securityRateLimit(req,env,'friends-'+id,6,60)
+  return ok(await friendsActivity(env,id,day,async()=>!!((await licenses(session.wallet_address)).length||(await entitlement(env,id))?.active)))
  }
  const balance=async()=>Number((await first('SELECT COALESCE(SUM(amount),0) balance FROM shift_ledger WHERE owner=?',id)).balance)
  if(path.startsWith('hq'))return hq({db,path,id,day,get,body,first,rows,query,balance,ok})

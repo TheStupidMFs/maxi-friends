@@ -50,10 +50,11 @@ async function home(){
  let local=[]
  try{local=await list(user.id)}catch{say('Browser recovery storage unavailable.')}
  const left=Math.ceil(user.left/60000)
- root.innerHTML=`<h1>MAXI Studio</h1><nav><a href="/studio/">Create</a><a aria-current="page" href="/studio/record/">Record</a><a href="#recent">Library</a><a href="/studio/#brand">Brand kit</a><a href="/studio/#week">Planner</a><a href="/studio/#insights">Insights</a><a href="/studio/#press">Media kit</a></nav>
- <div class="hero"><div class="tag">PRIVATE ROOM</div><h2>Record a podcast</h2>
+ root.innerHTML=`<h1>Podcast</h1><nav><a href="/studio/">Create</a><a aria-current="page" href="/studio/record/">Record</a><a href="#recent">Library</a><a href="/studio/#brand">Brand kit</a><a href="/studio/#week">Planner</a><a href="/studio/#insights">Insights</a><a href="/studio/#press">Media kit</a></nav>
+ <div class="hero"><div class="tag">PRIVATE ROOM</div><h2>Record a podcast</h2><p>Your recording stays on your device unless you choose Drive. Invite up to three guests.</p>
  ${user.busy?'<p>Close your other room to begin.</p>':left?btn('new','New session','gold'):'<p>Time used. Resets on the first of the month (UTC).</p>'}
  <p>${left} of 60 minutes left this month</p><progress aria-label="Recording time remaining" value="${user.left}" max="3600000"></progress></div>
+ <div class="tf-wrap"><a href="/district/#talent?q=podcast">Find guests</a><a href="/calendar">Calendar</a><a href="/studio/?design=podcast">Create promo</a></div>
  <div class="row"><h2 id="recent">Recent sessions</h2>${btn('publish','Link an episode')}</div>
  <p>Drafts stay in this browser on this device. Download a copy before clearing site data.</p>
  ${local.map((t,i)=>'<div class="line"><b>'+esc(t.title)+'<small>'+new Date(t.created).toLocaleString()+' · '+(t.done?'Local draft':'Interrupted · recovery may be incomplete')+'</small></b>'+btn('read'+i,'Open')+btn('del'+i,'Delete','danger')+'</div>').join('')}
@@ -341,6 +342,6 @@ home().catch(e=>{
   root.innerHTML='<h1>Record a podcast</h1><p>Host up to four people for 60 minutes a month with MAXI+ or a verified Stupid MFs NFT. Save recordings to your device or Google Drive.</p><a class="primary" href="/membership/">View membership options</a><p>Joining as a guest? Open the invitation link from your host.</p><a href="/studio/">Back to Brand tools</a>'
   return
  }
- root.innerHTML=back+'<h1>MAXI Studio</h1><p>'+esc(e instanceof TypeError?'We couldn’t load the studio. Check your connection and try again.':e.message)+'</p>'+btn('retry','Try again','primary')+' <a href="/membership/">My membership</a>'
+ root.innerHTML=back+'<h1>Podcast</h1><p>'+esc(e instanceof TypeError?'We couldn’t load the studio. Check your connection and try again.':e.message)+'</p>'+btn('retry','Try again','primary')+' <a href="/membership/">My membership</a>'
  on('retry',()=>location.reload())
 })

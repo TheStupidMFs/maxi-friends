@@ -251,8 +251,14 @@ async function load(){
   else discover()
   const target=Number(new URLSearchParams(location.search).get('pitch'))
   if(Number.isSafeInteger(target)&&target>0&&target!==mine?.id){
+   const podcast=new URLSearchParams(location.search).get('purpose')==='podcast'
    if(account)history.replaceState(null,'',location.pathname+location.hash)
    openPitch(target,d.people.find(p=>p.id===target)?.name||'member #'+target)
+   if(account&&podcast){
+    $('send').elements.title.value='Podcast invitation'
+    $('send').elements.description.value='Would you like to join me for a podcast on MAXI Friends? I’d love to talk about '
+    $('send').elements.description.focus()
+   }
   }
  }catch(err){if(v===revision)root.innerHTML='<p>'+e(err instanceof TypeError||err.name==='TimeoutError'?'Unable to load Network. Check your connection and try again.':err.message)+'</p>'+act('retry',0,'Retry')}
  finally{if(v===revision)root.setAttribute('aria-busy','false')}

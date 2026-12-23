@@ -177,7 +177,7 @@ export function dashboard(d,s,focus,jobs,people,events){
  section('money','Private · This device','Portfolio & goals',slot('vault'))+
  section('macro','Official schedules','Economic calendar',slot('calendar'))+
  section('press','Market wire','Latest headlines',slot('stories'))+'</div><div class="stack">'+
- section('progressHQ','Progress · Self-reported','Today’s missions','<div id="mission-track"><progress value="0" max="3"></progress><b></b></div>'+focus+'<p id="weekly">'+d.week+'/3 complete days this week · Resets Monday PT</p><p class="fine">Check all three for striped shoes. Finish three days for Comet. Claim in the store before the daily or weekly reset.</p>'+a('#store','View rewards')+a('#bank','Timecard'))+
+ section('progressHQ','Progress · Self-reported','Personal checklist','<div id="mission-track"><progress value="0" max="3"></progress><b></b></div>'+focus+'<p id="weekly">'+d.week+'/3 complete days this week · Resets Monday PT</p><p class="fine">Check all three for striped shoes. Finish three days for Comet. Claim in the store before the daily or weekly reset.</p>'+a('#store','View rewards')+a('#bank','Timecard'))+
  section('career','Career','Active projects',slot('projects')+a('/district/#projects','Project desk')+'<h3>Skill matches</h3>'+jobs+a('/work','Explore Work')+a('#resume','Edit résumé'))+
  section('networkHQ','Network','People to meet',people+'<h3>Recent conversations</h3>'+slot('mail')+a('/inbox','Open Inbox'))+
  section('upcoming','Community','Upcoming events',events+a('/calendar','Full calendar'))+'</div></div></div>'

@@ -103,6 +103,9 @@ export class PodcastRoom{
   if(!this.active)return
   this.active=false
   this.save(this.prior+Math.max(1,Math.min(this.end,now)-this.begin))
+  if(this.friendsAt&&Math.min(this.end,now)-this.friendsAt>=900000){
+   try{this.sql.exec("INSERT OR REPLACE INTO meter VALUES('completed',?)",Math.min(this.end,now))}catch{}
+  }
   clearInterval(this.timer)
   const people=[...this.people.values()]
   this.people.clear();this.tickets.clear();this.invite=null
@@ -115,7 +118,7 @@ export class PodcastRoom{
   return Response.json(r)
  }
  issue(b,now){
-  if(b.action==='usage')return {left:this.active?Math.max(0,this.end-now):3600000-this.used(now),busy:!!this.active}
+  if(b.action==='usage')return {completedAt:[...this.sql.exec("SELECT used FROM meter WHERE period='completed'")][0]?.used||0,left:this.active?Math.max(0,this.end-now):3600000-this.used(now),busy:!!this.active}
   for(const [k,t] of this.tickets)if(t.until<=now)this.tickets.delete(k)
   const ticket=crypto.randomUUID()
   if(b.action==='open'){
@@ -145,7 +148,7 @@ export class PodcastRoom{
   const p={ws,name:t.name,admitted:!!t.host,beat:Date.now(),count:0}
   this.people.set(id,p)
   if(t.host){
-   this.invite=crypto.randomUUID();this.title=t.title;this.audio=t.audio;this.recording=false
+   this.invite=crypto.randomUUID();this.title=t.title;this.audio=t.audio;this.recording=false;this.friendsAt=0
    this.timer=setInterval(()=>{
     const now=Date.now()
     if(now>=this.end||now-p.beat>40000)return this.finish(now)
@@ -175,7 +178,7 @@ export class PodcastRoom{
    if(m.type==='end')return this.finish(Date.now())
    if(m.type==='remove'&&peer&&m.to!==id)return peer.ws.close(4000,'Removed')
    if(m.type==='record'){
-    this.recording=true
+    this.recording=true;this.friendsAt ||= Date.now()
     for(const [k,v] of this.people)if(v.admitted)this.send(k,{type:'record'})
    }
    if(m.type==='admit'&&peer&&!peer.admitted){

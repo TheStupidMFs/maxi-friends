@@ -1,3 +1,4 @@
+import {friendsSample} from './friends.js'
 import {processDrive} from './live-drive.js'
 import {merchApi,processMerch} from './merch-commerce.js'
 import {manageBlocks,floorSwitch,emailWriter,firstDay,checkLink,blocked,visible,socialTable,sameBody,recent,pauseMessage} from './floor-policy.js'
@@ -95,7 +96,10 @@ export default {
   async scheduled(event, env, ctx) {
     if (event.cron === '* * * * *') {
       const jobs = await Promise.allSettled([
-        maintainStreams(env, Math.floor(event.scheduledTime / 60000),(row,videos,m)=>sampleLive(env,row,videos,m)),
+        maintainStreams(env, Math.floor(event.scheduledTime / 60000),async(row,videos,m)=>{
+          await sampleLive(env,row,videos,m)
+          try{await friendsSample(env,row,videos,m,pacificDate(),ownedNfts,entitlement)}catch{console.warn('Activity sample unavailable')}
+        }),
         publishDue(env,announceFloorPost),
         auditStreams(env,Math.floor(event.scheduledTime/60000),ownedNfts), expireClips(env), monitorStorage(env,MANAGER_WALLET,ensureNotificationTables), processDrive(env)
       ])

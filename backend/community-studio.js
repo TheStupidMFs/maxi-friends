@@ -1,3 +1,4 @@
+import {friendsTeams} from './friends.js'
 import {pageFor} from './claim-asset.js'
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
 function field(value,max,min=1){
@@ -26,6 +27,7 @@ export async function directoryRead({db,url,id,ok}){
  if(!await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='studio_hubs'").first())return ok({items:[]})
  const q=(s,...args)=>db.prepare(s).bind(...args)
  const mode=url.searchParams.get('view')
+ if(mode==='teams')return ok({items:await friendsTeams(db,id,path)})
  if(mode==='resolve'){
   const row=await q('SELECT c.asset'+directory+' WHERE '+publicHub+' AND h.alias=?',url.searchParams.get('slug')).first()
   if(!row)fail(404,'This community address is unavailable.')

@@ -1,0 +1,92 @@
+/* Single navigation for the Floor and standalone tools. */
+body .tf-nav{display:flex;flex-direction:column;gap:2px;padding:0 2px;width:100%;box-sizing:border-box;flex:none}
+body .tf-nav small{display:block;margin:13px 0 4px;padding-left:11px;font:700 10px/16px system-ui;letter-spacing:.13em;color:#66718a;text-transform:uppercase}
+body :is(.sidebar,.mx-side) .tf-nav .tf-item,body .tf-dock .tf-item{display:flex!important;align-items:center;justify-content:flex-start;gap:12px;border:none;padding:0 10px;width:100%;min-height:clamp(35px,4.6vh,43px);font:650 14px/1.3 system-ui;text-decoration:none;box-sizing:border-box;background:none;color:#14213b;border-radius:11px;cursor:pointer;box-shadow:none;margin:0}
+body .tf-nav .tf-item:hover{background:#f0f4fc}
+body :is(.sidebar,.mx-side,.tf-dock) .tf-item svg{display:block;flex:none;width:19px;height:19px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round}
+body :is(.sidebar,.mx-side) .tf-nav .tf-item[aria-current]{background:#fff1ac}
+body :is(.sidebar,.mx-side) .tf-nav .tf-Account{margin-top:10px;border-top:1px solid #e7eaf0;border-radius:0}
+body .sidebar:has(.tf-nav)>:is(.primary-nav,.utility-label,.utility-nav,.sidebar-upgrade,.clock-button),body .mx-side:has(.tf-nav) .mx-links>:not(.v-launch),body .tf-account-trigger,body .tf-menu:not(.has-search)>nav,body .tf-menu.has-search>.tf-links,body .tf-dock>.mf-item{display:none!important}
+body .mx-side:has(.tf-nav) .mx-links{display:block;min-height:0}
+body .sidebar:has(.tf-nav){overflow-y:auto}
+body .tf-menu .tf-links{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
+body .tf-menu .tf-links a,body dialog.tf-panel>a{display:block;font:650 14px/1.45 system-ui;padding:13px;background:#f4f6fb;color:#152443;border-radius:12px;text-decoration:none}
+body .tf-menu .tf-links a:hover,body dialog.tf-panel>a:hover{background:#fff1ac}
+body dialog.tf-panel{box-sizing:border-box;margin:auto;padding:20px;inset:0;background:white;color:#102040;border:0;border-radius:20px;width:min(420px,94vw);max-height:85dvh;overflow:auto}
+body dialog.tf-panel>a{margin-top:8px}
+body dialog.tf-panel::backdrop{background:#10204080}
+body .tf-box,body .tf-panel,body #tf-teams,body .tf-show{font:15px/1.5 system-ui;color:#112446;box-sizing:border-box;overflow-wrap:anywhere;text-align:left}
+body .tf-box{border:1px solid #dfe4ee;padding:clamp(14px,2vw,24px);border-radius:17px;background:#fff;margin:12px 0}
+body .tf-line,body .tf-wrap{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+body .tf-line{justify-content:space-between}
+body .tf-box a,body #tf-teams a,body .tf-show{color:#143fc2;text-decoration:none;font-weight:650}
+body .tf-box button,body .tf-wrap :is(button,a),body .tf-panel button{border:none;border-radius:12px;cursor:pointer;background:#eef3ff;color:#163da6;padding:11px 13px;width:auto;min-height:40px;font:650 14px/1.25 system-ui}
+body .tf-wrap button[aria-pressed=true],body .tf-box>button,body .tf-box .tf-wrap a:first-child{background:#143fc2;color:white}
+body .tf-box .tf-line strong{font-size:16px}
+body .tf-box details{margin-top:16px;border-top:1px solid #e3e7ed;padding-top:14px}
+body .tf-box summary{cursor:pointer;font-weight:bold;margin-bottom:8px}
+body #missions,body .tf-show{display:block;width:min(960px,92%);margin:16px auto;scroll-margin-top:80px}
+body #missions[hidden]{display:none}
+body #tf-teams{width:min(990px,92%);margin:36px auto 125px}
+body #tf-teams h1{font:850 clamp(32px,5vw,56px)/1.1 system-ui;letter-spacing:-.055em;margin:8px 0}
+body #tf-query{width:100%;background:white;padding:14px 18px;border-radius:14px;border:1px solid #bac6da;box-sizing:border-box;font:16px system-ui;color:#122444}
+body #tf-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:12px;align-items:start}
+body #tf-list .tf-line>a{font-size:23px;max-width:100%}
+body .wire .exchange-graph,body .wire .exchange-graph svg{border:0!important;outline:none!important;box-shadow:none!important;border-radius:0!important;background:transparent!important}
+body .bell .bell-face.on-shift:not(.lf-win){background:linear-gradient(112deg,#102454,#193b8b)!important;padding:18px 22px!important}
+body .bell .bell-face.on-shift:not(.lf-win) .bell-copy{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center;width:100%;min-width:0}
+body .bell .bell-face.on-shift:not(.lf-win) .bell-copy p{margin:0;font-size:13px;max-width:none}
+body .bell .bell-face.on-shift:not(.lf-win) .bell-actions{grid-area:1/2/4/3;display:grid;grid-template-columns:auto auto;align-items:center;gap:4px 10px;margin:0}
+body .bell .bell-copy .bell-actions .tf-mission-link{grid-column:1/-1;grid-row:1;text-align:center;color:#112149;background:#ffdc42;border-radius:12px;padding:11px;text-decoration:none;font:bold 14px system-ui}
+body .bell .bell-face.on-shift:not(.lf-win) .bell-actions button{color:white;background:transparent;box-shadow:none;font:600 13px system-ui;padding:5px;min-height:32px;border:0}
+body .bell .bell-face.on-shift:not(.lf-win) .bell-actions button span{display:none}
+.tf-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+body .tf-gallery button{border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #10244212;border:1px solid #e1e5ee;background:#fff;color:#102042;padding:0 0 9px;font:650 13px/1.2 system-ui}
+body .tf-gallery button[aria-pressed=true]{outline:2px solid #1541ce}
+body .tf-gallery canvas{display:block;width:100%!important;height:auto;margin:0 0 8px;border:none;box-shadow:none;border-radius:0}
+@media(min-width:921px){
+ body:has(.tf-nav)>header [data-more]{display:none!important}
+ .mx-small .tf-nav :is(small,span){display:none}
+ .mx-small body :is(.sidebar,.mx-side) .tf-nav .tf-item{justify-content:center;padding:0}
+}
+@media(min-width:921px) and (max-width:1200px){
+ .mx-side .tf-nav :is(small,span){display:none}
+ body .mx-side .tf-nav .tf-item{justify-content:center;padding:0}
+}
+@media(max-width:920px){
+ body .tf-nav{display:none}
+ body:not(.maxi-wallet-signin) .mf-bottom.tf-dock{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:0;padding-inline:2px}
+ body .mf-bottom.tf-dock .tf-item{justify-content:center;flex-direction:column;font-size:clamp(10px,2.7vw,12px);padding:3px 0;gap:4px;min-width:0;min-height:56px}
+ body .tf-dock .tf-item[aria-current]{color:#103ebe;background:#edf2ff}
+ body .tf-dock .tf-Create svg{background:#ffde44;border-radius:50%;padding:4px;box-sizing:content-box}
+ body .tf-dock .tf-Account[data-count]::after{content:'';position:absolute;width:8px;height:8px;background:#dc182e;border-radius:50%;transform:translate(11px,-15px)}
+}
+@media(max-width:580px){
+ body .bell .bell-face.on-shift:not(.lf-win){padding:15px!important}
+ body .bell .bell-face.on-shift:not(.lf-win) .bell-copy{display:block}
+ body .bell .bell-face.on-shift:not(.lf-win) .bell-copy h2{margin:7px 0 4px}
+ body .bell .bell-face.on-shift:not(.lf-win) .bell-actions{display:flex;justify-content:space-between;margin-top:9px;gap:4px;flex-wrap:wrap}
+ body .bell .bell-copy .bell-actions .tf-mission-link{order:-1;padding:10px}
+ body .tf-gallery button{font-size:11px}
+}
+body .tf-gallery button{display:block!important;width:100%;min-width:0;line-height:1.35;text-align:center}
+body .tf-gallery button canvas{height:auto!important;min-height:0!important;max-width:100%!important}
+body .tf-nav small{text-align:left}
+body .tf-menu[open]{overflow-y:auto;scrollbar-width:thin;max-height:85dvh}
+body .tf-box .tf-line>a{max-width:100%}
+body .tf-box .tf-line{align-items:center}
+body .tf-box small{color:#52627a;font:13px/1.55 system-ui}
+body .tf-box .tf-wrap a{display:flex;align-items:center;gap:8px;box-sizing:border-box}
+body .tf-box .tf-wrap img{width:28px;height:28px;object-fit:cover;border-radius:50%}
+@media(min-width:921px){body:has(.tf-nav)>header>a[href="/"]:has(img){display:none}}
+@media(max-width:920px){body:has(.tf-dock)>header [data-more]{display:none!important}}
+body .tf-meet{padding:12px 18px;color:#153fb1;font:650 14px system-ui;border-bottom:1px solid #e9eaf2}body .tf-meet summary{cursor:pointer}
+body .bell .bell-face.on-shift:not(.lf-win) .bell-actions button.bell-button{color:white!important}
+body #tf-teams .tf-box .tf-wrap a:first-child{color:white!important}
+body #desk #missions small{font:13px/1.55 system-ui!important;text-transform:none!important;letter-spacing:normal!important}
+body #desk #missions .tf-line{gap:6px}
+body .tf-menu .tf-links a:last-child{background:#f4f6fb!important;color:#152443!important}
+body .tf-show:has(+#missions:not([hidden])){display:none}
+body .tf-gallery+details{margin-bottom:16px}
+body .tf-gallery+details summary{cursor:pointer}
+body .tf-item:focus-visible,body .tf-wrap :focus-visible,body .tf-links a:focus-visible{outline:3px solid #2656d4;outline-offset:2px}

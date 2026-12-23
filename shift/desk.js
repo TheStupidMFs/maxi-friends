@@ -1,5 +1,5 @@
 import {cosmetics} from '../seasons/rules.js'
-import {idCard,store,dashboard,fill,clearHQ,botPanel,setupBot} from './hq.js?v=member5'
+import {idCard,store,dashboard,fill,clearHQ,botPanel,setupBot} from './hq.js?v=four'
 const {token,api,login,esc:e}=window.MF
 const $=id=>document.getElementById(id)
 const root=$('body'),pt='America/Los_Angeles'
@@ -176,6 +176,7 @@ async function load(current){
   }
   $('cash').hidden=false;$('cash').textContent=amount(state.balance)+''
   if(state.active&&!state.award){const claimed=await request('claim',{});if(v!==version)return;state=claimed;$('cash').textContent=amount(state.balance)+''}
+  if(key==='missions'){root.replaceChildren();return}
   if(key==='bank'||key==='store'){
    const d=await request('hq')
    if(v!==version)return
