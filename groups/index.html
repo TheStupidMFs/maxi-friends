@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<title>Team chats · MAXI Friends</title>
+<link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="./rooms.css">
+<script defer src="./rooms.js"></script>
+</head><body>
+<header><a href="/"><img src="/assets/maxi-wordmark.svg" alt="Maxi Friends" width="111"></a><nav><a href="/district/">Network</a><a href="/inbox/">Messages</a><a href="/profile/">Profile</a></nav></header>
+<main>
+<aside><div class="row"><h1>Team chats</h1><button class="primary" data-do="new">+ New</button></div>
+<div id="list"></div><a class="browse" href="/groups/">Discover teams</a></aside>
+<section id="room" aria-label="Conversation"></section>
+</main>
+<dialog><form method="dialog"><button class="close" aria-label="Close">×</button></form><div id="panel"></div></dialog>
+<div role="status" id="status" hidden></div>
+</body></html>
