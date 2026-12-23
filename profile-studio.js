@@ -129,7 +129,7 @@ function card(key,label,title,detail='',href='',action=''){
 function createProfile(page,identity,data,own){
  const $=s=>page.querySelector(s)
  const style=data.style||{preset:'Professional',accent:'Cobalt',order:presets.Professional,pin:0}
- const owner=data.owner,preview=!own&&data.mine,publicPath='/people/'+owner
+ const owner=data.owner,preview=!own&&!!data.mine,publicPath='/people/'+owner
  const live=document.createElement('a')
  live.className='ps-live'
  live.textContent='LIVE'
@@ -156,7 +156,7 @@ function createProfile(page,identity,data,own){
  page.classList.toggle('ps-preview',preview)
  const sub=document.createElement('div')
  sub.className='ps-hub'
- const tabs=['Overview','Posts','Projects','Work','Markets','More']
+ const tabs=[...(own?['Overview','Posts']:['Posts','Overview']),'Projects','Work','Markets','More']
  sub.innerHTML=`<div class="ps-details"></div><div class="ps-extras"></div><nav class="ps-tabs" aria-label="Profile sections">${tabs.map(k=>btn(k,({Overview:'Showcase',Projects:'Portfolio',Work:'About'})[k]||k)).join('')}</nav><div class="ps-panel"></div>`
  identity.after(sub)
  const top=document.createElement('div')
@@ -177,7 +177,7 @@ function createProfile(page,identity,data,own){
  else if(!preview)tools.innerHTML=`<button type="button" data-shake="${Number(owner)}">Handshake</button>`
  else tools.innerHTML='<span>Visitor view</span>'
  if(own)tools.insertAdjacentHTML('beforeend',link('/studio/','My Brand'))
- else if(!preview)tools.insertAdjacentHTML('beforeend',link('/district/?pitch='+Number(owner)+'&purpose=podcast','Invite to podcast'))
+ else if(!preview)sub.querySelector('.ps-details').insertAdjacentHTML('beforeend',link('/district/?pitch='+Number(owner)+'&purpose=podcast','Invite to podcast'))
  $('.profile-actions').append(tools)
  const banner=document.createElement('div')
  banner.className='ps-banner'
@@ -190,7 +190,7 @@ function createProfile(page,identity,data,own){
   match.shared?.length?'You both list '+match.shared.join(', '):''
  const joined=/^\d{4}-(0[1-9]|1[012])$/.test(data.joined)?new Date(data.joined+'-01T12:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric'}):''
  const streak=data.streak>0&&(own||style.showStreak)?'<span class="ps-streak">'+icon('star')+Number(data.streak)+'-day streak'+(own&&!style.showStreak?' · only you':'')+'</span>':''
- sub.querySelector('.ps-details').innerHTML=(joined?'<span>Joined '+joined+'</span>':'')+streak+
+ sub.querySelector('.ps-details').innerHTML+=(joined?'<span>Joined '+joined+'</span>':'')+streak+
  (!own&&!preview?link('/district/?pitch='+owner,'Pitch a project'):'')
  api('/token/community/directory?view=passport&member='+owner).then(({items})=>{
   if(!sub.isConnected||!items.length)return
@@ -311,7 +311,7 @@ function createProfile(page,identity,data,own){
  })
  watcher.observe(page,{childList:true,subtree:true,characterData:true})
  page.classList.add('ps-ready')
- select('Overview')
+ select(tabs[0])
  return ()=>{
   clearInterval(presenceTimer)
   avatar.classList.remove('lf-online')

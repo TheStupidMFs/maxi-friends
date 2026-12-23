@@ -59,7 +59,7 @@ body .tf-gallery canvas{display:block;width:100%!important;height:auto;margin:0 
  body .mf-bottom.tf-dock .tf-item{justify-content:center;flex-direction:column;font-size:clamp(10px,2.7vw,12px);padding:3px 0;gap:4px;min-width:0;min-height:56px}
  body .tf-dock .tf-item[aria-current]{color:#103ebe;background:#edf2ff}
  body .tf-dock .tf-Create svg{background:#ffde44;border-radius:50%;padding:4px;box-sizing:content-box}
- body .tf-dock .tf-Account[data-count]::after{content:'';position:absolute;width:8px;height:8px;background:#dc182e;border-radius:50%;transform:translate(11px,-15px)}
+ body .tf-dock .tf-Account.tf-unread::after{content:'';position:absolute;width:8px;height:8px;background:#dc182e;border-radius:50%;transform:translate(11px,-15px)}
 }
 @media(max-width:580px){
  body .bell .bell-face.on-shift:not(.lf-win){padding:15px!important}
@@ -118,3 +118,45 @@ body .tf-choices a:active{transform:translateY(3px);box-shadow:none}
  body .tf-choices svg{transition:transform .16s}
 }
 @keyframes tf-rise{from{opacity:0;transform:translateY(24px) scale(.96)}}
+body .tf-dock .tf-Account{position:relative}
+body .tf-dock .tf-Account.tf-unread:after{top:6px;right:calc(50% - 18px);transform:none;min-width:0;border:2px solid white}
+body .ps-ready:not(.own-profile) .profile-identity{padding-top:9px}
+body .ps-ready:not(.own-profile) .profile-identity .profile-actions{position:static;display:flex;align-items:center;justify-content:flex-end;margin:0 0 10px 124px;min-height:54px;width:auto;gap:7px;flex-wrap:wrap}
+body .ps-ready .profile-actions .ps-tools{display:flex;align-items:center}
+body .ps-ready .profile-nav>a:first-child{font:700 15px system-ui;color:#183eb6;display:flex;align-items:center;min-height:44px}
+body .ps-ready .profile-nav>a:first-child:before{content:'‹';font-size:26px;margin-right:5px}
+body .ps-ready .ps-details{flex-wrap:wrap;gap:9px 15px}
+body .ps-ready .ps-details a{font-size:14px}
+body .ps-ready .ps-details a:first-child{order:2}
+body .ps-ready .profile-stream .stream-row>div{min-width:0;overflow-wrap:anywhere}
+body .visitor-post .ft-actions{margin:6px 0 0;gap:0}
+body .visitor-post .ft-actions button{display:inline-flex;align-items:center;justify-content:center;border-radius:20px;padding:0 5px;min-height:42px;min-width:38px;gap:4px;border:0}
+body .visitor-post .ft-actions button:not([aria-pressed=true]),body .visitor-photo{background:transparent}
+body .visitor-post .ft-actions button:hover{background:#edf2ff}
+body .visitor-photo{padding:0;border:0}
+body .visitor-photo img{max-width:100%;border-radius:16px}
+@media(max-width:620px){
+ body .ps-ready:not(.own-profile) .profile-identity .profile-actions{margin-left:92px;min-height:46px;gap:5px}
+ body .ps-ready:not(.own-profile) .profile-actions [aria-label="Message unavailable"]{display:none}
+ body .ps-ready:not(.own-profile) .profile-identity .profile-actions button{min-height:42px;min-width:42px}
+}
+body dialog.mf-menu.tf-menu{background:#fffdf6}
+body .mf-menu.tf-menu>form:first-child{background:#173db5;color:white;border-radius:18px;padding:8px 12px;gap:8px}
+body .mf-menu.tf-menu h2{color:white;letter-spacing:-1px;font:900 27px system-ui}
+body .mf-menu.tf-menu .tf-links:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+body .mf-menu.tf-menu .tf-links a{display:flex;align-items:center;gap:8px;color:#122146;background:white;border:1px solid #dae0ec;border-radius:15px;box-shadow:0 2px #dce1ed;padding:10px 8px;min-height:54px;font:750 clamp(12px,3.35vw,15px)/1.2 system-ui;text-decoration:none}
+body .mf-menu.tf-menu .tf-links a:nth-child(1){background:#ffdf41}
+body .mf-menu.tf-menu .tf-links a:nth-child(2){background:#a2e8ff}
+body .mf-menu.tf-menu .tf-links a:nth-child(-n+2){border-color:#142449;box-shadow:0 3px #142449}
+body .mf-menu.tf-menu .tf-links a:hover{background:#fff2ad}
+body .tf-links a svg{flex:none;box-sizing:content-box;width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;padding:7px;border-radius:11px;background:#e3eaff}
+body .tf-links a:nth-child(3n) svg{background:#ffdecf}
+body .tf-links a:nth-child(3n+1) svg{background:#d0faea}
+body .tf-links a:nth-child(-n+2) svg{background:#ffffffbf}
+body .ps-ready:not(.own-profile)[data-ps="Posts"] .ps-hub>:is(.ps-career,.ps-extras,.ps-passports){display:none}
+body .ps-ready .ps-details a+a{margin-left:0}
+body .tf-menu.tf-menu .v6tools{margin-top:10px}
+body .visitor-post>.ft-actions button{min-height:44px}
+body .visitor-post>.ft-actions button:disabled{opacity:.6}
+body .visitor-post>.ft-actions button[data-kind=reply] svg{fill:none;stroke:currentColor;stroke-width:2}
+body .visitor-post p{white-space:pre-wrap}

@@ -6,6 +6,10 @@ const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;r
 const route=()=>location.pathname.replace(/\/$/,'')||'/'
 const account=()=>window.MF?.token?.()
 const icons={
+ Calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',
+ Wallet:'M20 8V5H4v15h16v-4M4 8h17v8h-6a4 4 0 0 1 0-8M16 12h1',
+ Help:'M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 4 3l-1 2m0 3v.1',
+ Dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  Art:'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M16 7a1.5 1.5 0 1 0 .01 0',
  Idea:'M9 17h6c0-4 4-4 4-9a7 7 0 0 0-14 0c0 5 4 5 4 9zM10 21h4M12 17v-6l-2-2m2 2 2-2',
  Home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',Markets:'M3 18l7-8 4 4 7-9m-6 0h6v6',Live:'M5 5q-6 7 0 14M19 5q6 7 0 14M8 8q-3 4 0 8m8-8q3 4 0 8M11 12h2',
@@ -116,7 +120,7 @@ function mount(){
  const dock=one('.mf-bottom')
  const notice=one('.mf-menu a[href="/alerts"][data-count],.mf-menu a[href="/district/#projects"][data-count]')
  const me=one('.tf-dock .tf-Account')
- if(me)me.toggleAttribute('data-count',!!notice)
+ if(me)me.classList.toggle('tf-unread',!!notice)
  if(dock&&!one('.tf-item',dock)){
   dock.classList.add('tf-dock')
   dock.append(...[pages[0],pages[1],['Create'],pages[3],pages[9]].map(v=>action(v,true)))
@@ -139,10 +143,15 @@ function accountPanel(){
  const menu=one('.mf-menu')
  if(!menu||one('.tf-account-trigger')||!one('#v6hub',menu))return
  const trig=btn('Account');trig.className='tf-account-trigger';trig.hidden=true;trig.dataset.more='';document.body.append(trig)
- one('h2',menu).textContent='Account'
+ one('h2',menu).textContent='Me'
  menu.setAttribute('aria-label','Account')
  const panel=make('div','','tf-links')
- for(const pair of [['My profile','/profile'],['Messages','/inbox'],['Notifications','/alerts'],['Live','/live/'],['Podcast','/studio/record/'],['My Brand','/studio/'],['Dashboard','/desk/'],['Rewards','/shift/'],['Membership','/membership/'],['Calendar','/calendar'],['Wallet & access','/wallet'],['Help','/support/']])panel.append(link(...pair))
+ for(const pair of [['My profile','/profile'],['Messages','/inbox'],['Notifications','/alerts'],['Live','/live/'],['Podcast','/studio/record/'],['My Brand','/studio/'],['Dashboard','/desk/'],['Rewards','/shift/'],['Membership','/membership/'],['Calendar','/calendar'],['Wallet & access','/wallet'],['Help','/support/']]){
+  const a=link(...pair)
+  const key=({'My profile':'Account','My Brand':'Brand',Membership:'Rewards','Wallet & access':'Wallet'})[pair[0]]||pair[0]
+  a.prepend(glyph(key))
+  panel.append(a)
+ }
  const search=one('.v6tools input',menu)
  if(search){search.placeholder='Find any tool';search.addEventListener('input',()=>{panel.hidden=!!search.value.trim()});menu.addEventListener('close',()=>panel.hidden=false)}
  one('nav',menu).before(panel);menu.classList.add('tf-menu')
