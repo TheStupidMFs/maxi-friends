@@ -1,6 +1,6 @@
 import {billingPanel} from './billing.js?v=polish6'
 import {prepare,paint,cardImage} from './card.js?v=clarity1'
-import {renderTools} from './art.js?v=start4'
+import {renderTools} from './art.js?v=start41'
 import {tiers,getMembership} from './tiers.js'
 
 const {api,login,token}=window.MF
