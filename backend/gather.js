@@ -1,3 +1,5 @@
+import {roomApi} from './team-rooms.js'
+import {entitlement as roomPass} from './plus.js'
 import {pulse} from './pulse.js'
 import {handleMarketDataRoute} from './market-data.js'
 import {ensureMarketSocialTables,ensureTables} from './stream-backend.js'
@@ -141,6 +143,7 @@ export async function gather(request,url,env,cors,h){
  const key=String(b.asset||''),to=numeric(b.target),post=numeric(b.post)
  const send=obj=>h.json({success:true,viewer:id,...obj},200,{...cors,'Cache-Control':'private, no-store'})
  await install(db)
+ if(path==='rooms')return roomApi({db,q,id,b,write,now,send,error,pass:()=>roomPass(env,id),limit:(key,n)=>h.securityRateLimit(request,env,'rooms-'+key,n,60)})
  if(path==='reactions'||path==='outlook'&&!write){
   if(write)await h.securityRateLimit(request,env,'floor-reactions',60,60)
   return pulse({q,id,b,write,path,now,post,send,error,majors})
