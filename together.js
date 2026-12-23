@@ -51,8 +51,8 @@ function mount(){
   dock.append(...[pages[0],pages[1],['Create'],pages[3],pages[4],pages[10]].map(v=>action(v,true)))
  }
  const bell=one('.bell')
- if(bell?.dataset.memberKey&&account()&&!one('.tf-start')&&!dismissed()){
-  if(+bell.dataset.memberKey.split('/')[1]<2)welcome(bell)
+ if(bell?.dataset.memberKey&&account()&&!one('.tf-start')){
+  if(+bell.dataset.memberKey.split('/')[1]<2&&!dismissed())welcome(bell)
   else if(!one('.tf-meet'))meet(bell)
  }
  if(one('.bell-face.on-shift')&&!one('.tf-mission-link')){
@@ -81,9 +81,17 @@ function accountPanel(){
  }
 }
 const key=()=> 'mf.goals.2.'+one('.bell')?.dataset.memberKey?.split('/')[0]
+const choices=[['Grow my brand','/studio/'],['Meet people','/district/'],['Find work','/district/#jobs'],['Find a team','/communities/'],['Record a podcast','/studio/record/'],['Watch live','/live/'],['Follow markets','/markets/']]
 async function meet(bell){
  const panel=make('details','','tf-meet'),row=make('div','','tf-wrap')
- panel.append(make('summary','People to meet'),row)
+ let picks=[]
+ try{const saved=JSON.parse(localStorage.getItem(key()));if(Array.isArray(saved))picks=choices.filter(c=>saved.includes(c[1]))}catch{}
+ panel.append(make('summary',picks.length?'My picks & people to meet':'People to meet'),row)
+ if(picks.length){
+  const bar=make('div','','tf-wrap')
+  bar.append(...picks.map(c=>link(...c)),btn('Edit picks',()=>{panel.remove();welcome(bell,picks)}))
+  row.before(bar)
+ }
  const session=account()
  bell.after(panel)
  panel.ontoggle=async()=>{
@@ -100,19 +108,21 @@ async function meet(bell){
  }
 }
 function dismissed(){try{return !!localStorage.getItem(key())}catch{return true}}
-function welcome(bell){
+function welcome(bell,picks=[]){
+ let saved='1'
  const card=make('section','','tf-start tf-box'),head=make('div','','tf-line'),row=make('div','','tf-wrap')
- const close=()=>{try{localStorage.setItem(key(),'1')}catch{}card.remove()}
+ const close=()=>{try{localStorage.setItem(key(),saved)}catch{}card.remove()}
  head.append(make('strong','What brings you here?'),btn('Skip',close))
- const choices=[['Grow my brand','/studio/'],['Meet people','/district/'],['Find work','/district/#jobs'],['Find a team','/communities/'],['Record a podcast','/studio/record/'],['Watch live','/live/'],['Follow markets','/markets/']]
  const next=make('div','','tf-wrap'),done=btn('Show my picks',()=>{
   const chosen=choices.filter((_,i)=>row.children[i].getAttribute('aria-pressed')==='true')
   if(!chosen.length)return close()
+  saved=JSON.stringify(chosen.map(c=>c[1]))
+  try{localStorage.setItem(key(),saved)}catch{}
   head.firstChild.textContent='Start here';head.lastChild.textContent='Done'
   next.append(link('Set up my profile','/profile'),...chosen.map(c=>link(...c)))
   row.replaceWith(next);done.remove()
  })
- choices.forEach(([n])=>{const b=btn(n,()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')));b.setAttribute('aria-pressed','false');row.append(b)})
+ choices.forEach((choice)=>{const b=btn(choice[0],()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')));b.setAttribute('aria-pressed',String(picks.includes(choice)));row.append(b)})
  card.append(head,row,done);bell.after(card)
 }
 const rank=n=>['Recruit','Regular','Contributor','Veteran','Captain','Legend'][[250,1000,3000,7500,15000].filter(x=>n>=x).length]
@@ -165,7 +175,7 @@ async function missions(){
  if(!session||pending||document.hidden||Date.now()-last<30000)return
  pending=true;last=Date.now()
  try{
- const r=await MF.api('/shift/activity',{})
+ const r=await MF.api('/shift/activity',{checkPodcast:['/studio/record','/shift'].includes(route())})
  if(account()!==session||!r.tasks)return
  const count=r.tasks.filter(t=>t.done).length
  window.tfMissionCount=count;const title=one('.tf-mission-link')
@@ -205,6 +215,7 @@ function init(){
  let scheduled=false
  new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;mount()})}}).observe(document.body,{childList:true,subtree:true})
  if(account()&&['/','/shift','/studio/record','/creator-studio','/district'].includes(route())){
+  if(route()==='/studio/record')addEventListener('mf-recording-finished',()=>setTimeout(()=>{last=0;missions()},1800))
   missions();addEventListener('focus',missions);setInterval(missions,180000)
  }
 }

@@ -106,7 +106,7 @@ export async function shift(req,url,env,cors,h){
  }
  if(path==='activity'&&!get){
   await h.securityRateLimit(req,env,'friends-'+id,6,60)
-  return ok(await friendsActivity(env,id,day,async()=>!!((await licenses(session.wallet_address)).length||(await entitlement(env,id))?.active)))
+  return ok(await friendsActivity(env,id,day,async()=>!!((await licenses(session.wallet_address)).length||(await entitlement(env,id))?.active),body.checkPodcast===true))
  }
  const balance=async()=>Number((await first('SELECT COALESCE(SUM(amount),0) balance FROM shift_ledger WHERE owner=?',id)).balance)
  if(path.startsWith('hq'))return hq({db,path,id,day,get,body,first,rows,query,balance,ok})

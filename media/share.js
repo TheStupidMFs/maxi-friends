@@ -71,7 +71,7 @@ export async function share(kind,id,extras={}){
  if(kind==='post'||kind==='profile'){
   const studio=document.createElement('a')
   studio.href=kind==='post'?'/studio/?post='+encodeURIComponent(id):'/studio/'
-  studio.textContent=kind==='post'?'Create from this post':'Open my MAXI Studio'
+  studio.textContent=kind==='post'?'Create from this post':'Open My Brand'
   $('#note').after(studio)
  }
  const key='maxi.media.'+url

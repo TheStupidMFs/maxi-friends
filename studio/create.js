@@ -43,5 +43,5 @@ export function suggestions(kit,posts){
 export function reminder(day,body){
  const escape=s=>s.replaceAll('\\','\\\\').replace(/\r\n?|\n/g,'\\n').replace(/[,;]/g,m=>'\\'+m)
  const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
- return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MAXI Friends//Studio//EN','BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@maxifriends.com','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+day.replaceAll('-',''),'SUMMARY:Review MAXI Studio draft','DESCRIPTION:'+escape(body),'END:VEVENT','END:VCALENDAR',''].join('\r\n')
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MAXI Friends//Studio//EN','BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@maxifriends.com','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+day.replaceAll('-',''),'SUMMARY:Review My Brand draft','DESCRIPTION:'+escape(body),'END:VEVENT','END:VCALENDAR',''].join('\r\n')
 }

@@ -36,7 +36,7 @@ test('Daily rotation, completed recording and verified engagement credit once',a
  INSERT INTO mf_floor_replies VALUES(1,2,'yes','2024-12-22 19:01:00'),(2,1,printf('%050d',1),'2024-12-22 19:00:00');
  INSERT INTO mf_links VALUES(1,2,'accepted',1798000000000);`)
  const env={DB:db,WORLD:{idFromName:x=>x,get:()=>({fetch:()=>({json:()=>({completedAt:Date.parse('2024-12-22T20:00Z')})})})}}
- const sync=()=>friendsActivity(env,1,'2024-12-22',()=>true)
+ const sync=()=>friendsActivity(env,1,'2024-12-22',()=>true,true)
  assert.equal((await sync()).tasks.filter(t=>t.done).length,3)
  assert.equal((await sync()).bucks,125)
  assert.equal((await friendsActivity({DB:db},3,'2024-12-22',()=>false)).xp,0)
@@ -59,4 +59,15 @@ test('Public team rankings honor claim, profile and passport visibility',async()
  INSERT INTO studio_members VALUES(1,1,1,1),(1,2,1,1),(1,3,0,1);`)
  const a=await friendsTeams(db,3,x=>x)
  assert.equal(a.length,1);assert.equal(a[0].joined,1);assert.deepEqual(a[0].leaders.map(x=>x.member),[1])
+})
+test('Podcast metering runs only on request and stops after the verified award',async()=>{
+ const {db}=setup()
+ let reads=0
+ const env={DB:db,WORLD:{idFromName:n=>n,get:()=>({fetch:async()=>{reads++;return Response.json({completedAt:Date.parse('2024-12-22T20:00Z')})}})}}
+ const sync=flag=>friendsActivity(env,7,'2024-12-22',()=>true,flag)
+ assert.equal((await sync(false)).xp,0)
+ assert.equal(reads,0)
+ assert.equal((await sync(true)).bucks,50)
+ assert.equal((await sync(true)).xp,50)
+ assert.equal(reads,1)
 })

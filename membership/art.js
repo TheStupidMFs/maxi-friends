@@ -11,7 +11,7 @@ const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=svg(i.dataset.i))
 const rooms=[
  ['/studio/','Brand tools','Create posts and graphics. Three free packs a month.'],
- ['/studio/record/','MAXI Studio','Record a podcast with MAXI+ or a verified NFT.'],
+ ['/studio/record/','Podcast','Record a podcast with MAXI+ or a verified NFT.'],
  ['/desk/','MAXI Desk','Check your daily brief and creator stats.'],
  ['/markets/?watchlist=1','Watchlist','Follow prices for your favorite markets.'],
  ['/live/','Live streams','Watch a stream or find a creator.'],

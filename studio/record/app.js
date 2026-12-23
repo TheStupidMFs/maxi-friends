@@ -78,7 +78,7 @@ function setup(){
  <p id="target">This browser keeps a recovery copy. Save the original after recording.</p>
  <p>Up to 4 people · ${Math.ceil(user.left/60000)} min available. Time begins when you open the room and resets on the first of each month at 00:00 UTC.</p>
  ${btn('check','Check my setup','primary wide')}</article>
- <div class="hero">${micArt}<div class="tag">MAXI STUDIO</div><h2 id="cover">Sunday Sessions</h2><p>with ${esc(name)}</p></div></div>`
+ <div class="hero">${micArt}<div class="tag">PODCAST</div><h2 id="cover">Sunday Sessions</h2><p>with ${esc(name)}</p></div></div>`
  $('title').oninput=()=>$('cover').textContent=$('title').value.trim()||'Sunday Sessions'
  on('local',()=>{saveDrive=false;$('drive').textContent='Connect Google Drive';$('local').textContent='✓ This device';$('target').textContent='Save the original after recording.'})
  on('drive',async()=>{await connect(user.client);saveDrive=true;$('local').textContent='This device';$('drive').textContent='✓ Google Drive';$('target').textContent='Confirm the Drive upload after recording. A local recovery copy stays in this browser.'})
@@ -253,6 +253,7 @@ function file(blob,label){
 }
 function handoff(){
  recording=false;driveScript()
+ window.dispatchEvent(new Event('mf-recording-finished'))
  const blob=new Blob(parts,{type:take.mime}),filename=file(blob,take.title)
  if(objectURL)URL.revokeObjectURL(objectURL)
  objectURL=URL.createObjectURL(blob)

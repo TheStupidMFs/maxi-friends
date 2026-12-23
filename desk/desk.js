@@ -159,7 +159,7 @@ function network(){
 function studio(){
  set('studio','<p>'+link('/studio/','Design a post')+' · '+link('/studio/record/','Record a podcast')+'</p>'+(d.stats?numbers({Posts:d.stats.posts,Likes:d.stats.likes,Replies:d.stats.replies})+'<small>Engagement on active posts from the past 30 days</small>':'<p>Stats unavailable</p>')+
  (schedule?schedule.items.map(x=>row(e(x.body.slice(0,70)||'Photo')+'<small>'+x.state+' · '+new Date(x.due).toLocaleString()+'</small>',button('cancel','Cancel post',x.id))).join(''):'<small>Queue unavailable</small>')+
- (d.holder?fold('Schedule a Floor post',form('post',input('body','Write a post',800)+'<input aria-label="Publish in local time" name="due" type="datetime-local" required>','Schedule')):'<p>Schedule text from My week in MAXI Studio after your first 24 hours.</p>')+
+ (d.holder?fold('Schedule a Floor post',form('post',input('body','Write a post',800)+'<input aria-label="Publish in local time" name="due" type="datetime-local" required>','Schedule')):'<p>Schedule text from My week in My Brand after your first 24 hours.</p>')+
  '<p>'+link('/creator-studio/','Go live with OBS')+' · '+link('/live/','Live & clips')+'</p>'+button('monitor','Open chat monitor')+'<small>Approved creators can monitor MAXI and Twitch side by side.</small>')
 }
 function extras(){

@@ -39,7 +39,7 @@ export async function friendsTeams(db,id,link){
   WHERE m.visible=1 AND e.is_public=1 AND e.status='ACTIVE' GROUP BY m.hub,m.member ORDER BY xp DESC LIMIT 1000`).bind(Date.now()-604800000).all()).results
  return rows.map(r=>({...r,url:link(r.asset),leaders:leaders.filter(l=>l.hub===r.id).slice(0,50)}))
 }
-export async function friendsActivity(env,id,day,eligible){
+export async function friendsActivity(env,id,day,eligible,checkPodcast=false){
  const db=env.DB
  await friendsInstall(db)
  const start=Date.parse(day+'T08:00:00Z')-(Number(new Date(day+'T08:00:00Z').toLocaleString('en-US',{timeZone:'America/Los_Angeles',hour:'2-digit',hourCycle:'h23'}))*3600000)
@@ -68,11 +68,11 @@ export async function friendsActivity(env,id,day,eligible){
  const completed=(await db.prepare("SELECT day FROM friends_points WHERE owner=? AND kind='daily' AND day>=?").bind(id,week).all()).results.map(r=>r.day)
  const progress=new Set([...completed,...(done('daily')?[day]:[])]).size
  if(progress===4&&done('daily')&&(!completed.includes(day)||completed.length===4))awards.push(['weekly',100])
- if(env.WORLD)try{
+ if(checkPodcast&&!earned.includes('podcast')&&env.WORLD)try{
   const room=env.WORLD.get(env.WORLD.idFromName('podcast-v1:'+id))
   const res=await room.fetch('https://internal/podcast',{method:'POST',body:'{"action":"usage"}'})
   const info=await res.json()
-  if(info.completedAt>=start&&info.completedAt<=Date.now())awards.push(['podcast',50])
+  if(info.completedAt>=start&&info.completedAt<=Date.now()&&info.completedAt<start+25*3600000)awards.push(['podcast',50])
  }catch{}
  const missing=awards.filter(a=>!earned.includes(a[0]))
  if(missing.length)await friendsGrant(db,id,day,missing,await eligible())

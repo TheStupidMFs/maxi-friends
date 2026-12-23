@@ -271,7 +271,7 @@ function press(){
 }
 async function boot(){
  if(!session){
-  $('loading').innerHTML='<h1>Design a post</h1><p>Turn an idea into six drafts and a shareable graphic. Start with three packs a month.</p><button class="primary" id="login">Sign in to create</button><p>Making a podcast? <a href="/studio/record/">Open MAXI Studio</a></p>'
+  $('loading').innerHTML='<h1>Design a post</h1><p>Turn an idea into six drafts and a shareable graphic. Start with three packs a month.</p><button class="primary" id="login">Sign in to create</button><p>Making a podcast? <a href="/studio/record/">Open Podcast</a></p>'
   $('login').onclick=login;return
  }
  state=await call()
