@@ -1,0 +1,42 @@
+#desk #welcome{display:block;background:linear-gradient(116deg,transparent 70%,#ffffff0a 70% 74%,transparent 74% 76%,#ffffff0d 76% 85%,transparent 85%),linear-gradient(115deg,#0c1f50,#174cd4);padding:clamp(18px,3vw,36px);border-radius:20px;color:white}
+#desk #welcome[hidden]{display:none}
+#desk .net-lead,#desk #net-search,#desk #net-tabs{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#desk #welcome h1{margin:0;font-size:clamp(26px,3vw,42px);line-height:1.04;letter-spacing:-.055em;color:white}
+#desk #welcome h1 span{color:#ffdc38}
+#desk #welcome button{white-space:nowrap;border:1px solid #ffffff70;border-radius:12px;background:#0c2675;color:white;font-weight:700;min-height:42px;padding:0 14px;cursor:pointer}
+#desk #net-search{margin:20px 0 0;padding:5px;background:white;border-radius:16px;max-width:680px;gap:0}
+#desk #net-search input{padding:0 12px;min-width:0;flex:1;background:transparent;font-size:16px;border:none;box-shadow:none;outline:none}
+#desk #net-search:focus-within{box-shadow:0 0 0 3px #79baff}
+#desk #net-search button{background:#ffda37;color:#132343}
+#desk #net-tabs{border-bottom:1px solid #dbe1ed;gap:0;margin:6px 0 22px}
+#desk #net-tabs a{font-weight:750;color:#54617a;font-size:15px;text-align:center;flex:1;padding:17px 0 14px;border-bottom:3px solid transparent;text-decoration:none}
+#desk #net-tabs a:is(:hover,[aria-current]){color:#123dbe;border-color:#214ed6}
+#desk #route>a{display:none}
+#desk #route h1{font-size:clamp(28px,3vw,38px)}
+#desk #results .net-list:has(.person),#desk .net-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:14px;background:none;border:none;overflow:visible}
+#desk .net-summary section,#desk :is(#results,#introductions) article.person{display:flex;flex-direction:column;align-items:stretch;gap:10px;background:white;border:1px solid #dde3ed;border-radius:17px;padding:18px;min-width:0;overflow-wrap:anywhere}
+#desk .person .profile-card{flex:0 0 auto;align-items:center}
+#desk .person .profile-card b{font-size:18px}
+#desk .person .actions{margin:auto 0 0;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start}
+#desk .person .actions .btn{font-size:13px;padding:9px 12px;min-height:38px}
+#desk .person .connect,#desk .net-summary .connect{background:none!important;text-align:left;font-size:13px!important;color:#1d47b4!important;border:none;padding:4px 0!important;min-height:30px}
+#desk .person em,#desk .person .needs{font-size:14px;line-height:1.45;color:#365478}
+#desk .tags{display:flex;gap:5px;flex-wrap:wrap}
+#desk .tags>*{background:#f0f4fa;color:#364967;padding:5px 9px;border-radius:7px;font-size:12px;font-weight:650}
+#desk .tags strong{color:#03634b;background:#dbf8ec}
+#desk .net-summary{margin:15px 0}
+#desk .net-summary h2,#desk .net-summary p{margin:0}
+#desk .net-summary h2{font-size:20px}
+#desk .net-summary :is(a,button){display:block}
+#desk .filters{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:700px){
+ #desk #net-tabs a{font-size:clamp(11px,3.15vw,14px);letter-spacing:-.04em;flex:auto}
+ #desk #welcome button{font-size:12px;padding:0 9px}
+ #desk #welcome h1{font-size:24px}
+ #desk #net-search input{padding:0 6px}
+ #desk #net-search{margin-top:14px}
+ #desk #introductions h2{font-size:19px}
+}
+#desk .peer-tools{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px}
+#desk .peer-tools .text-link{font-size:13px}
+#desk .build-paths+.extras{margin:20px 0}

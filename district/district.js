@@ -11,12 +11,12 @@ const profile=id=>btn('/people/'+id,'Profile')
 let mine,revision=0,q='',filter='',subject,toast,d,offset=0,tab='home'
 const routes={
  people:['Meet people','Find someone you want to know. Open their profile or send a handshake.'],
- jobs:['Find work','Browse open roles and view the details before you apply.'],
+ jobs:['Opportunities','Find a role, offer your services or recruit a teammate.'],
  talent:['Find talent','Search for a skill, review someone’s work and send a project pitch.'],
- build:['Build something','Choose where to start, from a rough idea to a team.'],
- projects:['Your activity','Review pitches, follow up on collaborations and manage completed work.'],
+ build:['Projects','See what people are building or invite them to help with your idea.'],
+ projects:['My Network','Manage connections, introductions and work you’ve done together.'],
  space:['My listing','Choose how you appear in the directory.'],
- discover:['Directory','Search across people, businesses, member spaces and open work.']
+ discover:['Search results','Narrow your search by category.']
 }
 const startLink=(href,label)=>`<a class="text-link" href="${e(href)}">${e(label)}</a>`
 const gather=(key,label,id='')=>`<button class="connect" data-gs="${key}" data-value="${Number(id)}">${e(label)}</button>`
@@ -31,14 +31,21 @@ function face(p,priority=false){
 $('desk').addEventListener('error',ev=>{if(ev.target.matches?.('.portrait img'))ev.target.remove()},true)
 function person(p,talent=false,preview=false,priority=false){
  const reason=matchReason(p)
- const bio=[p.specialty||p.headline,p.skills].filter(Boolean).join(' · ')
+ const skills=String(p.skills||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,3)
+ const state=d.available?.find(x=>x.id===p.id&&x.until_at>Date.now())
+ const project=mine?.projects?.find(x=>x.chat&&x.stage!=='closed'&&(x.sender===mine.id?x.recipient:x.sender)===p.id)
  const needs=p.needs||p.open
  return `<article class="person">
-  <a class="profile-card" href="/people/${Number(p.id)}">${face(p,priority)}<div><b>${e(p.name)}</b>
-   <span>${e(bio)}</span>${needs?'<span>Looking for · '+e(needs)+'</span>':''}
-   ${reason?'<em>'+e(reason)+'</em>':''}</div></a>
-  <div class="actions">${talent?pitch(p.id,p.name):'<button data-shake="'+Number(p.id)+'"></button>'}${preview?'<a href="/people/'+Number(p.id)+'">Profile</a>':''}</div>
- </article>`
+ <a class="profile-card" href="/people/${Number(p.id)}">${face(p,priority)}<div><b>${e(p.name)}</b><span>${e(p.specialty||p.headline||'View profile')}</span></div></a>
+ <div class="tags">${state?'<strong data-until="'+Number(state.until_at)+'">'+e(state.mode)+'</strong>':''}${skills.map(k=>'<span>'+e(k)+'</span>').join('')}</div>
+ ${needs?'<div class="needs">Looking for · '+e(needs)+'</div>':''}
+ ${reason?'<em>'+e(reason)+'</em>':''}
+ <div class="actions"><button data-shake="${Number(p.id)}"></button>${project?btn('/inbox/'+Number(project.chat),'Message'):pitch(p.id,p.name)}</div>
+ ${account?'<div class="peer-tools">'+gather('person','Connections & credits',p.id)+(p.headline||p.specialty?startLink('/boardroom/?kind=person&q='+encodeURIComponent(p.name),'Shortlist options'):'')+'</div>':''}</article>`
+}
+$('introductions').onclick=ev=>{
+ const b=ev.target.closest('[data-action="pitch"]')
+ if(b)openPitch(b.dataset.id,b.dataset.name)
 }
 function job(j){
  return `<a class="opportunity" href="/work/${Number(j.id)}"><div><small>${e(j.category)}</small><b>${e(j.title)}</b><span>${e(j.project)}</span>${j.match?.length?'<em>Matches · '+e(j.match.join(', '))+'</em>':''}</div><strong>View opening</strong></a>`
@@ -59,7 +66,7 @@ function activityBox(){
  const {incoming,active,sent}=activity(mine)
  const summary=[incoming.length&&incoming.length+' received',active.length&&active.length+' active',sent.length&&sent.length+' sent'].filter(Boolean).join(' · ')
  return `<section class="side-block member-box ${incoming.length?'needs-review':''}">${heading('Your activity','/profile','My profile')}<p>${e(summary||'New pitches and collaborations will appear here.')}</p>
- ${startLink('#projects',incoming.length?'Review pitches':'View activity')}
+ ${startLink('#projects',incoming.length?'Review pitches':'My Network')}
  <div class="minor-links">${gather('handshakes','Handshakes')}${startLink('/boardroom/?kind=saved','Shortlist')}</div></section>`
 }
 function projectSection(){
@@ -84,12 +91,12 @@ function home(){
  const matched=account&&people.some(p=>p.match.length)
  const rail=$('introductions')
  rail.innerHTML=people.length?`<div class="group-heading"><h2>${matched?'People you should meet':'People to meet'}</h2>
- <div class="intro-nav">${people.length>3?'<button id="shuffle">Shuffle</button>':''}${startLink('#people','See all')}</div></div>
+ <div class="intro-nav">${people.length>3?'<button id="shuffle">Shuffle</button>':''}${startLink('#people','All people')}</div></div>
  <div class="intro-rail" tabindex="0" aria-label="People to meet"></div>`:''
  const paint=()=>{
   const line=rail.querySelector('.intro-rail')
   if(!line)return
-  line.innerHTML=people.slice(0,9).map((p,i)=>person(p,false,true,i<3)).join('')
+  line.innerHTML=people.slice(0,3).map((p,i)=>person(p,false,true,i<3)).join('')
   line.scrollLeft=0
  }
  paint()
@@ -113,10 +120,10 @@ function home(){
 }
 function build(){
  root.innerHTML=`<div class="build-paths">
- <a href="/boiler/"><small>Boiler Room</small><b>Get feedback</b><span>Share an early idea and ask the community what needs work.</span></a>
+ <a href="/boiler/"><small>Boiler Room</small><b>Pitch an idea</b><span>Share an early idea and ask the community what needs work.</span></a>
  <a href="/boardroom/?kind=project"><small>Project directory</small><b>Join a project</b><span>See what’s in progress and request an introduction.</span></a>
  <a href="/teams"><small>Teams</small><b>Build a team</b><span>Find a group or bring your own collaborators together.</span></a></div>
- ${projectSection()}`
+ <div class="extras">${startLink('#talent','Find collaborators')}${startLink('/work','Post an opening')}</div>${projectSection()}`
  fillProjects(revision)
 }
 function message(t){clearTimeout(toast);$('error').hidden=false;$('error').textContent=t;toast=setTimeout(()=>$('error').hidden=true,4200)}
@@ -125,27 +132,49 @@ function suite(s){
 }
 function discover(){
  const talent=tab==='talent',jobs=tab==='jobs',people=tab==='people'
- const categories=jobs?['Jobs']:people?['People']:talent?['People','Businesses']:['All','People','Businesses','Spaces','Jobs']
+ const categories=jobs?['Jobs']:people?['People']:talent?['People','Businesses']:['All','People','Businesses','Spaces','Jobs','Projects']
  if(!categories.includes(filter))filter=categories[0]
  const show=k=>filter==='All'||filter===k
- const placeholder=people?'Search names, interests or skills':jobs?'Job title, project or category':talent?'Try video, design or a creator’s name':'Search people, studios and jobs'
+ const placeholder=tab==='discover'?'People, skills, jobs or projects':people?'Search names, interests or skills':jobs?'Job title, project or category':talent?'Try video, design or a creator’s name':'Search people, studios and jobs'
  const extras=people?startLink('/quick-find','Quick Find')+startLink('/teams','Explore teams'):
-   jobs?startLink('/work','Work board')+startLink('/work?tab=desk','My work')+resume():
+   jobs?startLink('/work','Jobs & hiring')+startLink('/work?tab=offers','Services')+startLink('#talent','Find talent')+startLink('/work?tab=desk','My work')+resume():
    talent?startLink('/work','Post a job in Work')+startLink('/work?tab=offers','Browse services'):
    startLink('#space','My listing')+startLink('/shift/#membership','Manage businesses')
  const empty=q?'No results for “'+e(q)+'”. '+startLink('#'+tab,'Clear search'):''
  let html=`<form id="find" role="search"><input type="search" name="query" maxlength="60" value="${e(q)}" aria-label="${e(placeholder)}" placeholder="${e(placeholder)}"><button class="btn">Search</button></form>
  <div class="tools">${categories.length>1?'<div class="filters">'+categories.map(k=>`<button data-action="filter" data-id="${k}" class="${k===filter?'active':''}" aria-pressed="${k===filter}">${k}</button>`).join('')+'</div>':''}<div class="extras">${extras}</div></div>`
  if(show('People')){
-  const rows=d.people.map(p=>person(p,talent))
+  const modes=['All people','Skill matches',...new Set((d.available||[]).filter(x=>x.until_at>Date.now()).map(x=>x.mode))]
+  const focus=new URLSearchParams(location.hash.split('?')[1]).get('focus')
+  const selected=modes.includes(focus)?focus:modes[0]
+  if(people)html+='<div class="filters">'+modes.map(k=>`<button data-action="focus" data-id="${e(k)}" aria-pressed="${k===selected}" class="${k===selected?'active':''}">${e(k)}</button>`).join('')+'</div>'
+  const rows=d.people.filter(p=>!people||selected===modes[0]||(selected===modes[1]?p.match?.length:d.available.some(x=>x.id===p.id&&x.mode===selected&&x.until_at>Date.now()))).map(p=>person(p,talent))
   const title=talent?'People to recruit':people?'People to meet':'People'
-  const results=heading(title)+list(rows,empty||'No public profiles yet. '+startLink('/quick-find','Try Quick Find'))
+  const results=heading(title)+list(rows,(selected!==modes[0]?'No matches here. '+startLink('#people','Show everyone'):empty)||'No public profiles yet. '+startLink('/quick-find','Try Quick Find'))
   html+=people&&!q?`<div class="feed"><section>${results}</section><aside id="status-list">${statuses(true)}</aside></div>`:results
  }
+ if(show('Projects'))html+=heading('Projects','#build','Browse projects')+list((d.listings||[]).map(x=>`<a class="idea" href="/boiler/?id=${Number(x.id)}"><div><b>${e(x.title)}</b><span>${e(x.summary||x.tag)}</span></div><strong>View</strong></a>`),d.listings?empty||'No listed projects yet.':'Project search is unavailable.')
  if(show('Jobs'))html+=heading('Open roles')+list(d.jobs.map(job),empty||'No openings yet. '+startLink('/work','Browse Work'))
  if(show('Businesses'))html+=tiles('Businesses',d.spaces.map(suite),empty||'No public businesses yet.')+(d.partial?'<p>Some ownership checks were unavailable.</p>':'')+(d.more?act('more',0,'Load more businesses'):'')
  if(show('Spaces'))html+=tiles('Member spaces',d.homes.map(suite),empty||'No listings here yet. '+btn('#space','Create a listing'))
  root.innerHTML=html
+}
+$('net-search').onsubmit=ev=>{
+ ev.preventDefault()
+ location.hash='discover?'+new URLSearchParams({q:ev.target.elements.q.value.trim()})
+}
+async function connections(v){
+ const {incoming,active,sent}=activity(mine)
+ root.insertAdjacentHTML('afterbegin',`<div class="net-summary"><section><h2>Handshakes</h2><div id="my-links">Checking requests…</div></section><section><h2>Saved people</h2><div id="my-saved">Checking shortlist…</div></section><section><h2>Collaborations</h2><p>${incoming.length} received · ${sent.length} sent</p><b>${active.length} active</b></section></div>`)
+ const [shakes,saved]=await Promise.allSettled([api('/gather/handshakes'),api('/boardroom/browse?kind=saved&offset=0')])
+ if(v!==revision||account!==token())return
+ const links=shakes.value?.links
+ const people=saved.value?.items?.filter(x=>x.kind==='person')
+ const connected=links?.filter(x=>x.state==='accepted')||[]
+ const pending=links?.filter(x=>x.state==='pending'&&x.sender!==mine.id)||[]
+ $('my-links').innerHTML=links?`<p>${connected.length} connected · ${pending.length} received</p>`+[...pending,...connected].slice(0,3).map(x=>gather('person',x.name,x.id)).join(' '):'Open Handshakes to check requests.'
+ $('my-saved').innerHTML=people?.length?people.slice(0,4).map(x=>startLink('/people/'+Number(x.id),x.title)).join(' '):startLink('/boardroom/?kind=person','Find people to save')
+ if(saved.value?.more)$('my-saved').innerHTML+='<p>Showing recent saves. Check the full shortlist for older entries.</p>'
 }
 function projects(){
  const records=mine.jobs.map(j=>{
@@ -187,7 +216,13 @@ async function load(){
  q=(params.get('q')||'').trim().slice(0,60)
  filter=params.get('type')||''
  $('introductions').replaceChildren()
- $('welcome').hidden=$('start').hidden=tab!=='home'
+ $('welcome').hidden=tab!=='home'
+ const section=({projects:'projects',space:'projects',build:'build',jobs:'jobs',talent:'jobs'})[tab]||'home'
+ for(const a of $('net-tabs').children){
+  if(a.hash==='#'+section)a.setAttribute('aria-current','page')
+  else a.removeAttribute('aria-current')
+ }
+ $('start').hidden=tab!=='home'
  $('route').hidden=tab==='home'
  $('route').querySelector('h1').textContent=routes[tab]?.[0]||''
  $('route').querySelector('p').textContent=routes[tab]?.[1]||''
@@ -200,16 +235,18 @@ async function load(){
   const privateView=['space','projects'].includes(tab)
   if(!account&&privateView){root.innerHTML=act('login',0,'Sign in to continue');return}
   if(tab==='build')return build()
-  const [self,data]=await Promise.all([account?get('me'):null,privateView?null:browse(q,v)])
+  const [self,data,board]=await Promise.all([account?get('me'):null,privateView?null:browse(q,v),
+   tab==='discover'&&(!filter||filter==='Projects'||filter==='All')?api('/boardroom/browse?kind=project&q='+encodeURIComponent(q)).catch(()=>null):null])
   if(v!==revision||account!==token())return
   mine=self
   if(tab==='projects'){
    projects()
+   connections(v)
    root.insertAdjacentHTML('afterbegin','<div class="extras">'+gather('handshakes','Handshakes')+gather('mine','Invites')+startLink('/boardroom/?kind=saved','My shortlist')+startLink('/inbox','Messages')+'</div>')
    return
   }
   if(tab==='space')return space()
-  d=data;offset=0
+  d=data;d.listings=board?.items;offset=0
   if(tab==='home')home()
   else discover()
   const target=Number(new URLSearchParams(location.search).get('pitch'))
@@ -220,8 +257,9 @@ async function load(){
  }catch(err){if(v===revision)root.innerHTML='<p>'+e(err instanceof TypeError||err.name==='TimeoutError'?'Unable to load Network. Check your connection and try again.':err.message)+'</p>'+act('retry',0,'Retry')}
  finally{if(v===revision)root.setAttribute('aria-busy','false')}
 }
-function find(query,category){
+function find(query,category,focus){
  const params=new URLSearchParams()
+ if(focus)params.set('focus',focus)
  if(query)params.set('q',query)
  if(category)params.set('type',category)
  const hash='#'+tab+(params.size?'?'+params:'')
@@ -269,6 +307,7 @@ root.onclick=async ev=>{
  if(!b)return
  const {action:a,id}=b.dataset;b.disabled=true
  try{
+  if(a==='focus')return find(q,'People',id)
   if(a==='login')return login()
   if(a==='filter'){return find(q,id)}
   if(a==='pitch')return openPitch(id,b.dataset.name)
@@ -291,12 +330,41 @@ root.onclick=async ev=>{
 function check(){if(account!==token()){root.replaceChildren();dialog.close();location.reload()}}
 setInterval(check,1200)
 addEventListener('pageshow',check)
-addEventListener('hashchange',()=>{dialog.close();window.scrollTo(0,0);load()})
+let positionTimer
+let y=history.state?.netY||0,restoring=true
+history.scrollRestoration='manual'
+addEventListener('scroll',()=>{
+ if(!restoring&&root.getAttribute('aria-busy')==='false'){
+  y=scrollY
+  clearTimeout(positionTimer)
+  positionTimer=setTimeout(remember,180)
+ }
+},{passive:true})
+function remember(){
+ clearTimeout(positionTimer)
+ if(!restoring&&history.state?.netY!==y)history.replaceState({...history.state,netY:y},'')
+}
+document.addEventListener('click',remember,true)
+document.addEventListener('submit',remember,true)
+addEventListener('pagehide',remember)
+async function enter(){
+ clearTimeout(positionTimer)
+ const target=history.state?.netY||0
+ const current=location.href
+ restoring=true
+ await load()
+ if(location.href!==current){restoring=false;return}
+ y=target
+ window.scrollTo(0,target)
+ restoring=false
+}
+addEventListener('hashchange',()=>{dialog.close();enter()})
 function updateStatus(){
  if(!$('status-list')||!d)return
  $('status-list').innerHTML=statuses(tab==='people')
 }
 setInterval(()=>{
+ for(const el of root.ownerDocument.querySelectorAll(".tags [data-until]"))if(+el.dataset.until<=Date.now())el.remove()
  if(!document.hidden&&d?.available?.some(x=>x.until_at<=Date.now())){
   d.available=d.available.filter(x=>x.until_at>Date.now())
   updateStatus()
@@ -314,4 +382,4 @@ document.querySelector('.gs-dialog')?.addEventListener('close',async()=>{
   if(v===revision&&token()===account){d.available=data.available;updateStatus()}
  }catch{}
 })
-load()
+enter()

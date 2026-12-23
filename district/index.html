@@ -8,30 +8,19 @@
 <link rel="stylesheet" href="/gather.css?v=living1">
 <link rel="stylesheet" href="/shift/desk.css">
 <link rel="stylesheet" href="./district.css?v=paths1"><link rel="stylesheet" href="/mobile.css?v=6"><link rel="stylesheet" href="/social.css?v=2"><link rel="stylesheet" href="/ui.css?v=clarity1">
-</head><body>
+<link rel="stylesheet" href="/wayfind.css?v=net1"><script defer src="/wayfind.js?v=net1"></script><link rel="stylesheet" href="./net.css?v=1"></head><body>
 <header class="bar"><a href="/" aria-label="Maxi Friends"><img width="108" src="/assets/maxi-wordmark.svg" alt="Maxi Friends"></a>
 <nav aria-label="Main navigation"><a href="/">Floor</a><a href="/markets/">Markets</a><a href="/live/">Live</a><a class="active" aria-current="page" href="/district/">Network</a><button type="button" data-more aria-haspopup="dialog">Menu</button></nav>
 <a id="identity" href="/shift/">MAXI HQ</a></header>
 <div class="live-mobile-nav"></div>
 <main id="desk">
-<header class="district" id="welcome">
-<div><h1>Network<span>.</span></h1><p>Meet collaborators and find work.</p>
- <div class="meet-actions"><button data-gs="handshakes">My handshakes</button><button data-gs="available">Set status</button><a href="/community/">MAXI Radar</a></div></div>
-</header>
-<section id="start" aria-labelledby="start-title"><div id="introductions"></div>
-<h2 id="start-title">Explore Network</h2>
-<nav class="paths" aria-label="Choose a goal">
-<a href="#people"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="31" cy="16" r="8" fill="#f8bc9a"/><path d="M19 40v-5a12 12 0 0 1 24 0v5z" fill="#5898ff"/><circle cx="17" cy="17" r="9" fill="#fffaf0"/><path d="M4 41v-5a13 13 0 0 1 26 0v5z" fill="#ffda33"/><path d="M13 18q4 5 8 0"/></svg>
-<strong>Meet people</strong><span>Connect over shared interests and skills.</span></a>
-<a href="#jobs"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 15V8h16v7" fill="none"/><rect x="4" y="14" width="40" height="27" rx="5" fill="#ffaf39"/><path d="M4 19q0-5 5-5h30q5 0 5 5v7q-20 6-40 0z" fill="#ffdc43"/><rect x="20" y="25" width="8" height="8" rx="1" fill="#fffaf1"/></svg>
-<strong>Find work</strong><span>See openings that fit what you do.</span></a>
-<a href="#talent"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m29 27 14 12-5 5-13-14z" fill="#ff6557"/><circle cx="19" cy="19" r="15" fill="#a8e3ff"/><path d="m19 8 3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#fff"/></svg>
-<strong>Find talent</strong><span>Search by skill and invite someone to a project.</span></a>
-<a href="#build"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m5 20 17 2 5 20-8-3-2-9-12-3z" fill="#ffcd2a"/><path d="M11 24Q20 6 43 5q0 22-19 32z" fill="#fffaf0"/><circle cx="30" cy="18" r="5" fill="#5098ff"/><path d="M12 31q-7 2-8 12 9-1 13-7z" fill="#ff7b46"/></svg>
-<strong>Build a team</strong><span>Test an idea, join a project or start a team.</span></a>
-</nav></section>
+<header id="welcome">
+<div class="net-lead"><h1>Find your next collaborator<span>.</span></h1><button data-gs="available">Set my status</button></div>
+<form id="net-search" role="search"><input name="q" maxlength="60" type="search" aria-label="Search Network" placeholder="People, skills, jobs or projects"><button>Search</button></form></header>
+<nav id="net-tabs" aria-label="Network sections"><a href="#home">Discover</a><a href="#jobs">Opportunities</a><a href="#build">Projects</a><a href="#projects">My Network</a></nav>
+<section id="start"><div id="introductions"></div></section>
 <header id="route" hidden><a href="#home">Network</a><h1></h1><p></p></header>
 <div id="results" aria-live="polite"></div><div hidden id="error" role="alert"></div>
-<dialog id="pitch" aria-labelledby="to"><form id="send"><small>New introduction</small><h2 id="to"></h2><label>Purpose<select name="kind"><option>Collaboration</option><option>Partnership</option><option>Recruitment</option></select></label><label>Project title<input required maxlength="80" name="title"></label><label>What do you have in mind?<textarea required name="description" maxlength="350"></textarea></label><p>Only the title, purpose and names can become public, after you both confirm completion. Arrange terms directly.</p><div class="inline"><button class="btn">Send pitch</button><button type="button" class="btn light" id="cancel">Cancel</button></div><output></output></form></dialog>
+<dialog id="pitch" aria-labelledby="to"><form id="send"><small>New introduction</small><h2 id="to"></h2><label>Purpose<select name="kind"><option>Collaboration</option><option>Partnership</option><option>Recruitment</option></select></label><label>Project title<input required maxlength="80" name="title"></label><label>What do you have in mind?<textarea required name="description" maxlength="350"></textarea></label><p>Accepting a pitch opens a conversation. Only the title, purpose and names can become public, after you both confirm completion. Arrange terms directly.</p><div class="inline"><button class="btn">Send pitch</button><button type="button" class="btn light" id="cancel">Cancel</button></div><output></output></form></dialog>
 </main>
-<script src="/account-guard.js?v=6"></script><script src="/network.js?v=member5"></script><script src="/gather.js?v=living1"></script><script type="module" src="./district.js?v=paths2"></script></body></html>
+<script src="/account-guard.js?v=6"></script><script src="/network.js?v=member5"></script><script src="/gather.js?v=living1"></script><script type="module" src="./district.js?v=net1"></script></body></html>

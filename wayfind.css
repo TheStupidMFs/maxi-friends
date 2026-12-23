@@ -1,0 +1,76 @@
+.mx-side,.mx-dock,.mx-fold{display:none}
+.mx-side,.mx-side *,.mx-top,.mx-top *,.mx-dock,.mx-dock *,.mx-drawer *{box-sizing:border-box}
+.mx-side,.mx-top,.mx-dock,.mx-drawer{font:14px/1.35 Arial,sans-serif;color:#111e37}
+.mx-page-nav .mx-replaced{display:none!important}
+.mx-page-nav .mx-headerbar:has(.mx-top) a[href="/"]:has(img){display:none!important}
+.mx-page-nav .mx-top{display:flex;align-items:center;gap:12px;min-width:0;flex:1;padding:0;background:transparent}
+.mx-page-nav body>.mx-top{padding:8px 4%;background:white;border-bottom:1px solid #e6ebf2}
+.mx-page-nav .mx-headerbar:has(.mx-top){height:auto;min-height:62px}
+.mx-page-nav .mx-headerbar :has(>.mx-top){display:flex;align-items:center;gap:10px}
+.mx-page-nav .mx-top .mx-title{font:800 18px Arial;letter-spacing:-.04em}
+.mx-page-nav button.mx-back,.mx-page-nav button.mx-fold,.sidebar button.mx-fold{margin:0;padding:0;min-width:36px;width:36px;min-height:40px;height:40px;border:0;border-radius:12px;background:transparent;color:#223151;cursor:pointer;align-items:center;justify-content:center}
+.mx-page-nav button.mx-back{display:inline-flex;flex-shrink:0}
+.mx-page-nav .mx-search{display:flex;align-items:center;max-width:460px;flex:1;min-width:0;background:#f2f4f7;border-radius:24px;margin:0;padding:0 12px;gap:8px;color:#52617b}
+.mx-page-nav .mx-search input{display:block;min-width:0;width:100%;height:40px;min-height:40px;font:14px Arial;color:#132345;background:none;border:0;padding:0;margin:0}
+.mx-search:focus-within{box-shadow:0 0 0 2px #2962dc}
+.mx-page-nav .mx-link,.mx-drawer .mx-link{display:flex;align-items:center;gap:12px;font:650 14px/1.3 Arial,sans-serif;background:transparent;color:#182237;text-decoration:none;margin:0;border:0;border-radius:11px;padding:9px 12px;min-height:40px;cursor:pointer;text-align:left;width:100%}
+.mx-page-nav :is(.mx-link,.mx-search,.mx-fold,.mx-back) svg,.sidebar button.mx-fold svg{display:block;width:20px;height:20px;flex:none;stroke:currentColor;fill:none}
+.mx-page-nav .mx-top .mx-link{width:40px;margin-left:auto;padding:10px;flex:none}
+.mx-top .mx-link span{display:none}
+.mx-page-nav .mx-link:hover,.mx-page-nav .mx-back:hover,body button.mx-fold:hover{background:#edf2ff;color:#113daf}
+.mx-page-nav .mx-link[aria-current]{background:#fff2b2;color:#121827}
+.mx-label{font:bold 10px Arial;color:#697487;letter-spacing:.13em;text-transform:uppercase;margin:19px 12px 6px;display:flex;align-items:center;gap:10px}
+.mx-label:after{content:'';height:1px;flex:1;background:#e4e7ec}
+.mx-drawer{width:min(400px,94vw);max-height:85dvh;border:0;border-radius:20px;padding:18px;background:white}
+.mx-close{font:bold 15px Arial;border:0;border-radius:10px;background:#ebf0ff;color:#163cad;padding:12px;cursor:pointer}
+.mx-drawer::backdrop{background:#10234488}
+@media screen and (min-width:921px){
+ .mx-page-nav{--railW:clamp(204px,17vw,244px)}
+ .mx-page-nav.mx-small{--railW:72px}
+ html.mx-page-nav body:not(.theater,.mf-popout,.studio-locked){margin-left:var(--railW)!important;width:auto;max-width:none}
+ .mx-page-nav body:not(.theater,.mf-popout,.studio-locked)>.mx-side{display:block;position:fixed;inset:0 auto 0 0;z-index:45;width:var(--railW);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:12px;background:#fff;border-right:1px solid #e3e7ef}
+ .mx-logo{display:flex;align-items:center;justify-content:space-between;padding:0 6px}
+ .mx-logo img{width:clamp(110px,10vw,146px);height:auto}
+ .mx-page-nav button.mx-fold,.sidebar button.mx-fold{display:flex;flex:none}
+ .sidebar button.mx-fold{position:absolute;top:12px;right:4px}
+ .mx-small .mx-side :is(.mx-link span,.mx-logo a){display:none}
+ .mx-small .mx-side .mx-link{justify-content:center}
+ .mx-small .mx-side .mx-label{font-size:0;margin:7px 4px;gap:0}
+ .mx-small .parity-shell:has(.sidebar){grid-template-columns:76px minmax(0,1fr)!important}
+ .mx-small .parity-shell .sidebar{width:76px!important;padding:6px!important;align-items:center}
+ .mx-small .sidebar button.mx-fold{position:static}
+ .mx-small .sidebar :is(.utility-label,.nav-section){display:none!important}
+ .mx-small .sidebar :is(.primary-nav,.utility-nav){width:58px!important}
+ .mx-small .sidebar :is(.primary-nav,.utility-nav) :is(a,button){font-size:0!important;justify-content:center!important;gap:0!important;padding-inline:4px!important}
+ .mx-small .sidebar :is(.primary-nav,.utility-nav) :is(a,button)>span:not(:has(svg),.maxi-nav-symbol){font-size:0!important}
+ .mx-small .sidebar img{max-width:48px}
+ .mx-small .sidebar>a,.mx-small .sidebar>button{max-width:60px}
+ .mx-page-nav body>.mx-top{display:none}
+}
+@media screen and (min-width:921px) and (max-width:1200px){
+ .mx-page-nav:not(.mx-small){--railW:178px}
+ .mx-page-nav .mx-side{padding-inline:7px!important}
+ .mx-page-nav .mx-side .mx-link{font-size:13px;gap:7px;padding-inline:8px}
+}
+@media screen and (min-width:1201px){
+ .mx-small .parity-shell:has(.discovery-rail){grid-template-columns:76px minmax(0,1fr) 330px!important}
+}
+@media screen and (max-width:920px){
+ .mx-page-nav body:not(.theater,.mf-popout){padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+ .mx-page-nav .mx-dock{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:80;background:white;border-top:1px solid #e3e8ef;padding:5px 3px calc(6px + env(safe-area-inset-bottom))}
+ .mx-page-nav .mx-dock .mx-link{font-size:11px;padding:6px 0;flex-direction:column;gap:5px}
+ .mx-page-nav .mx-top{gap:3px}
+ .mx-page-nav .mx-search{padding-inline:6px;gap:4px}
+ .mx-page-nav .mx-search input{font-size:16px}
+ .mx-page-nav .mx-search svg{display:none}
+ .mx-page-nav .mx-headerbar{gap:4px!important}
+ .mx-page-nav .mx-headerbar .mx-top .mx-link{display:none}
+ .mx-page-nav body>header:has(>button.mx-back) a:has(img){display:none}
+ .mx-page-nav body>header:has(>button.mx-back){gap:4px}
+}
+@media print{.mx-side,.mx-top,.mx-back,.mx-fold,.mx-dock{display:none!important}}
+@media(min-width:921px){
+ .mx-small .sidebar .maxi-live-nav strong{display:none}
+ .mx-page-nav #desk .stack{grid-template-columns:minmax(0,1fr)}
+ .mx-page-nav #desk .stack .stats,.mx-page-nav #desk .stack .row{flex-wrap:wrap}
+}
