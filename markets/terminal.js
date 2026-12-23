@@ -19,7 +19,7 @@ const stamp=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'
 const price=n=>'$'+Number(n.toPrecision(8)).toLocaleString('en-US',{maximumFractionDigits:14})
 const tone=v=>v>0?'gain':v<0?'loss':''
 const funding=v=>(v>0?'+':'')+v.toFixed(5)+'%'
-export function terminal({money,percent,escapeHtml:e,state,assetHref}){
+export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,assetHref}){
  const $=s=>document.querySelector(s),root=$('#research'),body=$('#tool-body'),params=new URLSearchParams(location.search)
  let syncRadar
  const dashboard=positioning(body)
@@ -148,7 +148,7 @@ export function terminal({money,percent,escapeHtml:e,state,assetHref}){
   if(!$('#metrics'))return
   $('#metrics').innerHTML=[coin,peer].map(get).filter(Boolean).map(r=>'<div><b>'+r.name+' · '+price(r.price)+'</b><small>'+money(r.oi,true)+' open interest</small><small>'+funding(r.funding)+' funding / h</small></div>').join('')
   const spot=state.assets.find(a=>a.symbol===coin)
-  $('.pair-actions').innerHTML='<button data-tool="alerts" data-coin="'+coin+'">Set '+coin+' alert</button>'+(spot?'<a href="'+assetHref(spot)+'">'+coin+' spot & discussion</a>':'')
+  $('.pair-actions').innerHTML='<button data-tool="alerts" data-coin="'+coin+'">Set '+coin+' alert</button>'+(spot?'<a href="'+assetHref(spot)+'">'+coin+' spot & discussion</a>'+swapButton(spot,true):'')
  }
  async function graph(){
   lastChart=Date.now()
