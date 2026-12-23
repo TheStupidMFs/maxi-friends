@@ -7,7 +7,7 @@
     <meta name="description" content="The crypto market, according to the Maxis. Live prices, watchlists, conversations and creators.">
 
     <link rel="preconnect" href="https://maxi-friends-beta.foolyonsol.workers.dev">
-    <link rel="modulepreload" href="/markets/markets.js?v=three">
+    <link rel="modulepreload" href="/markets/markets.js?v=av1">
     <link rel="modulepreload" href="/markets/stuck.js?v=3">
     <link rel="modulepreload" href="/markets/overview.js?v=1">
     <link rel="modulepreload" href="/markets/pools.js?v=r1">
@@ -30,6 +30,23 @@
 <link rel="stylesheet" href="/markets/tks.css?v=desk7">
 <link rel="stylesheet" href="/markets/workspace.css?v=3">
 <link rel="stylesheet" href="/markets/trading.css?v=claims1">
+<style>
+body button.av-open,.av-sheet a{display:inline-flex;justify-content:center;align-items:center;border:0;background:#1746cb;color:white;font:700 14px/1.3 system-ui;padding:10px 15px;border-radius:12px;min-height:44px;box-sizing:border-box;text-decoration:none;cursor:pointer;overflow-wrap:anywhere}
+body button.av-open.av-small{font-size:12px;padding:5px 10px;min-height:32px;margin:3px 0;background:#edf2ff;color:#163eac}
+body button.av-open:hover,.av-sheet a:hover{background:#102f91;color:white}
+.av-sheet{width:min(410px,94vw);max-height:90dvh;box-sizing:border-box;padding:23px;border:1px solid #e2e5ef;border-radius:22px;background:#fffdf7;color:#142241;font:15px/1.45 system-ui;overflow-wrap:anywhere;overscroll-behavior:contain}
+.av-sheet::backdrop{background:#07142c99}
+.av-sheet small{color:#1948c9;font-weight:bold}
+.av-sheet h2{margin:5px 0 16px;font-size:26px}
+.av-sheet code{display:block;background:#eff2fa;border-radius:9px;padding:10px;user-select:all}
+.av-sheet button{min-height:44px;border:none;color:#1746cb;background:none;font:700 14px system-ui;cursor:pointer;padding:6px}
+.av-sheet form{float:right}
+.av-sheet form button{width:44px;font-size:24px}
+.av-sheet p{font-size:14px;color:#465472}
+.av-sheet output{display:block;user-select:all}
+.av-links{display:grid;gap:8px}
+@media(pointer:coarse){body button.av-open.av-small{min-height:44px}}
+</style>
 <link rel="stylesheet" href="/wayfind.css?v=net1"><link rel="stylesheet" href="/experience.css?v=3"><script defer src="/wayfind.js?v=net1"></script><script defer src="/experience.js?v=4"></script><link rel="stylesheet" href="/together.css?v=4"><script defer src="/together.js?v=42"></script></head>
   <body>
     <header class="market-topbar">
@@ -126,7 +143,7 @@
         finally{clearTimeout(timer)}
       }
     }
-    Promise.all(['markets.js?v=three','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
+    Promise.all(['markets.js?v=av1','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
       .then(([app,coin,layout,pools])=>app.launch(coin,layout,pools,marketModule))
       .catch(()=>{
         document.querySelector('#freshness').innerHTML='Markets could not start. <a href="">Try again</a>'
