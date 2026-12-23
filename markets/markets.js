@@ -369,7 +369,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       const trend = asset.chainId ? null : trendBySymbol.get(asset.symbol)
       const attention = asset.chainId ? 'View room' : trend ? `${Number(trend.watcherCount || 0)} watching` : 'Quiet'
       const key = assetKey(asset), watching = state.watchlist.has(key), isPublic = state.publicWatchlist.has(key)
-      return `<tr><td class="asset-rank">${finite(asset.rank) ? asset.rank : '—'}</td><td><a class="asset-name" href="${assetHref(asset)}">${logo(asset)}<span><b>${escapeHtml(asset.name)}</b><small>${escapeHtml(asset.symbol)} ${escapeHtml(asset.chainId||"")}</small></span></a>${asset.chainId?contract(asset):""}</td><td><b>${money(asset.priceUsd)}</b></td><td class="${direction(asset.change1h)}">${percent(asset.change1h)}</td><td class="${direction(asset.change24h)}">${percent(asset.change24h)}</td><td class="${direction(asset.change7d)}">${percent(asset.change7d)}</td><td>${money(asset.marketCapUsd, true)}</td><td>${money(asset.volume24hUsd, true)}</td><td>${sparkline(asset.sparkline, `${asset.name} seven-day price shape`)}</td><td><span class="attention-pill${trend ? ' active' : ''}">${attention}</span></td><td><div class="watch-actions"><button type="button" class="watch-button ${watching ? 'active' : ''}" data-watch="${escapeHtml(key)}" aria-label="${watching ? 'Remove' : 'Add'} ${escapeHtml(asset.name)} ${watching ? 'from' : 'to'} watchlist" aria-pressed="${watching}">${watching ? '<i class="mi mi-saved" aria-hidden="true"></i>' : '<i class="mi mi-watch" aria-hidden="true"></i>'}</button>${watching ? `<button type="button" class="visibility-button ${isPublic ? 'active' : ''}" data-visibility="${escapeHtml(key)}" aria-label="${isPublic ? 'Hide' : 'Show'} ${escapeHtml(asset.name)} on your public profile" title="${isPublic ? 'Visible on your profile' : 'Private · click to show on profile'}">${isPublic ? '<i class="mi mi-eye" aria-hidden="true"></i>' : '<i class="mi mi-lock" aria-hidden="true"></i>'}</button>` : ''}</div></td></tr>`
+      return `<tr><td class="asset-rank">${finite(asset.rank) ? asset.rank : '—'}</td><td><a class="asset-name" href="${assetHref(asset)}">${logo(asset)}<span><b>${escapeHtml(asset.name)}</b><small>${escapeHtml(asset.symbol)} ${escapeHtml(asset.chainId||"")}</small></span></a>${asset.chainId?contract(asset):""}${swapButton(asset,true)}</td><td><b>${money(asset.priceUsd)}</b></td><td class="${direction(asset.change1h)}">${percent(asset.change1h)}</td><td class="${direction(asset.change24h)}">${percent(asset.change24h)}</td><td class="${direction(asset.change7d)}">${percent(asset.change7d)}</td><td>${money(asset.marketCapUsd, true)}</td><td>${money(asset.volume24hUsd, true)}</td><td>${sparkline(asset.sparkline, `${asset.name} seven-day price shape`)}</td><td><span class="attention-pill${trend ? ' active' : ''}">${attention}</span></td><td><div class="watch-actions"><button type="button" class="watch-button ${watching ? 'active' : ''}" data-watch="${escapeHtml(key)}" aria-label="${watching ? 'Remove' : 'Add'} ${escapeHtml(asset.name)} ${watching ? 'from' : 'to'} watchlist" aria-pressed="${watching}">${watching ? '<i class="mi mi-saved" aria-hidden="true"></i>' : '<i class="mi mi-watch" aria-hidden="true"></i>'}</button>${watching ? `<button type="button" class="visibility-button ${isPublic ? 'active' : ''}" data-visibility="${escapeHtml(key)}" aria-label="${isPublic ? 'Hide' : 'Show'} ${escapeHtml(asset.name)} on your public profile" title="${isPublic ? 'Visible on your profile' : 'Private · click to show on profile'}">${isPublic ? '<i class="mi mi-eye" aria-hidden="true"></i>' : '<i class="mi mi-lock" aria-hidden="true"></i>'}</button>` : ''}</div></td></tr>`
     }).join('')
     const table=$('.asset-table')
     let info=$('#results-note')
@@ -477,7 +477,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     node.hidden = false
     node.innerHTML = `<header><b>MEMECOINS & DEX ASSETS</b><span>${escapeHtml(state.dexAssets[0]?.source)} · $5K+ liquidity</span></header>${state.dexAssets.map((asset) => {
       const key = assetKey(asset), watching = state.watchlist.has(key), isPublic = state.publicWatchlist.has(key)
-      return `<article>${logo(asset)}<div><a href="${assetHref(asset)}"><b>${escapeHtml(asset.name)} <small>$${escapeHtml(asset.symbol)}</small></b></a>${contract(asset)}<span>${escapeHtml(asset.chainId)} · ${money(asset.priceUsd)} · ${money(asset.liquidityUsd, true)} liquidity</span></div><i class="${direction(asset.change24h)}">${percent(asset.change24h)}</i><button type="button" class="watch-button ${watching ? 'active' : ''}" data-watch="${escapeHtml(key)}" aria-label="${watching ? 'Remove from' : 'Add to'} watchlist">${watching ? '<i class="mi mi-saved" aria-hidden="true"></i>' : '<i class="mi mi-watch" aria-hidden="true"></i>'}</button>${watching ? `<button type="button" class="visibility-button ${isPublic ? 'active' : ''}" data-visibility="${escapeHtml(key)}" title="${isPublic ? 'Visible on your profile' : 'Private · click to show on profile'}">${isPublic ? '<i class="mi mi-eye" aria-hidden="true"></i>' : '<i class="mi mi-lock" aria-hidden="true"></i>'}</button>` : ''}</article>`
+      return `<article>${logo(asset)}<div><a href="${assetHref(asset)}"><b>${escapeHtml(asset.name)} <small>$${escapeHtml(asset.symbol)}</small></b></a>${contract(asset)}${swapButton(asset,true)}<span>${escapeHtml(asset.chainId)} · ${money(asset.priceUsd)} · ${money(asset.liquidityUsd, true)} liquidity</span></div><i class="${direction(asset.change24h)}">${percent(asset.change24h)}</i><button type="button" class="watch-button ${watching ? 'active' : ''}" data-watch="${escapeHtml(key)}" aria-label="${watching ? 'Remove from' : 'Add to'} watchlist">${watching ? '<i class="mi mi-saved" aria-hidden="true"></i>' : '<i class="mi mi-watch" aria-hidden="true"></i>'}</button>${watching ? `<button type="button" class="visibility-button ${isPublic ? 'active' : ''}" data-visibility="${escapeHtml(key)}" title="${isPublic ? 'Visible on your profile' : 'Private · click to show on profile'}">${isPublic ? '<i class="mi mi-eye" aria-hidden="true"></i>' : '<i class="mi mi-lock" aria-hidden="true"></i>'}</button>` : ''}</article>`
     }).join('')}<p>DEX assets are unverified. Confirm the contract address before relying on a listing.</p>`
   }
 
@@ -507,6 +507,92 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       return {assets:[...list.values()].sort((a,b)=>rank(a)-rank(b)||b.liquidityUsd-a.liquidityUsd).slice(0,20),source:'DEX Screener',updatedAt:new Date().toISOString()}
     }
   }
+  // Resolve only by exact DEX identity or a curated spot ID, never by ticker.
+  const solMint='So11111111111111111111111111111111111111112'
+  const usdcMint='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+  const evmNames=new Map([['ethereum','Ethereum'],['base','Base'],['polygon','Polygon']])
+  function swapTarget(asset){
+    const {chainId,tokenAddress:address,id}=asset
+    if(chainId){
+      if(chainId==='solana' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address||'')){
+        const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+        let value=0n
+        for(const c of address)value=value*58n+BigInt(alphabet.indexOf(c))
+        const size=address.match(/^1*/)[0].length+Math.ceil((value?value.toString(2).length:0)/8)
+        if(size===32&&value)return {network:'Solana',address}
+      }
+      if(evmNames.has(chainId)&&/^0x[0-9a-f]{40}$/i.test(address||'')&&!/^0x0{40}$/.test(address))
+        return {network:evmNames.get(chainId),address}
+      return
+    }
+    if(address)return
+    if(id==='solana')return {network:'Solana',address:solMint}
+    if(id==='usd-coin')return {network:'Solana',address:usdcMint}
+    if(id==='ethereum')return {network:'Ethereum',address:''}
+  }
+  function swapButton(asset,compact=false){
+    const target=swapTarget(asset)
+    if(!target)return ''
+    const label=escapeHtml(String(asset.symbol).slice(0,32))
+    return `<button type="button" class="av-open${compact?' av-small':''}" data-av="${target.network}" data-mint="${target.address}" data-symbol="${label}" aria-label="Swap ${label} on ${target.network} via AquaVaults">⇄ Swap${compact?'':' via AquaVaults'}</button>`
+  }
+  function showSwap(button){
+    const {av:network,mint,symbol}=button.dataset
+    const sol=network==='Solana'
+    const dialog=document.createElement('dialog')
+    dialog.className='av-sheet'
+    dialog.setAttribute('aria-label','Swap via AquaVaults')
+    dialog.innerHTML=`<form method="dialog"><button aria-label="Close">×</button></form>
+      <small>${escapeHtml(network)} · Spot swap</small><h2>Swap ${escapeHtml(symbol)}</h2>
+      ${mint?`<code>${escapeHtml(mint)}</code><button type="button" class="av-copy">Copy address</button>`:''}
+      <p>${sol?'If AquaVaults asks you to confirm a token, check its mint. If the pair changes, stop.':'Select '+escapeHtml(network)+' on AquaVaults, then '+(mint?'paste the contract above.':'choose native ETH.') } Confirm The Stupid MFs is selected and review fees before approving in your wallet.</p>
+      <div class="av-links"></div><p>On mobile, you can copy the link and open it in your wallet browser.</p>
+      <button class="av-copy-link">Copy swap link</button><output aria-live="polite"></output>`
+    const links=dialog.querySelector('.av-links')
+    const other=mint===solMint?usdcMint:solMint
+    function option(label,input,output){
+      const a=document.createElement('a')
+      const url=new URL(sol?'https://aquavaults.com/swap':'https://aquavaults.com/evm-swap')
+      url.searchParams.set('community','stupidmfs')
+      if(sol){
+        url.searchParams.set('inputMint',input)
+        url.searchParams.set('outputMint',output)
+      }
+      a.href=url.href
+      a.rel='noopener noreferrer'
+      a.target='_blank'
+      a.textContent=label+' ↗'
+      links.append(a)
+    }
+    if(sol){
+      const pair=other===solMint?'SOL':'USDC'
+      option(pair+' → '+symbol,other,mint)
+      option(symbol+' → '+pair,mint,other)
+      dialog.querySelector('.av-copy-link').textContent='Copy '+pair+' → '+symbol+' link'
+    }else option('Open AquaVaults',null,null)
+    function copy(btn,value){
+      btn.onclick=async()=>{
+        const status=dialog.querySelector('output')
+        try{await navigator.clipboard.writeText(value);status.textContent='Copied'}
+        catch{status.textContent=value}
+      }
+    }
+    if(mint)copy(dialog.querySelector('.av-copy'),mint)
+    copy(dialog.querySelector('.av-copy-link'),links.firstChild.href)
+    if(sol){
+      const reverse=dialog.querySelector('.av-copy-link').cloneNode()
+      reverse.textContent='Copy '+symbol+' → '+(other===solMint?'SOL':'USDC')+' link'
+      dialog.querySelector('output').before(reverse)
+      copy(reverse,links.lastChild.href)
+    }
+    document.body.append(dialog)
+    dialog.onclose=()=>dialog.remove()
+    dialog.showModal()
+  }
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('button.av-open')
+    if(button){event.stopPropagation();showSwap(button)}
+  },true)
   function contract(asset) {
     const address=asset.tokenAddress
     return `<button type="button" class="mf-copy" data-contract="${escapeHtml(address)}" title="${escapeHtml(address)}">Copy ${escapeHtml(address.slice(0,6))}…${escapeHtml(address.slice(-5))}</button>`
@@ -683,6 +769,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       expand.focus()
     }
     node.querySelector('.chart-heading').append(expand)
+    node.querySelector('.chart-heading').insertAdjacentHTML('beforeend',swapButton(asset))
     node.dataset.symbol=asset.symbol
     room(asset,community)
     if(asset.chainId&&asset.tokenAddress){
@@ -967,9 +1054,9 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         if(tab){nav.dataset.pending=tab.dataset.tool;$('#level-notice').textContent='Opening market tools…'}
       }
       nav.addEventListener('click',pendingTab)
-      marketModule('terminal.js?v=unified1').then(({terminal})=>{
+      marketModule('terminal.js?v=av1').then(({terminal})=>{
         nav.removeEventListener('click',pendingTab)
-        tools=terminal({money,percent,escapeHtml,state,assetHref})
+        tools=terminal({swapButton,money,percent,escapeHtml,state,assetHref})
         if(nav.dataset.pending)nav.querySelector('[data-tool="'+nav.dataset.pending+'"]')?.click()
         tools.filter(!!state.query.trim()||state.watchOnly)
       }).catch(()=>{
@@ -1010,6 +1097,15 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     const dex=new URLSearchParams(location.search).get('dex')
     const mint=isPilot(slug(),dex)?stuck.tokenAddress:dex?.split(':')[0]==='solana'?dex.split(':')[1]:null
     if(mint)marketModule('tks.js?v=desk8').then(m=>m.connect($('#asset-detail'),mint)).catch(()=>{})
+    if(mint){
+      const detail=$('#asset-detail')
+      const attach=()=>{
+        const panel=detail.querySelector('.tk-panel .tk-brand')
+        if(panel&&!panel.parentElement.querySelector('.av-open')&&state.activeAsset?.tokenAddress===mint)
+          panel.insertAdjacentHTML('afterend',swapButton(state.activeAsset))
+      }
+      new MutationObserver(attach).observe(detail,{childList:true,subtree:true})
+    }
     const watches=loadWatchlist()
     let opening
     if(isPilot(slug(),dex)){
@@ -1020,6 +1116,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       node.textContent='Opening $STUCK…'
       opening=marketModule('coin.js?v=desk7').then(({mountCoin})=>{
         mountCoin({node,asset:state.activeAsset,state,watches,api,escapeHtml,money,percent,toast,contract,introduce})
+        node.querySelector('.cp-chart-title')?.insertAdjacentHTML('beforeend',swapButton(stuck))
       }).catch(()=>{
         node.innerHTML='<p>Could not open this market. <a href="/markets/">Back to Markets</a></p>'
       })
