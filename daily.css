@@ -1,0 +1,126 @@
+/* Daily shortcuts, personal calendar and recording lobby */
+body dialog.mf-menu.tf-menu{background:#fffefa!important;padding:16px 16px max(20px,env(safe-area-inset-bottom));max-height:88dvh}
+body dialog.mf-menu.tf-menu>form:first-child{position:static!important;inset:auto!important;margin:0!important;background:none!important;padding:6px 0!important;transform:none!important}
+body dialog.tf-menu.mf-menu h2{color:#122242;font:850 24px/1.15 system-ui}
+body dialog.tf-menu.mf-menu .tf-links:not([hidden]){gap:10px;margin:14px 0}
+body dialog.tf-menu.mf-menu .tf-links>details{grid-column:1/-1;border-bottom:1px solid #e1e5ee;padding:0 0 6px;margin:0}
+body dialog.tf-menu .tf-links summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;min-height:42px;color:#142449;font:750 15px system-ui}
+body dialog.tf-menu .tf-links summary::after{content:'＋'}
+body dialog.tf-menu .tf-links details[open] summary:after{content:'−'}
+body dialog.tf-menu .tf-links summary::-webkit-details-marker{display:none}
+body dialog.mf-menu.tf-menu .tf-links details>a{font:650 14px system-ui;min-height:46px;padding:6px 2px;border:0;box-shadow:none;background:transparent;color:#172547}
+body dialog.mf-menu.tf-menu .tf-links details>a:hover{background:#eef2ff}
+body dialog.mf-menu.tf-menu .tf-links details svg{background:#eef2ff;color:#1946bc}
+body dialog.mf-menu.tf-menu .tf-links>a{box-shadow:none;border:0;min-height:44px;justify-content:flex-start;padding:10px;font:750 14px system-ui;gap:5px;background:#eef3ff}
+body dialog.mf-menu.tf-menu .tf-links>a:nth-child(-n+2){display:grid;grid-template-columns:auto 1fr;padding:12px 10px;gap:7px;background:#ffdf40}
+body dialog.mf-menu.tf-menu .tf-links>a:nth-child(2){background:#1b45c8;color:white}
+body dialog.mf-menu.tf-menu .tf-links>a strong{grid-column:1/-1;font:800 17px/1.2 system-ui;overflow-wrap:anywhere;color:inherit}
+body dialog.mf-menu.tf-menu .tf-links>a:nth-child(2) svg{background:#ffffff20}
+body dialog.mf-menu.tf-menu .tf-links>a svg{width:18px;height:18px;padding:5px}
+body .tf-choices a.tf-offer{background:#162859;color:white;border-color:#162859}
+body .tf-choices .tf-offer svg{stroke:#162859}
+body .tf-choices .tf-offer small{display:none}
+body .tf-choices .tf-offer strong{font:inherit}
+body .tf-choices a:nth-child(7){background:#def2fe}
+body dialog.day-form,body .day-form *,.dy-today *,.dy-rewards *{box-sizing:border-box}
+body dialog.day-form{width:min(430px,100%);max-width:100%;max-height:94dvh;margin:auto;padding:20px;background:white;color:#111e42;border:0;border-radius:24px;overflow:auto;box-shadow:0 20px 80px #10224934;overscroll-behavior:contain}
+body .day-form::backdrop{background:#08153388;backdrop-filter:blur(5px)}
+@media(max-width:600px){body dialog.day-form{margin:auto auto 0;border-radius:24px 24px 0 0;padding:18px 15px max(18px,env(safe-area-inset-bottom))}}
+body .day-form form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0;background:white;padding:0;position:static}
+body .day-form strong{font:800 22px system-ui}
+body .day-form label{display:block;margin:0;color:#142442;font:700 13px system-ui;min-width:0}
+body .day-form :is(input,select){display:block;width:100%;min-width:0;max-width:100%;margin:5px 0 0;min-height:46px;font:550 16px system-ui;padding:8px;border-radius:12px;background:#f8f9fc;color:#142442;border:1px solid #dbe1ee}
+body .day-form input::-webkit-date-and-time-value{text-align:left}
+body .dy-row,body .dy-chips,body .dy-targets{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:0}
+.dy-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body .day-form button,body .dy-today button{background:#eff3ff;color:#173eb4;border:0;font:750 13px/1.2 system-ui;min-height:40px;cursor:pointer;padding:9px 11px;border-radius:12px;margin:0;width:auto}
+body .dy-kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#eaeef6;padding:4px;border-radius:14px}
+body .dy-kinds button,body .mx-page .dy-kinds button.mx-btn{padding:4px 0;min-width:0;font:750 12px system-ui;min-height:42px}
+body .day-form button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #15234320;color:#111f40}
+body .day-form button.dy-primary{background:#1943cc;color:white;font-size:15px;min-height:48px}
+body .day-form #planClose{font-size:22px;width:40px;padding:0}
+body .day-form #planDelete,body .day-form [role=alert]{color:#ae3121}
+.day-form [role=alert]:empty{display:none}
+body .day-form .dy-note{font:550 12px/1.5 system-ui;color:#586479;margin:0}
+body .dy-toast{position:fixed;bottom:calc(98px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:2147483000;background:#0f2048;color:white;max-width:90vw;padding:14px 20px;border-radius:18px;font:700 14px system-ui;width:max-content;text-decoration:none;overflow-wrap:anywhere;box-shadow:0 9px 32px #06152b33}
+body .dy-win{background:#ffdb36;color:#0d193b;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.dy-win{animation:dy-pop .55s both}@keyframes dy-pop{0%{opacity:0;transform:translate(-50%,24px) scale(.7)}65%{transform:translate(-50%,-5px) scale(1.06)}}}
+body .mx-page .dy-quick{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;background:linear-gradient(120deg,#112555,#1a49d8);padding:16px;color:white;border-radius:18px;margin:10px 0}
+body .mx-page .dy-quick strong{display:block;font:800 18px system-ui}
+body .mx-page .dy-quick small{color:#e4ebff;font:600 12px system-ui}
+body .mx-page .dy-quick>div small{color:#ffdf36;font:800 10px system-ui;letter-spacing:1px}
+body .mx-page .dy-quick>:is(.dy-kinds,small){grid-column:1/-1}
+body .mx-page .dy-quick .dy-kinds{background:#ffffff22}
+body .mx-page .dy-quick .dy-kinds button.mx-btn{color:#112555;background:#fff;border:0}
+body .bell .dy-today{padding:12px 14px 4px;background:#fff;display:grid;gap:7px}
+body .dy-rewards{display:grid;gap:12px;margin:0 0 16px}
+body .bell .dy-today a.dy-wallet,body #missions .dy-wallet{display:grid;gap:6px;background:linear-gradient(120deg,#132a97,#1b50e7);color:white;border-radius:18px;position:relative;isolation:isolate;overflow:hidden;padding:16px;text-decoration:none;font:750 14px system-ui}
+.dy-wallet:before{content:'';position:absolute;inset:0;background:repeating-conic-gradient(from 8deg at 82% 40%,#fff1 0deg 10deg,transparent 10deg 25deg);mask-image:linear-gradient(90deg,transparent 20%,black);z-index:-2}
+body .dy-wallet .coins{position:absolute;right:1%;top:0;width:36%;height:78%;z-index:-1;fill:initial;stroke:none}
+body .dy-wallet span{color:#ffe052;font:850 11px system-ui;letter-spacing:1.3px}
+body .dy-wallet b{font:850 40px/1 system-ui;letter-spacing:-1.6px}
+body .dy-wallet strong{color:white;font:750 13px system-ui}
+body .dy-wallet progress,body .dy-rewards progress,body .pod-day progress{display:block;appearance:none;width:100%;height:8px;border:0;margin:4px 0;border-radius:8px;overflow:hidden;background:#e6eaf4}
+body :is(.dy-rewards,.dy-wallet,.pod-day) progress::-webkit-progress-bar{background:#e6eaf4}
+body :is(.dy-rewards,.dy-wallet,.pod-day) progress::-webkit-progress-value{background:#1947cb;border-radius:10px}
+body .dy-wallet progress::-webkit-progress-bar{background:#5271e8}
+body .dy-wallet progress::-webkit-progress-value{background:#ffdf35}
+body .dy-today .dy-row a{display:grid;flex:1;min-width:0;gap:3px;padding:5px 0;color:#14254b;font:750 14px system-ui}
+body .dy-today .dy-row span{color:#526386;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:550 12px system-ui}
+body .dy-track{display:flex;gap:5px;margin:20px 0 4px}
+.dy-track i{height:9px;flex:1;border-radius:10px;background:#e8edfa}
+.dy-track .filled{background:#1a4cdd}
+body #missions .dy-task{border-bottom:1px solid #e0e6f2;min-height:54px;margin:0;flex-wrap:nowrap;font-size:14px}
+body #missions .dy-task strong{font-size:13px;white-space:nowrap}
+.dy-done strong{color:#04775f}
+.dy-done strong:before{content:'✓ '}
+body #missions .dy-targets button{flex:1;padding:7px 2px;font-size:13px}
+body #missions .dy-targets [aria-pressed=true]{background:#ffdf41;color:#172544}
+body #missions .dy-pass{display:grid;gap:14px;overflow-wrap:anywhere;background:repeating-radial-gradient(ellipse 70% 100% at 100% 150%,transparent 0 10px,#ffffff33 11px 12px,transparent 13px 15px),linear-gradient(110deg,#034b42,#008766);padding:22px;color:white;border-radius:18px}
+body #missions .dy-pass[data-finish=Rose]{background:linear-gradient(120deg,#761639,#c32b5a)}
+body #missions .dy-pass[data-finish=Cobalt]{background:linear-gradient(120deg,#0d215a,#1657ee)}
+body #missions .dy-pass strong{font:850 25px system-ui}
+body #missions .dy-pass small{font:800 12px system-ui;letter-spacing:1.4px;color:#fff}
+body #missions h3{margin:0}
+body #missions .dy-row{font-size:13px}
+body #app:has(.pod-day){max-width:780px;margin:auto;padding:22px 16px 130px}
+body .pod-day{font:600 14px/1.45 system-ui;color:#101e41}
+body #app .pod-day h1{font:850 clamp(25px,7vw,36px)/1.15 system-ui;letter-spacing:-1.4px;margin:0}
+.pod-day .pod-tools{position:relative;z-index:2;margin:0;padding:0;border:0;background:none}
+.pod-tools summary{font:750 14px system-ui;cursor:pointer;padding:12px;color:#183da4;background:#eaf0ff;border-radius:12px}
+body #app .pod-tools nav{position:absolute;display:grid;grid-template-columns:1fr;top:100%;right:0;gap:3px;padding:8px;margin:4px 0;width:190px;background:white;border-radius:16px;box-shadow:0 8px 36px #071b4a36}
+body #app .pod-tools nav a{padding:9px;text-align:left;font:700 14px system-ui}
+body #app .pod-day .pod-card{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 85% 28%,#264eb5,transparent 58%),#101f45;color:white;border:0;border-radius:22px;margin:16px 0 12px;padding:clamp(16px,4vw,26px)}
+.pod-card .mic{position:absolute;top:6px;right:1%;width:35%;height:65%;z-index:-1}
+body #app .pod-card h2{color:white;font:italic 900 clamp(30px,8vw,52px)/1.05 system-ui;letter-spacing:-1.6px;margin:10px 0}
+body #app .pod-card p,body #challenge p{font:500 13px/1.45 system-ui;color:#e0eaff;max-width:65%;margin:8px 0}
+body #app .pod-card small,body #app #challenge small{font:800 11px system-ui;letter-spacing:1.4px;color:#ffe43b}
+.pod-buttons,.pod-tabs{display:flex;gap:7px;margin-top:16px}
+body #app .pod-buttons button{flex:1;min-width:0;font:800 14px system-ui;padding:10px 4px;border-radius:13px;min-height:46px}
+body #app #plan-pod{background:#ffffff22;border:1px solid #ffffff66;color:white}
+.pod-day>.dy-row{font-size:13px}
+.pod-day>small{color:#5e6d87;font:550 12px system-ui}
+.pod-tabs{padding:4px;background:#e7ebf4;border-radius:14px;margin-bottom:12px}
+body #app .pod-tabs button{flex:1;min-width:0;font:750 13px system-ui;background:none;border:0;color:#596580;padding:10px 0;border-radius:11px}
+body #app .pod-tabs button[aria-pressed=true]{background:white;color:#132444;box-shadow:0 1px 5px #111e4a1c}
+body #app .pod-day article{font:600 14px system-ui;background:white;padding:16px;border-radius:16px;margin:8px 0 16px;overflow-wrap:anywhere}
+.pod-day article b{display:block;margin-top:5px}
+.pod-day article div{flex:1;min-width:0}
+body #app .pod-day article button{padding:8px;font-size:13px}
+body #app #challenge{margin:20px 0;background:#122554;color:white;border-radius:18px;padding:20px;scroll-margin:90px}
+body #app #challenge h2{font:850 26px system-ui;letter-spacing:-1px;margin:8px 0;color:white}
+body #app #challenge p{max-width:100%}
+body #app #challenge :is(button,a){display:inline-block;background:#ffdc35;border:0;padding:12px;border-radius:12px;font:800 14px system-ui;color:#132247;margin:9px 0}
+body #app #challenge label{color:white}
+body #app #challenge select{width:100%;color:#102048;background:white}
+@media(max-width:370px){body .day-form .dy-chips button{font-size:12px;padding:7px}body dialog.mf-menu.tf-menu .tf-links>a{font-size:13px;padding-inline:7px}body #app .pod-card h2{font-size:26px}body .pod-day>.dy-row{font-size:12px}}
+body dialog.tf-menu .tf-links details>summary:after{content:""!important}
+body dialog.mf-menu.tf-menu .tf-links details>a:nth-child(n){justify-content:flex-start;gap:11px;box-shadow:none;background:transparent!important;border:0}
+body dialog.mf-menu.tf-menu .tf-links details>a:nth-child(n):hover{background:#eef2ff!important}
+body .dy-wallet .coins{height:59%;top:2%}
+body .day-form form{border:none;box-shadow:none}
+body #missions .dy-rewards .dy-unlock{width:100%;background:#ffdd39;color:#122145;font-weight:800}
+body .mx-page .dy-quick{margin:12px auto;width:calc(100% - 24px);box-sizing:border-box}
+body .tf-choices a.tf-offer:after{content:'';color:white}
+body #app .pod-day #pod0 article button{flex:none}
+@media(max-width:440px){body #app:has(.pod-day){padding-inline:10px}body .mx-page .dy-quick{padding:12px}}

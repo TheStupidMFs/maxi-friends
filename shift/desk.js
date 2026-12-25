@@ -83,6 +83,7 @@ function bank(desk){
  const next=ranks.find(([n])=>n>state.total)
  const receipt=entry=>{
   const [kind,item]=entry.split('/')
+  if(kind==='activity')return 'Activity · '+entry.split('/').slice(2).join(' ').replaceAll('_',' ')
   if(kind==='closet')return cosmetics.find(c=>c.key===item)?.title||'Profile design'
   if(kind==='item')return desk.catalogue.find(c=>c.key===item)?.name||'Store item'
   return ({referral:'Member referral',punch:'Morning Shift',style:item+' card',award:'Bounty won',reserve:'Bounty reserved',refund:'Bounty refunded'})[kind]||'MAXI Bucks'
@@ -176,7 +177,7 @@ async function load(current){
   }
   $('cash').hidden=false;$('cash').textContent=amount(state.balance)+''
   if(state.active&&!state.award){const claimed=await request('claim',{});if(v!==version)return;state=claimed;$('cash').textContent=amount(state.balance)+''}
-  if(key==='missions'){root.replaceChildren();return}
+  if(key==='missions'){root.replaceChildren();window.dispatchEvent(new Event('mf-bank'));return}
   if(key==='bank'||key==='store'){
    const d=await request('hq')
    if(v!==version)return
@@ -213,6 +214,8 @@ root.onclick=async ev=>{
  try{
   const {style,accept,remove}=b.dataset
   if(style){
+   const cost={jade:125,rose:75,cobalt:25}[style]
+   if(cost&&!state.styles.includes(style)&&!confirm('Spend '+cost+' MAXI Bucks on the '+style+' ID?'))return
    const result=await request('style',{theme:style})
    await load(result)
   }else if(accept||remove){

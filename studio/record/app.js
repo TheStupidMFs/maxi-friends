@@ -1,3 +1,6 @@
+import {mic} from '/daily-art.js?v=1'
+import {edit,plans,when} from '/daily-plans.js?v=1'
+import {challenge} from '/pass-mic.js?v=1'
 import {crosspost} from '/crosspost.js'
 import {list,persist,read,erase,connect,drive} from './files.js'
 import {mix,preview,recorder} from './media.js'
@@ -43,7 +46,7 @@ async function home(){
   return green(r.by)
  }
  if(!session){
-  root.innerHTML='<h1>Record a podcast</h1><p>Host with MAXI+ or a verified Stupid MFs NFT. Invite guests, record up to 60 minutes and save to your device or Google Drive.</p>'+btn('login','Sign in','primary')+'<p><a href="/membership/">View membership options</a> · <a href="/studio/">Design a post</a></p>'
+  root.innerHTML='<section class="pod-day"><h1>Podcast studio</h1><section class="pod-card">'+mic(true)+'<small>MAXI AUDIO</small><h2>Ready to roll?</h2><p>Private audio or video with up to 3 guests.</p></section></section><p>Host with MAXI+ or a verified Stupid MFs NFT. Invite guests, record up to 60 minutes and save to your device or Google Drive.</p>'+btn('login','Sign in','primary')+'<p><a href="/membership/">View membership options</a> · <a href="/studio/">Design a post</a></p>'
   on('login',login);return
  }
  user=await call('home')
@@ -51,18 +54,35 @@ async function home(){
  let local=[]
  try{local=await list(user.id)}catch{say('Browser recovery storage unavailable.')}
  const left=Math.ceil(user.left/60000)
- root.innerHTML=`<h1>Podcast</h1><nav><a href="/studio/">Create</a><a aria-current="page" href="/studio/record/">Record</a><a href="#recent">Library</a><a href="/studio/#brand">Brand kit</a><a href="/studio/#week">Planner</a><a href="/studio/#insights">Insights</a><a href="/studio/#press">Media kit</a></nav>
- <div class="hero"><div class="tag">PRIVATE ROOM</div><h2>Record a podcast</h2><p>Your recording stays on your device unless you choose Drive. Invite up to three guests.</p>
- ${user.busy?'<p>Close your other room to begin.</p>':left?btn('new','New session','gold'):'<p>Time used. Resets on the first of the month (UTC).</p>'}
- <p>${left} of 60 minutes left this month</p><progress aria-label="Recording time remaining" value="${user.left}" max="3600000"></progress></div>
- <div class="tf-wrap"><a href="/district/#talent?q=podcast">Find guests</a><a href="/calendar">Calendar</a><a href="/studio/?design=podcast">Create promo</a></div>
- <div class="row"><h2 id="recent">Recent sessions</h2>${btn('publish','Link an episode')}</div>
- <p>Drafts stay in this browser on this device. Download a copy before clearing site data.</p>
+ root.innerHTML=`<section class="pod-day">
+ <div class="dy-row"><h1>Podcast studio</h1><details class="pod-tools"><summary>Tools</summary><nav><a href="/studio/">Create</a><a aria-current="page" href="/studio/record/">Record</a><a href="#recent">Library</a><a href="/studio/#brand">Brand kit</a><a href="/studio/#week">Planner</a><a href="/studio/#insights">Insights</a><a href="/studio/#press">Media kit</a></nav></details></div>
+ <section class="pod-card">${mic(true)}<small>MAXI AUDIO</small><h2>Ready to roll?</h2><p>Private audio or video with up to 3 guests. Save locally or to Google Drive.</p>
+ <div class="pod-buttons">${user.busy?'<p>Close your other room to begin.</p>':left?btn('new','New session','gold'):'<p>Time used. Resets on the first of the month (UTC).</p>'}
+ ${btn('plan-pod','＋ Schedule')}</div></section>
+ <div class="dy-row"><b>${left} of 60 min left this month</b><a href="/calendar">Calendar</a></div>
+ <progress aria-label="Recording time remaining" value="${user.left}" max="3600000"></progress>
+ <small>Time starts when you open a room. Scheduling is free.</small>
+ <div class="pod-tabs" id="recent">${['Upcoming','Drafts','Published'].map((t,i)=>btn('podtab'+i,t)).join('')}</div>
+ <div id="pod0"></div><div id="pod1" hidden><p>Drafts stay on this device. Download a copy before clearing site data.</p>
  ${local.map((t,i)=>'<div class="line"><b>'+esc(t.title)+'<small>'+new Date(t.created).toLocaleString()+' · '+(t.done?'Local draft':'Interrupted · recovery may be incomplete')+'</small></b>'+btn('read'+i,'Open')+btn('del'+i,'Delete','danger')+'</div>').join('')}
- ${user.episodes.map((e,i)=>'<div class="line"><b>'+esc(e.title)+'<small>Public episode</small></b><a href="?episode='+e.id+'">View</a>'+btn('hide'+i,'Unpublish')+'</div>').join('')}
- ${local.length||user.episodes.length?'':'<article>Your local recordings and linked episodes will appear here.</article>'}`
+ ${local.length?'':'<article>No local drafts yet.</article>'}</div>
+ <div id="pod2" hidden>${btn('publish','Link an episode')}${user.episodes.map((e,i)=>'<div class="line"><b>'+esc(e.title)+'<small>Public episode</small></b><a href="?episode='+e.id+'">View</a>'+btn('hide'+i,'Unpublish')+'</div>').join('')}
+ </div>
+ <h3>Studio shortcuts</h3><div class="tf-wrap"><a href="/district/#talent?q=podcast">Find guests</a><a href="/studio/?design=podcast">Make a promo</a><a href="/shift/#missions">15 min · 50 XP once daily</a></div>
+ <section id="challenge"></section></section>`
+ const select=i=>{
+  for(let k=0;k<3;k++){
+   $('podtab'+k).setAttribute('aria-pressed',i===k)
+   $('pod'+k).hidden=i!==k
+  }
+ }
+ for(let k=0;k<3;k++)on('podtab'+k,()=>select(k))
+ select(location.hash==='#recent'?1:0)
  if(location.hash==='#recent')$('recent').scrollIntoView({block:'center'})
  if($('new'))on('new',setup)
+ on('plan-pod',()=>edit(user.id,{type:'Podcast'}))
+ upcoming()
+ challenge($('challenge'),user,session)
  on('publish',publish)
  local.forEach((t,i)=>{
   on('read'+i,async()=>{const blobs=await read(t.id);if(!blobs.length)throw Error('No recoverable recording.');take=t;parts=blobs;handoff()})
@@ -70,6 +90,18 @@ async function home(){
  })
  user.episodes.forEach((e,i)=>on('hide'+i,async()=>{if(confirm('Remove this public episode page?')){await call('remove',{id:e.id});await home()}}))
 }
+function upcoming(){
+ const host=$('pod0')
+ if(!host||!user||session!==token())return
+ const upcoming=plans(user.id).filter(x=>x.type==='Podcast'&&x.at>Date.now()-3600000)
+ host.innerHTML=upcoming.map((x,i)=>'<article class="dy-row"><div><small>'+esc(when(x))+'</small><b>'+esc(x.title)+'</b></div>'+btn('editplan'+i,'Edit')+($('new')?btn('startplan'+i,'Set up','gold'):'')+'</article>').join('')||'<article>Nothing scheduled yet. <a href="/calendar">See all plans</a></article>'
+ upcoming.forEach((x,i)=>{
+  on('editplan'+i,()=>edit(user.id,{original:x}))
+  if($('new'))on('startplan'+i,()=>{setup();$('title').value=x.title;$('title').oninput()})
+ })
+}
+addEventListener('mf-plans',()=>{if($('pod0')){upcoming();$('podtab0').click()}})
+addEventListener('storage',upcoming)
 function setup(){
  driveScript()
  root.innerHTML=back+`<h1>New session</h1><div class="grid"><article>
@@ -260,6 +292,10 @@ function handoff(){
  objectURL=URL.createObjectURL(blob)
  const tag=take.audio?'audio':'video'
  root.innerHTML=back+'<h1>Save your recording</h1><div class="grid"><div><'+tag+' id="play" controls playsinline src="'+objectURL+'"></'+tag+'><p>'+esc(filename)+' · '+(blob.size/1e6).toFixed(1)+' MB · Private</p></div><article><h3>'+esc(take.title)+'</h3><p class="warn" id="saved">'+(storageFailed?'Browser recovery failed. Download now.':'Keep this tab open until you have saved a copy.')+'</p><a id="download" class="primary wide" href="'+objectURL+'" download="'+esc(filename)+'">Download recording</a>'+btn('upload',saveDrive?'Confirm Google Drive upload':'Save to Google Drive',saveDrive?'gold wide':'wide')+'<div class="row">'+btn('edit','Edit clips')+btn('public','Link an episode')+'</div></article></div><div id="markers"></div>'
+ const next=document.createElement('button')
+ next.textContent='Schedule the next episode'
+ next.onclick=()=>edit(user.id,{type:'Podcast',title:take.title})
+ $('markers').before(next)
  markers()
  $('download').onclick=()=>$('saved').textContent='Check your downloads before leaving.'
  on('upload',async()=>{
@@ -348,7 +384,8 @@ async function episode(id){
 }
 home().catch(e=>{
  if(!invite&&!new URLSearchParams(location.search).has('episode')&&e.message==='Host with MAXI+ or a verified Stupid MFs NFT.'){
-  root.innerHTML='<h1>Record a podcast</h1><p>Host up to four people for 60 minutes a month with MAXI+ or a verified Stupid MFs NFT. Save recordings to your device or Google Drive.</p><a class="primary" href="/membership/">View membership options</a><p>Joining as a guest? Open the invitation link from your host.</p><a href="/studio/">Back to Brand tools</a>'
+  root.innerHTML='<section class="pod-day"><h1>Podcast studio</h1><section class="pod-card">'+mic(true)+'<small>MAXI AUDIO</small><h2>Ready to roll?</h2><p>Private audio or video with up to 3 guests.</p></section></section><p>Host up to four people for 60 minutes a month with MAXI+ or a verified Stupid MFs NFT. Save recordings to your device or Google Drive.</p><a class="primary" href="/membership/">View membership options</a><p>Joining as a guest? Open the invitation link from your host.</p><a href="/studio/">Back to Brand tools</a>'
+  root.insertAdjacentHTML('beforeend','<p><a href="/calendar#add">Plan an event</a></p>')
   return
  }
  root.innerHTML=back+'<h1>Podcast</h1><p>'+esc(e instanceof TypeError?'We couldn’t load the studio. Check your connection and try again.':e.message)+'</p>'+btn('retry','Try again','primary')+' <a href="/membership/">My membership</a>'

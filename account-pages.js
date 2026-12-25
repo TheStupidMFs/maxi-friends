@@ -1,3 +1,4 @@
+import {plans,edit,exportURL} from './daily-plans.js?v=1'
 // My Account runs in the same session and React tree as the Floor.
 import { agenda, dayString, eventFile, notificationPath, stamp, rights } from './account-data.js?v=ticket2'
 
@@ -957,7 +958,35 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
       until = new Date(year, month + 1, 1)
     const d = useData('/calendar?from=' + dayString(from) + '&to=' + dayString(until), 60000)
     const teams = useData('/activity/pulse', 60000)
-    const all = agenda(d.data?.events, teams.data?.events)
+    const identity=useData('/shift/state', 300000)
+    const owner=identity.data?.person?.id
+    const [,redraw]=state(0)
+    effect(()=>{
+      function update(e){
+        redraw(n=>n+1)
+        if(e.detail>0){
+          const date=new Date(e.detail)
+          move(date);select(dayString(date));pick('All');setMode('Agenda')
+        }
+      }
+      window.addEventListener('mf-plans',update)
+      window.addEventListener('storage',update)
+      const add=()=>{
+       if(owner&&location.hash==='#add'){
+        history.replaceState(null,'',location.pathname+location.search)
+        edit(owner)
+       }
+      }
+      add()
+      window.addEventListener('hashchange',add)
+      return ()=>{
+        window.removeEventListener('mf-plans',update)
+        window.removeEventListener('storage',update)
+        window.removeEventListener('hashchange',add)
+      }
+    },[owner])
+    const mine=plans(owner)
+    const all = [...agenda(d.data?.events, teams.data?.events),...mine].sort((a,b)=>a.key.localeCompare(b.key)||Number(a.start)-Number(b.start))
     const today = dayString(new Date())
     const items = all.filter((x) => tab === 'All' || x.source === tab)
     const thisMonth = dayString(first).slice(0, 7)
@@ -981,7 +1010,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
         div('dateBox', small(date.toLocaleDateString([], { weekday: 'short' })), b(date.getDate())),
         div(
           'grow',
-          small([x.teamName || 'MAXI', x.type].filter(Boolean).join(' · ')),
+          small([x.source==='Mine'?'My plan':x.teamName || 'MAXI', x.type].filter(Boolean).join(' · ')),
           h('h3', null, x.title),
           b(
             x.display +
@@ -991,15 +1020,18 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
           x.description && p(x.description),
           div(
             'buttons',
+            x.source==='Mine' && btn('Edit',()=>edit(owner,{original:x})),
+            x.source==='Mine' && x.type==='Podcast' && link('Studio','/studio/record/'),
+            x.source==='Mine' && x.type==='Stream' && link('Studio','/creator-studio/'),
             !x.unsure &&
               h(
                 'a',
                 {
                   className: 'mx-btn mx-soft',
                   download: x.uid + '.ics',
-                  href: 'data:text/calendar;charset=utf-8,' + encodeURIComponent(eventFile(x)),
+                  href: exportURL(x),
                 },
-                'Add to calendar',
+                x.source==='Mine'?'Export .ics':'Add to calendar',
               ),
             /^https:\/\//i.test(x.eventUrl || '') &&
               h(
@@ -1017,7 +1049,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
       head(
         'date',
         'Calendar',
-        'MAXI and upcoming team events',
+        'Your plans, MAXI and team events',
         tool(
           'refresh',
           'Refresh events',
@@ -1028,8 +1060,14 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
           d.loading || teams.loading,
         ),
       ),
+      h('section',{className:'dy-quick'},
+        h('div',null,small('MY PLANS'),h('strong',null,selected?new Date(selected+'T12:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}):'Plan your next move')),
+        btn('+ Add event',()=>edit(owner,{day:selected}),'mx-yellow',{disabled:!owner}),
+        h('div',{className:'dy-kinds'},...['Podcast','Stream','Meetup','Focus'].map(type=>btn(type,()=>edit(owner,{type,day:selected}),'mx-soft',{key:type,disabled:!owner}))),
+        identity.error && feedback(identity),
+        small('Private to this browser · Export a plan for offline reminders')),
       tabs('Calendar view', ['Month','Agenda'], mode, (next)=>{setMode(next);select('')}),
-      tabs('Event source', ['All', 'MAXI', 'Teams'], tab, pick),
+      tabs('Event source', ['All', 'Mine', 'MAXI', 'Teams'], tab, pick),
       div(
         'month',
         div(
@@ -1075,8 +1113,8 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
             ? btn('Show all', () => select(''))
             : small(filtered.length + (filtered.length === 1 ? ' event' : ' events')),
         ),
-        tab !== 'Teams' && feedback(d),
-        tab !== 'MAXI' && feedback(teams),
+        tab !== 'Mine' && tab !== 'Teams' && feedback(d),
+        tab !== 'Mine' && tab !== 'MAXI' && feedback(teams),
         filtered.length
           ? filtered.map(event)
           : !d.loading &&

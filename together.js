@@ -19,7 +19,7 @@ const icons={
  Messages:'M3 4h18v14H8l-5 4zM7 9h10M7 13h6',Notifications:'M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 21h4',Rewards:'M12 3l3 6 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',
  Account:'M12 3a5 5 0 1 0 .01 0M3 21a9 7 0 0 1 18 0',Create:'M12 4v16M4 12h16'
 }
-const pages=[['Home','/','The Floor'],['Markets','/markets/'],['Live','/live/'],['Network','/district/'],['Podcast','/studio/record/'],['Brand','/studio/','My Brand'],['Messages','/inbox'],['Notifications','/alerts'],['Rewards','/shift/'],['Account']]
+const pages=[['Home','/','The Floor'],['Markets','/markets/'],['Live','/live/'],['Network','/district/'],['Podcast','/studio/record/'],['Brand','/studio/','My Brand'],['Messages','/inbox'],['Notifications','/alerts'],['Rewards','/shift/#missions'],['Account'],['Calendar','/calendar']]
 function action([key,url,name],small=false){
  const label=small&&key==='Home'?'Home':small&&key==='Account'?'Me':name||key
  const a=url?link('',url):btn('',key==='Create'?create:()=>one('.mf-menu')?one('.tf-account-trigger,[data-more]')?.click():location.assign('/profile'))
@@ -44,10 +44,11 @@ function create(){
  head.append(make('strong','Create'),close)
  for(const [name,url,icon] of [
   ['Write a post','/?compose=1','Brand'],['Go live','/creator-studio/','Live'],
-  ['Start a team chat','/groups/?new=1','Messages'],['Design a graphic','/studio/','Art'],
+  ['Add event','/calendar#add','Calendar'],['Start a team chat','/groups/?new=1','Messages'],['Design a graphic','/studio/','Art'],
   ['Start a podcast','/studio/record/','Podcast'],['Pitch an idea','/boiler/','Idea']
  ]){
   const a=link('',url)
+  if(icon==='Calendar'&&route()==='/calendar')a.onclick=()=>d.close()
   a.append(glyph(icon),make('span',name))
   grid.append(a)
  }
@@ -55,7 +56,7 @@ function create(){
  offer.className='tf-offer'
  copy.append(make('strong','Share an offer'),make('small','Services, guides & 1-on-1 sessions'))
  offer.append(glyph('Communities'),copy)
- d.append(head,offer,grid)
+ grid.append(offer);d.append(head,grid)
  d.onclick=e=>{if(e.target===d&&!d.matches(':hover'))d.close()}
  d.onclose=()=>d.remove();document.body.append(d);d.showModal()
 }
@@ -151,12 +152,28 @@ function accountPanel(){
  one('h2',menu).textContent='Me'
  menu.setAttribute('aria-label','Account')
  const panel=make('div','','tf-links')
- for(const pair of [['My profile','/profile'],['Messages','/inbox'],['My work','/work?tab=desk'],['My teams','/communities/?view=mine'],['Notifications','/alerts'],['Live','/live/'],['Podcast','/studio/record/'],['My Brand','/studio/'],['Dashboard','/desk/'],['Rewards','/shift/'],['Membership','/membership/'],['Calendar','/calendar'],['Wallet & access','/wallet'],['Help','/support/']]){
-  const a=link(...pair)
-  const key=({'My work':'Communities','My teams':'Network','My profile':'Account','My Brand':'Brand',Membership:'Rewards','Wallet & access':'Wallet'})[pair[0]]||pair[0]
-  a.prepend(glyph(key))
-  panel.append(a)
+ const groups=[
+  ['', [['Rewards','/shift/#missions'],['Calendar','/calendar'],['My profile','/profile'],['Messages','/inbox']]],
+  ['Creator tools',[['Podcast','/studio/record/'],['My Brand','/studio/'],['Live','/live/'],['Dashboard','/desk/']]],
+  ['Work & community',[['My work','/work?tab=desk'],['My teams','/communities/?view=mine'],['Notifications','/alerts']]],
+  ['Account',[['Membership','/membership/'],['Wallet & access','/wallet'],['Help','/support/']]]
+ ]
+ for(const [title,items] of groups){
+  const parent=title?make('details'):panel
+  if(title){parent.open=title==='Creator tools';parent.append(make('summary',title));panel.append(parent)}
+  for(const pair of items){
+   const a=link(...pair)
+   const key=({'My work':'Communities','My teams':'Network','My profile':'Account','My Brand':'Brand',Membership:'Rewards','Wallet & access':'Wallet'})[pair[0]]||pair[0]
+   a.prepend(glyph(key))
+   if(['Rewards','Calendar'].includes(key))a.append(make('strong',key==='Rewards'?'Daily missions':'My plans','dy-'+key))
+   parent.append(a)
+  }
  }
+
+ new MutationObserver(()=>{
+  const exit=one('form .mf-exit',menu)
+  if(exit)panel.lastElementChild.append(exit)
+ }).observe(one('form',menu),{childList:true,subtree:true})
  const search=one('.v6tools input',menu)
  if(search){search.placeholder='Find any tool';search.addEventListener('input',()=>{panel.hidden=!!search.value.trim()});menu.addEventListener('close',()=>panel.hidden=false)}
  one('nav',menu).before(panel);menu.classList.add('tf-menu')
@@ -263,32 +280,40 @@ async function missions(){
  const r=await MF.api('/shift/activity',{checkPodcast:['/studio/record','/shift'].includes(route())})
  if(account()!==session||!r.tasks)return
  const count=r.tasks.filter(t=>t.done).length
+ window.mfDailyActivity=r;window.dispatchEvent(new CustomEvent('mf-activity',{detail:r}))
  window.tfMissionCount=count;const title=one('.tf-mission-link')
  if(title)title.textContent='Missions '+count+'/3'
  const box=one('#missions')
  if(!box)return
  const line=make('div','','tf-line')
  line.append(make('strong',rank(r.xp)+' · '+r.xp+' XP'),link('Spend MAXI Bucks','/shift/#store'))
- box.replaceChildren(line,make('h2','Daily missions · '+count+'/3'),make('p','+'+r.bucks+' activity Bucks today · Resets at midnight Pacific'))
+ const rewards=make('div','','dy-rewards')
+ box.replaceChildren(rewards,line,make('h2','Daily missions · '+count+'/3'),make('p','+'+r.bucks+' activity Bucks today · Resets at midnight Pacific'))
  for(const t of r.tasks){
   const row=make('div','','tf-line')
-  row.append(link(t.label,t.url),make('strong',t.done?'Done':'+'+t.xp+' XP'));box.append(row)
+  row.classList.add('dy-task');if(t.done)row.classList.add('dy-done');row.append(link(t.label,t.url),make('strong',t.done?'Done':'+'+t.xp+' XP'));box.append(row)
  }
  if(r.flash){
   const special=make('div','','tf-line')
   special.append(link('Flash · '+r.flash.label,r.flash.url),make('strong',r.flash.done?'Done':'+30 XP by '+new Date(r.flash.until).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})))
   box.append(special)
  }
+ const track=make('div','','dy-track')
+ for(let i=0;i<4;i++)track.append(make('i','',i<r.progress?'filled':''))
+ box.append(track)
  box.append(make('p','Weekly challenge · '+Math.min(r.progress||0,4)+'/4 daily sets for 100 XP.'))
  box.append(make('small','Complete all three for 25 extra XP. MAXI+ and verified NFT holders also earn up to 200 activity Bucks per day. Clock-in is separate.'))
  const d=make('details')
  d.append(make('summary','Event, recording and streaming rewards'),make('p','RSVP to a community event, then enter the host code in the first hour for 25 XP once a day. Host a recorded podcast for 15 minutes for 50 XP. A public broadcast earns 50 or 100 XP after 30 or 60 verified live samples, with viewers in at least five. First qualifying session of each type per Pacific day.'))
  box.append(d)
+ box.append(link('Pass the Mic · Team challenge','/studio/record/#challenge'))
  }catch{const box=one('#missions');if(box)box.textContent='Missions unavailable. Your existing balance is unchanged by this display.'}
  finally{pending=false}
 }
 function init(){
+ const css=make('link');css.rel='stylesheet';css.href='/daily.css?v=1';document.head.append(css)
  accountPanel();mount();teams()
+ import('/daily.js?v=1').then(m=>m.start()).catch(()=>{})
  if(route()==='/shift'&&account()){
   const box=make('section','Checking daily missions…','tf-box');box.id='missions'
   one('#desk .sections')?.after(box)
