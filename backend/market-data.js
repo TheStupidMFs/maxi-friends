@@ -29,7 +29,7 @@ const CURATED_ASSETS = [
 
 export async function handleMarketDataRoute(request, url, env, cors, helpers) {
   if(url.pathname==='/market/radar' && request.method==='GET'){
-    try{return helpers.json(await radar(),200,cors)}catch{return helpers.json({success:false,error:'Position sample unavailable.'},503,cors)}
+    try{return helpers.json(await radar(env.DB),200,cors)}catch{return helpers.json({success:false,error:'Position sample unavailable.'},503,cors)}
   }
   if(url.pathname==='/market/pool' && request.method==='GET'){
     const {json}=helpers

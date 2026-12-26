@@ -55,7 +55,7 @@ export function heat(levels,mark){
  return bins
 }
 function map(levels,mark){
- if(!levels.length)return '<p>No liquidation prices reported for this sample.</p>'
+ if(!Array.isArray(levels)||!levels.length)return '<p>No liquidation prices reported for this sample.</p>'
  const bins=heat(levels,mark)
  return '<div class="levels-map">'+['−20% or lower','−20 to −5%','−5 to 0%','0 to +5%','+5 to +20%','+20% or higher'].map((label,i)=>'<div style="--size:'+percent(bins[i]/Math.max(...bins,1))+'"><span>'+label+'</span><b>'+usd(bins[i])+'</b></div>').join('')+'</div><small>Open position value grouped by estimated liquidation distance from the mark. Estimates can move. These are not executed liquidations.</small>'
 }
@@ -77,7 +77,7 @@ export function radar(el,rows,coin,info){
   box.innerHTML='<h3>Floor outlook · 24h</h3>'+(v?'<div class="moodline"><b>'+percent(v.rising/v.total)+' bullish</b><b>'+percent(v.flat/v.total)+' neutral</b><b>'+percent(v.falling/v.total)+' bearish</b></div><small>'+v.total+' members · most recent vote per account in 24h</small>':'<small>'+(loading?'Checking polls…':opinion?'Waiting for 3 distinct member votes on this ticker.':'Poll data unavailable.')+'</small>')+
    '<h3>Trader positions</h3>'+(snapshot?'<small>'+(snapshot.stale||failed?'Delayed · ':'')+snapshot.accounts+' accounts checked · '+new Date(snapshot.at).toLocaleString()+'</small>':loading?'<p>Checking public positions…</p>':'<p>Sample unavailable. Retry with the refresh button.</p>')+
    (x?'<div class="composition"><b>'+percent(ratio)+' long</b><b>'+percent(1-ratio)+' short</b></div><div class="position-bar" style="--ratio:'+percent(ratio)+'"></div><small>'+usd(x.long)+' long · '+usd(x.short)+' short by open position value</small><h3>Liquidation map · '+r.name+'</h3><small>Mark $'+r.price+'</small>'+map(x.levels,r.price):snapshot?'<p>No '+r.name+' positions in the sample.</p>':'')+
-   (snapshot?'<details><summary>How the sample works</summary><p>From the first 100 public Hyperliquid leaderboard entries, take up to five with positive monthly and lifetime P&amp;L, ranked by monthly dollar P&amp;L. '+snapshot.accounts+' of '+snapshot.selected+' returned current data at capture. This small sample can change and does not represent all traders. Floor votes count people. Positions measure dollars.</p></details><div class="exposures">'+snapshot.items.filter(z=>rows.some(y=>y.name===z.coin)).slice(0,6).map(z=>'<button data-market="'+esc(z.coin)+'">'+esc(z.coin)+'</button>').join('')+'</div>':'')
+   (snapshot?'<details><summary>How the sample works</summary><p>From the first '+(snapshot.sample===500?500:100)+' public Hyperliquid leaderboard entries, take up to '+(snapshot.limit===15?15:5)+' with positive monthly and lifetime P&amp;L, ranked by monthly dollar P&amp;L. '+snapshot.accounts+' of '+snapshot.selected+' returned current data at capture. This small sample can change and does not represent all traders. Floor votes count people. Positions measure dollars.</p></details><div class="exposures">'+snapshot.items.filter(z=>rows.some(y=>y.name===z.coin)).slice(0,6).map(z=>'<button data-market="'+esc(z.coin)+'">'+esc(z.coin)+'</button>').join('')+'</div>':'')
  }
  function choose(){
   const url=new URL(location.href)

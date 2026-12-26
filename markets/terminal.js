@@ -1,5 +1,6 @@
-import {positioning} from './positioning.js?v=p8'
-import {radar} from './radar.js?v=cream1'
+import {solanaDesk} from './solana.js?v=2'
+import {positioning} from './positioning.js?v=sol1'
+import {radar} from './radar.js?v=sol1'
 import {markets,returns,checkLevels} from './metrics.js?v=t1'
 
 async function info(type,params={}){
@@ -23,8 +24,9 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
  const $=s=>document.querySelector(s),root=$('#research'),body=$('#tool-body'),params=new URLSearchParams(location.search)
  let syncRadar
  const dashboard=positioning(body)
- const tabs=['overview','tks','pulse','radar','spot','perps','compare','alerts']
- let tab=tabs.includes(params.get('tool'))?params.get('tool'):params.has('search')||params.has('watchlist')?'spot':'overview'
+ const desk=solanaDesk({body,state,money,percent,escapeHtml:e,assetHref})
+ const tabs=['solana','overview','tks','pulse','radar','spot','perps','compare','alerts']
+ let tab=tabs.includes(params.get('tool'))?params.get('tool'):params.has('search')||params.has('watchlist')?'spot':'solana'
  let coin=params.get('coin')||'SOL',peer=params.get('vs')||(coin==='BTC'?'ETH':'BTC'),range=['24H','7D','30D'].includes(params.get('range'))?params.get('range'):'24H'
  let rows=[],last=0,loading=false,failed=false,sort='volume',query='',limit=8,version=0,levels=read(),blocked=false
  const get=n=>rows.find(r=>r.name===n)
@@ -41,11 +43,11 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
   levels=data;badge();return true
  }
  function switchTo(next,name){
-  if(name&&get(name)){coin=name;if(coin===peer)peer=coin==='BTC'?'ETH':'BTC'}
+  if(name&&(get(name)||['SOL','BTC','ETH'].includes(name))){coin=name;if(coin===peer)peer=coin==='BTC'?'ETH':'BTC'}
   tab=next
   const url=new URL(location.href)
   for(const k of ['tool','coin','vs','range'])url.searchParams.delete(k)
-  if(tab!=='overview')url.searchParams.set('tool',tab)
+  if(tab!=='solana')url.searchParams.set('tool',tab)
   if(['alerts','compare','radar'].includes(tab))url.searchParams.set('coin',coin)
   history.replaceState(null,'',url)
   render()
@@ -61,6 +63,7 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
   for(const b of root.querySelectorAll('#tool-nav button'))b.setAttribute('aria-pressed',String(b.dataset.tool===tab))
   badge()
   if(blocked)return
+  if(tab==='solana'){desk.show(rows,failed,last);return}
   if(tab==='tks'){
    if(!body.querySelector('.tk-directory')){
     body.innerHTML='<section class="tk-directory">Checking TKS markets…</section>'
@@ -202,13 +205,14 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
    const next=checkLevels(levels,rows,last)
    if(next.some((l,i)=>l!==levels[i]))save(next)
    if(initial)render()
+   else if(tab==='solana'&&!blocked)desk.show(rows,failed,last)
    else if(tab==='pulse'&&!blocked)dashboard.show(rows,failed)
    else{
     if(tab==='compare'&&$('#graph')&&!blocked&&Date.now()-lastChart>300000&&!$('#graph').contains(document.activeElement))graph()
     if(tab==='radar'&&!blocked)syncRadar?.(rows,force)
     rank();pulse();metrics();current();list()
    }
-  }catch{failed=true;if(!rows.length||tab==='pulse')render();else{pulse();list()}}
+  }catch{failed=true;if(!rows.length||tab==='pulse'||tab==='solana')render();else{pulse();list()}}
   finally{
    loading=false
    if($('#reload'))$('#reload').textContent=status()+' · Refresh'
@@ -217,6 +221,15 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
  root.onclick=ev=>{
   const b=ev.target.closest('button')
   if(!b)return
+  if(b.id==='more-tools'){
+   $('#other-tools').hidden=!$('#other-tools').hidden
+   b.setAttribute('aria-expanded',String(!$('#other-tools').hidden))
+  }
+  if(b.id==='saved-coins')$('#watchlist-filter').click()
+  if(b.id==='discover-pools'){
+   if(tab!=='solana')switchTo('solana')
+   $('#sd-discover').scrollIntoView({block:'start'})
+  }
   if(b.dataset.tool){
    switchTo(b.dataset.tool,b.dataset.coin)
    if(b.dataset.coin)root.scrollIntoView({block:'start'})
@@ -230,6 +243,10 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
  window.addEventListener('storage',ev=>{if(!ev.key||ev.key===key){levels=read();list();badge()}})
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>55000)refresh()})
  let lastChart=0
+ if($('#other-tools [data-tool="'+tab+'"]')){
+  $('#other-tools').hidden=false
+  $('#more-tools').setAttribute('aria-expanded','true')
+ }
  render();refresh()
  setInterval(refresh,60000)
  return {filter(value){
@@ -237,6 +254,7 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
    blocked=value
    render()
    if(!blocked&&!last)refresh()
-  }else metrics()
+  }else if(!blocked&&tab==='solana')desk.renderTokens()
+  else metrics()
  }}
 }

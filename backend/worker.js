@@ -25,6 +25,7 @@ import {socket as audioSocket} from './season-voice.js'
 import {community,refreshCommunity} from './community.js'
 import {gather,runGather} from "./gather.js"
 import {observe} from './health.js'
+import {sampleMarkets} from './radar.js'
 import {ownedArtwork} from './collectibles.js'
 import {floorReview,floorImage} from './floor-tools.js'
 import { maintainStreams } from './live-only.js'
@@ -111,6 +112,9 @@ export default {
       return
     }
     const work = Promise.all([
+      event.cron==='*/10 * * * *' && sampleMarkets(env.DB,event.scheduledTime)
+        .then(()=>observe('market-sampling',null))
+        .catch(()=>observe('market-sampling','sample-unavailable')),
       processMerch({...env,MERCH_PAYOUTS:'off'}).catch(()=>console.warn('Merch update deferred')),
       refreshClaimPayments(env,{ctx,ensureNotificationTables}).catch(()=>console.warn('Claim payment refresh failed')),
       expireMail(env).catch(()=>console.warn('Email cleanup failed')),

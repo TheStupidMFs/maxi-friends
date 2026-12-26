@@ -432,7 +432,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       sessionStorage.setItem('mf.pendingWatch',key)
       return signIn(location.pathname+location.search)
     }
-    const asset = [...state.assets, ...state.dexAssets, ...state.activeAsset?[state.activeAsset]:[]].find((item) => assetKey(item) === key) || state.watchItems.get(key) || { assetKey: key, symbol: key, name: key }
+    const asset = [...state.assets, ...state.dexAssets, ...state.discovery||[], ...state.activeAsset?[state.activeAsset]:[]].find((item) => assetKey(item) === key) || state.watchItems.get(key) || { assetKey: key, symbol: key, name: key }
     const watching = !state.watchlist.has(key)
     try {
       await api('/market/watchlist', { method: 'POST', body: JSON.stringify({ assetKey: key, symbol: asset.symbol, name: asset.name, chainId: asset.chainId, tokenAddress: asset.tokenAddress, image: asset.image, watching, isPublic: false }) })
@@ -1131,7 +1131,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         if(tab){nav.dataset.pending=tab.dataset.tool;$('#level-notice').textContent='Opening market tools…'}
       }
       nav.addEventListener('click',pendingTab)
-      marketModule('terminal.js?v=av1').then(({terminal})=>{
+      marketModule('terminal.js?v=sol2').then(({terminal})=>{
         nav.removeEventListener('click',pendingTab)
         tools=terminal({swapButton,money,percent,escapeHtml,state,assetHref})
         if(nav.dataset.pending)nav.querySelector('[data-tool="'+nav.dataset.pending+'"]')?.click()

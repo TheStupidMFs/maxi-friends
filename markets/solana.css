@@ -1,0 +1,88 @@
+body .markets-shell #research #tool-nav{display:flex;flex-wrap:wrap;gap:3px;padding:5px}
+body .markets-shell #research #tool-nav button:nth-child(n){flex:1;padding:7px 4px;min-height:44px;font-size:clamp(12px,1.3vw,15px);min-width:0}
+#other-tools:not([hidden]){display:flex;flex-basis:100%;flex-wrap:wrap;gap:4px;border-top:1px solid #dee3ef;padding-top:5px}
+body .markets-shell #research #other-tools button:nth-child(n){min-width:70px}
+body #markets-home.tool-open .market-search-wrap{display:block}
+#markets-home.tool-open .cp-spot{display:none}
+#sol-desk{display:grid;gap:16px;margin:16px 0;color:#12213f;font:500 15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#sol-desk>*{min-width:0;padding:clamp(14px,2vw,26px);background:white;border:1px solid #dce2ed;border-radius:20px}
+#sol-desk .sd-hero{background:linear-gradient(115deg,#0a1a40,#173f98);color:white;border:0}
+#sol-desk :is(h3,h4,p){margin:0;letter-spacing:-.02em;color:inherit}
+#sol-desk h3{font:800 21px/1.3 system-ui}
+#sol-desk h4{font:bold 16px system-ui;margin:16px 0 6px}
+#sol-desk :is(button,a,select){font:700 14px system-ui;border:0;background:#eff4ff;color:#1746b0;border-radius:10px;min-height:40px;padding:8px 12px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+#sol-desk :is(button,a):hover{box-shadow:inset 0 0 0 2px #719bff}
+#sol-desk small,#sol-desk details{color:#536582;font:500 13px/1.5 system-ui;display:block}
+#sol-desk summary{cursor:pointer;font-weight:700;color:#1746b0;padding:12px 0 0}
+#sol-desk .sd-hero small{color:#dae6ff}
+.sd-between,.sd-actions,.sd-stats{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.sd-hero>.sd-between>b{font:700 12px system-ui;letter-spacing:.08em;color:#ffdf56}
+.sol-prices,.sd-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+#sol-desk .sol-prices button{background:#ffffff10;border:1px solid #ffffff45;color:white;display:grid;justify-content:start;text-align:left;gap:4px;padding:14px}
+#sol-desk .sol-prices button[aria-pressed=true]{background:white;color:#12213f}
+.sol-prices strong{font-size:clamp(19px,2.6vw,34px);letter-spacing:-.04em}
+#sol-desk .sd-green{color:#087550}
+#sol-desk .sd-red{color:#b63342}
+#sol-desk [aria-pressed=false] .sd-green{color:#6af1cd}
+#sol-desk [aria-pressed=false] .sd-red{color:#ffbdb8}
+.sd-actions,.sd-stats{justify-content:flex-start}
+.sd-stats{gap:10px 30px;color:#d3e1ff;font-size:14px}
+.sd-stats b{color:white}
+.sd-actions{margin-top:18px}
+#sol-desk .sd-actions :is(button,a){background:#ffffff19;color:white}
+#sol-desk .sd-actions a{background:#ffe057;color:#12213f}
+.sd-groups{grid-template-columns:1fr 1fr;gap:24px}
+.sd-meter{height:10px;background:#e65967;border-radius:9px;overflow:hidden;margin:9px 0 5px}
+.sd-meter i{display:block;height:100%;background:#0b926b}
+.sd-line small{margin-top:5px}
+.sd-trade{border-top:1px solid #e3e6ec;padding:10px 0}
+#sd-discover{scroll-margin-top:90px}
+#sd-discover>small{margin:10px 0}
+.sd-list article{border-top:1px solid #dce2ed;padding:12px 0;display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr 1fr auto auto;align-items:center;gap:9px;overflow-wrap:anywhere}
+#sol-desk .sd-list a:first-child{background:none;padding:0;min-height:24px}
+#sol-desk .sd-list [data-watch]{font-size:22px;padding:5px;width:44px}
+#sol-desk .sd-list [aria-pressed=true]{color:#142b65;background:#ffe057}
+@media(max-width:850px){
+.sd-list article{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sd-list article>button{grid-area:1/3;justify-self:end}
+.sd-list article>a{grid-column:1/-1}
+.sd-groups{grid-template-columns:1fr;gap:14px}
+.sol-prices{gap:5px}
+#sol-desk .sol-prices button{padding:10px 6px;font-size:12px}
+.sol-prices strong{font-size:clamp(13px,4vw,22px)}
+.sd-stats{font-size:13px;gap:3px 12px}
+#sol-desk .sd-actions{display:grid;grid-template-columns:1fr 1fr}
+#sol-desk .sd-actions :is(a,button){font-size:13px;padding:6px}
+#sol-desk .sd-trade{font-size:13px}
+}
+@media(max-width:390px){body .markets-shell #research #tool-nav>button:nth-child(n){font-size:11px;padding:0;flex:auto}}
+#markets-home:has(#sol-desk) .v-paths[aria-label="Market shortcuts"]{display:none}
+#markets-home:has(#sol-desk) #tool-nav [data-tool=radar]::before{display:none}
+@media(min-width:851px){
+ body #markets-home.tool-open .markets-hero{grid-template-columns:minmax(0,1fr) minmax(320px,40%);gap:16px}
+}
+@media(max-width:850px){
+ .radar-grid>div:last-child{display:flex;flex-direction:column}
+ .wallet-reader{order:-1}
+ #sol-desk .sd-list article>div:first-child{grid-column:1/3}
+ #sol-desk .sd-list article>div:nth-child(2){grid-row:2;grid-column:1}
+ #sol-desk .sd-list article>div:nth-child(5){grid-row:3;grid-column:1/3}
+ #sol-desk .sd-list article>a{grid-row:3;grid-column:2/4;justify-self:end}
+ #sol-desk .sd-list article>div:nth-child(5){grid-column:1/2}
+}
+.sd-period{margin-top:14px;border-top:1px solid #e3e8f2;padding-top:12px}
+#sol-desk .sd-period button{min-width:56px;margin-left:4px}
+#sol-desk .sd-period button[aria-pressed=true]{background:#1845c9;color:white}
+.sd-changes{margin-top:12px;background:#f5f7fc;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.75}
+.sd-changes>div:nth-child(3){border-top:1px solid #dce3f1;padding-top:4px;margin-top:4px}
+#sol-desk button.sd-mint{display:flex;padding:0;gap:4px;background:none;color:#4f6384;font-size:12px;min-height:32px;overflow-wrap:anywhere}
+.sd-copy{user-select:all;overflow-wrap:anywhere}
+#sd-discover .sd-copy:empty{display:none}
+#sol-desk .sd-brief{margin:12px 0;background:#eff4ff;border-radius:12px;padding:0 14px}
+#sol-desk .sd-brief summary{padding:12px 0;font-size:14px}
+#sol-desk .sd-brief p{white-space:pre-line;user-select:all;color:#12213f;line-height:1.75}
+#sol-desk .sd-brief button{background:#1845c9;color:white;margin:12px 10px 12px 0}
+#sol-desk details[data-activity]{grid-column:1/-1;overflow-wrap:anywhere}
+#sol-desk details[data-activity] summary{padding:6px 0;min-height:32px;display:list-item}
+#sol-desk details[data-activity] output{display:block;margin:6px 0}
+#sol-desk details[data-activity] a{margin:4px 0;padding:10px;font-size:13px}

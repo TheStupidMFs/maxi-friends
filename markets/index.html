@@ -7,7 +7,7 @@
     <meta name="description" content="The crypto market, according to the Maxis. Live prices, watchlists, conversations and creators.">
 
     <link rel="preconnect" href="https://maxi-friends-beta.foolyonsol.workers.dev">
-    <link rel="modulepreload" href="/markets/markets.js?v=widget2">
+    <link rel="modulepreload" href="/markets/markets.js?v=sol2">
     <link rel="modulepreload" href="/markets/stuck.js?v=3">
     <link rel="modulepreload" href="/markets/overview.js?v=1">
     <link rel="modulepreload" href="/markets/pools.js?v=r1">
@@ -53,7 +53,7 @@ body:has(.av-sheet[open]){overflow:hidden}
 @media(max-width:540px){.av-sheet{margin:auto auto 0;border-radius:20px 20px 0 0;width:100vw;max-width:100vw;padding-bottom:env(safe-area-inset-bottom)}.av-sheet #swap-widget input{font-size:16px}}
 @media(pointer:coarse){body button.av-open.av-small{min-height:44px}}
 </style>
-<link rel="stylesheet" href="/wayfind.css?v=net1"><link rel="stylesheet" href="/experience.css?v=3"><script defer src="/wayfind.js?v=net1"></script><script defer src="/experience.js?v=4"></script><link rel="stylesheet" href="/together.css?v=4"><script defer src="/together.js?v=daily1"></script></head>
+<link rel="stylesheet" href="/wayfind.css?v=net1"><link rel="stylesheet" href="/experience.css?v=3"><script defer src="/wayfind.js?v=net1"></script><script defer src="/experience.js?v=4"></script><link rel="stylesheet" href="/together.css?v=4"><script defer src="/together.js?v=daily1"></script><link rel="stylesheet" href="/markets/solana.css?v=2"></head>
   <body>
     <header class="market-topbar">
       <a class="market-brand" href="/" aria-label="Maxi Friends Floor">
@@ -70,14 +70,19 @@ body:has(.av-sheet[open]){overflow:hidden}
         <header class="markets-hero">
           <div><small>MAXI FRIENDS</small><div class="market-title"><h1>Markets</h1>
             <button id="customize" aria-haspopup="dialog" hidden><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6h4m4 0h10M1 14h10m4 0h4"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>Customize</button></div>
-            <p>Track prices, follow the Floor and compare markets.</p><details class="market-more"><summary>Community insights</summary><a class="cm-short" href="/seasons/#markets">Intelligence</a><a class="cm-short" href="/community/#map">Community map</a><a class="cm-short" href="/community/#calls">Convictions</a></details></div>
+            <p>Follow Solana, compare traders and discover communities.</p><details class="market-more"><summary>Community insights</summary><a class="cm-short" href="/seasons/#markets">Intelligence</a><a class="cm-short" href="/community/#map">Community map</a><a class="cm-short" href="/community/#calls">Convictions</a></details></div>
           <div class="market-search-wrap"><label for="market-search">FIND A COIN</label><input id="market-search" type="search" placeholder="Name, ticker or contract address" autocomplete="off"><span id="freshness">Loading live data…</span><div id="dex-results" class="dex-results" hidden></div></div>
         </header>
 
         <div id="research">
           <nav aria-label="Market tools" id="tool-nav">
-            <button data-tool="overview" aria-pressed="true">Overview</button><button data-tool="spot">Spot</button><button data-tool="tks">TKS</button><button data-tool="pulse">Pulse</button><button data-tool="radar">Radar</button><button data-tool="perps">Perps</button><button data-tool="compare">Compare</button><button data-tool="alerts">Alerts <span id="level-count"></span></button>
-          </nav>
+            <button data-tool="solana" aria-pressed="true">Solana</button>
+            <button id="discover-pools">Discover</button>
+            <button data-tool="radar" data-coin="SOL">Wallets</button>
+            <button id="saved-coins">Watchlist</button>
+            <button id="more-tools" aria-expanded="false" aria-controls="other-tools">More ▾</button>
+            <div id="other-tools" hidden><button data-tool="overview" >Overview</button><button data-tool="spot">Spot</button><button data-tool="tks">TKS</button><button data-tool="pulse">Pulse</button><button data-tool="perps">Perps</button><button data-tool="compare">Compare</button><button data-tool="alerts">Alerts <span id="level-count"></span></button>
+          </div></nav>
           <div id="level-notice" role="status"></div>
           <div id="tool-body"></div>
         </div>
@@ -149,7 +154,7 @@ body:has(.av-sheet[open]){overflow:hidden}
         finally{clearTimeout(timer)}
       }
     }
-    Promise.all(['markets.js?v=widget2','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
+    Promise.all(['markets.js?v=sol2','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
       .then(([app,coin,layout,pools])=>app.launch(coin,layout,pools,marketModule))
       .catch(()=>{
         document.querySelector('#freshness').innerHTML='Markets could not start. <a href="">Try again</a>'
