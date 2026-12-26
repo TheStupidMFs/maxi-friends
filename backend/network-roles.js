@@ -18,7 +18,7 @@ export async function roles(rows,viewer,term){
  ${hubs?'LEFT JOIN studio_hubs h ON h.hub=c.id':''}
  JOIN json_each(CASE WHEN json_valid(c.profile) THEN c.profile ELSE '{}' END,'$.jobs') r
  WHERE c.state='approved' AND e.status='ACTIVE' AND e.is_public=1 AND c.asset NOT LIKE 'sandbox:%'
- AND r.type='object' AND instr(lower(${symbol}||' '||c.asset||' '||r.value),?)>0
+ AND r.type='object' AND instr(lower(${symbol}||' '||c.asset||' '||json_extract(r.value,'$.title')||' '||json_extract(r.value,'$.details')),?)>0
  ORDER BY c.id DESC,r.key LIMIT 90`,term)
  // Alternate sources before the stable skill sort so small communities get seen.
  return jobs.flatMap((j,i)=>community[i]?[j,community[i]]:[j]).concat(community.slice(jobs.length))
