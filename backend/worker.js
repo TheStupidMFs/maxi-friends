@@ -1,3 +1,4 @@
+import {listingFields} from './network-roles.js'
 import {creditFeed,saveCredit} from './clip-credit.js'
 import {friendsSample} from './friends.js'
 import {processDrive} from './live-drive.js'
@@ -3366,6 +3367,8 @@ async function ensureJobsTables(db) {
       `CREATE TABLE IF NOT EXISTS maxi_job_applications (id INTEGER PRIMARY KEY AUTOINCREMENT, job_id INTEGER NOT NULL, employee_id INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'interested', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(job_id,employee_id))`,
     )
     .run()
+  await addColumnIfMissing(db,'maxi_jobs','closes_at','INTEGER')
+  await addColumnIfMissing(db,'maxi_jobs','opportunity_kind',"TEXT NOT NULL DEFAULT 'Job'")
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_maxi_jobs_status ON maxi_jobs(status,created_at)`).run()
   await db
     .prepare(
@@ -3400,6 +3403,8 @@ function jobRow(x) {
     id: Number(x.id),
     projectName: x.project_name,
     title: x.title,
+    deadline: x.closes_at,
+    kind: x.opportunity_kind,
     brief: x.brief,
     category: x.category || 'Other',
     compensationType: x.compensation_type || 'USDC',
@@ -3441,7 +3446,7 @@ async function listJobs(request, env, cors) {
       CASE WHEN j.employee_id=? THEN 1 ELSE 0 END mine,
       COALESCE(e.account_type,'nft_holder') poster_account_type,${oreStaker},
       (SELECT MAX(b.expires_at) FROM holder_post_boosts b WHERE b.target_type='job' AND b.target_id=j.id AND b.expires_at>?) boosted_until
-      FROM maxi_jobs j JOIN employees e ON e.id=j.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id WHERE j.status='open'
+      FROM maxi_jobs j JOIN employees e ON e.id=j.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id WHERE j.status='open' AND (j.closes_at IS NULL OR j.closes_at>unixepoch()*1000)
       ORDER BY CASE WHEN boosted_until IS NULL THEN 1 ELSE 0 END, j.created_at DESC LIMIT 100`,
   )
     .bind(s.employee_id, s.employee_id, s.employee_id, s.employee_id, nowIso())
@@ -3453,6 +3458,7 @@ async function createJob(request, env, cors) {
   await ensureJobsTables(env.DB)
   await securityRateLimit(request, env, 'job-post', 8, 3600)
   const b = await readJson(request),
+    {deadline,kind} = listingFields(b),
     project = cleanText(b.projectName, 80, true),
     title = cleanText(b.title, 100, true),
     brief = cleanText(b.brief, 600, true),
@@ -3464,9 +3470,9 @@ async function createJob(request, env, cors) {
     detail = cleanText(b.compensationDetail, 240),
     url = cleanText(b.applicationUrl, 500)
   const r = await env.DB.prepare(
-    `INSERT INTO maxi_jobs(employee_id,project_name,title,brief,category,compensation_type,compensation_amount,compensation_detail,application_url,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'open',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
+    `INSERT INTO maxi_jobs(employee_id,project_name,title,brief,category,compensation_type,compensation_amount,compensation_detail,application_url,closes_at,opportunity_kind,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,'open',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
   )
-    .bind(s.employee_id, project, title, brief, category, compType, amount, detail, url)
+    .bind(s.employee_id, project, title, brief, category, compType, amount, detail, url, deadline, kind)
     .run()
   await addActivity(env.DB, s.employee_id, 'job_post', `posted ${title} to Maxi Friends Work.`)
   return json({ success: true, id: Number(r.meta?.last_row_id || 0) }, 201, cors)
@@ -3488,7 +3494,7 @@ async function applyForJob(request, env, cors) {
   const b = await readJson(request),
     id = positiveId(b.jobId, 'Valid job required.'),
     note = cleanText(b.note, 400)
-  const job = await env.DB.prepare(`SELECT id,title,status,employee_id FROM maxi_jobs WHERE id=?`).bind(id).first()
+  const job = await env.DB.prepare(`SELECT id,title,status,employee_id FROM maxi_jobs WHERE id=? AND (closes_at IS NULL OR closes_at>?)`).bind(id,Date.now()).first()
   await env.DB.prepare(socialTable).run()
   if (!job || job.status !== 'open' || await blocked(env.DB,job.employee_id,s.employee_id)) throw httpError(404, 'This job is no longer open.')
   if (Number(job.employee_id) === Number(s.employee_id)) throw httpError(409, 'You cannot apply to your own job post.')
@@ -3560,7 +3566,7 @@ async function updateJob(request, env, cors) {
   if (!row) throw httpError(404, 'You can only manage your own job posts.')
   const status = ['open', 'closed', 'archived'].includes(String(b.status)) ? String(b.status) : null
   if (status)
-    await env.DB.prepare(`UPDATE maxi_jobs SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(status, id).run()
+    await env.DB.prepare(`UPDATE maxi_jobs SET status=?,closes_at=CASE WHEN ?='open' AND closes_at<=? THEN NULL ELSE closes_at END,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(status,status,Date.now(),id).run()
   else {
     const projectName = cleanText(b.projectName, 100, true),
       title = cleanText(b.title, 100, true),
@@ -4130,7 +4136,7 @@ async function marketFeed(request, env, cors) {
   const s = await requireSession(request, env)
   await ensureJobsTables(env.DB); await ensureTeamsTables(env.DB); await ensureDiscoveryTables(env.DB); await ensureProfileAvatarTable(env.DB)
   const [jobs,services,updates] = await Promise.all([
-    env.DB.prepare(`SELECT j.id,j.title,j.brief body,j.project_name source,j.created_at,e.display_name author,COALESCE('data:'||a.mime_type||';base64,'||a.data_base64,e.primary_nft_image,'') avatar_url FROM maxi_jobs j JOIN employees e ON e.id=j.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id WHERE j.status='open' ORDER BY j.created_at DESC LIMIT 20`).all(),
+    env.DB.prepare(`SELECT j.id,j.title,j.brief body,j.project_name source,j.created_at,e.display_name author,COALESCE('data:'||a.mime_type||';base64,'||a.data_base64,e.primary_nft_image,'') avatar_url FROM maxi_jobs j JOIN employees e ON e.id=j.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id WHERE j.status='open' AND (j.closes_at IS NULL OR j.closes_at>unixepoch()*1000) ORDER BY j.created_at DESC LIMIT 20`).all(),
     env.DB.prepare(`SELECT sv.id,sv.title,sv.description body,sv.category source,sv.created_at,e.display_name author,COALESCE('data:'||a.mime_type||';base64,'||a.data_base64,e.primary_nft_image,'') avatar_url FROM maxi_services sv JOIN employees e ON e.id=sv.employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id WHERE sv.status='active' ORDER BY sv.updated_at DESC LIMIT 20`).all(),
     env.DB.prepare(`SELECT p.id,substr(p.body,1,500) body,t.name title,t.name source,p.created_at,e.display_name author,COALESCE('data:'||a.mime_type||';base64,'||a.data_base64,e.primary_nft_image,'') avatar_url FROM maxi_team_posts p JOIN maxi_teams t ON t.id=p.team_id JOIN employees e ON e.id=p.author_employee_id LEFT JOIN maxi_profile_avatars a ON a.employee_id=e.id WHERE p.visibility='public' AND p.status='active' ORDER BY p.created_at DESC LIMIT 20`).all(),
   ])

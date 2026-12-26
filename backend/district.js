@@ -1,3 +1,4 @@
+import {roles} from './network-roles.js'
 import {visible as unblocked} from './floor-policy.js'
 import {showcase} from './showcase.js'
 import {worn} from './hq.js'
@@ -117,7 +118,7 @@ export async function district(req,url,env,cors,h){
       ((w.player=? AND w.peer=e.id) OR (w.peer=? AND w.player=e.id)))
     ORDER BY v.until_at DESC LIMIT 80`,Date.now(),id,id)
   const people=await rows(`SELECT e.id,e.display_name name,${photo},d.headline,d.skills,d.looking_for needs,p.content FROM employees e LEFT JOIN maxi_discovery_profiles d ON d.employee_id=e.id LEFT JOIN shift_profile p ON p.owner=e.id AND p.published=1 WHERE ${visible} AND (d.headline<>'' OR p.content IS NOT NULL) AND instr(lower(e.display_name||' '||coalesce(d.headline,'')||' '||coalesce(d.skills,'')||' '||coalesce(d.looking_for,'')||' '||coalesce(p.content,'')),?)>0 ORDER BY e.updated_at DESC LIMIT 100`,term)
-  const jobs=await rows(`SELECT j.id,j.employee_id owner,j.title,j.project_name project,j.category FROM maxi_jobs j JOIN employees e ON e.id=j.employee_id WHERE j.status='open' AND e.status='ACTIVE' AND instr(lower(j.title||' '||j.project_name||' '||j.category),?)>0 ORDER BY j.id DESC LIMIT 80`,term)
+  const jobs=await roles(rows,id,term)
   const studios=await rows(homes+" AND instr(lower(h.title||' '||h.about||' '||h.layout||' '||e.display_name),?)>0 ORDER BY h.owner DESC LIMIT 60",term)
   const listings=await rows(shops+" AND instr(lower(json_extract(s.content,'$.name')||' '||json_extract(s.content,'$.description')||' '||json_extract(s.content,'$.category')||' '||e.display_name),?)>0 ORDER BY s.rowid DESC LIMIT 7 OFFSET ?",term,offset)
   const memo=new Map()

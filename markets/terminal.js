@@ -1,4 +1,4 @@
-import {solanaDesk} from './solana.js?v=2'
+import {solanaDesk} from './solana.js?v=3'
 import {positioning} from './positioning.js?v=sol1'
 import {radar} from './radar.js?v=sol1'
 import {markets,returns,checkLevels} from './metrics.js?v=t1'

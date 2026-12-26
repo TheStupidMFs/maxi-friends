@@ -90,7 +90,7 @@ function card(t,id,detail=false){
 function cards(d){
  return d.cards.map(t=>card(t,d.viewer)+(d.interested||[]).filter(p=>p.post===t.post).map(p=>row(person(p)+btn('person','Connect',p.id))).join('')).join('')||empty('Nothing here yet. Open a chart to start something.')
 }
-const reasons='<label>Reason (optional)<select name="reason"><option value="">Just a handshake</option>'+['Respect your work','Let’s collaborate','Welcome aboard','Great post','GM'].map(t=>'<option>'+t+'</option>').join('')+'</select></label>'
+const reasons='<label>Reason (optional)<select name="reason"><option value="">Just a handshake</option>'+['Let’s collaborate','Podcast invitation','I want to hire you','Sponsorship inquiry','Build a project','Respect your work','Welcome aboard','Great post','GM'].map(t=>'<option>'+t+'</option>').join('')+'</select></label>'
 function pickReason(){
  const d=document.createElement('dialog')
  d.className='lf-shake'
@@ -176,7 +176,7 @@ async function handInbox(){
  }
  return intro+'<a class="gs-btn gs-yellow" href="/district/#people">Meet people</a>'+
  group('Waiting for you',x=>gesture(x)[0]==='accept',x=>btn('accept','Accept',x.id,'gs-main')+btn('decline','Decline',x.id))+
- group('Friends',x=>x.state==='accepted',x=>shakeButton(x.id)+btn('person','Manage',x.id))+
+ group('Friends',x=>x.state==='accepted',x=>shakeButton(x.id)+btn('person','Manage',x.id)+'<a class="gs-btn" href="/district/?pitch='+Number(x.id)+(x.context?.includes('Podcast invitation')?'&amp;purpose=podcast':'')+'">Pitch a project</a><a class="gs-btn" href="/calendar/">Calendar</a>')+
  group('Sent',x=>x.state==='pending'&&x.sender===myId,x=>btn('remove','Cancel request',x.id))+
  (!all.length?empty('Your requests and friends will show up here.'):'')
 }

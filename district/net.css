@@ -40,3 +40,49 @@
 #desk .peer-tools{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px}
 #desk .peer-tools .text-link{font-size:13px}
 #desk .build-paths+.extras{margin:20px 0}
+#desk .net-quick,#desk .board-tags{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+#desk .net-quick a,#desk .board-tags a{display:inline-flex;align-items:center;justify-content:center;padding:0 14px;min-height:44px;border-radius:12px;font-size:14px;font-weight:750;text-decoration:none;background:#ffffff18;border:1px solid #ffffff70;color:white}
+#desk #welcome .net-quick button{background:#ffdf46;color:#10234d;border:0;font-size:14px}
+#desk #net-search{margin-top:14px}
+#desk .board-tags a{background:white;border:var(--net-line);color:#263453}
+#desk .board-tags a[aria-current],#desk .board-tags a:hover{background:#173fc1;color:white}
+#desk .listing{padding:20px;overflow-wrap:anywhere;background:white}
+#desk .listing :is(.byline,footer),#op-form header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+#desk .listing .byline{justify-content:flex-start;font-weight:700;margin:0}
+#desk .listing .byline small{background:#edf3ff;border-radius:7px;padding:6px 9px;letter-spacing:.04em}
+#desk .listing h3 a{color:#11234c;text-decoration:none}
+#desk .listing h3 a:hover{text-decoration:underline}
+#desk .listing p{font-size:15px;line-height:1.5;color:#3c4860}
+#desk .listing footer{margin-top:15px}
+#desk .listing footer b{color:#09664c;font-size:15px}
+#desk .listing footer div{flex:1 1 170px}
+#desk .listing .btn,#op-form .btn,#desk button[data-post]{font-size:14px;min-height:44px;padding:12px 16px;border-radius:12px;background:#183fbc;color:white;font-weight:750;border:0;cursor:pointer}
+#desk #op-dialog{padding:0;border:0;border-radius:22px;width:min(480px,94vw);max-height:90dvh;margin:auto;color:#132342;background:white}
+#op-dialog::backdrop{background:#05163699}
+#op-form{padding:20px;display:grid;gap:12px}
+#op-form header{flex-wrap:nowrap}
+#op-form h2{margin:0;overflow-wrap:anywhere;font-size:22px}
+#op-close{background:#eff3fc;border-radius:50%;width:44px;height:44px;flex:none;border:0;font-size:24px}
+#op-form fieldset{margin:0;padding:0;min-width:0;border:0}
+#op-form label{display:block;font-size:14px;font-weight:700;margin-bottom:10px}
+#op-form :is(input,select,textarea){display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;border:1px solid #ccd4e4;border-radius:10px;background:#fafbfd;color:inherit;font:400 16px system-ui;padding:10px;min-height:44px;margin-top:4px}
+#op-form p{font-size:13px;color:#485977;margin:0}
+#op-error{color:#992a14}
+#op-error:empty{display:none}
+@media(min-width:901px){#desk .intro-rail{grid-auto-columns:minmax(245px,calc(50% - 6px))}}
+@media(max-width:620px){
+ #desk #welcome .net-lead{flex-wrap:wrap}
+ #desk .net-quick{gap:6px;margin-top:12px}
+ #desk .net-quick a,#desk #welcome .net-quick button{flex:auto;padding:0 8px;font-size:13px}
+ #desk .listing{padding:15px}
+ #desk .listing .btn{flex:auto;text-align:center}
+ #desk #welcome .net-lead button{background:transparent;border:0;padding:0;text-decoration:underline;min-height:32px}
+}
+#desk #tf-rooms,#desk #tf-rooms .tf-switch,#desk #net-tabs+.v-paths:empty,.net-home #desk #net-tabs+.v-paths{display:none}
+body.net-mine #desk #tf-rooms{display:block}
+@media(max-width:720px){
+ .net-home #desk .feed:has(.needs-review) :is(aside,.primary){display:grid}
+ .net-home #desk .needs-review{order:0}
+ #desk .feed .primary>section{min-width:0}
+ #desk .group-heading h2{font-size:20px}
+}

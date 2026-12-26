@@ -217,7 +217,7 @@ export async function shift(req,url,env,cors,h){
    const d=await first('SELECT skills,looking_for,headline FROM maxi_discovery_profiles WHERE employee_id=?',id)
    const resume=JSON.parse((await first('SELECT content FROM shift_profile WHERE owner=?',id))?.content||'{}')
    const terms=words([...parseSkills(d?.skills),d?.looking_for,d?.headline,resume.specialty,resume.open,resume.goal].join(' '))
-   const jobs=await rows(`SELECT j.id,j.title,j.project_name project,j.category,j.created_at FROM maxi_jobs j JOIN employees e ON j.employee_id=e.id WHERE j.status='open' AND e.status='ACTIVE' AND e.id<>? ORDER BY j.id DESC LIMIT 80`,id)
+   const jobs=await rows(`SELECT j.id,j.title,j.project_name project,j.category,j.created_at FROM maxi_jobs j JOIN employees e ON j.employee_id=e.id WHERE j.status='open' AND (j.closes_at IS NULL OR j.closes_at>unixepoch()*1000) AND e.status='ACTIVE' AND e.id<>? ORDER BY j.id DESC LIMIT 80`,id)
    const profiles=await rows(`SELECT e.id,e.display_name name,d.headline,d.skills,p.content FROM employees e LEFT JOIN maxi_discovery_profiles d ON d.employee_id=e.id LEFT JOIN shift_profile p ON p.owner=e.id AND p.published=1 WHERE ${publicUser} AND e.id<>? AND (d.headline<>'' OR p.content IS NOT NULL) ORDER BY e.updated_at DESC LIMIT 80`,id)
    const peers=profiles.map(({content,skills,...row})=>{
     const p=JSON.parse(content||'{}')

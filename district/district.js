@@ -1,3 +1,4 @@
+import {opening as job,board,enableBoard} from './board.js?v=1'
 import {activity,matchReason,statusList,projectFeed} from './feed.js?v=1'
 const {api,login,token,esc:e}=window.MF
 const $=id=>document.getElementById(id),root=$('results'),dialog=$('pitch')
@@ -47,9 +48,7 @@ $('introductions').onclick=ev=>{
  const b=ev.target.closest('[data-action="pitch"]')
  if(b)openPitch(b.dataset.id,b.dataset.name)
 }
-function job(j){
- return `<a class="opportunity" href="/work/${Number(j.id)}"><div><small>${e(j.category)}</small><b>${e(j.title)}</b><span>${e(j.project)}</span>${j.match?.length?'<em>Matches · '+e(j.match.join(', '))+'</em>':''}</div><strong>View opening</strong></a>`
-}
+enableBoard(account,id=>d?.jobs.find(j=>j.id===id),note=>{message(note);load()})
 function statuses(showAll=false){
  const people=statusList(d?.available,mine?.id)
  const self=d?.available?.find(x=>x.id===mine?.id&&x.until_at>Date.now())
@@ -110,12 +109,14 @@ function home(){
  const openings=account&&d.jobs.some(j=>j.match.length)
  root.innerHTML=`<div class="feed"><div class="primary">
  <section>${heading(openings?'Opportunities for you':'Open roles','#jobs','See all')}
- ${list(d.jobs.slice(0,3).map(job),'No openings right now. '+startLink('/work','Visit Work'))}</section>
+ ${list(d.jobs.slice(0,3).map(job),'No openings right now. '+startLink('#talent','Find a collaborator'))}</section>
+ <section id='home-people'></section>
  ${projectSection()}</div>
  <aside>${activityBox()}<div id="status-list">${statuses()}</div>
  <details class="side-block more"><summary>More tools</summary>
- ${startLink('#discover','Full directory')}${startLink('#space','My listing')}${resume()}${startLink('/calendar','Calendar')}${startLink('/teams','Teams')}${startLink('/quick-find','Quick Find')}
+ ${startLink('/communities/','Find a team')+startLink('#build','Build a project')+startLink('#discover','Full directory')}${startLink('#space','My listing')}${resume()}${startLink('/calendar','Calendar')}${startLink('/teams','Teams')}${startLink('/quick-find','Quick Find')}
  </details></aside></div>`
+ $('home-people').append(rail)
  fillProjects(revision)
 }
 function build(){
@@ -136,8 +137,8 @@ function discover(){
  if(!categories.includes(filter))filter=categories[0]
  const show=k=>filter==='All'||filter===k
  const placeholder=tab==='discover'?'People, skills, jobs or projects':people?'Search names, interests or skills':jobs?'Job title, project or category':talent?'Try video, design or a creator’s name':'Search people, studios and jobs'
- const extras=people?startLink('/quick-find','Quick Find')+startLink('/teams','Explore teams'):
-   jobs?startLink('/work','Jobs & hiring')+startLink('/work?tab=offers','Services')+startLink('#talent','Find talent')+startLink('/work?tab=desk','My work')+resume():
+ const extras=people?startLink('/quick-find','Quick Find')+startLink('/communities/','Explore teams'):
+   jobs?startLink('/work?tab=offers','Services')+startLink('#talent','Find talent')+startLink('/work?tab=desk','My work')+resume():
    talent?startLink('/work','Post a job in Work')+startLink('/work?tab=offers','Browse services'):
    startLink('#space','My listing')+startLink('/shift/#membership','Manage businesses')
  const empty=q?'No results for “'+e(q)+'”. '+startLink('#'+tab,'Clear search'):''
@@ -154,7 +155,8 @@ function discover(){
   html+=people&&!q?`<div class="feed"><section>${results}</section><aside id="status-list">${statuses(true)}</aside></div>`:results
  }
  if(show('Projects'))html+=heading('Projects','#build','Browse projects')+list((d.listings||[]).map(x=>`<a class="idea" href="/boiler/?id=${Number(x.id)}"><div><b>${e(x.title)}</b><span>${e(x.summary||x.tag)}</span></div><strong>View</strong></a>`),d.listings?empty||'No listed projects yet.':'Project search is unavailable.')
- if(show('Jobs'))html+=heading('Open roles')+list(d.jobs.map(job),empty||'No openings yet. '+startLink('/work','Browse Work'))
+ if(jobs)html+=board(d.jobs,q)
+ else if(show('Jobs'))html+=heading('Open roles')+list(d.jobs.map(job),empty||'No openings yet. '+startLink('/work','Browse Work'))
  if(show('Businesses'))html+=tiles('Businesses',d.spaces.map(suite),empty||'No public businesses yet.')+(d.partial?'<p>Some ownership checks were unavailable.</p>':'')+(d.more?act('more',0,'Load more businesses'):'')
  if(show('Spaces'))html+=tiles('Member spaces',d.homes.map(suite),empty||'No listings here yet. '+btn('#space','Create a listing'))
  root.innerHTML=html
@@ -215,19 +217,21 @@ async function load(){
  const params=new URLSearchParams(search)
  q=(params.get('q')||'').trim().slice(0,60)
  filter=params.get('type')||''
+ $('start').append($('introductions'))
  $('introductions').replaceChildren()
  $('welcome').hidden=tab!=='home'
- const section=({projects:'projects',space:'projects',build:'build',jobs:'jobs',talent:'jobs'})[tab]||'home'
+ const section=({projects:'projects',space:'projects',build:'projects',jobs:'jobs',talent:'people',people:'people'})[tab]||'home'
  for(const a of $('net-tabs').children){
   if(a.hash==='#'+section)a.setAttribute('aria-current','page')
   else a.removeAttribute('aria-current')
  }
- $('start').hidden=tab!=='home'
+ $('start').hidden=true
  $('route').hidden=tab==='home'
  $('route').querySelector('h1').textContent=routes[tab]?.[0]||''
  $('route').querySelector('p').textContent=routes[tab]?.[1]||''
  document.title=(routes[tab]?.[0]||'Network')+' · Maxi Friends'
  document.body.classList.toggle('net-home',tab==='home')
+ document.body.classList.toggle('net-mine',tab==='projects')
  root.textContent='Loading Network…'
  root.setAttribute('aria-busy','true')
  try{
@@ -242,7 +246,7 @@ async function load(){
   if(tab==='projects'){
    projects()
    connections(v)
-   root.insertAdjacentHTML('afterbegin','<div class="extras">'+gather('handshakes','Handshakes')+gather('mine','Invites')+startLink('/boardroom/?kind=saved','My shortlist')+startLink('/inbox','Messages')+'</div>')
+   root.insertAdjacentHTML('afterbegin','<div class="extras">'+gather('handshakes','Handshakes')+gather('mine','Invites')+startLink('/boardroom/?kind=saved','My shortlist')+startLink('/inbox','Messages')+startLink('/communities/','Find a team')+startLink('#build','Projects')+startLink('/work?tab=desk','My work')+'</div>')
    return
   }
   if(tab==='space')return space()
@@ -298,7 +302,15 @@ $('send').onsubmit=async ev=>{
 root.onsubmit=async ev=>{
  ev.preventDefault()
  const f=ev.target,data=Object.fromEntries(new FormData(f))
- if(f.id==='find'){return find(data.query.trim(),filter)}
+ if(f.id==='find'){
+  if(tab==='jobs'){
+   const params=new URLSearchParams(location.hash.split('?')[1])
+   params.set('q',data.query.trim())
+   location.hash='jobs?'+params
+   return
+  }
+  return find(data.query.trim(),filter)
+ }
  const save=f.querySelector('button'),v=revision
  if(save.disabled || token()!==account)return
  save.disabled=true
@@ -310,7 +322,7 @@ root.onsubmit=async ev=>{
 }
 root.onclick=async ev=>{
  const b=ev.target.closest('button[data-action]')
- if(!b)return
+ if(!b||b.closest('#introductions'))return
  const {action:a,id}=b.dataset;b.disabled=true
  try{
   if(a==='focus')return find(q,'People',id)

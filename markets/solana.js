@@ -159,7 +159,7 @@ export function solanaDesk({body,state,money,percent,escapeHtml:e,assetHref}){
      <div><b>Last hour</b> · ${a.buys1h??'—'} buys / ${a.sells1h??'—'} sells</div>
      <div>${a.baseline?'USD liquidity '+percent((a.liquidityUsd/a.baseline.usd-1)*100)+' since '+e(new Date(a.baseline.at).toLocaleString())+' in this pool on this device.':'Check again in a minute for a same-pool liquidity comparison on this device.'}</div>
      <output aria-live="polite"></output>
-     <a href="${assetHref(a)}">Chart &amp; discussion</a> <a target="_blank" rel="noopener noreferrer" href="https://dexscreener.com/solana/${a.pairAddress}">View pool</a>
+     <a href="/c/token/?asset=${encodeURIComponent(key)}#Work">Community roles</a> <a href="/district/#jobs?group=Community+roles">All community roles</a> <a href="${assetHref(a)}">Chart &amp; discussion</a> <a target="_blank" rel="noopener noreferrer" href="https://dexscreener.com/solana/${a.pairAddress}">View pool</a>
     </details></article>`
   }).join('')+(tokens.length>limit?'<button data-next>Show more</button>':'')
   panel().querySelector('.sd-status').textContent=[loading?'Refreshing…':offline?'Update failed':partial?'Latest profiles unavailable':'',checked?'Checked '+time(checked):'',!loading&&!tokens.length?'No matching pools. Search by mint above.':''].filter(Boolean).join(' · ')
