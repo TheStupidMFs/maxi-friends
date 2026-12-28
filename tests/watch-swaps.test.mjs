@@ -29,7 +29,7 @@ test('reads one bounded public pool sample, uses exact mint direction, orders ne
   const [url,init]=request.mock.calls[0].arguments
   assert.equal(url,'https://api.geckoterminal.com/api/v2/networks/solana/pools/'+pool+'/trades')
   assert.ok(init.signal instanceof AbortSignal)
-  assert.equal(init.redirect,'error')
+  assert.equal(init.redirect,'manual')
 })
 test('suppresses mixed or repeated legs, small swaps, unrelated mints, transfers and anomalies',async t=>{
   mock(t,[
@@ -52,6 +52,7 @@ test('fails closed on bad arguments, provider errors, invalid or oversized respo
   assert.equal(request.mock.callCount(),0)
   assert.deepEqual(await readSwaps(pool,mint,now),[])
   for(const make of [
+    ()=>new Response(null,{status:302,headers:{Location:'https://example.com/'}}),
     ()=>Response.json({data:[]},{status:429}),
     ()=>Response.json({error:'bad'}),
     ()=>Response.json({data:Array(301).fill(null)}),
@@ -61,5 +62,5 @@ test('fails closed on bad arguments, provider errors, invalid or oversized respo
     request.mock.mockImplementation(make)
     await assert.rejects(readSwaps(pool,mint,now),{message:'Swap data unavailable.'})
   }
-  assert.equal(request.mock.callCount(),6)
+  assert.equal(request.mock.callCount(),7)
 })

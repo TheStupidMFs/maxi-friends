@@ -11,8 +11,10 @@ function positive(x){
 }
 async function fetchRows(pool,timeout){
   // Avoid a minimum-volume filter. Smaller legs can invalidate a large swap.
+  // The Worker is pinned to 2026-09-14. Reject every 3xx via !ok instead
+  // of redirect:error, which throws before fetch on that compatibility date.
   const response=await fetch(endpoint+pool+'/trades',{
-    headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(timeout),cf:{cacheEverything:true,cacheTtl:25}
+    headers:{Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(timeout),cf:{cacheEverything:true,cacheTtl:25}
   })
   if(!response.ok||Number(response.headers.get('content-length'))>maxBytes){
     await response.body?.cancel().catch(()=>{})

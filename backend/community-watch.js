@@ -70,7 +70,7 @@ async function quote(mint,now){
  const failures=[]
  for(const [i,url] of endpoints.entries()){
   try{
-   const r=await fetch(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(2050),cf:{cacheEverything:true,cacheTtl:30}})
+   const r=await fetch(url,{headers:{Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(2050),cf:{cacheEverything:true,cacheTtl:30}})
    if(!r.ok){failures.push(r.status);continue}
    const data=await r.json()
    const pairs=i===2?geckoPairs(data,mint):Array.isArray(data)?data:data.pairs
