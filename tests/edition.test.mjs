@@ -10,7 +10,7 @@ const routes = {
   people: ['district','membership','collection'],
   community: ['communities','community','seasons','boardroom','boiler'],
   desk: ['desk','shift'],
-  secondary: ['shop','groups','maxibot','coffee','coffee/interest','terms','privacy','billing','support','community-guidelines','account-deletion']
+  secondary: ['groups','maxibot','coffee','coffee/interest','terms','privacy','billing','support','community-guidelines','account-deletion']
 }
 
 test('Direct entries load shared styles followed by the scoped page design', async () => {
@@ -25,6 +25,14 @@ test('Direct entries load shared styles followed by the scoped page design', asy
       assert.deepEqual(links,family==='floor'?['core','floor','account']:['core',family],url.pathname)
     }
   }
+})
+
+test('The isolated marketplace includes its own theme', async () => {
+  const html = await readFile(new URL('shop/index.html',root),'utf8')
+  const css = await readFile(new URL('shop/shop.css',root),'utf8')
+  assert.ok(html.includes('href="shop.css'))
+  assert.ok(!html.includes('href="/design/'))
+  assert.ok(css.includes('[data-maxi-area="shop"]'))
 })
 
 test('All design art is served locally with no active SVG content', async () => {

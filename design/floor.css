@@ -157,6 +157,44 @@ html[data-maxi-area="floor"] body .floor-main .bell .bell-face :focus-visible {o
   @keyframes edition-clocked {from{transform:scale(.74) rotate(-9deg);opacity:0}to{transform:none;opacity:1}}
 }
 
+/* Daily brief is secondary once the mission shortcut has loaded. */
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face.on-shift .bell-actions:has(.tf-mission-link) button.bell-button {
+  color:var(--edition-ink)!important;
+}
+
+/* Keep the feed in reach on wide layouts. Scope the split to the space
+   available in the feed between both navigation rails. */
+html[data-maxi-area="floor"] body .floor-main .bell:has(>.bell-face.on-shift:not(.lf-win) + .dy-today) {
+  display:grid;
+  grid-template-columns:minmax(0,55fr) minmax(0,45fr);
+}
+html[data-maxi-area="floor"] body .floor-main .bell>* {grid-column:1/-1}
+@container timecard (min-width:700px) {
+  html[data-maxi-area="floor"] body .floor-main .bell>.bell-face.on-shift:not(.lf-win):has(+ .dy-today) {
+    grid-column:1;
+    margin:12px 0 10px 14px;
+    display:flex;
+    align-items:center;
+    min-width:0;
+  }
+  html[data-maxi-area="floor"] body .floor-main .bell>.bell-face.on-shift:not(.lf-win) + .dy-today {
+    grid-column:2;
+    padding:12px 14px 8px 12px;
+    grid-template-rows:1fr auto;
+    min-width:0;
+  }
+  html[data-maxi-area="floor"] body .floor-main .bell>.bell-face.on-shift:not(.lf-win):has(+ .dy-today) .bell-copy h2 {
+    font-size:clamp(28px,4.7cqw,36px)!important;
+  }
+  html[data-maxi-area="floor"] body .floor-main .bell>.bell-face.on-shift:not(.lf-win) .bell-actions {
+    justify-content:space-between;
+    gap:4px;
+  }
+  html[data-maxi-area="floor"] body .floor-main .bell>.dy-today .dy-wallet {align-content:center}
+  html[data-maxi-area="floor"] body .floor-main .bell>.dy-today .dy-row {gap:6px}
+  html[data-maxi-area="floor"] body .floor-main .bell>.dy-today .dy-row button {font-size:12px;padding-inline:8px}
+}
+
 /* Prompt and feed */
 html[data-maxi-area="floor"] body .bell .lf-now {
   border-block:1px solid #efd1bd;

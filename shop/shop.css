@@ -107,3 +107,22 @@ dialog::backdrop{backdrop-filter:blur(5px)}dialog pre{font:16px/1.55 Arial,sans-
  :host .grid{grid-template-columns:1fr}
  :host #tabs button{flex:auto;padding:7px 0;font-size:clamp(11px,3.5cqw,14px)}
 }
+
+/* Marketplace. Preserve the distinct cover colors for each type of listing. */
+html[data-maxi-area="shop"] main .hero {
+  background:linear-gradient(107deg,#dbf8ea,#86e1c4);
+  color:var(--ink);
+}
+html[data-maxi-area="shop"] main .hero::before {
+  background:linear-gradient(#0d725a26 1px,transparent 1px) 0 0/32px 32px,
+    linear-gradient(90deg,#0d725a26 1px,transparent 1px) 0 0/32px 32px;
+}
+html[data-maxi-area="shop"] main .hero h1 {text-shadow:0 3px #fffbe7}
+html[data-maxi-area="shop"] main .hero small {color:#155346}
+html[data-maxi-area="shop"] main .hero small::before {color:#e23828}
+html[data-maxi-area="shop"] main .hero .yellow {border-color:var(--ink)}
+html[data-maxi-area="shop"] main #tabs .active {
+  background:var(--gold);
+  color:var(--ink);
+  box-shadow:0 2px var(--ink);
+}

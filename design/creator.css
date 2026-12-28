@@ -82,7 +82,7 @@
     font-weight: 800;
   }
   html[data-maxi-area="podcast"] #app .pod-buttons button { flex: 1 1 112px }
-  html[data-maxi-area="podcast"] #app .pod-buttons #plan-pod { background: #fffcf6 }
+  html[data-maxi-area="podcast"] #app .pod-buttons #plan-pod { background: #fffcf6; color: var(--cr-ink); border: var(--cr-edge) }
   html[data-maxi-area="podcast"] #app .pod-day progress {
     margin: 10px 0 6px;
     height: 10px;
