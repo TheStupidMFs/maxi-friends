@@ -87,3 +87,9 @@ p{color:#615f5b;margin:8px 0 14px}
 @media(max-width:920px){.bar nav{display:none}.bar{height:56px}.bar img{width:88px}.grid{grid-template-columns:1fr}.bar #identity{font-size:13px;padding:7px 12px;min-height:36px}#desk{padding:24px 16px 100px}.sections{gap:19px;margin:13px 0 18px}.sections a{font-size:13px}.pane,.pass{padding:20px}.headline{display:block;position:relative}#date{font-size:10px}#cash{position:absolute;right:0;top:0;border:0;background:none;color:#1450ba;padding:0;min-height:20px;font-size:12px}.machine{padding:20px 6% 26px}.ticket{padding:15px 17px 26px}.grid,.stack{gap:14px}.stats{gap:20px}.row{gap:8px}#desk .row small{font-size:12px}}
 @media(max-width:380px){.sections{gap:12px}.sections a{font-size:12px}#desk{padding-inline:11px}#date{max-width:180px;display:inline-block}h1{font-size:31px}.ticket{width:92%}.bars{width:58px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}
+#desk .brand-slot{border-top:1px solid var(--line);margin-top:12px}
+#desk .brand-slot summary{cursor:pointer;font-weight:750;padding:14px 0}
+#desk .brand-slot summary small{display:inline-block;color:#1748bd;background:#eef4ff;border-radius:6px;padding:4px 7px}
+#desk .slot-visibility{padding:1px 14px 5px;background:#fff7cd;border:1px solid #ecde94;border-radius:12px;margin:16px 0}
+#desk .slot-visibility a{color:#1748bd;text-decoration:underline}
+#desk .sections a{white-space:nowrap}

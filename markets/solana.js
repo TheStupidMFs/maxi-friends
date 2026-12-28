@@ -191,6 +191,7 @@ export function solanaDesk({body,state,money,percent,escapeHtml:e,assetHref}){
   if(!panel()){
    body.innerHTML=`<section id="sol-desk"><div class="sd-hero"><div class="sd-between"><b>HYPERLIQUID · PERPS</b><small class="sd-time"></small></div>
     <div class="sol-prices"></div><div class="sd-stats"></div><div class="sd-actions"></div></div>
+    <button class="cw-open" data-tool="community-watch"><strong>Community Watch</strong><span>Solana whale swaps &amp; pool alerts →</span></button>
     <section class="sd-compare"></section>
     <section id="sd-discover"><div class="sd-between"><h3>Solana tokens</h3><select aria-label="Rank Solana pools"><option value="volume24hUsd">24h volume</option><option value="liquidityUsd">Liquidity</option><option value="change24h">24h change</option><option value="trades">24h trades</option></select></div>
     <small>DEX Screener · Latest profiles, $STUCK and up to nine saved mints at refresh. Deepest returned pool per token with at least $5K liquidity. One wallet can make multiple trades. Unverified listings. Tap a mint to copy it.</small>

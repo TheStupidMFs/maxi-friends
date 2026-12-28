@@ -114,7 +114,7 @@ function home(){
  ${projectSection()}</div>
  <aside>${activityBox()}<div id="status-list">${statuses()}</div>
  <details class="side-block more"><summary>More tools</summary>
- ${startLink('/communities/','Find a team')+startLink('#build','Build a project')+startLink('#discover','Full directory')}${startLink('#space','My listing')}${resume()}${startLink('/calendar','Calendar')}${startLink('/teams','Teams')}${startLink('/quick-find','Quick Find')}
+ ${startLink('/communities/','Find a team')+startLink('#build','Build a project')+startLink('#discover','Full directory')+startLink('/collection/','The 2,222')}${startLink('#space','My listing')}${resume()}${startLink('/calendar','Calendar')}${startLink('/teams','Teams')}${startLink('/quick-find','Quick Find')}
  </details></aside></div>`
  $('home-people').append(rail)
  fillProjects(revision)
@@ -129,18 +129,24 @@ function build(){
 }
 function message(t){clearTimeout(toast);$('error').hidden=false;$('error').textContent=t;toast=setTimeout(()=>$('error').hidden=true,4200)}
 function suite(s){
- return '<article class="pane suite"><header class="'+e(s.theme)+'">'+(s.logo?'<img width="66" height="66" src="'+e(s.logo)+'" alt="">':'')+'<small>'+e(s.category)+'</small><h3>'+e(s.name)+'</h3></header><div><p>'+e(s.description)+'</p><b>'+e(s.host)+'</b></div><div class="inline">'+profile(s.owner)+pitch(s.owner,s.host)+'</div></article>'
+ let site=''
+ try{
+  const u=new URL(s.url)
+  if(u.protocol==='https:'&&!u.username&&!u.password)site='<a class="btn light" href="'+e(u.href)+'" target="_blank" rel="noopener noreferrer nofollow ugc">'+e(s.cta||'Visit website')+' ↗</a>'
+ }catch{}
+ const brand=s.gallery?btn('/collection/?brand='+s.gallery,'Brand card'):''
+ return '<article class="pane suite"><header class="'+e(s.theme)+'">'+(s.logo?'<img width="66" height="66" src="'+e(s.logo)+'" alt="">':'')+'<small>'+e(s.category)+'</small><h3>'+e(s.name)+'</h3></header><div><p>'+e(s.description)+'</p><b>'+e(s.host)+'</b></div><div class="inline">'+brand+site+profile(s.owner)+pitch(s.owner,s.host)+'</div></article>'
 }
 function discover(){
  const talent=tab==='talent',jobs=tab==='jobs',people=tab==='people'
- const categories=jobs?['Jobs']:people?['People']:talent?['People','Businesses']:['All','People','Businesses','Spaces','Jobs','Projects']
+ const categories=jobs?['Jobs']:people?['People']:talent?['People','Brands']:['All','People','Brands','Spaces','Jobs','Projects']
  if(!categories.includes(filter))filter=categories[0]
  const show=k=>filter==='All'||filter===k
  const placeholder=tab==='discover'?'People, skills, jobs or projects':people?'Search names, interests or skills':jobs?'Job title, project or category':talent?'Try video, design or a creator’s name':'Search people, studios and jobs'
  const extras=people?startLink('/quick-find','Quick Find')+startLink('/communities/','Explore teams'):
    jobs?startLink('/work?tab=offers','Services')+startLink('#talent','Find talent')+startLink('/work?tab=desk','My work')+resume():
    talent?startLink('/work','Post a job in Work')+startLink('/work?tab=offers','Browse services'):
-   startLink('#space','My listing')+startLink('/shift/#membership','Manage businesses')
+   startLink('#space','My listing')+startLink('/shift/#membership','Brand Slots')+startLink('/collection/','The 2,222')
  const empty=q?'No results for “'+e(q)+'”. '+startLink('#'+tab,'Clear search'):''
  let html=`<form id="find" role="search"><input type="search" name="query" maxlength="60" value="${e(q)}" aria-label="${e(placeholder)}" placeholder="${e(placeholder)}"><button class="btn">Search</button></form>
  <div class="tools">${categories.length>1?'<div class="filters">'+categories.map(k=>`<button data-action="filter" data-id="${k}" class="${k===filter?'active':''}" aria-pressed="${k===filter}">${k}</button>`).join('')+'</div>':''}<div class="extras">${extras}</div></div>`
@@ -157,7 +163,7 @@ function discover(){
  if(show('Projects'))html+=heading('Projects','#build','Browse projects')+list((d.listings||[]).map(x=>`<a class="idea" href="/boiler/?id=${Number(x.id)}"><div><b>${e(x.title)}</b><span>${e(x.summary||x.tag)}</span></div><strong>View</strong></a>`),d.listings?empty||'No listed projects yet.':'Project search is unavailable.')
  if(jobs)html+=board(d.jobs,q)
  else if(show('Jobs'))html+=heading('Open roles')+list(d.jobs.map(job),empty||'No openings yet. '+startLink('/work','Browse Work'))
- if(show('Businesses'))html+=tiles('Businesses',d.spaces.map(suite),empty||'No public businesses yet.')+(d.partial?'<p>Some ownership checks were unavailable.</p>':'')+(d.more?act('more',0,'Load more businesses'):'')
+ if(show('Brands'))html+=tiles('Brands',d.spaces.map(suite),empty||'No public brands yet.')+(d.partial?'<p>Some ownership checks were unavailable.</p>':'')+(d.more?act('more',0,'Load more brands'):'')
  if(show('Spaces'))html+=tiles('Member spaces',d.homes.map(suite),empty||'No listings here yet. '+btn('#space','Create a listing'))
  root.innerHTML=html
 }
@@ -196,7 +202,7 @@ function projects(){
 function space(){
  const h=mine.home||{}
  const select=(k,options)=>'<select name="'+k+'">'+options.map(x=>'<option '+(x===h[k]?'selected':'')+'>'+x+'</option>').join('')+'</select>'
- root.innerHTML='<div class="grid"><form id="home" class="pane"><small>Personal space</small><h2>Directory listing</h2><label>Name<input name="title" maxlength="48" required value="'+e(h.title)+'"></label><label>Welcome note<textarea maxlength="220" name="about">'+e(h.about)+'</textarea></label><label>Layout'+select('layout',['Apartment','Office'])+'</label><label>Palette'+select('theme',['ink','cobalt','rose','jade'])+'</label><label><input type="checkbox" name="published" '+(h.published?'checked':'')+'>Show in the public directory</label><p>Requires a public profile. Your listing and welcome note are visible while published.</p><button class="btn">Save listing</button></form><div class="stack">'+tile(h.title||'Your space',h.published&&mine.visible?'Listed':'Unlisted',h.about||'Introduce your work with a short welcome note.',btn('/profile','Profile'))+tile('Business storefronts','Membership','Apply a business logo and palette in Membership. Published businesses appear in the directory while you hold the corresponding license.',btn('/shift/#membership','Manage businesses'))+'</div></div>'
+ root.innerHTML='<div class="grid"><form id="home" class="pane"><small>Personal space</small><h2>Directory listing</h2><label>Name<input name="title" maxlength="48" required value="'+e(h.title)+'"></label><label>Welcome note<textarea maxlength="220" name="about">'+e(h.about)+'</textarea></label><label>Layout'+select('layout',['Apartment','Office'])+'</label><label>Palette'+select('theme',['ink','cobalt','rose','jade'])+'</label><label><input type="checkbox" name="published" '+(h.published?'checked':'')+'>Show in the public directory</label><p>Requires a public profile. Your listing and welcome note are visible while published.</p><button class="btn">Save listing</button></form><div class="stack">'+tile(h.title||'Your space',h.published&&mine.visible?'Listed':'Unlisted',h.about||'Introduce your work with a short welcome note.',btn('/profile','Profile'))+tile('Brand Slots','Stupid MF holders','Each verified Stupid MF unlocks one brand listing. Feature a project, service or show while you hold it.',btn('/shift/#membership','Manage brands')+btn('/collection/','The 2,222'))+'</div></div>'
 }
 async function browse(query,v){
  const path='browse?q='+encodeURIComponent(query)
@@ -217,6 +223,7 @@ async function load(){
  const params=new URLSearchParams(search)
  q=(params.get('q')||'').trim().slice(0,60)
  filter=params.get('type')||''
+ if(filter==='Businesses')filter='Brands'
  $('start').append($('introductions'))
  $('introductions').replaceChildren()
  $('welcome').hidden=tab!=='home'

@@ -104,7 +104,7 @@ async function resume(v){
  root.innerHTML=columns(block('Make your introduction.','<form data-save="resume">'+fields+publish(d)+'</form>','Résumé · Choose what to share'),block('Collaborations',fine('A member can credit a project and endorse a skill. Confirming displays their reference on your public profile, separately from your résumé.')+(refs||empty('No references yet.')),'Your approval required')+block('Profile tools',row('/profile','View your profile','Edit your photo, skills and availability')+row('/quick-find','Quick Find','Find a collaborator')))
 }
 function logoField(s){
- return '<label>Business logo<input type="file" accept="image/png,image/jpeg,image/webp" data-image></label><input type="hidden" name="logo" value="'+e(s.logo)+'"><img width="96" alt="Logo preview" '+(s.logo?'src="'+e(s.logo)+'"':'hidden')+'>'+(s.logo?'<label><input type="checkbox" name="clearLogo">Remove logo</label>':'')
+ return '<label>Brand logo<input type="file" accept="image/png,image/jpeg,image/webp" data-image></label><input type="hidden" name="logo" value="'+e(s.logo)+'"><img width="96" alt="Logo preview" '+(s.logo?'src="'+e(s.logo)+'"':'hidden')+'>'+(s.logo?'<label><input type="checkbox" name="clearLogo">Remove logo</label>':'')
 }
 async function resizeLogo(file){
  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5000000)throw Error('Choose a PNG, JPEG or WebP under 5 MB.')
@@ -121,11 +121,43 @@ async function membership(v){
  root.innerHTML=columns(pass('Maxi Friends'),block('Verifying membership…',fine('Checking the connected account for eligible Stupid MFs.')))
  const d=await request('member')
  if(v!==version)return
+ membershipEditor(d)
+}
+function membershipEditor(d){
+ const number=d.licenses.length
  const stores=d.licenses.map((l,i)=>{
   const s=l.store||{}
-  return '<details '+(!i?'open':'')+'><summary>'+e(l.name)+' · '+e(s.name||'Set up business')+'</summary><form data-save="business"><input type="hidden" name="key" value="'+e(l.key)+'">'+field(s,'name','Business name',60,false,true)+logoField(s)+select(s,'category','Space',['Creative studio','Retail','Office','Nightclub','Gallery'])+select(s,'theme','Brand finish',['ink','cobalt','rose','jade'])+field(s,'description','What do you offer?',240,true,true)+field(s,'url','Website',400)+publish(s)+'</form></details>'
+  const listed=s.published&&state.person.visible
+  const gallery=!!(s.gallery&&listed)
+  return `<details class="brand-slot" ${!i?'open':''}>
+   <summary>${e(l.name)} · ${e(s.name||'Set up brand')} <small>${listed?'Published':'Private'}</small></summary>
+   ${gallery?btn('/collection/?brand='+s.gallery,'Open public card'):''}
+   <form data-save="business">
+    <input type="hidden" name="key" value="${e(l.key)}">
+    ${field(s,'name','Brand name',60,false,true)}
+    ${select(s,'category','Category',['Creative studio','Retail','Office','Nightclub','Gallery','Podcast','Community','Services','Media','Other'])}
+    ${field(s,'description','What do you offer?',240,true,true)}
+    ${logoField(s)}
+    ${select(s,'theme','Brand color',['ink','cobalt','rose','jade'])}
+    ${field(s,'url','Website or services link',400)}
+    ${select(s,'cta','Link label',['Visit website','View services','Shop','Watch','Listen'])}
+    <div class="slot-visibility">
+     <label><input type="checkbox" name="published" ${s.published?'checked':''}> Publish my brand in Network and on my public profile</label>
+     ${!state.person.visible?'<p>Your profile is private. Published listings will appear when you <a href="/profile">make your profile public</a>.</p>':''}
+     <label><input type="checkbox" name="gallery" ${s.gallery?'checked':''} ${s.published?'':'disabled'}> Feature this brand in The 2,222</label>
+     <p class="fine">This also links your public name and brand to ${e(l.name)} and its artwork. People may be able to identify your wallet from this NFT. Uncheck and save to remove the card.</p>
+     <div data-highlight ${s.gallery?'':'hidden'}>${field(s,'highlight','Public highlight · optional',120)}</div>
+    </div>
+    <button class="btn">Save brand</button>
+   </form></details>`
  }).join('')
- root.innerHTML=columns(pass(d.licenses.length?'Stupid MFs · Founding collection':d.plus?.active?'MAXI+ · Subscriber':'Maxi Friends · Member')+block(d.licenses.length+' business license'+(d.licenses.length===1?'':'s'),empty('One license per currently verified Stupid MF. Your daily rate is '+(d.dailyBucks??(d.licenses.length?50:0))+' MAXI Bucks.')+fine('Card and collection details stay private. Business pages can be displayed separately. No hosted payments.')+btn('#bank','Customize my card')+btn('/district/#space','My space')),block('Business profiles',stores||empty('No eligible collection items found. You can still publish your work and meet collaborators.')+btn('#resume','Build my résumé'),'Holder benefits'))
+ const summary=block(number+' Brand Slot'+(number===1?'':'s'),empty('Each verified Stupid MF gives you a space to feature a brand, project or show. It stays visible while you hold the NFT.')+
+  '<div class="inline">'+btn('/collection/','Explore The 2,222')+btn('/district/#discover?type=Brands','Network brands')+'</div>'+
+  fine('A Brand Slot is separate from official token community management. Sales take place on your own site.'),'Holder benefits')
+ const watch=block('Community Watch',empty('Track Solana tokens with the community. Holders can nominate a token by mint address.')+btn('/markets/#community-watch','Open Community Watch'))
+ root.innerHTML=columns(summary+block('Your brands',stores||empty('No verified Stupid MFs on this account. You can still showcase your work on your profile.')+btn('/profile','Open profile')),
+  pass(number?'Stupid MFs · Founding collection':d.plus?.active?'MAXI+ · Subscriber':'Maxi Friends · Member')+
+  block('Your membership',fine('Your daily rate is '+(d.dailyBucks??(number?50:0))+' MAXI Bucks.')+btn('#bank','Customize my card')+btn('/membership/','My membership'))+watch)
 }
 function progress(){
  const track=$('mission-track')
@@ -157,7 +189,7 @@ async function load(current){
   if(!account){
    $('identity').textContent='Sign in'
    $('identity').onclick=ev=>{ev.preventDefault();login()}
-   const privateTabs={store:'Store',bank:'MAXI ID',resume:'Résumé',membership:'Businesses'}
+   const privateTabs={store:'Store',bank:'MAXI ID',resume:'Résumé',membership:'Brand Slots'}
    if(Object.hasOwn(privateTabs,key)){
     root.innerHTML=block(privateTabs[key],empty('Sign in to open this part of your HQ.')+'<button class="btn" id="desk-login">Sign in</button> '+btn('#today','Back to Today'))
     $('desk-login').onclick=login
@@ -231,13 +263,20 @@ root.onsubmit=async ev=>{
  b.disabled=true
  try{
   if(data.clearLogo)data.logo=''
-  await request(form.dataset.save,{...data,published:data.published==='on'})
+  await request(form.dataset.save,{...data,published:data.published==='on',gallery:data.gallery==='on'})
   msg('Saved.')
   if(form.dataset.save==='business')load()
  }catch(err){msg(err.message)}finally{b.disabled=false}
 }
 root.onchange=async ev=>{
  const c=ev.target
+ if(c.form?.dataset.save==='business'&&['published','gallery'].includes(c.name)){
+  const {published,gallery}=c.form.elements
+  gallery.disabled=!published.checked
+  if(gallery.disabled)gallery.checked=false
+  c.form.querySelector('[data-highlight]').hidden=!gallery.checked
+  return
+ }
  if(c.hasAttribute('data-image')&&c.files.length){
   const form=c.form,preview=form.querySelector('img'),save=form.querySelector('button')
   save.disabled=c.disabled=true

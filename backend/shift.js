@@ -17,7 +17,10 @@ const schema=[
  'shift_focus(owner INTEGER,day TEXT,task TEXT,done INTEGER,PRIMARY KEY(owner,day,task))',
  'shift_profile(owner INTEGER PRIMARY KEY,content TEXT,published INTEGER)',
  'shift_credit(author INTEGER,recipient INTEGER,project TEXT,skill TEXT,body TEXT,accepted INTEGER,PRIMARY KEY(author,recipient))',
- 'shift_business(license TEXT PRIMARY KEY,owner INTEGER,content TEXT,published INTEGER)'
+ 'shift_business(license TEXT PRIMARY KEY,owner INTEGER,content TEXT,published INTEGER)',
+ // Separate consent from the existing brand publication flag. A new owner
+ // cannot inherit an old character URL or show the previous owner's text.
+ 'shift_collection(id INTEGER PRIMARY KEY AUTOINCREMENT,license TEXT NOT NULL UNIQUE,owner INTEGER NOT NULL,highlight TEXT NOT NULL)'
 ]
 export async function install(db){
  if(ready.has(db))return
@@ -78,11 +81,46 @@ export async function shift(req,url,env,cors,h){
  const first=(...a)=>query(...a).first()
  if(path==='app-preview')return appPreview(req,env,cors,h)
  await install(db)
- if(['profile','resume','credit'].includes(path))await db.prepare(socialTable).run()
+ if(['profile','resume','credit','collection'].includes(path))await db.prepare(socialTable).run()
  const endorsements=owner=>rows(`SELECT c.author,e.display_name name,c.project,c.skill,c.body FROM shift_credit c JOIN employees e ON e.id=c.author WHERE c.recipient=? AND c.accepted=1 AND ${publicUser} AND ${visible('c.author','c.recipient')} LIMIT 30`,owner)
  const licenses=async wallet=>{
   const nfts=await h.ownedNfts(wallet,env.HELIUS_API_KEY)
-  return Promise.all([...new Map(nfts.map(n=>[n.mint,n])).values()].map(async n=>({key:await h.sha256('license/'+n.mint),name:str(n.name,80)})))
+  return Promise.all([...new Map(nfts.filter(n=>n.mint).map(n=>[n.mint,n])).values()].map(async n=>{
+   let art=''
+   try{
+    const u=new URL(n.image)
+    if(u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.href.length<600&&
+       !u.href.includes(n.mint)&&!u.href.includes(wallet))art=u.href
+   }catch{}
+   return {key:await h.sha256('license/'+n.mint),name:str(n.name,80),art}
+  }))
+ }
+ if(path==='collection'&&get){
+  await h.securityRateLimit(req,env,'shift-gallery',20,60)
+  const viewer=req.headers?.get('Authorization')?Number((await h.requireSession(req,env)).employee_id):0
+  const number=k=>{
+   if(!url.searchParams.has(k))return null
+   const raw=url.searchParams.get(k),n=Number(raw)
+   if(!/^[1-9]\d*$/.test(raw)||!Number.isSafeInteger(n))fail(400,'Choose a valid card.')
+   return n
+  }
+  const brand=number('brand'),before=number('before'),term=str(url.searchParams.get('q'),60).toLowerCase()
+  const list=await rows(`SELECT c.id,c.license,c.highlight,s.content,e.id owner,e.wallet_address,e.display_name host
+   FROM shift_collection c JOIN shift_business s ON s.license=c.license AND s.owner=c.owner AND s.published=1
+   JOIN employees e ON e.id=s.owner WHERE ${publicUser} AND ${visible('e.id','?')}
+   AND (? IS NULL OR c.id=?) AND (? IS NULL OR c.id<?)
+   AND instr(lower(json_extract(s.content,'$.name')||' '||coalesce(e.display_name,'')||' '||
+    coalesce(json_extract(s.content,'$.category'),'')),?)>0 ORDER BY c.id DESC LIMIT 7`,viewer,viewer,brand,brand,before,before,term)
+  const checked=new Map()
+  const items=await Promise.allSettled(list.slice(0,6).map(async r=>{
+   if(!checked.has(r.owner))checked.set(r.owner,licenses(r.wallet_address))
+   const nft=(await checked.get(r.owner)).find(n=>n.key===r.license)
+   if(!nft)return null
+   const {logo,name,description,url,category,theme,cta}=JSON.parse(r.content)
+   return {id:r.id,character:nft.name,art:nft.art,highlight:r.highlight,owner:r.owner,host:r.host,
+    logo,name,description,url,category,theme,cta}
+  }))
+  return ok({cards:items.flatMap(x=>x.value?[x.value]:[]),partial:items.some(x=>x.status==='rejected'),next:list.length>6?list[5].id:null})
  }
  if(path==='profile'&&get){
   const target=Number(url.searchParams.get('id'))
@@ -150,7 +188,7 @@ export async function shift(req,url,env,cors,h){
  if(path==='member'&&get){
   await h.securityRateLimit(req,env,'shift-membership-'+id,12,60)
   const owned=await licenses(session.wallet_address)
-  const shops=await rows('SELECT * FROM shift_business WHERE owner=?',id)
+  const shops=await rows('SELECT s.*,c.id gallery,c.highlight FROM shift_business s LEFT JOIN shift_collection c ON c.license=s.license AND c.owner=s.owner WHERE s.owner=?',id)
   const plus=await entitlement(env,id,true)
   const pair=await pairState(env,id)
   const linkActive=pair?.main===Number(id)
@@ -158,21 +196,30 @@ export async function shift(req,url,env,cors,h){
   const preview=!owned.length&&!plus?.manage&&await canPreview(env,session)
   return ok({...(linkActive?{linkActive:true}:{}),...(preview?{monthlyPreview:true}:{}),plus,dailyBucks:Math.max(rateForCount(owned.length),plus?.active?50:0),licenses:owned.map(n=>{
    const shop=shops.find(b=>b.license===n.key)
-   return {...n,store:shop?{...JSON.parse(shop.content),published:!!shop.published}:null}
+   return {...n,store:shop?{...JSON.parse(shop.content),published:!!shop.published,gallery:shop.gallery,highlight:shop.highlight}:null}
   })})
  }
  if(path==='business'&&!get){
   const key=str(body.key,64)
   if(body.remove===true){
-   await query('DELETE FROM shift_business WHERE license=? AND owner=?',key,id).run()
+   await db.batch([query('DELETE FROM shift_collection WHERE license=? AND owner=?',key,id),
+     query('DELETE FROM shift_business WHERE license=? AND owner=?',key,id)])
    return ok({})
   }
-  if(!(await licenses(session.wallet_address)).some(n=>n.key===key))fail(403,'Verify the current holder before editing this license.')
+  if(!(await licenses(session.wallet_address)).some(n=>n.key===key))fail(403,'Verify the current holder before editing this Brand Slot.')
   const logo=body.logo??''
   if(typeof logo!=='string'||logo.length>24000||(logo&&!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(logo)))fail(400,'Choose a smaller logo image.')
   const data={logo,name:str(body.name,60),description:str(body.description,240),url:link(body.url),category:str(body.category,36),theme:typeof body.theme==='string'&&Object.hasOwn(themes,body.theme)?body.theme:'ink'}
-  if(!data.name||!data.description)fail(400,'Add a business name and a description.')
-  await query('INSERT INTO shift_business VALUES(?,?,?,?) ON CONFLICT(license) DO UPDATE SET owner=excluded.owner,content=excluded.content,published=excluded.published',key,id,JSON.stringify(data),+(body.published===true)).run()
+  if(!data.name||!data.description)fail(400,'Add a brand name and a description.')
+  data.cta=['Visit website','View services','Shop','Watch','Listen'].includes(body.cta)?body.cta:'Visit website'
+  const published=body.published===true,show=published&&body.gallery===true
+  const ops=[
+   query('DELETE FROM shift_collection WHERE license=? AND (owner<>? OR ?=0)',key,id,+show),
+   query('INSERT INTO shift_business VALUES(?,?,?,?) ON CONFLICT(license) DO UPDATE SET owner=excluded.owner,content=excluded.content,published=excluded.published',key,id,JSON.stringify(data),+published)
+  ]
+  if(show)ops.push(query(`INSERT INTO shift_collection(license,owner,highlight) VALUES(?,?,?)
+   ON CONFLICT(license) DO UPDATE SET highlight=excluded.highlight`,key,id,str(body.highlight,120)))
+  await db.batch(ops)
   return ok({})
  }
  if(path==='resume'){

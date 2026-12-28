@@ -1,5 +1,5 @@
 import {billingPanel} from './billing.js?v=polish6'
-import {prepare,paint,cardImage} from './card.js?v=clarity1'
+import {prepare,paint,cardImage} from './card.js?v=slots1'
 import {renderTools} from './art.js?v=start41'
 import {tiers,getMembership} from './tiers.js'
 
@@ -63,11 +63,11 @@ function render(member,balance,award,clockedIn){
   $('#bucks + span').textContent=member?'MAXI Bucks':'MAXI Bucks balance'
   $('#licenses').parentElement.parentElement.hidden=!preview&&!count
   $('#licenses').textContent=count
-  $('#licenseName').textContent=(preview?'Sample ':'')+(count===1?'business license':'business licenses')
+  $('#licenseName').textContent=(preview?'Sample ':'')+(count===1?'Brand Slot':'Brand Slots')
   const rate=preview?rates[i]:member.dailyBucks
   const daily=!preview&&clockedIn&&!award?'Clocked in today. Resets at midnight PT. ':rate?(preview?'Sample rate · ':award?'Earned today · +':'Clock in for ')+(preview?rate:award||rate)+' MAXI Bucks'+(preview?' per day. ':award?' · Resets at midnight PT. ':' today. '):''
   $('#perk').textContent=freePreview?'MAXI+ members and verified Stupid MFs holders earn MAXI Bucks when they clock in.':daily+(preview?'':
-   count?'Manage businesses in MAXI HQ.':
+   count?'Manage Brand Slots in MAXI HQ.':
    member.privatePass?'One reward per Pacific day.':
    member.preview?'Test billing is available below.':
    member.plus?'':
@@ -87,7 +87,7 @@ function render(member,balance,award,clockedIn){
    '<p>'+current.title+(member.count?' · '+member.count+' verified Stupid MF'+(member.count===1?'':'s'):'')+'</p>'+
    '<a class="plan" href="/profile">Edit name and profile image</a>'+
    '<a class="plan" href="/wallet">Wallet &amp; access</a>'+
-   (member.count?'<a class="plan" href="/shift/#membership">Manage business licenses</a><a class="plan" href="/holder-chat">Holder chat</a>':'')+
+   (member.count?'<a class="plan" href="/shift/#membership">Manage Brand Slots</a><a class="plan" href="/markets/#community-watch">Community Watch</a><a class="plan" href="/collection/">The 2,222</a><a class="plan" href="/holder-chat">Holder chat</a>':'')+
    '<a class="plan" href="/shift/#bank">MAXI Bucks history</a>'+
    ($('#plus').hidden?'':'<button class="plan" id="view-plus">View MAXI+ and billing</button>')+
    '<p class="note">Card designs follow your verified collection. No subscription is required for holder benefits.</p>')
@@ -96,7 +96,7 @@ function render(member,balance,award,clockedIn){
  $('#compare').onclick=()=>{
   modal('Compare tiers','<p>Choose a card to preview its finish.</p>'+
    tiers.map((t,i)=>'<div class="plan"><button data-tier="'+i+'">'+t.title+(i===active?' (yours)':'')+'</button><span>'+t.range+'<br><small>'+t.finish+' · '+rates[i]+' MAXI Bucks/day</small></span></div>').join('')+
-   '<p class="note">Each verified Stupid MF gives you one business license. Earn one reward per Pacific day at your highest eligible rate. Rates do not stack.</p>')
+   '<p class="note">Each verified Stupid MF gives you one Brand Slot. Holders can also nominate Solana tokens in Community Watch. Earn one reward per Pacific day at your highest eligible rate. Rates do not stack.</p>')
   dialog.querySelectorAll('[data-tier]').forEach(btn=>btn.onclick=()=>{dialog.close();show(+btn.dataset.tier);$('#card').scrollIntoView({block:'center'})})
  }
  $('#save').onclick=()=>{

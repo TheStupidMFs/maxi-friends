@@ -1,3 +1,4 @@
+import {communityWatch,watchTick} from './community-watch.js'
 import {listingFields} from './network-roles.js'
 import {creditFeed,saveCredit} from './clip-credit.js'
 import {friendsSample} from './friends.js'
@@ -109,6 +110,8 @@ export default {
         auditStreams(env,Math.floor(event.scheduledTime/60000),ownedNfts), expireClips(env), monitorStorage(env,MANAGER_WALLET,ensureNotificationTables), processDrive(env)
       ])
       try{await shieldTick(env,MANAGER_WALLET,ensureNotificationTables)}catch{console.warn('Shield telemetry unavailable')}
+      // Give stream settlement priority. Isolate market provider failures.
+      try{await watchTick(env,{ownedNfts},event.scheduledTime)}catch{console.warn('Community Watch scan deferred')}
       observe('stream-maintenance',jobs[0].status==='fulfilled'?null:'maintenance-failed')
       if (jobs[1].status==='rejected') console.error('Scheduled Floor publication failed')
       const failed = jobs.find(job=>job.status==='rejected')
@@ -163,6 +166,7 @@ async function routeRequest(request, env, cors, ctx) {
     if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
       return json({success:false,error:'Play is currently unavailable.'},410,cors)
     if(url.pathname.startsWith('/token/stuck/')||url.pathname.startsWith('/token/community/'))return tokenCommunity(request,url,env,cors,{ctx,...communityHooks(),requireManager})
+    if(url.pathname.startsWith('/watch/'))return communityWatch(request,url,env,cors,communityHooks())
     if(url.pathname.startsWith('/help/'))return support(request,url,env,cors,{ctx,...communityHooks(),requireManager,sha256,MANAGER_WALLET})
     if(url.pathname.startsWith('/coffee/'))return coffee(request,url,env,cors,{ctx,requireManager,json,readJson,securityRateLimit})
     if(url.pathname.startsWith('/desk/'))return desk(request,url,env,cors,communityHooks())

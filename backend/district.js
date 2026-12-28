@@ -39,13 +39,13 @@ const completed=`SELECT j.title,t.id application,a.id creator,b.id builder,a.dis
  FROM maxi_job_applications t JOIN maxi_jobs j ON j.id=t.job_id JOIN employees a ON a.id=j.employee_id JOIN employees b ON b.id=t.employee_id
  WHERE j.status='completed' AND t.status='completed' AND a.is_public=1 AND b.is_public=1 AND a.status='ACTIVE' AND b.status='ACTIVE'
  AND (a.id=? OR b.id=?) AND NOT EXISTS(SELECT 1 FROM world_social WHERE state='block' AND ((player=a.id AND peer=b.id) OR (player=b.id AND peer=a.id)))`
-const shops=`SELECT s.rowid spaceId,s.owner,s.license,s.content,e.wallet_address,e.display_name host FROM shift_business s JOIN employees e ON e.id=s.owner WHERE s.published=1 AND `+visible
+const shops=`SELECT s.rowid spaceId,(SELECT id FROM shift_collection c WHERE c.license=s.license AND c.owner=s.owner) gallery,s.owner,s.license,s.content,e.wallet_address,e.display_name host FROM shift_business s JOIN employees e ON e.id=s.owner WHERE s.published=1 AND `+visible
 const homes=`SELECT h.owner,COALESCE((SELECT enabled FROM door_settings WHERE owner=h.owner),0) accepts,h.title name,h.about description,h.theme,h.layout category,e.display_name host FROM district_home h JOIN employees e ON e.id=h.owner WHERE h.published=1 AND `+visible
 async function licensed(env,h,row,memo=new Map()){
  if(!row)return null
  if(!memo.has(row.owner))memo.set(row.owner,Promise.resolve(h.ownedNfts(row.wallet_address,env.HELIUS_API_KEY)).then(list=>Promise.all(list.map(n=>h.sha256('license/'+n.mint)))))
  if(!(await memo.get(row.owner)).includes(row.license))return null
- return {...JSON.parse(row.content),key:'b'+row.spaceId,owner:row.owner,host:row.host}
+ return {...JSON.parse(row.content),gallery:row.gallery,key:'b'+row.spaceId,owner:row.owner,host:row.host}
 }
 export async function spaceInfo(env,h,key){
  const db=env.DB

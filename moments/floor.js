@@ -2,9 +2,32 @@ import {sinceVisit} from './discovery.js'
 import {modal} from './dialog.js'
 const {api,esc:e,token}=window.MF
 let checkedLive=false,lastVisit=0,host,live=[],feed,previous,paused=false,i=0,timer,last=0,loading=false,session
+// Public market headlines are separate from signed project announcements.
+// Prioritize this device's favorites without sending its watchlist to the server.
+function marketItems(){
+ let stars=[]
+ try{
+  const raw=JSON.parse(localStorage.getItem('maxi.watch.stars.v1'))
+  if(Array.isArray(raw))stars=raw
+ }catch{}
+ const picked=new Set(),list=[]
+ const events=[...(feed.watch||[])].sort((a,b)=>Number(stars.includes(b.mint))-Number(stars.includes(a.mint)))
+ for(const x of events){
+  if(picked.has(x.mint)||!x.at||Date.now()-x.at>3600000||!Number.isFinite(x.usd))continue
+  const money='$'+Math.round(x.usd).toLocaleString('en-US')
+  const action={buy:money+' buy',sell:money+' sell',liquidity:'Pool liquidity '+(x.change>0?'+':'')+Number(x.change).toFixed(1)+'%',volume:'5m volume '+Number(x.change).toFixed(1)+'×'}[x.kind]
+  if(!action)continue
+  const symbol='$'+x.symbol+' · '+x.mint.slice(0,4)+'…'+x.mint.slice(-4)
+  picked.add(x.mint)
+  list.push([(stars.includes(x.mint)?'★ ':'')+symbol+' · '+action,'/markets/?watch='+encodeURIComponent(x.mint)+'#community-watch','watch'+x.id,x.at])
+  if(list.length===2)break
+ }
+ return list
+}
 const items=()=>{
  const rows=live.map(c=>[c.displayName+' is live','/live/?channel='+encodeURIComponent(c.uid),'live'+c.uid])
  if(!feed)return rows
+ rows.push(...marketItems())
  for(const x of feed.events){
   const [copy,url]={
    launch:['launched '+x.label,'/boiler/?id='+x.item],
@@ -80,6 +103,8 @@ function open(){
  ${live.length?'<div><b class="mx-onair">Live now</b>'+rows.slice(0,live.length).map(line).join('')+'</div>':''}
  ${headlines.length?'<div>'+(catchup||'<b>In the last 24 hours</b>')+group(headlines,line,'update')+'</div>':''}
  ${feed.viewer?`<div class="mx-online"><div><b>Friends online</b><a href="/seasons/#social">Privacy</a></div>${friends||'<small>No friends are sharing their status right now.</small>'}</div>`:''}
+ <div><a class="mx-line" href="/markets/#community-watch"><span>Community Watch</span><small>Solana alerts ↗</small></a>
+ ${feed.watch?.length?'<small>Sampled pool activity · DEX Screener · <a href="https://www.coingecko.com/en/api" rel="noopener noreferrer" target="_blank">Powered by CoinGecko</a></small>':''}</div>
  <div class="mx-actions">${feed.viewer?'<a href="/community/#wrapped">MAXI Wrapped</a><a href="/shift/">Daily brief</a>':'<a href="/seasons/">View Seasons</a><a href="/live/">Browse Live</a>'}</div>
  <div class="mx-options"><button data-sound></button><button data-pause></button></div>`
  const sound=d.querySelector('[data-sound]'),stop=d.querySelector('[data-pause]')
@@ -114,6 +139,11 @@ async function refresh(){
    localStorage.setItem(key,String(data.now))
   }
   feed=data;draw()
+  api('/watch/feed?brief=1').then(d=>{
+   if(guard!==token()||feed!==data||!Array.isArray(d.events))return
+   data.watch=d.events
+   if(d.events.length)draw()
+  }).catch(()=>{})
  }catch{if(!feed||Date.now()-feed.now>120000){host.hidden=true;summary();document.dispatchEvent(new CustomEvent('maxi:floor-presence',{detail:{friends:[]}}))}}
  finally{loading=false}
 }

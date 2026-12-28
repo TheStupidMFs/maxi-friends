@@ -61,7 +61,7 @@ function draw(canvas,tier,level,reverse,preview,count){
   text('MAXI FRIENDS    /    MEMBERSHIP',60,122,27,700,'#ffe299',2)
   text(tier.title,60,255,58,800,writing,-2)
   text(preview?'Sample card · '+tier.range:count?'Stupid MFs verified · '+count:'Maxi Friends community',62,327,32,700,writing)
-  text(count+' business license'+(count===1?'':'s'),62,381,32,700,writing)
+  text(count+' Brand Slot'+(count===1?'':'s'),62,381,32,700,writing)
   text(preview?'View your membership to see your current benefits.':'Manage your card at maxifriends.com/membership',62,462,25,600,writing)
   rect(60,500,880,1,0,writing);text(preview?'PREVIEW   •   NO ACCESS VALUE':'MEMBER CARD   •   MAXI FRIENDS',62,556,20,700,writing,2)
   text('MAXI',802,559,36,900,writing,-1)

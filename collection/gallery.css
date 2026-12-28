@@ -1,0 +1,56 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f8f7f0;color:#112143;font:16px/1.48 system-ui,sans-serif}
+header{background:white;border-bottom:1px solid #dadce5}
+main,nav{width:min(1100px,93%);margin:auto}
+nav,.browser,.controls,footer,.head,.identity{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+nav{padding:12px 0}
+.logo{margin-right:auto}
+img{display:block;max-width:100%;object-fit:cover}
+a,button{font-size:14px;font-weight:780;color:#1a42be;text-decoration:none}
+a:hover{text-decoration:underline}
+button,input,.gold{display:inline-flex;align-items:center;min-height:44px;border-radius:13px;padding:10px 16px;border:0}
+button{background:#1b45c1;color:#fff;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+input{font:inherit;min-width:0;flex:1;width:0;border:1px solid #c6cbda}
+.gold{background:#ffdd40;color:#10214b}
+:focus-visible{outline:3px solid #f24921;outline-offset:4px}
+.hero{position:relative;display:flex;align-items:center;isolation:isolate;overflow:hidden;margin-top:24px;border-radius:24px;padding:clamp(24px,5vw,62px);background:linear-gradient(105deg,#10265b 20%,#1a45c1);color:white}
+.hero div:first-child{max-width:505px;width:64%}
+.hero p{margin:12px 0 0;max-width:44ch;color:#e6ecff}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+h1{font-size:clamp(56px,8vw,96px);line-height:1.08;letter-spacing:-.065em;margin-top:8px}
+small{display:block;font:800 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}
+.hero small,span{color:#ffdf43}
+.fan{position:absolute;right:14%;width:15%;aspect-ratio:3/4;z-index:-1}
+.fan i{position:absolute;inset:0;display:grid;place-items:center;background:#ffdf43;transform:rotate(-21deg) translate(-20%,0);border:4px solid #122146;border-radius:14%;box-shadow:0 8px #101b4477}
+.fan i:nth-child(2){background:#78d7fa;transform:translate(8%,-7%) rotate(2deg)}
+.fan i:last-child{background:repeating-linear-gradient(-45deg,#fff,#fff 9px,#f1f1fa 9px,#f1f1fa 12px);transform:translate(37%,1%) rotate(22deg)}
+.fan img{width:78%}
+.browser{margin:30px 0 18px;justify-content:space-between}
+form{display:flex;gap:6px;width:min(100%,400px)}
+h2,h3{font-size:26px;letter-spacing:-.045em}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,328px),1fr));gap:16px}
+article{--tint:#122146;display:flex;flex-direction:column;background:#fff;border-radius:22px;border:1px solid #d7dce9;overflow:hidden;box-shadow:0 4px #e8e8e3;min-width:0}
+article.cobalt{--tint:#1b45c1}
+article.rose{--tint:#9a1749}
+article.jade{--tint:#006456}
+article:only-child{width:min(100%,660px);justify-self:center}
+.head{background:var(--tint);color:white;padding:20px;flex-wrap:nowrap;overflow-wrap:anywhere}
+.head small{color:#ffdf43}
+.portrait{border:3px solid white;border-radius:18%;background:#ffdf43;width:96px;height:96px;flex-shrink:0;overflow:hidden;display:grid;place-items:center;font:bold 38px system-ui;color:#112143}
+.portrait img{width:100%;height:100%}
+.portrait img[src*="maxi-wordmark"]{width:75%;object-fit:contain}
+.identity{margin:18px 20px 10px;flex-wrap:nowrap}
+.identity img{width:48px;height:48px;border-radius:14px}
+article p{margin:0 20px 16px}
+.note{background:#f5f6fc;border-radius:12px;padding:14px}
+.note small{color:var(--tint);margin-bottom:6px}
+.controls{border-top:1px solid #e0e3ee;padding:10px 20px;margin-top:auto}
+.controls a{display:flex;min-height:44px;align-items:center;overflow-wrap:anywhere}
+.controls button{margin-left:auto;background:#edf1ff;color:#1336a3}
+#status{margin:15px 0;color:#465473}
+footer{padding:24px 0 48px;border-top:1px solid #dadce5;margin-top:30px}
+footer p{width:100%;font-size:14px;color:#465473}
+@media(max-width:640px){.fan{right:10%;top:24px;width:12%}.fan i{border-width:2px}.hero div:first-child{width:100%}.hero small{max-width:25ch;font-size:10px}nav{gap:9px}.logo img{width:72px}.gold{padding:10px}.hero{margin-top:15px}.browser{margin-top:20px}form{width:100%}}
+@media(prefers-reduced-motion:no-preference){.fan{animation:deal .45s ease-out}@keyframes deal{from{transform:translate(30%,50%) rotate(16deg);opacity:.3}}}

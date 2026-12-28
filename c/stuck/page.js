@@ -233,6 +233,7 @@ feed()
 hq.refresh()
 activity()
 price()
+showWatch(asset)
 watchState()
 Promise.resolve().then(()=>{
   const params=new URLSearchParams(location.search)
@@ -253,6 +254,43 @@ setInterval(async()=>{
     if(data)Object.assign(asset,data.token)
     else asset.unavailable=true
   }
-  price();activity()
+  price();activity();showWatch(asset)
 },180000)
+}
+
+// Automated market events are separate from the project's official feed.
+async function showWatch(asset){
+  const panel=$('#community-watch'),mint=asset.tokenAddress
+  if(!panel||sandbox||asset.chainId!=='solana'||!(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/).test(mint)||
+      asset.assetKey!=='solana:'+mint||key!==asset.assetKey)return
+  const link=panel.querySelector('.cw-link'),body=panel.querySelector('.cw-sample')
+  link.href='/markets/?watch='+mint+'#community-watch'
+  let label='Open Community Watch'
+  try{
+    const {tokens,events,now}=await api('/watch/feed')
+    const pick=tokens.find(t=>t.mint===mint)
+    if(!pick){
+      label='Nominate for Community Watch'
+      body.innerHTML='<h2>Track this pool</h2><p>Verified Stupid MFs holders can nominate eligible tokens for public alerts. No project claim is needed. Nominating a token grants no management rights.</p>'
+    }else{
+      const event=events.find(x=>x.mint===mint&&x.pool===pick.pool&&x.at>0&&x.at<=now)
+      const when=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+      const status=!pick.swapsAt?'First swap check pending':(now-pick.swapsAt>=900000?'Swap checks delayed · ':'Swaps checked · ')+when(pick.swapsAt)
+      const heading=now-pick.updated>=900000?'Pool data delayed':'Tracked pool'
+      let alert='No alert for this pool in the latest feed.'
+      if(event&&Number.isFinite(event.usd)){
+        const title=event.kind==='buy'?'Large buy':event.kind==='sell'?'Large sell':
+          event.kind==='volume'?'5m volume · '+Number(event.change).toFixed(1)+'×':
+          'Liquidity '+(event.change>0?'+':'')+Number(event.change).toFixed(1)+'%'
+        const value=event.usd.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})
+        alert='<strong>'+e(title)+' · '+e(value)+'</strong><small>'+e(when(event.at))+'</small>'
+      }
+      body.innerHTML='<h2>'+heading+'</h2><div class="cw-alert">'+alert+'</div><small>'+e(status)+'</small>'+
+        '<small>DEX Screener · GeckoTerminal<br><a href="https://www.coingecko.com/en/api" '+out+'>Powered by CoinGecko</a></small>'
+    }
+  }catch{
+    body.innerHTML='<p>Community Watch status is temporarily unavailable.</p>'
+  }
+  link.textContent=label
+  panel.hidden=false
 }

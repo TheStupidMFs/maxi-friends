@@ -1,7 +1,7 @@
 import {clock as floorClock} from './moments/living.js'
 import {mission} from './moments/discovery.js'
 import {offerShift, markClockedIn} from './opening-shift.js?v=1'
-import {mountPulse} from './moments/floor.js?v=living1'
+import {mountPulse} from './moments/floor.js?v=watch1'
 import {calendar} from './seasons/rules.js'
 const launchKey='maxi.hide.founding-class'
 let dismissed=false

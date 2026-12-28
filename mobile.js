@@ -296,10 +296,10 @@
   ['/membership/','Membership','Plans & billing','cancel subscription upgrade apple pay manage benefits']
  ]
  const groups=[
-  ['Discover','The Floor, markets and live streams',['/','/markets/','/markets/?watchlist=1','/live/','/live/#clips','/seasons/#audio','/community/#calls','/seasons/','/coffee/']],
-  ['Connect','People, communities and work',['/district/','/quick-find','/district/?panel=handshakes','/community/','/community/#circles','/holder-chat','/teams','/boardroom/','/work','/seasons/#tasks','/district/#projects']],
+  ['Discover','The Floor, markets and live streams',['/','/markets/','/markets/#community-watch','/markets/?watchlist=1','/live/','/live/#clips','/seasons/#audio','/community/#calls','/seasons/','/coffee/']],
+  ['Connect','People, communities and work',['/district/','/collection/','/quick-find','/district/?panel=handshakes','/community/','/community/#circles','/holder-chat','/teams','/boardroom/','/work','/seasons/#tasks','/district/#projects']],
   ['Create','Design a post, record or go live',['/studio/','/studio/record/','/creator-studio/','/creator-studio/drive/','/boiler/']],
-  ['Manage','Membership, rewards and tools',['/membership/','/billing/','/desk/','/shift/','/shift/#bank','/wallet','/calendar','/career','/seasons/#store','/seasons/#markets','/community/#alerts','/community/#wrapped','/shift/#bot']]
+  ['Manage','Membership, rewards and tools',['/membership/','/billing/','/desk/','/shift/','/shift/#membership','/shift/#bank','/wallet','/calendar','/career','/seasons/#store','/seasons/#markets','/community/#alerts','/community/#wrapped','/shift/#bot']]
  ]
  function extra(path,title,icon){
   const a=links.get(icon).cloneNode(true)
@@ -309,6 +309,9 @@
  }
  extra('/seasons/#markets','Analytics','/markets/')
  extra('/seasons/#store','Profile store','/profile')
+ extra('/markets/#community-watch','Community Watch','/markets/')
+ extra('/collection/','The 2,222','/profile')
+ extra('/shift/#membership','Brand Slots','/district/')
  extra('/shift/#bank','MAXI Bucks history','/wallet')
  const quick=document.createElement('div')
  quick.className='mt-quick'
@@ -318,7 +321,10 @@
   ...shortcuts,
   ['/studio/','Brand tools','Design a post','creator studio media kit brand graphics create content'],
   ['/creator-studio/','Go live','Set up OBS','creator studio stream key broadcast streaming simulcast'],
-  ['/shift/','MAXI HQ','Rewards & business','bucks time clock business licenses team dashboard']
+  ['/markets/#community-watch','Community Watch','Solana whale alerts','token swaps liquidity whale tracker nominate solana'],
+  ['/collection/','The 2,222','Holder directory','stupid mfs collection nft brands gallery 2222'],
+  ['/shift/#membership','Brand Slots','Manage a brand','business listing nft publish launch brand slots'],
+  ['/shift/','MAXI HQ','Rewards & progress','bucks time clock business licenses team dashboard']
  ]
  for(const [path,label,hint,keywords] of tools){
   const a=links.get(path)

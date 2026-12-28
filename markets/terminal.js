@@ -1,4 +1,4 @@
-import {solanaDesk} from './solana.js?v=3'
+import {solanaDesk} from './solana.js?v=watch1'
 import {positioning} from './positioning.js?v=sol1'
 import {radar} from './radar.js?v=sol1'
 import {markets,returns,checkLevels} from './metrics.js?v=t1'
@@ -27,6 +27,8 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
  const desk=solanaDesk({body,state,money,percent,escapeHtml:e,assetHref})
  const tabs=['solana','overview','tks','pulse','radar','spot','perps','compare','alerts']
  let tab=tabs.includes(params.get('tool'))?params.get('tool'):params.has('search')||params.has('watchlist')?'spot':'solana'
+ let stopWatch
+ if(location.hash==='#community-watch')tab='community-watch'
  let coin=params.get('coin')||'SOL',peer=params.get('vs')||(coin==='BTC'?'ETH':'BTC'),range=['24H','7D','30D'].includes(params.get('range'))?params.get('range'):'24H'
  let rows=[],last=0,loading=false,failed=false,sort='volume',query='',limit=8,version=0,levels=read(),blocked=false
  const get=n=>rows.find(r=>r.name===n)
@@ -47,7 +49,12 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
   tab=next
   const url=new URL(location.href)
   for(const k of ['tool','coin','vs','range'])url.searchParams.delete(k)
-  if(tab!=='solana')url.searchParams.set('tool',tab)
+  if(tab==='community-watch')url.hash='community-watch'
+  else{
+   if(url.hash==='#community-watch')url.hash=''
+   url.searchParams.delete('watch')
+   if(tab!=='solana')url.searchParams.set('tool',tab)
+  }
   if(['alerts','compare','radar'].includes(tab))url.searchParams.set('coin',coin)
   history.replaceState(null,'',url)
   render()
@@ -62,7 +69,22 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
   $('#customize').hidden=blocked||tab!=='overview'
   for(const b of root.querySelectorAll('#tool-nav button'))b.setAttribute('aria-pressed',String(b.dataset.tool===tab))
   badge()
+  if((tab!=='community-watch'||blocked)&&stopWatch){stopWatch();stopWatch=null}
   if(blocked)return
+  if(tab==='community-watch'){
+   if(!stopWatch){
+    const section=document.createElement('section')
+    section.id='community-watch'
+    section.textContent='Getting Solana activity…'
+    body.replaceChildren(section)
+    let destroy
+    stopWatch=()=>{destroy?.();section.remove()}
+    import('./community-watch.js?v=watch1').then(m=>{
+     if(section.isConnected)destroy=m.mount(section,{money,escapeHtml:e})
+    }).catch(()=>{section.innerHTML='Community Watch unavailable. <a href="">Reload</a>'})
+   }
+   return
+  }
   if(tab==='solana'){desk.show(rows,failed,last);return}
   if(tab==='tks'){
    if(!body.querySelector('.tk-directory')){
@@ -196,7 +218,7 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
   }
  }
  async function refresh(force=false){
-  if(loading||document.hidden||(blocked||tab==='overview'||tab==='tks')&&!levels.length)return
+  if(loading||document.hidden||(blocked||tab==='overview'||tab==='tks'||tab==='community-watch')&&!levels.length)return
   loading=true
   const at=Date.now()
   try{
@@ -241,6 +263,10 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
   if(b.hasAttribute('data-remove')){save(levels.filter((_,i)=>i!==+b.dataset.remove));list()}
  }
  window.addEventListener('storage',ev=>{if(!ev.key||ev.key===key){levels=read();list();badge()}})
+ window.addEventListener('hashchange',()=>{
+  if(location.hash==='#community-watch')switchTo('community-watch')
+  else if(tab==='community-watch')switchTo('solana')
+ })
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>55000)refresh()})
  let lastChart=0
  if($('#other-tools [data-tool="'+tab+'"]')){

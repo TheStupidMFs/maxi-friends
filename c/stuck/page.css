@@ -192,3 +192,9 @@ maxi-coverage a{color:#123ec5;font-weight:750;padding:5px 0}
 .hub #manage a.primary{margin-top:12px}
 .hub .proof code{white-space:normal;overflow-wrap:anywhere;display:block}
 .hub .chain{text-transform:capitalize}
+.hub #community-watch{border-top:4px solid #ffda32}
+.hub #community-watch .cw-label{font-size:11px;color:var(--accent);font-weight:850;letter-spacing:.085em;margin-bottom:7px}
+.hub .cw-sample .cw-alert{padding:12px;background:var(--tint);border-radius:10px;color:var(--navy);margin:10px 0;font-variant-numeric:tabular-nums}
+.hub .cw-sample small{margin-top:5px}
+.hub .cw-sample small a{font-size:12px}
+.hub #community-watch .cw-link{display:flex;margin-top:13px;text-align:center;white-space:normal}

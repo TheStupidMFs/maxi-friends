@@ -7,7 +7,8 @@
     <meta name="description" content="The crypto market, according to the Maxis. Live prices, watchlists, conversations and creators.">
 
     <link rel="preconnect" href="https://maxi-friends-beta.foolyonsol.workers.dev">
-    <link rel="modulepreload" href="/markets/markets.js?v=net3">
+    <link rel="modulepreload" href="/markets/markets.js?v=watch1">
+    <link rel="stylesheet" href="/markets/community-watch.css?v=watch1">
     <link rel="modulepreload" href="/markets/stuck.js?v=3">
     <link rel="modulepreload" href="/markets/overview.js?v=1">
     <link rel="modulepreload" href="/markets/pools.js?v=r1">
@@ -77,6 +78,7 @@ body:has(.av-sheet[open]){overflow:hidden}
         <div id="research">
           <nav aria-label="Market tools" id="tool-nav">
             <button data-tool="solana" aria-pressed="true">Solana</button>
+            <button data-tool="community-watch" title="Community Watch · Solana whale alerts">Whales</button>
             <button id="discover-pools">Discover</button>
             <button data-tool="radar" data-coin="SOL">Wallets</button>
             <button id="saved-coins">Watchlist</button>
@@ -154,7 +156,7 @@ body:has(.av-sheet[open]){overflow:hidden}
         finally{clearTimeout(timer)}
       }
     }
-    Promise.all(['markets.js?v=net3','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
+    Promise.all(['markets.js?v=watch1','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
       .then(([app,coin,layout,pools])=>app.launch(coin,layout,pools,marketModule))
       .catch(()=>{
         document.querySelector('#freshness').innerHTML='Markets could not start. <a href="">Try again</a>'

@@ -1131,7 +1131,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         if(tab){nav.dataset.pending=tab.dataset.tool;$('#level-notice').textContent='Opening market tools…'}
       }
       nav.addEventListener('click',pendingTab)
-      marketModule('terminal.js?v=net3').then(({terminal})=>{
+      marketModule('terminal.js?v=watch1').then(({terminal})=>{
         nav.removeEventListener('click',pendingTab)
         tools=terminal({swapButton,money,percent,escapeHtml,state,assetHref})
         if(nav.dataset.pending)nav.querySelector('[data-tool="'+nav.dataset.pending+'"]')?.click()
