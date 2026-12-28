@@ -96,7 +96,47 @@ html[data-maxi-area="markets"] #sol-desk .sd-hero::after {
   background: var(--terminal) center / contain;
   pointer-events: none;
 }
-html[data-maxi-area="markets"] #sol-desk .sd-hero > .sd-between > b,
+/* Inline disclosure keeps the pricing source available on touch and keyboard. */
+html[data-maxi-area="markets"] #research .terminal > header { flex-wrap: wrap; }
+html[data-maxi-area="markets"] #research details.mk-source {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  max-width: min(100%, 56ch);
+  background: transparent;
+  border: 0;
+  font: 500 14px/1.45 system-ui, sans-serif;
+  letter-spacing: normal;
+  color: var(--mk-ink);
+}
+html[data-maxi-area="markets"] #research .mk-source > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin-block: -7px;
+  padding: 0;
+  color: var(--mk-ink);
+  list-style: none;
+  font: 850 clamp(14px, 4vw, 19px)/1.2 system-ui, sans-serif;
+  letter-spacing: -.035em;
+  cursor: pointer;
+}
+html[data-maxi-area="markets"] #research .mk-source > summary::-webkit-details-marker { display: none; }
+html[data-maxi-area="markets"] #research .mk-source > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+html[data-maxi-area="markets"] #research .mk-source > summary svg { flex: none; }
+html[data-maxi-area="markets"] #research .mk-source[open] > summary svg {
+  background: var(--mk-gold);
+  border-radius: 50%;
+}
+html[data-maxi-area="markets"] #research .mk-source > p {
+  margin: 9px 0 0;
+  background: #fffdf6;
+  border-left: 3px solid var(--mk-ink);
+  padding: 9px 12px;
+  font: inherit;
+  color: var(--mk-ink);
+}
 html[data-maxi-area="markets"] #community-watch .cw-kicker {
   color: var(--mk-ink);
   font: 800 12px/1.4 ui-monospace, monospace;

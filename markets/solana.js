@@ -1,6 +1,11 @@
 import {compareGroups} from './positioning.js?v=sol1'
 import {stuck} from './stuck.js?v=3'
 
+export const pulseHeading=`<details class="mk-source">
+ <summary aria-label="MAXI Market Pulse, data source and pricing">MAXI Market Pulse<svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="10" cy="10" r="8.25"/><path d="M10 9v5M10 6v.2"/></svg></summary>
+ <p>Data provided by Hyperliquid. Prices shown are mark prices for perpetual futures. These reference prices can differ from spot prices.</p>
+</details>`
+
 const mintOK=v=>typeof v==='string'&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)
 const number=v=>(typeof v==='number'||typeof v==='string'&&v.trim())&&Number.isFinite(+v)?+v:null
 const unit=v=>number(v)==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:4,signDisplay:'exceptZero'})
@@ -189,7 +194,7 @@ export function solanaDesk({body,state,money,percent,escapeHtml:e,assetHref}){
  function show(rows,old,last){
   quotes=rows;delayed=old;asOf=last
   if(!panel()){
-   body.innerHTML=`<section id="sol-desk"><div class="sd-hero"><div class="sd-between"><b>HYPERLIQUID · PERPS</b><small class="sd-time"></small></div>
+   body.innerHTML=`<section id="sol-desk"><div class="sd-hero"><div class="sd-between">${pulseHeading}<small class="sd-time"></small></div>
     <div class="sol-prices"></div><div class="sd-stats"></div><div class="sd-actions"></div></div>
     <button class="cw-open" data-tool="community-watch"><strong>Community Watch</strong><span>Solana whale swaps &amp; pool alerts</span></button>
     <section class="sd-compare"></section>

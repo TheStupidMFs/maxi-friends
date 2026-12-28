@@ -1,4 +1,4 @@
-import {solanaDesk} from './solana.js?v=watch1'
+import {solanaDesk,pulseHeading} from './solana.js?v=pulse1'
 import {positioning} from './positioning.js?v=sol1'
 import {radar} from './radar.js?v=sol1'
 import {markets,returns,checkLevels} from './metrics.js?v=t1'
@@ -101,7 +101,7 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
    pulse()
    return
   }
-  body.innerHTML='<section class="terminal"><header><b>HYPERLIQUID · PERPS</b><button id="reload">'+status()+' · Refresh</button></header><div id="screen"></div></section>'
+  body.innerHTML='<section class="terminal"><header>'+pulseHeading+'<button id="reload">'+status()+' · Refresh</button></header><div id="screen"></div></section>'
   const s=$('#screen')
   if(!rows.length){
    s.innerHTML=failed?'<p>Perpetual prices unavailable. Tap retry or return to Spot.</p>':'<p>Checking contracts…</p>'

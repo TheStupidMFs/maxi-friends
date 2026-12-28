@@ -72,8 +72,7 @@
   }
   html[data-maxi-area="podcast"] #app .pod-buttons p { flex: 1 1 190px }
   html[data-maxi-area="podcast"] #app .pod-buttons button,
-  html[data-maxi-area="studio"] #workspace #make,
-  html[data-maxi-area="live"] #stage .standby.signal .tune .standby-link {
+  html[data-maxi-area="studio"] #workspace #make {
     border: var(--cr-edge);
     box-shadow: var(--cr-print);
     color: var(--cr-ink);
@@ -177,58 +176,219 @@
   }
   html[data-maxi-area="studio"] #workspace #metrics > div:nth-child(2n) { background: var(--cr-peach) }
 
-  /* Channel guide. Artwork appears only when the channel has no portrait. */
+/* The standby stage owns its layout. Player and theater controls are separate. */
   html[data-maxi-area="live"] body:not(.theater,.mf-popout) #stage .standby {
-    background: linear-gradient(115deg,#dbf7ee 0 58%,transparent 58%) var(--cr-mint);
+    background: #e0f7ef;
     color: var(--cr-ink);
     border: var(--cr-edge);
     box-shadow: var(--cr-print);
     margin-bottom: 5px;
     overflow-wrap: anywhere;
   }
-  html[data-maxi-area="live"] #stage .standby.signal:not(:has(.signal-avatar))::before {
-    content: "";
+  html[data-maxi-area="live"] #stage .standby.signal {
+    container: spotlight / inline-size;
     display: block;
-    position: static;
-    flex: 0 0 min(28%,195px);
-    aspect-ratio: 92/74;
-    align-self: center;
-    background: url("creator-tv.svg") center / contain no-repeat;
-    pointer-events: none;
-    z-index: auto;
+    padding: 0;
+    min-height: 0;
   }
-  html[data-maxi-area="live"] #stage .signal-copy { min-width: 0 }
+  html[data-maxi-area="live"] #stage .standby.signal::before { display: none }
+  html[data-maxi-area="live"] #stage .spotlight-body {
+    display: grid;
+    grid-template-columns: minmax(0,23%) minmax(0,1fr) minmax(305px,31%);
+    gap: clamp(16px,2.5cqw,38px);
+    padding: 18px clamp(24px,3cqw,46px) 18px clamp(16px,2.3cqw,34px);
+    align-items: center;
+    background:
+      linear-gradient(106deg,transparent 18%,#def8ee 33% 67%,#def8ee00 100%),
+      radial-gradient(#24645326 1px,transparent 1.25px) 0 0 / 7px 7px,
+      #ade9d8;
+  }
   html[data-maxi-area="live"] #stage .signal-avatar {
-    background: white;
-    padding: 4px;
-    border-radius: 50%;
-    border: var(--cr-edge);
-    box-shadow: 3px 3px var(--cr-ink);
+    position: relative;
+    width: min(100%,292px);
+    aspect-ratio: 132/92;
+    background: url("live-set.svg") center / contain no-repeat;
+    justify-self: center;
     line-height: 0;
   }
-  html[data-maxi-area="live"] #stage .standby :is(h2,p,strong),
-  html[data-maxi-area="live"] #stage .standby .tune a { color: var(--cr-ink) }
-  html[data-maxi-area="live"] #stage .standby > span,
-  html[data-maxi-area="live"] #stage .standby .signal-copy > span { color: #105e52 }
-  html[data-maxi-area="live"] #stage .standby .tune,
-  html[data-maxi-area="live"] #stage .standby .mf-buttons {
+  html[data-maxi-area="live"] #stage .signal-avatar:empty {
+    background-image: url("creator-tv.svg");
+  }
+  html[data-maxi-area="live"] #stage .signal-avatar > :is(a,img) {
+    display: block;
+    position: absolute;
+    left: 20.45%;
+    top: 23.91%;
+    width: 40.15%;
+    height: 57.61%;
+    background: #fff8dc;
+    border-radius: 50%;
+  }
+  html[data-maxi-area="live"] #stage .signal-avatar a img { display: block; width: 100%; height: 100% }
+  html[data-maxi-area="live"] #stage .signal-avatar a:focus-visible { outline: 3px solid #fff; outline-offset: 1px }
+  html[data-maxi-area="live"] #stage :is(.signal-copy,.signal-head) {
+    min-width: 0;
+    width: auto;
+    text-align: left;
+  }
+  html[data-maxi-area="live"] #stage .signal-head > span {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font: 800 clamp(10px,1.05cqw,12px)/1.4 var(--edition-mono);
+    letter-spacing: .08em;
+    color: #135747;
+  }
+  html[data-maxi-area="live"] #stage .signal-head > span::before {
+    content: "";
+    width: 17px;
+    height: 8px;
+    flex: none;
+    background: var(--edition-race);
+  }
+  html[data-maxi-area="live"] #stage .standby .signal-head h2 {
+    font: 900 clamp(30px,3.6cqw,52px)/1.08 Inter,system-ui,sans-serif;
+    color: var(--cr-ink);
+    margin: 6px 0;
+    letter-spacing: -.055em;
+    overflow-wrap: anywhere;
+  }
+  html[data-maxi-area="live"] #stage .signal-head strong {
+    display: block;
+    font: 650 16px/1.35 Inter,system-ui,sans-serif;
+    color: #29594e;
+    overflow-wrap: anywhere;
+  }
+  html[data-maxi-area="live"] #stage .standby .signal-copy p {
+    font-size: 15px;
+    color: #294c48;
+    margin: 7px 0 0;
+  }
+  html[data-maxi-area="live"] #stage .standby :is(.tune,.mf-buttons) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
+    min-width: 0;
+    margin: 0;
   }
-  html[data-maxi-area="live"] #stage .standby .tune #surf,
+  html[data-maxi-area="live"] #stage .standby .mf-buttons { margin-top: 15px }
+  html[data-maxi-area="live"] #stage .standby .mf-buttons :is(.mf-action,button[data-shake]) {
+    min-height: 44px;
+    border-radius: 11px;
+  }
   html[data-maxi-area="live"] #stage .standby .mf-action:not([aria-pressed="true"]) {
     color: var(--cr-ink);
     background: #fffefb;
-    border: 1px solid #7d9f93;
-    border-radius: 10px;
-    min-height: 44px;
+    border: 1px solid #79958c;
     padding: 9px 14px;
+  }
+  html[data-maxi-area="live"] #stage .standby .mf-action[title="Copy channel link"] { gap: 7px }
+  html[data-maxi-area="live"] #stage .standby .mf-action[title="Copy channel link"]::before {
+    content: "";
+    width: 10px;
+    height: 12px;
+    margin: 2px 1px 0 3px;
+    border: 1.6px solid;
+    border-radius: 3px;
+    box-shadow: -3px -3px 0 -1px #fffefb,-3px -3px 0 0 currentColor;
+  }
+  html[data-maxi-area="live"] #stage .standby .tune {
+    border-left: 1px dashed #548575;
+    padding: 10px 0 10px clamp(18px,2.3cqw,34px);
+    align-items: stretch;
+    gap: 12px 10px;
+  }
+  html[data-maxi-area="live"] #stage .standby.signal .tune > :is(button,a) {
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: 1 1 115px;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 10px 12px;
+    font: 750 14px/1.3 Inter,system-ui,sans-serif;
+    text-align: center;
+    text-decoration: none;
+    white-space: normal;
+    color: var(--cr-ink);
+    border: 1.5px solid var(--cr-ink);
+    border-radius: 11px;
+    background: #fffefa;
+    box-shadow: 0 2px var(--cr-ink);
+  }
+  html[data-maxi-area="live"] #stage .standby.signal .tune > button.v-highlight,
+  html[data-maxi-area="live"] #stage .standby.signal .tune:not(:has(.v-highlight)) > .standby-link {
+    background: var(--cr-gold);
+    border-width: 2px;
+  }
+  html[data-maxi-area="live"] #stage .standby.signal .tune > button.v-highlight {
+    flex-basis: 100%;
+    min-height: 52px;
+    font-size: 16px;
+    font-weight: 850;
+  }
+  html[data-maxi-area="live"] #stage .tune .v-highlight::before {
+    content: "";
+    width: 13px;
+    height: 16px;
+    flex: none;
+    background: currentColor;
+    clip-path: polygon(0 0,100% 50%,0 100%);
+  }
+  html[data-maxi-area="live"] #stage .standby.signal .tune > :is(button,a):is(:hover,:focus-visible) {
+    border-color: #15203b;
+    background-color: #fff1ad;
+  }
+  html[data-maxi-area="live"] #stage .standby.signal .tune > :is(button,a):active {
+    transform: translateY(2px);
+    box-shadow: none;
   }
   html[data-maxi-area="live"] #guide .guide-switch button[aria-pressed="true"] {
     background: var(--cr-ink);
     color: white;
+  }
+  @container spotlight (max-width: 950px) {
+    html[data-maxi-area="live"] #stage .spotlight-body {
+      grid-template-columns: minmax(0,29%) minmax(0,1fr);
+      gap: 16px 20px;
+      padding: 18px 22px 22px;
+      background: linear-gradient(110deg,transparent,#def8ee 40%),radial-gradient(#24645326 1px,transparent 1.25px) 0 0 / 7px 7px,#ade9d8;
+    }
+    html[data-maxi-area="live"] #stage .standby .tune {
+      grid-column: 1/-1;
+      border: 0;
+      border-top: 1px dashed #76a599;
+      padding: 16px 0 0;
+    }
+    html[data-maxi-area="live"] #stage .standby.signal .tune > button.v-highlight {
+      flex: 1.4 1 170px;
+      min-height: 46px;
+      font-size: 15px;
+    }
+  }
+  @container spotlight (max-width: 590px) {
+    html[data-maxi-area="live"] #stage .spotlight-body {
+      grid-template-columns: 33% minmax(0,1fr);
+      gap: 13px 12px;
+      padding: 16px 14px 18px;
+      background: linear-gradient(145deg,transparent,#def8ee 41%),radial-gradient(#24645326 1px,transparent 1.25px) 0 0 / 7px 7px,#ade9d8;
+    }
+    html[data-maxi-area="live"] #stage .standby .signal-copy { display: contents }
+    html[data-maxi-area="live"] #stage .standby .signal-head h2 { font-size: clamp(23px,7cqw,32px); margin: 4px 0 }
+    html[data-maxi-area="live"] #stage .standby .signal-head strong { font-size: 14px }
+    html[data-maxi-area="live"] #stage .standby .signal-head > span { letter-spacing: .035em }
+    html[data-maxi-area="live"] #stage .standby .signal-head > span::before { display: none }
+    html[data-maxi-area="live"] #stage .standby .signal-copy :is(p,.mf-buttons) {
+      grid-column: 1/-1;
+      margin: 0;
+    }
+    html[data-maxi-area="live"] #stage .standby .mf-buttons { gap: 7px }
+    html[data-maxi-area="live"] #stage .standby .mf-buttons .mf-action { flex: 1 1 auto; padding-inline: 8px }
+    html[data-maxi-area="live"] #stage .standby .tune { gap: 10px 8px; padding-top: 13px }
+    html[data-maxi-area="live"] #stage .standby.signal .tune > :is(button,a) { font-size: 13px; flex-basis: 100px; padding: 10px 6px }
+    html[data-maxi-area="live"] #stage .standby.signal .tune > button.v-highlight { flex-basis: 100%; font-size: 15px }
   }
 
   /* Creator access and OBS setup. Leave connection state and preview styling intact. */
@@ -285,17 +445,15 @@
   html[data-maxi-area="podcast"] #app .pod-day .pod-card { grid-template-columns: minmax(0,1fr) 30%; gap: 0 6px }
   html[data-maxi-area="podcast"] #app .pod-day .pod-card::after { grid-row-end: 3 }
   html[data-maxi-area="podcast"] #app .pod-day .pod-card > p { grid-column: 1/-1; margin-top: 5px }
-  html[data-maxi-area="live"] #stage .standby.signal:not(:has(.signal-avatar))::before { flex-basis: 22%; align-self: flex-start }
-  html[data-maxi-area="live"] #stage .standby.signal { gap: 10px; padding: 15px }
   html[data-maxi-area="creator"] .studio-card :is(input,select,textarea) { font-size: 16px }
 }
 @media screen and (prefers-reduced-motion: no-preference) and (hover: hover) {
   html[data-maxi-area="podcast"] #app .pod-card::after,
   html[data-maxi-area="studio"] #create .layout > div:first-child::before,
-  html[data-maxi-area="live"] #stage .standby.signal::before { transition: transform .2s ease-out }
+  html[data-maxi-area="live"] #stage .signal-avatar:has(a) { transition: transform .2s ease-out }
   html[data-maxi-area="podcast"] #app .pod-card:hover::after,
   html[data-maxi-area="studio"] #create .layout > div:first-child:hover::before,
-  html[data-maxi-area="live"] #stage .standby.signal:hover::before { transform: translateY(-3px) rotate(-3deg) }
+  html[data-maxi-area="live"] #stage .signal-avatar:has(a):hover { transform: translateY(-3px) rotate(-3deg) }
 }
 
 /* Clip and Drive handoff pages keep the player and upload controls independent. */

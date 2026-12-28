@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 92" fill="#15203b" shape-rendering="crispEdges">
+  <!-- Channel portrait is an HTML profile link inside the glass. -->
+  <path opacity=".14" d="M17 86h96v1h9v2h-9v1H17v-1H8v-2h9z"/>
+  <path d="M26 81h13v7H26zm67 0h13v7H93zM45 0h5v2h4v2h4v2h4v2h6V6h4V4h4V2h4V0h5v3h-4v2h-4v2h-4v2h-3v3h-9V9h-4V7h-4V5h-4V3h-4zM57 10h17v2h3v4H54v-4h3z"/>
+  <path d="M20 13h90v2h4v3h2v61h-2v3h-4v2H20v-2h-3v-3h-2V18h2v-3h3z"/>
+  <path fill="#db6527" d="M21 15h87v2h4v3h2v57h-2v3h-4v2H21v-2h-2V17h2z"/>
+  <path fill="#ffce39" d="M22 15h81v2h4v3h2v55h-2v3h-4v2H22v-2h-3v-3h-2V20h2v-3h3z"/>
+  <path fill="#fff3a1" d="M22 15h81v2H22v2h-3v21h-2V20h2v-3h3zM89 21h16v1H89z"/>
+  <path d="M26 18h55v2h3v3h2v50h-2v3h-3v2H26v-2h-3v-3h-2V23h2v-3h3z"/>
+  <path fill="#45516d" d="M27 20h53v2h3v3h1v46h-2v2h-2v2H27v-2h-2v-2h-2V25h1v-3h3z"/>
+  <path d="M29 22h49v2h3v4h1v40h-2v3h-3v2H29v-2h-3v-3h-1V28h1v-4h3z"/>
+  <path fill="#fff8df" d="M91 22h12v2h2v30h-2v2H91v-2h-2V24h2z"/>
+  <path d="M93 24h8v2h2v8h-2v2h-8v-2h-2v-8h2zM93 41h8v2h2v8h-2v2h-8v-2h-2v-8h2zM90 60h14v2H90zm0 5h14v2H90zm0 5h14v2H90z"/>
+  <path fill="#fc5a38" d="M94 26h6v2h1v4h-1v2h-6v-2h-1v-4h1z"/>
+  <path fill="#64d1bc" d="M94 43h6v2h1v4h-1v2h-6v-2h-1v-4h1z"/>
+  <path d="M96 25h2v6h-2zM97 46h5v2h-5zM10 6h2v4h4v2h-4v4h-2v-4H6v-2h4zM122 56h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>
+  <path fill="#ee4931" d="M121 1h3v5h4v3h-4v5h-3V9h-4V6h4zM3 56h3v4h4v3H6v4H3v-4H0v-3h3z"/>
+  <path fill="#fff" d="M118 30h4v-4h3v4h4v3h-4v4h-3v-4h-4zM4 38h2v2h2v2H6v2H4v-2H2v-2h2z"/>
+</svg>

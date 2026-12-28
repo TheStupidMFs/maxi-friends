@@ -170,20 +170,27 @@ function renderStage(){
     const checking=creator?.inputState==='checking'
     const title=requested&&!target?'Channel unavailable':creator?creator.displayName||'Creator':'Between broadcasts'
     const note=scheduled?showTime(creator.nextShow):live.length?'Other creators are on air now.':
-      requested&&!target?'Check the channel link or browse the guide.':creator?'Get an alert when this creator goes live.':'Explore recent clips or start your own broadcast.'
+      requested&&!target?'Check the channel link or browse the guide.':creator?'':'Explore recent clips or start your own broadcast.'
     const tag=scheduled?(creator===upcoming[0]?'UP NEXT':'SCHEDULED'):checking?'CHECKING SIGNAL':creator?'OFFLINE · CREATOR SPOTLIGHT':'MAXI LIVE'
     main.innerHTML=`<section class="standby signal">
-      ${creator?'<div class="signal-avatar">'+creatorPhoto(creator,105)+'</div>':''}
-      <div class="signal-copy"><span>${tag}</span>
-      <h2>${escapeHtml(title)}</h2>
-      ${creator?'<strong>'+escapeHtml(scheduled&&creator.title||categoryLabel(creator))+'</strong>':''}
-      <p>${escapeHtml(note)}</p>
-      <div class="tune">
-      ${!requested&&ordered.length>1?'<button type="button" id="surf">Next creator</button>':''}
-      <a class="standby-link" href="${requested?'/live/':creator?'#guide':'/creator-studio/'}">${live.length?'Watch live':requested?'Browse Live':creator?'Channel guide' :'Go live'}</a>
-      ${!creator&&!requested?'<a href="#clips">Browse clips</a>':''}</div></div>
+      <div class="spotlight-body">
+        <div class="signal-avatar">${creator?creatorPhoto(creator,128):''}</div>
+        <div class="signal-copy">
+          <div class="signal-head">
+            <span>${tag}</span>
+            <h2>${escapeHtml(title)}</h2>
+            ${creator?'<strong>'+escapeHtml(scheduled&&creator.title||categoryLabel(creator))+'</strong>':''}
+          </div>
+          ${note?'<p>'+escapeHtml(note)+'</p>':''}
+        </div>
+        <div class="tune">
+          ${!requested&&ordered.length>1?'<button type="button" id="surf">Next creator</button>':''}
+          <a class="standby-link" href="${requested?'/live/':creator?'#guide':'/creator-studio/'}">${live.length?'Watch live':requested?'Browse Live':creator?'Channel guide' :'Go live'}</a>
+          ${!creator&&!requested?'<a href="#clips">Browse clips</a>':''}
+        </div>
+      </div>
     </section>`
-    if(creator)main.querySelector('.tune').before(viewerButtons(creator,false))
+    if(creator)main.querySelector('.signal-copy').append(viewerButtons(creator,false))
     if($('#surf'))$('#surf').onclick=()=>{
       spotlight=ordered[(ordered.indexOf(creator)+1)%ordered.length].uid
       renderStage()
