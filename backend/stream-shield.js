@@ -11,9 +11,9 @@ export async function setupShield(db){
  'CREATE TABLE IF NOT EXISTS shield_usage(at INTEGER,owner INTEGER,viewers INTEGER,PRIMARY KEY(at,owner))',
  'CREATE TABLE IF NOT EXISTS shield_inputs(owner INTEGER PRIMARY KEY,input TEXT,at INTEGER,state TEXT,video TEXT)',
  'CREATE TABLE IF NOT EXISTS shield_alert(id INTEGER PRIMARY KEY,band INTEGER,at INTEGER)',
- 'CREATE TABLE IF NOT EXISTS shield_tickets(slot INTEGER,kind TEXT,n INTEGER,PRIMARY KEY(slot,kind))',
- 'INSERT OR IGNORE INTO shield_config(id,created) VALUES(1,unixepoch()*1000)'
+ 'CREATE TABLE IF NOT EXISTS shield_tickets(slot INTEGER,kind TEXT,n INTEGER,PRIMARY KEY(slot,kind))'
  ].map(s=>db.prepare(s)))
+ await db.prepare('INSERT OR IGNORE INTO shield_config(id,created) VALUES(1,unixepoch()*1000)').run()
  ready.add(db)
 }
 export function risk(config,usage){
