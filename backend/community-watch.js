@@ -41,10 +41,10 @@ export function pickPool(list,mint,now){
  if(!Array.isArray(list))throw Error('Unexpected DEX response')
  const candidates=list.filter(x=>x?.chainId==='solana'&&x.baseToken?.address===mint&&address(x.pairAddress)&&
     positive(Number(x.priceUsd))&&Number.isFinite(x.liquidity?.usd)&&x.liquidity.usd>=5000&&
-    /^[a-zA-Z0-9._-]{1,24}$/.test(x.baseToken.symbol||''))
+    typeof x.baseToken.symbol==='string'&&/^\$?[a-zA-Z0-9._-]{1,24}$/.test(x.baseToken.symbol))
  const pair=candidates.sort((a,b)=>b.liquidity.usd-a.liquidity.usd || a.pairAddress.localeCompare(b.pairAddress))[0]
  if(!pair)return null
- const {name,symbol}=pair.baseToken
+ const {name}=pair.baseToken,symbol=pair.baseToken.symbol.replace(/^\$/,'')
  const v=pair.volume||{}
  return {mint,pool:pair.pairAddress,symbol,name:String(name||symbol).replace(/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069<>]/g,'').slice(0,70),
   price:Number(pair.priceUsd),liquidity:pair.liquidity.usd,volume:positive(v.h24)?v.h24:0,updated:now,swapsAt:0,

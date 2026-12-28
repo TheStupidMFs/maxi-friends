@@ -14,7 +14,7 @@ function savedStars(){
  try{return readStars(localStorage.getItem(starKey))}catch{return new Set()}
 }
 const label=x=>'$'+String(x||'Token').replace(/^\$/,'').slice(0,24)
-const source=(url,name)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`
+const source=(url,name)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a>`
 const sources=pool=>mintOK(pool)?source('https://www.geckoterminal.com/solana/pools/'+pool,'GeckoTerminal')+source('https://dexscreener.com/solana/'+pool,'DEX Screener'):''
 const community=m=>m===stuck.tokenAddress?'/c/stuck/':'/c/token/?asset=solana%3A'+m
 const stamp=at=>new Date(at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
@@ -59,7 +59,7 @@ export function mount(panel,{money,escapeHtml:e}){
    <div class="cw-main">
     <div class="cw-title"><h3>Latest alerts</h3><select aria-label="Filter alerts by token"></select></div>
     <div class="cw-tabs" role="group" aria-label="Alert type">${[['','All'],['swaps','Swaps'],['volume','Volume'],['liquidity','Liquidity']].map(([k,l])=>`<button data-filter="${k}" aria-pressed="${!k}">${l}</button>`).join('')}</div>
-    <div class="cw-favorites"><button data-cw="stars" aria-pressed="false">★ Starred only</button><small>Saved on this device</small></div>
+    <div class="cw-favorites"><button data-cw="stars" aria-pressed="false"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px" stroke="currentColor" stroke-width="2" fill="none"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg> Starred only</button><small>Saved on this device</small></div>
     <div class="cw-star-note" role="status"></div>
     <div class="cw-feed"></div>
     <details class="cw-rules"><summary>What triggers an alert?</summary>
@@ -91,7 +91,7 @@ export function mount(panel,{money,escapeHtml:e}){
    <div>${money(t.liquidity,true)} liquidity · ${money(t.volume,true)} vol 24h</div>
    ${review?`<div>Pool</div><code>${t.pool}</code>`:`<div>Pool checked · ${time(t.updated,feed.now)}</div><div>Swaps checked · ${time(t.swapsAt,feed.now)}</div>`}
    <div class="cw-links">${sources(t.pool)}</div>
-   ${review?'':`<div class="cw-links"><button data-star-mint="${m}" aria-pressed="${stars.has(m)}">${stars.has(m)?'★ Starred':'☆ Star'}</button><button data-filter-mint="${m}">View alerts</button>
+   ${review?'':`<div class="cw-links"><button data-star-mint="${m}" aria-pressed="${stars.has(m)}">${stars.has(m)?'<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px" stroke="currentColor" stroke-width="2" fill="currentColor"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg> Starred':'<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px" stroke="currentColor" stroke-width="2" fill="none"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg> Star'}</button><button data-filter-mint="${m}">View alerts</button>
      <a href="/markets/?dex=solana%3A${m}">Chart</a><a href="${community(m)}">Community &amp; claims</a></div>`}
    </article>`
  }

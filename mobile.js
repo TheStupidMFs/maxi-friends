@@ -302,6 +302,7 @@
   ['Manage','Membership, rewards and tools',['/membership/','/billing/','/desk/','/shift/','/shift/#membership','/shift/#bank','/wallet','/calendar','/career','/seasons/#store','/seasons/#markets','/community/#alerts','/community/#wrapped','/shift/#bot']]
  ]
  function extra(path,title,icon){
+  if(links.has(path))return
   const a=links.get(icon).cloneNode(true)
   a.href=path
   a.replaceChildren(a.querySelector('svg'),title)

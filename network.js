@@ -61,6 +61,9 @@
     document.body.insertAdjacentHTML('beforeend','<nav class="mf-service-links" aria-label="Help and policies">'+serviceLinks+'</nav>')
   const destinations=[
     ['My profile','/profile',icons.Me],
+    ['Brand Slots','/shift/#membership','M3 9l2-6h14l2 6q-2 5-6 1-3 4-6 0-4 4-6-1zM5 13v8h14v-8M10 21v-6h4v6'],
+    ['The 2,222','/collection/','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
+    ['Community Watch','/markets/#community-watch',icons.Radar],
     ['My Membership','/membership/',icons.Membership],
     ['MAXI Desk','/desk/','M3 4h18v16H3zM3 10h18M11 10v10'],
     ['MAXI Studio','/studio/record/',icons.Studio],
@@ -291,7 +294,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=member5'
+  controls.src='/mobile.js?v=watch1'
   controls.defer=true
   document.head.append(controls)
   const viewError=err=>err instanceof TypeError||err instanceof SyntaxError||err instanceof ReferenceError||err?.name==='AbortError'

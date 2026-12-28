@@ -16,7 +16,7 @@
   const url=new URL('?brand='+c.id,location.href).href
   const fallback='/assets/maxi-wordmark.svg'
   const image=c.art||fallback
-  const cta=c.url&&c.url.startsWith('https://')?`<a href="${e(c.url)}" rel="noopener noreferrer nofollow ugc" target="_blank">${e(c.cta||'Visit website')} ↗</a>`:''
+  const cta=c.url&&c.url.startsWith('https://')?`<a href="${e(c.url)}" rel="noopener noreferrer nofollow ugc" target="_blank">${e(c.cta||'Visit website')}</a>`:''
   a.innerHTML=`<div class="head">
    <div class="portrait"><img src="${e(image)}" referrerpolicy="no-referrer" width="96" height="96" alt="" loading="lazy"></div>
    <div><small>Stupid MFs</small><b>${e(c.character)}</b></div>

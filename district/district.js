@@ -132,7 +132,7 @@ function suite(s){
  let site=''
  try{
   const u=new URL(s.url)
-  if(u.protocol==='https:'&&!u.username&&!u.password)site='<a class="btn light" href="'+e(u.href)+'" target="_blank" rel="noopener noreferrer nofollow ugc">'+e(s.cta||'Visit website')+' ↗</a>'
+  if(u.protocol==='https:'&&!u.username&&!u.password)site='<a class="btn light" href="'+e(u.href)+'" target="_blank" rel="noopener noreferrer nofollow ugc">'+e(s.cta||'Visit website')+'</a>'
  }catch{}
  const brand=s.gallery?btn('/collection/?brand='+s.gallery,'Brand card'):''
  return '<article class="pane suite"><header class="'+e(s.theme)+'">'+(s.logo?'<img width="66" height="66" src="'+e(s.logo)+'" alt="">':'')+'<small>'+e(s.category)+'</small><h3>'+e(s.name)+'</h3></header><div><p>'+e(s.description)+'</p><b>'+e(s.host)+'</b></div><div class="inline">'+brand+site+profile(s.owner)+pitch(s.owner,s.host)+'</div></article>'

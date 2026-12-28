@@ -19,7 +19,7 @@ function marketItems(){
   if(!action)continue
   const symbol='$'+x.symbol+' · '+x.mint.slice(0,4)+'…'+x.mint.slice(-4)
   picked.add(x.mint)
-  list.push([(stars.includes(x.mint)?'★ ':'')+symbol+' · '+action,'/markets/?watch='+encodeURIComponent(x.mint)+'#community-watch','watch'+x.id,x.at])
+  list.push([(stars.includes(x.mint)?'Starred · ':'')+symbol+' · '+action,'/markets/?watch='+encodeURIComponent(x.mint)+'#community-watch','watch'+x.id,x.at])
   if(list.length===2)break
  }
  return list
@@ -103,7 +103,7 @@ function open(){
  ${live.length?'<div><b class="mx-onair">Live now</b>'+rows.slice(0,live.length).map(line).join('')+'</div>':''}
  ${headlines.length?'<div>'+(catchup||'<b>In the last 24 hours</b>')+group(headlines,line,'update')+'</div>':''}
  ${feed.viewer?`<div class="mx-online"><div><b>Friends online</b><a href="/seasons/#social">Privacy</a></div>${friends||'<small>No friends are sharing their status right now.</small>'}</div>`:''}
- <div><a class="mx-line" href="/markets/#community-watch"><span>Community Watch</span><small>Solana alerts ↗</small></a>
+ <div><a class="mx-line" href="/markets/#community-watch"><span>Community Watch</span><small>Solana alerts</small></a>
  ${feed.watch?.length?'<small>Sampled pool activity · DEX Screener · <a href="https://www.coingecko.com/en/api" rel="noopener noreferrer" target="_blank">Powered by CoinGecko</a></small>':''}</div>
  <div class="mx-actions">${feed.viewer?'<a href="/community/#wrapped">MAXI Wrapped</a><a href="/shift/">Daily brief</a>':'<a href="/seasons/">View Seasons</a><a href="/live/">Browse Live</a>'}</div>
  <div class="mx-options"><button data-sound></button><button data-pause></button></div>`
