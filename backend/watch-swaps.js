@@ -9,10 +9,10 @@ function positive(x){
   if(typeof x==='string'&&/^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(x))x=Number(x)
   return Number.isFinite(x)&&x>0
 }
-async function fetchRows(pool){
+async function fetchRows(pool,timeout){
   // Avoid a minimum-volume filter. Smaller legs can invalidate a large swap.
   const response=await fetch(endpoint+pool+'/trades',{
-    headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(4000)
+    headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(timeout)
   })
   if(!response.ok||Number(response.headers.get('content-length'))>maxBytes){
     await response.body?.cancel()
@@ -32,10 +32,10 @@ async function fetchRows(pool){
   return data
 }
 
-export async function readSwaps(pool,mint,now=Date.now()){
+export async function readSwaps(pool,mint,now=Date.now(),timeout=4000){
   if(!address(pool)||!address(mint)||pool===mint||!Number.isSafeInteger(now)||now<=0)unavailable()
   let rows
-  try{rows=await fetchRows(pool)}catch{unavailable()}
+  try{rows=await fetchRows(pool,timeout)}catch{unavailable()}
   const seen=new Map()
   for(const row of rows){
     const a=row?.attributes,tx=a?.tx_hash

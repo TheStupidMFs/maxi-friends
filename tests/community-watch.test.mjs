@@ -102,3 +102,22 @@ test('pool going below liquidity floor stops all its public alerts',async t=>{
  assert.deepEqual(data.events,[])
  assert.deepEqual(data.tokens,[])
 })
+test('provider outage falls back to the same Solana mint and preview never publishes',async t=>{
+ const {api}=setup(t)
+ const token={address:mint,name:'Other',symbol:'$MAX'}
+ globalThis.fetch.mock.mockImplementation(async url=>{
+  if(url.includes('dexscreener.com'))return new Response('retry',{status:503})
+  if(url.endsWith('/trades'))return Response.json({data:[]})
+  return Response.json({
+   data:[{attributes:{address:pool,base_token_price_usd:'1.20',reserve_in_usd:'7200.98'},
+    relationships:{base_token:{data:{id:'solana_'+mint}}}}],
+   included:[{id:'solana_'+mint,attributes:token}]
+  })
+ })
+ const {token:preview}=await api('preview',{mint})
+ assert.equal(preview.symbol,'MAX')
+ assert.equal(preview.liquidity,7200.98)
+ assert.ok(preview.swapsAt)
+ assert.deepEqual((await api('feed')).tokens,[])
+ await assert.rejects(api('preview',{mint:other}),{status:424})
+})

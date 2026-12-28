@@ -89,7 +89,7 @@ export function mount(panel,{money,escapeHtml:e}){
    <div>${e(t.name)}</div>
    <code>${m}</code>
    <div>${money(t.liquidity,true)} liquidity · ${money(t.volume,true)} vol 24h</div>
-   ${review?`<div>Pool</div><code>${t.pool}</code>`:`<div>Pool checked · ${time(t.updated,feed.now)}</div><div>Swaps checked · ${time(t.swapsAt,feed.now)}</div>`}
+   ${review?`<div>Pool</div><code>${t.pool}</code><small>${t.swapsAt?'Trade source connected':'Trade data unavailable right now. Pool tracking can still run.'}</small>`:`<div>Pool checked · ${time(t.updated,feed.now)}</div><div>Swaps checked · ${time(t.swapsAt,feed.now)}</div>`}
    <div class="cw-links">${sources(t.pool)}</div>
    ${review?'':`<div class="cw-links"><button data-star-mint="${m}" aria-pressed="${stars.has(m)}">${stars.has(m)?'<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px" stroke="currentColor" stroke-width="2" fill="currentColor"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg> Starred':'<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px" stroke="currentColor" stroke-width="2" fill="none"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg> Star'}</button><button data-filter-mint="${m}">View alerts</button>
      <a href="/markets/?dex=solana%3A${m}">Chart</a><a href="${community(m)}">Community &amp; claims</a></div>`}

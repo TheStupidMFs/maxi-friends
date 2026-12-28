@@ -50,11 +50,37 @@ export function pickPool(list,mint,now){
   price:Number(pair.priceUsd),liquidity:pair.liquidity.usd,volume:positive(v.h24)?v.h24:0,updated:now,swapsAt:0,
   m5:v.m5,h1:v.h1,created:pair.pairCreatedAt}
 }
+// The token endpoint is also used by the existing Solana charts. Fall back
+// on provider errors, never on an explicit below-floor liquidity reading.
+function geckoPairs(result,mint){
+ if(!Array.isArray(result?.data))throw Error('Unavailable')
+ const base='solana_'+mint
+ const token=result.included?.find(t=>t.id===base)?.attributes
+ if(result.data.length&&(!token||token.address!==mint))throw Error('Unverified address')
+ return result.data.filter(p=>p.relationships?.base_token?.data?.id===base).map(({attributes:a})=>({
+  chainId:'solana',baseToken:token,pairAddress:a.address,priceUsd:a.base_token_price_usd,
+  liquidity:{usd:Number(a.reserve_in_usd)},pairCreatedAt:Date.parse(a.pool_created_at),
+  volume:{m5:Number(a.volume_usd?.m5),h1:Number(a.volume_usd?.h1),h24:Number(a.volume_usd?.h24)}
+ }))
+}
 async function quote(mint,now){
- const r=await fetch('https://api.dexscreener.com/token-pairs/v1/solana/'+mint,{
-  headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(5500),cf:{cacheEverything:true,cacheTtl:30}})
- if(!r.ok)throw Error('DEX unavailable')
- return pickPool(await r.json(),mint,now)
+ const dex='https://api.dexscreener.com/'
+ const endpoints=[dex+'latest/dex/tokens/'+mint,dex+'tokens/v1/solana/'+mint,
+  'https://api.geckoterminal.com/api/v2/networks/solana/tokens/'+mint+'/pools?include=base_token']
+ const failures=[]
+ for(const [i,url] of endpoints.entries()){
+  try{
+   const r=await fetch(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(2050),cf:{cacheEverything:true,cacheTtl:30}})
+   if(!r.ok){failures.push(r.status);continue}
+   const data=await r.json()
+   const pairs=i===2?geckoPairs(data,mint):Array.isArray(data)?data:data.pairs
+   if(!Array.isArray(pairs))throw Error('Incomplete provider result')
+   const t=pickPool(pairs,mint,now)
+   if(t)return t
+   if(pairs.some(x=>x?.chainId==='solana'&&x.baseToken?.address===mint)||i===2)return null
+  }catch{failures.push(0)}
+ }
+ fail(424,failures.includes(429)?'Market providers are rate limited. Try again in a minute.':'The pool data providers did not return a usable quote. Try again shortly.')
 }
 const fields='t.mint,t.pool,t.symbol,t.name,t.price,t.liquidity,t.volume,t.updated,t.swapsAt'
 async function publicFeed(db,now,brief){
@@ -90,10 +116,13 @@ export async function communityWatch(req,url,env,cors,h){
   return mine()
  }
  if(!limit)fail(403,'A verified Stupid MF is required to nominate a token.')
- let token
- try{token=await quote(b.mint,now)}catch{fail(424,'Could not check that mint. Please retry in a moment.')}
+ const token=await quote(b.mint,now)
  if(!token)fail(422,'No eligible Solana pool with a price and at least $5,000 in liquidity was found for this mint.')
- if(action==='preview')return ok({token})
+ if(action==='preview'){
+  // Preview the real trade source without creating a public watch or alert.
+  try{await readSwaps(token.pool,token.mint,Date.now(),1800);token.swapsAt=Date.now()}catch{}
+  return ok({token})
+ }
  if(token.pool!==b.pool)fail(409,'The leading pool changed. Preview the mint again.')
  // D1 serializes this conditional insert. A concurrent nomination cannot use
  // the same last slot. The client never supplies token metadata or events.
