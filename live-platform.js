@@ -1,4 +1,4 @@
-import {source,clip,trackPlayer} from './live/clip.js?v=gallery1'
+import {source,clip,trackPlayer} from './live/clip.js?v=shield1'
 import {channelPlan, matchesChannel, showTime} from './live/guide.js?v=2'
 
 const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
@@ -198,7 +198,7 @@ function renderStage(){
     const profile='/people/'+Number(channel.employeeId)
     main.innerHTML=`<div class="watch-shell">
       <div class="watch-content">
-        <div class="player-wrap"><iframe id="cloudflare-player" src="${playerUrl(channel)}" title="${name} live on Maxi Friends" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="live-player-badge">LIVE</div></div>
+        <div class="player-wrap"><iframe id="cloudflare-player" referrerpolicy="origin" title="${name} live on Maxi Friends" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="live-player-badge">LIVE</div></div>
         <div class="stream-info">
           <a class="stream-avatar" href="${profile}"><img width="28" height="28" alt="${name} profile"></a>
           <div><p><a href="${profile}"><b>${name}</b></a><span class="category"></span></p><h2 id="stream-title"></h2></div>
@@ -273,9 +273,7 @@ search.oninput=genre.onchange=applyGuide
 for(const btn of document.querySelectorAll('[data-view]'))btn.onclick=()=>{view=btn.dataset.view;applyGuide()}
 
 let refreshChat
-function playerUrl(channel) {
-  return `https://customer-${encodeURIComponent(channel.customerCode || '')}.cloudflarestream.com/${encodeURIComponent(channel.uid)}/iframe?autoplay=true&muted=true&preload=true`;
-}
+
 
 function creatorPhoto(item, size=42) {
   const id=Number(item?.employeeId)

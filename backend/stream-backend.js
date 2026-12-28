@@ -1,3 +1,7 @@
+import {reviewInput,playback,issueLive,authorizeView,signed,reserve} from './stream-shield.js'
+import {installLive} from './live-hq.js'
+import {readClip} from '../live/share.js'
+import {resolveClip} from './clip-share.js'
 import {driveControl} from './live-drive.js'
 import {outputs} from './simulcast.js'
 import {entitlement} from './plus.js'
@@ -9,6 +13,7 @@ import {extras} from './social.js'
 import { handleMarketDataRoute } from './market-data.js'
 
 const stopInput=(env,id)=>inputState(env,id,false,cloudflare)
+export const reviewSigning=(env,row,videos)=>reviewInput(env,row,videos,cloudflare)
 export const sampleLive=(env,row,videos,minute)=>sampleChannel(env,row,videos,id=>stopInput(env,id),minute)
 const CF_API = 'https://api.cloudflare.com/client/v4'
 
@@ -27,6 +32,25 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
   if (marketResponse) return marketResponse
   const path = url.pathname
   if(path==='/admin/stream/hq')return liveHQ(request,env,{...helpers,cors},id=>stopInput(env,id))
+  if(path==='/stream/playback'&&request.method==='POST'){
+    await installLive(env.DB)
+    return json({success:true,...await playback(request,env,helpers,cloudflare)},200,cors)
+  }
+  if(path==='/stream/clip-playback'&&request.method==='POST'){
+    await installLive(env.DB)
+    const b=await readJson(request,4096)
+    const viewer=await authorizeView(request,env,helpers,b)
+    if(viewer.challenge)return json({success:true,...viewer},200,cors)
+    const link='https://maxifriends.com/live/clip/?id='+b.id
+    const clip=await resolveClip(env,link)
+    if(!clip.archive||b.temporary){
+      const saved=await env.DB.prepare('SELECT input FROM mf_clip_shares WHERE link=? AND host=?').bind(link,clip.id).first()
+      if(!saved)throw httpError(410,'Clip unavailable.')
+      return json({success:true,...await issueLive(env,helpers,cloudflare,viewer,saved.input,readClip(link).video)},200,cors)
+    }
+    await reserve(env.DB,viewer.member?'clip-member':'clip-guest',Date.now(),viewer.member?200:100)
+    return json({success:true,key:await signed(env,clip.archive,viewer.ip)},200,cors)
+  }
   const securityLimit=()=>helpers.securityRateLimit(request,env,'broadcast-keys',20,600)
 
   if (path === '/market/trends' && request.method === 'GET') {
@@ -330,7 +354,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
         recording: {
           mode: 'automatic',
           timeoutSeconds: 0,
-          requireSignedURLs: false,
+          requireSignedURLs: true,
           allowedOrigins: ['maxifriends.com', 'www.maxifriends.com'],
         },
       }),

@@ -69,7 +69,7 @@
     if (channel.uid) {
       const url = `/live/?channel=${encodeURIComponent(channel.uid)}`;
       document.querySelectorAll('.studio-link.secondary, .open-live').forEach(link => { link.href = url; });
-      byId('channel-preview').src = `https://customer-${encodeURIComponent(channel.customerCode)}.cloudflarestream.com/${encodeURIComponent(channel.uid)}/iframe?muted=true`;
+
     }
     channelLoaded = true;
     applyConnection(channel);
@@ -77,6 +77,14 @@
   function applyConnection(channel = {}) {
     const state = String(channel.inputState || 'disconnected').toLowerCase();
     const live = Boolean(channel.isLive);
+    const preview=byId('channel-preview')
+    if(preview&&live&&channel.uid&&preview.dataset.input!==channel.uid){
+      preview.dataset.input=channel.uid
+      import('/live/access.js?v=1').then(m=>m.preview(preview,channel.uid)).catch(()=>{delete preview.dataset.input})
+    }else if(preview&&!live&&state==='disconnected'){
+      delete preview.dataset.input
+      preview.removeAttribute('src')
+    }
     const pill = document.querySelector('.connection-pill');
     const title = pill?.querySelector('b');
     const detail = pill?.querySelector('small');

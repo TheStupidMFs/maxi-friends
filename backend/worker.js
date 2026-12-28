@@ -30,7 +30,8 @@ import {sampleMarkets} from './radar.js'
 import {ownedArtwork} from './collectibles.js'
 import {floorReview,floorImage} from './floor-tools.js'
 import { maintainStreams } from './live-only.js'
-import { handleCreatorStreamRoute, auditStreams, monitorStorage, sampleLive } from './stream-backend.js'
+import {shieldTick} from './stream-shield.js'
+import { reviewSigning, handleCreatorStreamRoute, auditStreams, monitorStorage, sampleLive } from './stream-backend.js'
 
 // Maxi Mart Worker v0.14.0 — NFT-only career progression, paid-job XP and desktop-ready profile contracts,
 // plus workforce discovery, unique usernames, mutual-interest matching,
@@ -102,10 +103,12 @@ export default {
         maintainStreams(env, Math.floor(event.scheduledTime / 60000),async(row,videos,m)=>{
           await sampleLive(env,row,videos,m)
           try{await friendsSample(env,row,videos,m,pacificDate(),ownedNfts,entitlement)}catch{console.warn('Activity sample unavailable')}
+          try{await reviewSigning(env,row,videos)}catch{console.warn('Signing review unavailable')}
         }),
         publishDue(env,announceFloorPost),
         auditStreams(env,Math.floor(event.scheduledTime/60000),ownedNfts), expireClips(env), monitorStorage(env,MANAGER_WALLET,ensureNotificationTables), processDrive(env)
       ])
+      try{await shieldTick(env,MANAGER_WALLET,ensureNotificationTables)}catch{console.warn('Shield telemetry unavailable')}
       observe('stream-maintenance',jobs[0].status==='fulfilled'?null:'maintenance-failed')
       if (jobs[1].status==='rejected') console.error('Scheduled Floor publication failed')
       const failed = jobs.find(job=>job.status==='rejected')

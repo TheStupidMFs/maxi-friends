@@ -32,6 +32,7 @@ function draw(panel,d){
  </div></section>
  ${s?.band&&valid?'<p class="lh-alert">Storage crossed '+s.band+'%. Check ongoing broadcasts before adding more.</p>':''}
  <p>${unknown?unknown+' channels awaiting current data. ':''}Checked every minute in batches of 12 channels. Remaining time assumes no new clips, streams or cleanup. Owner alerts at 70%, 80% and 90% appear in Notifications.</p>
+ ${d.shield?shieldPanel(d.shield):''}
  <header><h3>Creators</h3>${toggle(0,d.global?.hold)}</header>
  ${d.global?.hold?'<p class="lh-alert">All broadcasts paused. Individual holds stay in place after release.</p>':''}
  <p>Set a maximum per broadcast in whole minutes. Zero means unlimited. At the next check after the limit, the channel pauses until you release it. Creators must reopen Creator Studio to reconnect.</p>
@@ -39,7 +40,7 @@ function draw(panel,d){
   const active=fresh(c)&&c.started!==null
   const status=!fresh(c)?'Awaiting update':active?'Live · '+(c.viewers??'Unknown')+' viewers · '+(c.started?duration(Math.max(0,now-c.started)/60000):'Start unknown'):'Offline'
   return `<article><div><b>${e(c.handle?'@'+c.handle:c.name)}</b><span>${status} · ${money((c.delivered||0)/1000)} delivery${c.missing?' (partial)':''}</span>
-  <span>${c.hold==='limit'?'Limit reached · ':c.hold?'Paused · ':''}${(c.hold||d.global?.hold)&&!['blocked','disabled'].includes(c.status)?'Pause pending':e(c.status)} · ${c.at?stamp(c.at):'No reading'}</span></div>
+  <span>${e(c.protection||"Pending")} · ${c.hold==='limit'?'Limit reached · ':c.hold?'Paused · ':''}${(c.hold||d.global?.hold)&&!['blocked','disabled'].includes(c.status)?'Pause pending':e(c.status)} · ${c.at?stamp(c.at):'No reading'}</span></div>
   <form data-owner="${c.owner}"><label>Minutes<input required type="number" min="0" max="1440" value="${c.minutes||0}"></label><button>Save</button></form>${toggle(c.owner,c.hold)}</article>`
  }).join('')||'<p>No channels yet.</p>'}
  <details><summary>How costs are estimated</summary><p>Tracking since ${stamp(since)}. Sampled Live delivery this UTC month is ${money(delivery)} for ${total.delivered||0} viewer-minutes. ${total.missing||0} live readings lacked viewer counts. Each snapshot counts as one minute. Missed intervals, clips, buffering and simulcast delivery can change your bill. Monthly projection starts after 24 hours and assumes the same daily pace. Storage costs $5 per 1,000 minutes and delivery costs $1 per 1,000 viewer-minutes. No automatic upgrades.</p></details>`
@@ -77,7 +78,13 @@ export function openLive(root,current){
   if(confirm(message))refresh({owner,action,minutes,revision:row?.revision||0,confirm:true})
  }
  panel.oninput=()=>{dirty=true}
- panel.onsubmit=ev=>{ev.preventDefault();save(+ev.target.dataset.owner,'limit',ev.target.querySelector('input').valueAsNumber)}
+ panel.onsubmit=ev=>{ev.preventDefault()
+  if(ev.target.hasAttribute('data-shield')){
+   const f=new FormData(ev.target)
+   if(confirm('Apply these playback rules to new viewers and renewals across MAXI Friends?'))refresh({action:'shield',owner:0,confirm:true,revision:data.shield.config.revision,mode:f.get('mode'),hour:Number(f.get('hour')),month:Number(f.get('month'))})
+   return
+  }
+  save(+ev.target.dataset.owner,'limit',ev.target.querySelector('input').valueAsNumber)}
  panel.onclick=ev=>{
   const b=ev.target.closest('button')
   if(!b)return
@@ -90,4 +97,15 @@ export function openLive(root,current){
   if(!document.hidden&&!dirty&&!panel.contains(document.activeElement)&&!panel.querySelector('details[open]'))refresh()
  },60000)
  refresh()
+}
+
+function shieldPanel({config,usage,level,challenge}){
+ const labels=['Open','Monitoring',challenge?'Checking guests':'Sign-in required','Sign-in required','Playback locked']
+ return `<h3>Stream Shield · ${labels[level]}</h3>
+ <p>Estimated delivery · ${money(usage.hour)} last hour · ${money(usage.month)} this month (UTC). Viewer samples may miss traffic. These limits cannot cap your bill.</p>
+ <p>${challenge?'Guest verification configured.':'Guest verification off. High traffic requires sign-in.'} Only signed channels enforce direct link protection. A lock stops new playback and renewals. Existing grants last up to five minutes.</p>
+ <form data-shield style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+ <label>Access <select name="mode">${[['auto','Automatic'],['members','Signed in'],['lock','Lock playback']].map(([v,l])=>'<option value="'+v+'" '+(config.mode===v?'selected':'')+'>'+l+'</option>').join('')}</select></label>
+ ${['hour','month'].map(k=>'<label>$/'+k+' <input name="'+k+'" required type="number" min="1" max="10000" value="'+config[k]+'"></label>').join('')}
+ <button>Save protection</button></form>`
 }

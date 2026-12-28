@@ -1,3 +1,4 @@
+import {signed} from './stream-shield.js'
 import {readClip} from '../live/share.js'
 const week=7*86400000
 const media='https://customer-ko2dihwrdhm1mxrf.cloudflarestream.com/'
@@ -37,11 +38,16 @@ export async function resolveClip(env,link,create=false){
   let row=await find(db,link)
   if(!row&&create){
     const video=await stream(env,cut.video)
-    if(video.uid!==cut.video||!valid(video.liveInput)||video.requireSignedURLs||
+    if(video.uid!==cut.video||!valid(video.liveInput)||
        !['ready','live-inprogress','inprogress'].includes(video.status?.state))
       fail(410,'This recording is unavailable.')
     const author=await creator(db,video.liveInput)
-    const check=await fetch(media+video.liveInput+'/manifest/video.m3u8?duration=1s',{
+    if(video.requireSignedURLs){
+      const active=await stream(env,'live_inputs/'+video.liveInput+'/videos')
+      if(!active.some(x=>x.uid===cut.video&&x.status?.state==='live-inprogress'))fail(410,'This stream has ended.')
+    }
+    const key=video.requireSignedURLs?await signed(env,cut.video,null,true):null
+    const check=await fetch(media+(key||video.liveInput)+'/manifest/video.m3u8?duration=1s',{
       headers:{Origin:'https://maxifriends.com',Referer:'https://maxifriends.com/'},signal:AbortSignal.timeout(5500)})
     await check.body?.cancel()
     const offset=check.headers.get('preview-start-seconds')
@@ -55,7 +61,8 @@ export async function resolveClip(env,link,create=false){
         const {totalStorageMinutes:used,totalStorageMinutesLimit:limit}=await stream(env,'storage-usage')
         if(Number.isFinite(used)&&used>=0&&Number.isFinite(limit)&&used+1<=limit*.8){
           const result=await stream(env,'copy',{method:'POST',body:JSON.stringify({
-            url:media+cut.video+'/clip.mp4?time='+cut.start+'s&duration='+cut.length+'s',
+            requireSignedURLs:true,
+            url:media+(key||cut.video)+'/clip.mp4?time='+cut.start+'s&duration='+cut.length+'s',
             allowedOrigins:['maxifriends.com','www.maxifriends.com'],
             meta:{name:'Maxi clip · '+cut.video.slice(0,8)+' · '+cut.start,maxiClip:link}
           })})

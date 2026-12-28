@@ -1,4 +1,5 @@
 // Private operational data. No stream keys, individual audience identities or payment actions.
+import {setupShield,shieldState,settings} from './stream-shield.js'
 const ready=new WeakSet()
 const q=(db,sql,...args)=>db.prepare(sql).bind(...args)
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
@@ -11,6 +12,7 @@ export async function installLive(db){
   'usage(month TEXT,owner INTEGER,first INTEGER,last INTEGER,samples INTEGER,missing INTEGER,minutes INTEGER,PRIMARY KEY(month,owner))',
   'storage(id INTEGER PRIMARY KEY,at INTEGER,used REAL,cap REAL,band INTEGER,since INTEGER)'
  ].map(s=>db.prepare('CREATE TABLE IF NOT EXISTS live_hq_'+s)))
+ await setupShield(db)
  ready.add(db)
 }
 export async function held(db,id){
@@ -60,6 +62,7 @@ export async function sampleChannel(env,row,videos,stop,minute){
  }
  const ops=[q(db,`INSERT INTO live_hq_sample VALUES(?,?,?,?) ON CONFLICT(owner) DO UPDATE SET
  at=excluded.at,started=excluded.started,viewers=excluded.viewers WHERE excluded.at>at`,id,at,started,count)]
+ if(live)ops.push(q(db,'INSERT OR IGNORE INTO shield_usage VALUES(?,?,?)',at,id,count))
  if(live)ops.push(q(db,`INSERT INTO live_hq_usage VALUES(?,?,?,?,1,?,?) ON CONFLICT(month,owner) DO UPDATE SET
  last=excluded.last,samples=samples+1,missing=missing+excluded.missing,minutes=minutes+excluded.minutes
  WHERE excluded.last>last`,period(at),id,at,at,count===null?1:0,count||0))
@@ -72,6 +75,7 @@ export async function liveHQ(req,env,h,stop){
  if(req.method==='POST'){
   await h.securityRateLimit(req,env,'live-hq',40,60)
   const b=await h.readJson(req,2048),id=b?.owner
+  if(b?.action==='shield'){await settings(db,b);return json({})}
   if(!Number.isSafeInteger(id)||id<0||b.confirm!==true||!Number.isSafeInteger(b.revision)||
      !['pause','release','limit'].includes(b.action))fail(400,'Confirm a valid Live action.')
   const limit=b.action==='limit'
@@ -95,10 +99,11 @@ export async function liveHQ(req,env,h,stop){
  const storage=await db.prepare('SELECT at,used,cap,band,since FROM live_hq_storage WHERE id=1').first()
  const global=await db.prepare('SELECT hold,revision FROM live_hq_policy WHERE owner=0').first()
  const {results}=await q(db,`SELECT c.employee_id owner,e.display_name name,e.app_username handle,c.status,
- s.at,s.started,s.viewers,p.minutes,p.hold,p.revision,u.samples,u.missing,u.minutes delivered
+ s.at,s.started,s.viewers,g.state protection,g.at checked,p.minutes,p.hold,p.revision,u.samples,u.missing,u.minutes delivered
  FROM creator_stream_channels c JOIN employees e ON e.id=c.employee_id
+ LEFT JOIN shield_inputs g ON g.owner=c.employee_id AND g.input=c.live_input_uid
  LEFT JOIN live_hq_sample s ON s.owner=c.employee_id LEFT JOIN live_hq_policy p ON p.owner=c.employee_id
  LEFT JOIN live_hq_usage u ON u.owner=c.employee_id AND u.month=? ORDER BY s.started DESC,e.display_name`,period(now)).all()
  const total=await q(db,'SELECT sum(minutes) delivered,sum(missing) missing FROM live_hq_usage WHERE month=?',period(now)).first()
- return json({now,storage,global,channels:results,total})
+ return json({now,storage,global,channels:results,total,shield:await shieldState(env,now)})
 }

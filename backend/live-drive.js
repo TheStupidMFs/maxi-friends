@@ -1,4 +1,5 @@
 // One encrypted, single-file Drive upload session. Never receive a Google OAuth token.
+import {signed} from './stream-shield.js'
 const hour=3600000
 const q=(db,sql,...values)=>db.prepare(sql).bind(...values)
 const valid=id=>/^[a-f0-9]{32}$/.test(id)
@@ -89,7 +90,7 @@ async function provider(env,path,method='GET'){
 async function transfer(env,row){
  const db=env.DB
  const v=await provider(env,row.video)
- if(v.uid!==row.video||v.liveInput!==row.input||v.status?.state!=='ready'||v.requireSignedURLs)return
+ if(v.uid!==row.video||v.liveInput!==row.input||v.status?.state!=='ready')return
  const result=await provider(env,row.video+'/downloads',row.requested?'GET':'POST')
  if(!row.requested&&result.default)await q(db,'UPDATE mf_live_drive SET requested=1 WHERE job=?',row.job).run()
  if(result.default?.status==='error')return finish(db,row,'failed')
@@ -117,7 +118,8 @@ async function transfer(env,row){
  if(start)headers.Range='bytes='+start+'-'
  const signal=AbortSignal.timeout(8*60000)
  await q(db,"UPDATE mf_live_drive SET attempts=attempts+1,state='uploading' WHERE job=?",row.job).run()
- const source=await fetch(media+row.video+'/downloads/default.mp4',{headers,redirect:'error',signal})
+ const playbackId=v.requireSignedURLs?await signed(env,row.video,null,true):row.video
+ const source=await fetch(media+playbackId+'/downloads/default.mp4',{headers,redirect:'error',signal})
  const length=Number(source.headers.get('Content-Length')),total=length+start
  if(!source.body||!Number.isSafeInteger(total)||length<=0||source.status!==(start?206:200)||
    !/^video\/mp4|^application\/octet-stream/i.test(source.headers.get('content-type')||'')||

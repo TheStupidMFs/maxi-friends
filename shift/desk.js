@@ -171,7 +171,7 @@ async function load(current){
   if(!data.person.liveManager)$('liveHQTab')?.remove()
   if(data.person.liveManager&&!$('liveHQTab'))document.querySelector('.sections').insertAdjacentHTML('afterbegin','<a id="liveHQTab" href="#live" class="'+(key==='live'?'on':'')+'">Live controls</a>')
   if(key==='live'&&data.person.liveManager){
-   const {openLive}=await import('./live-hq.js')
+   const {openLive}=await import('./live-hq.js?v=shield1')
    if(v===version)openLive(root,()=>v===version&&token()===account)
    return
   }

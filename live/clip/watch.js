@@ -43,7 +43,12 @@ async function load(){
     }
     timer=setTimeout(refresh,8000)
   }
-  const url=info.archive?root+info.archive+'/manifest/video.m3u8':root+cut.video+'/manifest/clip.m3u8?time='+cut.start+'s&duration='+cut.length+'s'
+  let signedKey
+  if(r.ok){
+    try{signedKey=(await (await import('../access.js?v=1')).access({id,temporary:!info.archive})).key}
+    catch(e){return stop(e.message)}
+  }
+  const url=info.archive?root+signedKey+'/manifest/video.m3u8':root+(signedKey||cut.video)+'/manifest/clip.m3u8?time='+cut.start+'s&duration='+cut.length+'s'
   let failed=false
   function unavailable(){
     if(failed)return

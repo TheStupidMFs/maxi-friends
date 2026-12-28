@@ -21,7 +21,7 @@
     const name = escapeHtml(channel.displayName || 'Creator');
     const title = escapeHtml(channel.title || 'Watch live');
     return `<section class="maxi-live-stage" id="maxi-live" aria-label="Featured live stream">
-      <div class="maxi-live-player"><iframe title="${name} live" src="https://customer-${escapeHtml(channel.customerCode || '')}.cloudflarestream.com/${encodeURIComponent(channel.uid)}/iframe?autoplay=true&muted=true&preload=metadata" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>
+      <div class="maxi-live-player"><a class="maxi-live-watch" href="${watchUrl}" style="color:white;padding:20px;display:block;text-align:center">Watch ${name} live</a></div>
       <div class="maxi-live-meta">
         <a class="maxi-live-profile" href="${profileUrl}" aria-label="${name} profile" title="${name}"><img width="24" height="24" src="${escapeHtml(channel.avatarUrl || FALLBACK_AVATAR)}" alt=""></a>
         <a class="maxi-live-watch" href="${watchUrl}" title="${title}"><strong>${title}</strong><span><b>Live</b> ${name}</span></a>
@@ -62,30 +62,10 @@
     if (current?.dataset.key === key) return;
     const next = document.createRange().createContextualFragment(channel ? liveMarkup() : emptyMarkup()).firstElementChild;
     next.dataset.key = key;
-    if(channel&&channel.audience==='Everyone'){
-      const cut=document.createElement('button')
-      cut.className='mx-clip'
-      cut.textContent='Clip'
-      cut.onclick=()=>import('/live/clip.js?v=gallery1').then(m=>m.clip(channel,document.querySelector('.maxi-live-player video')))
-      next.querySelector('.maxi-live-browse').before(cut)
-    }
     if (channels.length > 1) next.querySelector('.maxi-live-browse').textContent = `All ${channels.length} live`;
-    // Keep the same player, volume and playback when only the caption changes.
-    const player = current?.querySelector('.maxi-live-player iframe,.maxi-live-player video');
-    const updated = next.querySelector('iframe');
-    if (player && updated && (player.dataset.input===channel.uid||player.src===updated.src)) {
-      current.querySelector('.maxi-live-meta').replaceWith(next.querySelector('.maxi-live-meta'));
-      player.title = updated.title;
-      current.dataset.key = key;
-      return;
-    }
     current?.remove();
     place(next);
-    if(channel)import('/live/clip.js?v=gallery1').then(m=>{
-      m.trackPlayer(next.querySelector('iframe'),channel)
-      const v=next.querySelector('video')
-      if(v)v.dataset.input=channel.uid
-    }).catch(()=>{})
+
   }
 
   async function refresh() {

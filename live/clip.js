@@ -239,21 +239,76 @@ function preview(panel, cut, signal, retry, channel) {
 // Capture the displayed frame before waiting for a network request. A live
 // encoder can be several segments ahead of the viewer, especially after pause.
 const clocks=new WeakMap()
-export function trackPlayer(frame,channel){
+const keys=new WeakMap()
+export async function trackPlayer(frame,channel){
+  if(!frame?.isConnected||!source(channel))return
+  const {access}=await import('./access.js?v=1')
+  if(!frame.isConnected)return
+  const waiting=document.createElement('div')
+  waiting.id=frame.id
+  waiting.setAttribute('role','status')
+  waiting.style.cssText='color:white;background:#10192e;padding:16px;text-align:center'
+  waiting.textContent='Checking playback…'
+  frame.replaceWith(waiting)
+  try{
+    const grant=await access({input:channel.uid})
+    if(!waiting.isConnected)return
+    waiting.replaceWith(frame)
+    keys.set(channel,grant)
+    playAuthorized(frame,channel,grant)
+  }catch(error){
+    if(!waiting.isConnected)return
+    waiting.textContent=error.message+' '
+    const retry=document.createElement('button')
+    retry.className='mf-action'
+    retry.textContent='Retry'
+    retry.onclick=()=>{waiting.replaceWith(frame);trackPlayer(frame,channel)}
+    waiting.append(retry)
+    if(/sign in/i.test(error.message)&&window.MF?.login){
+      const login=document.createElement('button')
+      login.className='mf-action';login.textContent='Sign in';login.onclick=()=>window.MF.login();waiting.append(login)
+    }
+  }
+}
+function playAuthorized(frame,channel,grant){
   if(!frame?.isConnected||!source(channel))return
   const video=document.createElement('video')
   video.id=frame.id
   video.title=frame.title
   video.controls=video.autoplay=video.muted=video.playsInline=true
   video.style.cssText='width:100%;height:100%;display:block;background:black;object-fit:contain'
-  const url=source(channel)+'/'+channel.uid+'/manifest/video.m3u8'
+  const url=source(channel)+'/'+grant.key+'/manifest/video.m3u8'
   frame.replaceWith(video)
   let hls,details,playing,closed=false
+  let renew=setTimeout(refreshGrant,250000)
+  async function refreshGrant(){
+    if(!video.isConnected||closed)return
+    try{
+      const next=await (await import('./access.js?v=1')).access({input:channel.uid})
+      if(!video.isConnected||closed)return
+      if(hls&&grant.video===next.video){
+        keys.set(channel,next)
+        grant=next
+        renew=setTimeout(refreshGrant,250000)
+        return
+      }
+      const muted=video.muted,volume=video.volume,paused=video.paused
+      release()
+      video.replaceWith(frame)
+      keys.set(channel,next)
+      playAuthorized(frame,channel,next)
+      const fresh=document.getElementById(frame.id)
+      if(fresh?.tagName==='VIDEO'){fresh.muted=muted;fresh.volume=volume;if(paused)fresh.pause()}
+    }catch{
+      if(!closed&&video.isConnected){release();video.replaceWith(frame);trackPlayer(frame,channel)}
+    }
+  }
   const observer=new MutationObserver(()=>{if(!video.isConnected)release()})
   observer.observe(document.body,{childList:true,subtree:true})
   const timer=setTimeout(fallback,18000)
   function release(){
     closed=true
+    clearTimeout(renew)
     observer.disconnect()
     clearTimeout(timer)
     video.onerror=null
@@ -263,8 +318,10 @@ export function trackPlayer(frame,channel){
   }
   function fallback(){
     if(closed)return
+    frame.src=source(channel)+'/'+grant.key+'/iframe?autoplay=true&muted=true'
     video.replaceWith(frame)
     release()
+    setTimeout(()=>{if(frame.isConnected){frame.removeAttribute('src');trackPlayer(frame,channel)}},235000)
   }
   video.onerror=fallback
   video.onloadeddata=()=>clearTimeout(timer)
@@ -290,7 +347,16 @@ export function trackPlayer(frame,channel){
         video.src=url
         return video.play().catch(()=>{})
       }
-      hls=new Hls({capLevelToPlayerSize:true,backBufferLength:300})
+      hls=new Hls({capLevelToPlayerSize:true,backBufferLength:300,xhrSetup(xhr,path){
+        const target=new URL(path)
+        if(target.origin!==source(channel))return
+        const parts=target.pathname.split('/')
+        if(parts[1]?.split('.').length===3&&parts[1]!==grant.key){
+          parts[1]=grant.key
+          target.pathname=parts.join('/')
+          xhr.open('GET',target.href,true)
+        }
+      }})
       hls.on(Hls.Events.FRAG_CHANGED,(_,data)=>{playing=data.frag})
       hls.on(Hls.Events.LEVEL_UPDATED,(_,data)=>{details=data.details})
       hls.on(Hls.Events.ERROR,(_,error)=>{if(error.fatal)fallback()})
@@ -337,7 +403,7 @@ export function playbackWindow(channel,headers,playlist,clock,base=source(channe
   return {origin,video,edge:Math.floor(offset+position+1e-6),timing:matched!=null?'player':lag?'estimate':'live'}
 }
 export async function locate(channel,signal,clock){
-  const root=source(channel)+'/'+channel.uid+'/manifest/video.m3u8?duration='
+  const root=source(channel)+'/'+(keys.get(channel)?.key||channel.uid)+'/manifest/video.m3u8?duration='
   const read=seconds=>request(root+seconds+'s',signal,12000,async r=>({headers:r.headers,body:await r.text(),url:r.url||root+seconds+'s'}))
   // The lookup only needs to contain the frame at tap. Export uses the full recording.
   let seconds=Math.min(300,Math.max(60,Math.ceil(clock?.lag||0)+30))
@@ -464,6 +530,10 @@ export function clip(channel,player) {
       clear()
       active = new AbortController()
       const cut = rangeFor(shot, +len.value, +back.value)
+      const key=keys.get(channel)
+      if(key&&key.video===cut.video){
+        for(const field of ['url','manifest'])cut[field]=cut[field].replace('/'+cut.video+'/', '/'+key.key+'/')
+      }
       trim.hidden = true
       d.querySelector('header b').textContent = 'Clip preview'
       preview(result, cut, active.signal, show,channel)
