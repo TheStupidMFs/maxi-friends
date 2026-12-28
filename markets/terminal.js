@@ -79,7 +79,7 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
     body.replaceChildren(section)
     let destroy
     stopWatch=()=>{destroy?.();section.remove()}
-    import('./community-watch.js?v=watch1').then(m=>{
+    import('./community-watch.js?v=watch2').then(m=>{
      if(section.isConnected)destroy=m.mount(section,{money,escapeHtml:e})
     }).catch(()=>{section.innerHTML='Community Watch unavailable. <a href="">Reload</a>'})
    }

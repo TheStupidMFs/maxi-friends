@@ -65,7 +65,7 @@ export function mount(panel,{money,escapeHtml:e}){
     <details class="cw-rules"><summary>What triggers an alert?</summary>
      <p>Swaps of at least $10,000 in the selected pool. “Whale” describes trade size. A swap doesn’t identify the trader.</p>
      <p>Liquidity changes by at least 20% and $5,000 between checks of the same pool. Five-minute volume reaches $10,000 and 3× its five-minute average over the previous 55 minutes.</p>
-     <p>Scans rotate through pools. Recent indexed trades can be incomplete or delayed. Repeat alerts are limited. Values are estimates in USD. Times are local.</p>
+     <p>The highest-liquidity eligible pool is selected per mint. Scans rotate through five pools per minute. Recent indexed trades can be incomplete or delayed. Repeat alerts are limited. Values are estimates in USD. Times are local.</p>
     </details>
     <div class="cw-credit">Data by GeckoTerminal and DEX Screener · ${source('https://www.coingecko.com/en/api','Powered by CoinGecko')}</div>
    </div>
@@ -89,7 +89,7 @@ export function mount(panel,{money,escapeHtml:e}){
    <div>${e(t.name)}</div>
    <code>${m}</code>
    <div>${money(t.liquidity,true)} liquidity · ${money(t.volume,true)} vol 24h</div>
-   ${review?`<div>Pool</div><code>${t.pool}</code><small>${t.swapsAt?'Trade source connected':'Trade data unavailable right now. Pool tracking can still run.'}</small>`:`<div>Pool checked · ${time(t.updated,feed.now)}</div><div>Swaps checked · ${time(t.swapsAt,feed.now)}</div>`}
+   ${review?`<div>Pool</div><code>${t.pool}</code><small>${t.swapsAt?'Recent pool trades checked':'Trade checks are delayed. Pool tracking can still run.'}</small>`:`<div>Pool checked · ${time(t.updated,feed.now)}</div><div>Swaps checked · ${time(t.swapsAt,feed.now)}</div>`}
    <div class="cw-links">${sources(t.pool)}</div>
    ${review?'':`<div class="cw-links"><button data-star-mint="${m}" aria-pressed="${stars.has(m)}">${stars.has(m)?'<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px" stroke="currentColor" stroke-width="2" fill="currentColor"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg> Starred':'<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px" stroke="currentColor" stroke-width="2" fill="none"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg> Star'}</button><button data-filter-mint="${m}">View alerts</button>
      <a href="/markets/?dex=solana%3A${m}">Chart</a><a href="${community(m)}">Community &amp; claims</a></div>`}
@@ -115,7 +115,7 @@ export function mount(panel,{money,escapeHtml:e}){
     <div class="cw-links">${tx}${sources(r.pool)}</div>
    </article>`
   }).join('')+(rows.length>limit?'<button data-cw="more">More alerts</button>':'')||
-   `<div class="cw-empty"><b>${mint||kind?'No matching alerts':'No recent alerts'}</b><p>${mint||kind?'Try another token or alert type.':feed.tokens.length?'The next qualifying swap or pool change will appear here.':'Nominate a Solana token to start public tracking.'}</p>${mint||kind?'<button data-cw="reset">Clear filters</button>':'<button data-cw="manage">Nominate a token</button>'}</div>`
+   `<div class="cw-empty"><b>${mint||kind?'No matching alerts':'No recent alerts'}</b><p>${mint||kind?'Try another token or alert type.':feed.tokens.length?'The next qualifying swap or pool change will appear here.':'Verified Stupid MF holders can nominate the first Solana token. Everyone can follow the alerts.'}</p>${mint||kind?'<button data-cw="reset">Clear filters</button>':'<button data-cw="manage">Nominate a token</button>'}</div>`
   if(!rows.length&&favorites)$('.cw-feed').innerHTML='<p>No alerts for starred tokens.</p><button data-cw="reset">Show all tokens</button>'
   const selected=feed.tokens.filter(t=>mintOK(t.mint)&&(!mint||mint===t.mint)&&(!favorites||stars.has(t.mint)))
   $('.cw-list').innerHTML=selected.map(t=>pool(t)).join('')||(favorites?'<p>Turn off the filter to star a token on this device.</p>':mint?
@@ -164,7 +164,7 @@ export function mount(panel,{money,escapeHtml:e}){
     const t=result.token
     if(t?.mint!==data.mint||!mintOK(t.pool))throw Error('The pool could not be verified.')
     preview=t
-    $('.cw-preview').innerHTML=pool(t,true)+'<p>Check the mint and pool before listing publicly. Listings do not imply endorsement.</p><button class="cw-primary" data-cw="add">Confirm nomination</button>'
+    $('.cw-preview').innerHTML=pool(t,true)+'<p>Check the mint and pool before confirming. Alerts are public. Your name and wallet stay off the feed.</p><button class="cw-primary" data-cw="add">Confirm nomination</button>'
     notice('')
    }else{
     if(!Array.isArray(result.mints)||!result.mints.every(mintOK)||!Number.isInteger(result.count)||!Number.isInteger(result.limit))throw Error('Recheck your holder access.')
