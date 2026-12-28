@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {filterEvents,signal,checkTime,readStars} from '../markets/community-watch.js'
+import {filterEvents,signal,checkTime,readStars,tradeStatus} from '../markets/community-watch.js'
 
 test('Community Watch isolates ticker collisions by exact mint, filters swaps and rejects unknown kinds',()=>{
  const mint='A'.repeat(42), other='B'.repeat(38)
@@ -18,4 +18,11 @@ test('Community Watch does not mislabel unchecked or delayed snapshots and valid
  assert.equal(readStars('broken json').size,0)
  const mint='A'.repeat(43)
  assert.deepEqual([...readStars(JSON.stringify([mint,mint,false,null,{},'bad']))],[mint])
+})
+
+test('a missing swap response never looks like zero activity',()=>{
+ assert.match(tradeStatus({delay:'limited'}),/rate limit/)
+ assert.match(tradeStatus({delay:'timeout'}),/timed out/)
+ assert.match(tradeStatus({swapsAt:42}),/checked/)
+ assert.doesNotMatch(tradeStatus({delay:'unknown'}),/unknown|no trades/i)
 })

@@ -22,6 +22,11 @@ export function checkTime(at,now){
  if(!(at>0))return 'Pending'
  return (now-at>=900000?'Delayed · ':'')+stamp(at)
 }
+export function tradeStatus(t){
+ if(t.swapsAt)return 'Recent pool trades checked'
+ const reason={limited:'Trade provider rate limit reached.',timeout:'Trade lookup timed out.',invalid:'Trade data could not be validated.',unverified:'No verifiable trade IDs in the sample.',size:'Trade sample was too large.',connection:'Trade source connection failed.'}
+ return (Object.hasOwn(reason,t.delay)?reason[t.delay]:'Trade provider unavailable.')+' Swaps will be checked again during tracking.'
+}
 export function signal(row){
  if(row.kind==='buy'||row.kind==='sell')return row.kind==='buy'?'Whale buy':'Whale sell'
  if(row.kind==='volume')return '5m volume · '+Number(row.change).toFixed(1)+'×'
@@ -89,7 +94,7 @@ export function mount(panel,{money,escapeHtml:e}){
    <div>${e(t.name)}</div>
    <code>${m}</code>
    <div>${money(t.liquidity,true)} liquidity · ${money(t.volume,true)} vol 24h</div>
-   ${review?`<div>Pool</div><code>${t.pool}</code><small>${t.swapsAt?'Recent pool trades checked':'Trade checks are delayed. Pool tracking can still run.'}</small>`:`<div>Pool checked · ${time(t.updated,feed.now)}</div><div>Swaps checked · ${time(t.swapsAt,feed.now)}</div>`}
+   ${review?`<div>Pool</div><code>${t.pool}</code><small>${e(tradeStatus(t))}</small>`:`<div>Pool checked · ${time(t.updated,feed.now)}</div><div>Swaps checked · ${time(t.swapsAt,feed.now)}</div>`}
    <div class="cw-links">${sources(t.pool)}</div>
    ${review?'':`<div class="cw-links"><button data-star-mint="${m}" aria-pressed="${stars.has(m)}">${stars.has(m)?'<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px" stroke="currentColor" stroke-width="2" fill="currentColor"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg> Starred':'<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" style="vertical-align:-2px" stroke="currentColor" stroke-width="2" fill="none"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg> Star'}</button><button data-filter-mint="${m}">View alerts</button>
      <a href="/markets/?dex=solana%3A${m}">Chart</a><a href="${community(m)}">Community &amp; claims</a></div>`}

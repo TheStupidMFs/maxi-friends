@@ -120,7 +120,13 @@ export async function communityWatch(req,url,env,cors,h){
  if(!token)fail(422,'No eligible Solana pool with a price and at least $5,000 in liquidity was found for this mint.')
  if(action==='preview'){
   // Preview the real trade source without creating a public watch or alert.
-  try{await readSwaps(token.pool,token.mint,Date.now(),1800);token.swapsAt=Date.now()}catch{}
+  const remaining=Math.min(4500,8500-(Date.now()-now))
+  if(remaining>500){
+   try{
+    await readSwaps(token.pool,token.mint,Date.now(),remaining)
+    token.swapsAt=Date.now()
+   }catch(error){token.delay=error.reason||'provider'}
+  }else token.delay='timeout'
   return ok({token})
  }
  if(token.pool!==b.pool)fail(409,'The leading pool changed. Preview the mint again.')

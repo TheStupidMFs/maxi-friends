@@ -4,7 +4,7 @@ const address=x=>typeof x==='string'&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x)
 const signature=x=>typeof x==='string'&&/^[1-9A-HJ-NP-Za-km-z]{85,88}$/.test(x)
 const endpoint='https://api.geckoterminal.com/api/v2/networks/solana/pools/'
 const maxBytes=512*1024
-const unavailable=()=>{throw Error('Swap data unavailable.')}
+const unavailable=(reason='invalid')=>{throw Object.assign(Error('Swap data unavailable.'),{reason})}
 function positive(x){
   if(typeof x==='string'&&/^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(x))x=Number(x)
   return Number.isFinite(x)&&x>0
@@ -12,11 +12,11 @@ function positive(x){
 async function fetchRows(pool,timeout){
   // Avoid a minimum-volume filter. Smaller legs can invalidate a large swap.
   const response=await fetch(endpoint+pool+'/trades',{
-    headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(timeout)
+    headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(timeout),cf:{cacheEverything:true,cacheTtl:25}
   })
   if(!response.ok||Number(response.headers.get('content-length'))>maxBytes){
-    await response.body?.cancel()
-    unavailable()
+    await response.body?.cancel().catch(()=>{})
+    unavailable(response.status===429?'limited':!response.ok?'provider':'size')
   }
   const reader=response.body.getReader(),decoder=new TextDecoder()
   let text='',size=0
@@ -35,7 +35,9 @@ async function fetchRows(pool,timeout){
 export async function readSwaps(pool,mint,now=Date.now(),timeout=4000){
   if(!address(pool)||!address(mint)||pool===mint||!Number.isSafeInteger(now)||now<=0)unavailable()
   let rows
-  try{rows=await fetchRows(pool,timeout)}catch{unavailable()}
+  try{rows=await fetchRows(pool,timeout)}catch(error){
+    unavailable(error?.reason||(error?.name==='TimeoutError'?'timeout':'connection'))
+  }
   const seen=new Map()
   for(const row of rows){
     const a=row?.attributes,tx=a?.tx_hash
@@ -45,7 +47,7 @@ export async function readSwaps(pool,mint,now=Date.now(),timeout=4000){
       if(JSON.stringify(seen.get(tx))!==JSON.stringify(row))seen.set(tx,null)
     }else seen.set(tx,row)
   }
-  if(rows.length&&!seen.size)unavailable()
+  if(rows.length&&!seen.size)unavailable('unverified')
   const swaps=[]
   for(const [tx,row] of seen){
     if(row?.type!=='trade')continue
