@@ -55,6 +55,25 @@ test('free account cannot open, publish, or bypass membership with client flags'
   await assert.rejects(podcast({method:'POST'},new URL('https://example.org/desk/podcast'),{DB},{},{securityRateLimit(){},readJson:()=>({action,premium:true,consent:true,title:'hello'}),requireSession:()=>({employee_id:1})}),{status:403})
  }
 })
+test('A platform owner can host under the same podcast meter without a subscription or NFT',async t=>{
+ const {DB,room}=setup(t)
+ const env={DB,PLUS_CHECKOUT:'open',WORLD:{idFromName:x=>x,get:key=>{
+  assert.equal(key,'podcast-v1:2')
+  return {fetch:(url,options)=>room.fetch(new Request(url,options))}
+ }}}
+ const session={employee_id:2,wallet_address:'wallet-two'}
+ let owner=true
+ const run=action=>podcast({method:'POST'},new URL('https://maxifriends.com/desk/podcast'),env,{},{
+  securityRateLimit(){},requireSession:()=>session,json:x=>x,ownedNfts:async()=>[],
+  isPlatformOwner:async(database,s)=>database===DB&&s===session&&owner,
+  readJson:()=>({action,title:'Sunday',consent:true,isPlatformOwner:true,holder:true,premium:true})
+ })
+ assert.equal((await run('home')).left,3600000)
+ assert.ok((await run('open')).ticket)
+ owner=false
+ await assert.rejects(run('open'),{status:403})
+ assert.equal(DB.db.prepare('SELECT count(*) n FROM maxi_plus_accounts WHERE owner=2').get().n,0)
+})
 test('private room socket refuses foreign origins',async()=>{
  await assert.rejects(podcast(new Request('https://example.com',{headers:{Origin:'https://example.com',Upgrade:'websocket'}}),new URL('https://example.com/desk/podcast/socket?host=1'),{},{},{}),{status:403})
 })

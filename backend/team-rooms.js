@@ -37,6 +37,12 @@ export async function roomApi({db,q,id,b,write,now,send,error,pass,limit}){
   return s.trim()
  }
  if(write)await limit(act==='post'?'send':'manage',act==='post'?40:30)
+ if(!write&&b.access==='create'){
+  await limit('access',12)
+  const access=await pass(true)
+  if(access?.unavailable)error(409,'Membership verification unavailable. Please try again.')
+  return send({canCreate:access?.active===true})
+ }
  if(!write&&!b.room){
   const mine=await list(q(`SELECT r.id,r.name,r.about,r.source,m.role,m.muted,
     (SELECT count(*) FROM mf_room_chat c WHERE c.room=r.id AND c.id>m.seen AND c.author<>?1 AND ${clear}) unread,
@@ -51,7 +57,7 @@ export async function roomApi({db,q,id,b,write,now,send,error,pass,limit}){
  if(act==='create'){
   const name=text(b.name,48,1),about=text(b.about||'',180),source=text(b.source||'',40)
   if(source&&!(await origins(q,id)).some(s=>s.key===source))deny()
-  if(!(await pass())?.active)error(403,'MAXI+ is required to start a team chat.')
+  if(!(await pass(false))?.active)error(403,'Verify a Stupid MF NFT or join MAXI+ to create a team chat.')
   const key=crypto.randomUUID()
   await db.batch([
    q('INSERT INTO mf_rooms(owner,name,about,listed,source,invite,expires,created) VALUES(?,?,?,?,?,?,?,?)',id,name,about,b.listed===true?1:0,source,key,now+604800000,now),

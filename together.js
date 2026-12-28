@@ -101,7 +101,7 @@ function roomLinks(){
    if(account()!==session||!box.isConnected)return
    items.replaceChildren(...mine.slice(0,5).map(t=>link(t.name+(t.requests?' · '+t.requests+' requests':t.unread&&!t.muted?' · '+t.unread+' new':''),'/groups/?room='+t.id)))
    if(mine.length>5)items.append(link('All chats','/groups/'))
-   if(!mine.length)items.append(make('small','Start a private group with MAXI+ or join a team by invitation.'))
+   if(!mine.length)items.append(make('small','Start a private team chat or join one by invitation.'))
   }catch{items.replaceChildren()}
  }
  refreshRooms=update

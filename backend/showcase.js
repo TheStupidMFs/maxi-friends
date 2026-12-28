@@ -1,4 +1,4 @@
-import {entitlement} from './plus.js'
+import {memberAccess} from './member-access.js'
 import {calendar} from '../seasons/rules.js'
 import {layout} from '../profile-layout.js'
 import {attendance,words} from './shift.js'
@@ -34,9 +34,8 @@ export async function showcase({req,env,h,id,get,param,first,query,rows,blocked,
   if(await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE name='mf_desk' AND type='table'").first()){
     const badge=await first("SELECT 1 FROM mf_desk WHERE owner=? AND json_extract(settings,'$.badge')=1",owner)
     if(badge){
-      const account=await first('SELECT wallet_address FROM employees WHERE id=?',owner)
-      const active=(await entitlement(env,owner,true))?.active||
-        (h.ownedNfts&&account?.wallet_address&&(await h.ownedNfts(account.wallet_address,env.HELIUS_API_KEY).catch(()=>[])).length)
+      const account=await first('SELECT id employee_id,wallet_address FROM employees WHERE id=?',owner)
+      const {active}=await memberAccess(env,account,h,{display:true})
       if(active){
         const season=calendar(Date.now())
         const {n}=await first('SELECT count(*) n FROM attendance WHERE employee_id=? AND clock_in_date BETWEEN ? AND ?',owner,season.from,season.through)

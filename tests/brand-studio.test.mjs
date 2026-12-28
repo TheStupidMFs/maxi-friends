@@ -18,7 +18,7 @@ function setup(t){
  CREATE TABLE mf_links(lo,hi,sender,created); INSERT INTO mf_links VALUES(1,2,2,unixepoch()*1000);
  CREATE TABLE maxi_people_follows(target_employee_id,created_at); INSERT INTO maxi_people_follows VALUES(1,CURRENT_TIMESTAMP);`)
  const call=(id,b,holder=id===1,path='studio')=>desk({method:b?'POST':'GET'},new URL('https://localhost/desk/'+path),{DB},{},{
-  requireSession:()=>({employee_id:id,wallet_address:'member:'+id}),securityRateLimit(){},ownedNfts:()=>holder?[{}]:[],json:x=>x,readJson:()=>b})
+  requireSession:()=>({employee_id:id,wallet_address:holder?'wallet-'+id:'member:'+id}),securityRateLimit(){},ownedNfts:()=>holder?[{}]:[],json:x=>x,readJson:()=>b})
  return {call,db,DB}
 }
 test('free limits hold across simultaneous requests and caller-supplied tiers, with UTC rollover',async t=>{

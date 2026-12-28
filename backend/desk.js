@@ -1,6 +1,6 @@
 import {podcast} from './podcast.js'
 import {brandStudio,studioVisit} from './brand-studio.js'
-import {entitlement} from './plus.js'
+import {memberAccess} from './member-access.js'
 import {referralSchema} from './referral.js'
 import {calendar} from '../seasons/rules.js'
 
@@ -53,7 +53,9 @@ export async function desk(request,url,env,cors,h){
   const source=await q(`SELECT d.owner,e.wallet_address FROM mf_desk d JOIN employees e ON e.id=d.owner
     WHERE d.code=? AND d.owner<>? AND e.status='ACTIVE' AND e.created_at<=?`,code,id,person.created_at).first()
   if(!source||source.wallet_address===s.wallet_address)fail(400,'Check your invite code.')
-  if(!(await entitlement(env,source.owner,true))?.active&&!(await h.ownedNfts(source.wallet_address,env.HELIUS_API_KEY)).length)fail(409,'This invitation is inactive.')
+  const sponsor=await memberAccess(env,{employee_id:source.owner,wallet_address:source.wallet_address},h,{display:true})
+  if(sponsor.unavailable)fail(409,'Could not verify this invitation. Please try again.')
+  if(!sponsor.active)fail(409,'This invitation is inactive.')
   const [,r]=await db.batch([
    q(`INSERT INTO mf_invites VALUES(?,?,?,?) ON CONFLICT(owner) DO UPDATE SET source=excluded.source WHERE source IS NULL`,id,crypto.randomUUID(),source.owner,Date.now()),
    q(`INSERT OR IGNORE INTO mf_member_refs(member,sponsor,joined) SELECT owner,source,? FROM mf_invites WHERE owner=? AND source=?`,Date.now(),id,source.owner)
@@ -61,17 +63,14 @@ export async function desk(request,url,env,cors,h){
   if(!r.meta.changes)fail(409,'An invitation was already accepted.')
   return ok({accepted:true})
  }
- const plan=await entitlement(env,id,true)
- let holder=false
- try{holder=!!(await h.ownedNfts(s.wallet_address,env.HELIUS_API_KEY)).length}
- catch(err){if(!plan?.active)throw err}
- const active=holder||!!plan?.active
+ const {active,holder,unavailable}=await memberAccess(env,s,h,{display:true,checkHolder:path!=='access'})
+ if(unavailable&&(write||path==='studio'||path==='access'))fail(409,'Membership verification unavailable. Please try again.')
  if(path==='studio')return brandStudio({db,id,active,holder,write,b,ok})
  if(path==='access')return ok({active})
  const canAccept=!write && !!await eligible() && !await started()
  if(!active){
   if(write)fail(403,'An active membership is required.')
-  return ok({active,eligible:canAccept,unavailable:!!plan?.unavailable})
+  return ok({active,eligible:canAccept,unavailable})
  }
  if(write){
   if(!b || !Number.isSafeInteger(b.version))fail(400,'Reload your Desk.')

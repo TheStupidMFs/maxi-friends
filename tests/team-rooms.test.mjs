@@ -2,7 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {roomApi} from '../backend/team-rooms.js'
-export function setup(){
+import {gather} from '../backend/gather.js'
+function roomDb(){
  const d=new DatabaseSync(':memory:')
  d.exec(`CREATE TABLE employees(id INTEGER PRIMARY KEY,display_name,app_username,status,is_public);
  INSERT INTO employees VALUES(1,'A','a','ACTIVE',1),(2,'B','b','ACTIVE',1),(3,'C','c','ACTIVE',0);
@@ -18,9 +19,53 @@ export function setup(){
   const stmt=(args=[])=>({bind:(...values)=>stmt(values),first:()=>execute('get',args),all:()=>({results:execute('all',args)}),run:()=>({meta:execute('run',args)})})
   return stmt()
  },batch:xs=>xs.map(x=>x.run())}
+ return db
+}
+export function setup(){
+ const db=roomDb()
  return (id,b={},now=Date.now())=>roomApi({db,q:(s,...args)=>db.prepare(s).bind(...args),id,b,write:!!b.action,now,send:x=>({viewer:id,...x}),error:(status,msg)=>{throw Object.assign(Error(msg),{status})},pass:()=>({active:id===1}),limit:()=>{}})
 }
-test('only MAXI+ creates, private invite requires approval and revocation blocks reads and writes',async()=>{
+test('team creation checks the signed-in owner or current NFT, without granting access to other rooms or projects',async()=>{
+ const DB=roomDb(),env={DB,HELIUS_API_KEY:'fixture'}
+ let owner=true,holds=true,offline=false,checks=0
+ const call=(id,b={})=>{
+  const auth=()=>id?{employee_id:id,wallet_address:'wallet-'+id,account_type:'nft_holder'}:null
+  const url=new URL('https://example.org/gather/rooms')
+  if(!b.action)url.search=new URLSearchParams(b)
+  return gather({method:b.action?'POST':'GET'},url,env,{},{
+   optionalSession:auth,requireSession:auth,readJson:()=>b,json:x=>x,securityRateLimit(){},
+   isPlatformOwner:(db,s)=>db===DB&&owner&&s.employee_id===1,
+   ownedNfts:(wallet,key)=>{
+    checks++
+    if(offline)throw Error('unavailable')
+    return holds&&wallet==='wallet-2'&&key==='fixture'?[{mint:'verified'}]:[]
+   }
+  })
+ }
+ const access={access:'create'},create={action:'create',name:'Team chat'}
+ await assert.rejects(call(0,access),{status:401})
+ await call(2);await call(2,{summary:1})
+ assert.equal(checks,0)
+ offline=true
+ assert.equal((await call(1,access)).canCreate,true)
+ const {room}=await call(1,{...create,source:'team:2'})
+ assert.equal(checks,0)
+ await assert.rejects(call(2,access),{status:409})
+ await assert.rejects(call(2,create),{status:409})
+ offline=false
+ assert.deepEqual(await call(2,access),{success:true,viewer:2,canCreate:true})
+ await assert.rejects(call(2,{...create,source:'team:2'}),{status:403})
+ await assert.rejects(call(2,{room}),{status:403})
+ const other=await call(2,create)
+ await assert.rejects(call(1,{room:other.room}),{status:403})
+ holds=false
+ assert.equal((await call(2,access)).canCreate,false)
+ await assert.rejects(call(2,{...create,owner:true,holder:true,plus:true,wallet_address:'wallet-1',canCreate:true}),{status:403})
+ owner=false
+ await assert.rejects(call(1,create),{status:403})
+ assert.equal((await call(2)).mine.length,1)
+})
+test('creation needs membership, private invite requires approval and revocation blocks reads and writes',async()=>{
  const api=setup(),create={action:'create',name:'Friends',source:'team:2'}
  await assert.rejects(api(0),{status:401})
  await assert.rejects(api(2,{...create,source:''}),{status:403})

@@ -29,6 +29,29 @@ test('Desk restricts settings to members, checks versions and filters private an
  await assert.rejects(call(1,'save',{version:0}),{status:409})
  await assert.rejects(call(1,'save',{version:1,alerts:Array(51).fill({symbol:'SOL',price:20,side:'above'})}),{status:400})
 })
+test('A platform owner gets Desk and premium Studio without a holder badge or subscription',async t=>{
+ const {db,DB}=setup()
+ t.after(()=>db.close())
+ db.exec('ALTER TABLE employees ADD COLUMN app_username TEXT; ALTER TABLE employees ADD COLUMN bio TEXT')
+ const session={employee_id:2,wallet_address:'wallet-two'}
+ let owner=true
+ const run=(path,body)=>desk({method:body?'POST':'GET'},new URL('https://localhost/desk/'+path),{DB,PLUS_CHECKOUT:'open'},{},{
+  securityRateLimit(){},requireSession:()=>session,readJson:()=>body,json:x=>x,ownedNfts:async()=>[],
+  isPlatformOwner:async(database,s)=>database===DB&&s===session&&owner
+ })
+ assert.equal((await run('access')).active,true)
+ const home=await run('home')
+ assert.equal(home.holder,false)
+ await run('save',{version:home.version,hidden:['news']})
+ const studio=await run('studio')
+ assert.equal(studio.premium,true)
+ assert.equal(studio.holder,false)
+ assert.equal(studio.limit,30)
+ owner=false
+ assert.equal((await run('access')).active,false)
+ await assert.rejects(run('save',{version:1,isPlatformOwner:true,holder:true}),{status:403})
+ assert.equal(db.prepare('SELECT count(*) n FROM maxi_plus_accounts WHERE owner=2').get().n,0)
+})
 test('New accounts can opt in once, no self, late or duplicate rewards',async()=>{
  const {call,db,DB}=setup()
  const {code}=await call(1)

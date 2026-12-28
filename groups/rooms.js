@@ -41,10 +41,23 @@ async function home(){
   return
  }
  page.innerHTML=`<div class="landing"><small>MAXI FRIENDS / NETWORK</small><h2>${index.mine.length?'Bring your people together.':'Start your first team chat.'}</h2>
- <p>MAXI+ members can create private spaces. Anyone with an account can join with approval.</p>
+ <p>Bring your team into a private chat. Anyone with an account can request to join a listed chat.</p>
  ${action('new','Create a team chat',0,'primary')} <a href="/teams/">Browse projects</a>
  <h3>Discover teams</h3>${index.explore.map(x=>`<div class="who"><div><b>${esc(x.name)}</b><p>${esc(x.about)}</p></div>${x.role?'Requested':action('join','Request access',x.id)}</div>`).join('')||'<p>No listed chats yet. Private groups stay off this list.</p>'}</div>`
  if(params.has('new')){history.replaceState(null,'','/groups/');params.delete('new');settings(true)}
+}
+async function checkCreation(form){
+ const status=form.querySelector('[data-access]')
+ try{
+  const {canCreate}=await api({access:'create'})
+  if(!form.isConnected||!dialog.open)return
+  if(canCreate===false){
+   status.innerHTML='Verify a Stupid MF NFT or join MAXI+ to create a chat. <a href="/membership/">Explore MAXI+</a>'
+   form.querySelector('button').disabled=true
+  }else status.textContent=canCreate===true?'Team chat access included.':''
+ }catch{
+  status.textContent='We’ll check your access again when you create the chat.'
+ }
 }
 function settings(create){
  const r=create?{}:data.details
@@ -54,7 +67,9 @@ function settings(create){
  ${create&&index.origins.length?`<label>Link to a project<select name="source"><option value="">Independent group</option>${index.origins.map(s=>`<option value="${esc(s.key)}">${esc(s.name)}</option>`).join('')}</select></label><small>Project members still need approval.</small>`:''}
  <label><input name="listed" type="checkbox" ${r.listed?'checked':''}> List in Discover</label>
  <p>Off means invite only. Listing shares the name and description. Only approved members see messages and history.</p>
- <button class="primary">${create?'Create chat':'Save changes'}</button> ${create?'<a href="/membership/">Explore MAXI+</a>':''}</form>`)
+ ${create?'<p role="status" data-access>Checking team chat access…</p>':''}
+ <button class="primary">${create?'Create chat':'Save changes'}</button></form>`)
+ if(create)checkCreation($('#setup'))
  $('#setup').onsubmit=async e=>{
   e.preventDefault()
   const form=e.target,values=Object.fromEntries(new FormData(form)),submit=form.querySelector('button')

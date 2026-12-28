@@ -1,4 +1,4 @@
-import {entitlement} from './plus.js'
+import {memberAccess} from './member-access.js'
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
 const clean=(s,n)=>typeof s==='string'?s.trim().slice(0,n):''
 const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x)
@@ -43,19 +43,9 @@ export async function podcast(request,url,env,cors,h){
   await q('DELETE FROM mf_episodes WHERE owner=? AND id=?',id,b.id).run()
   return ok({})
  }
- // Match Desk's collection check. Both routes use the same employee's room and meter.
- let holder=false,verificationFailed=false
- if(session.wallet_address&&!session.wallet_address.startsWith('member:')){
-  try{holder=(await h.ownedNfts(session.wallet_address,env.HELIUS_API_KEY)).length>0}
-  catch{verificationFailed=true}
- }
- if(!holder){
-  const plus=await entitlement(env,id,b.action==='home')
-  if(!plus?.active){
-   if(verificationFailed||plus?.unavailable)fail(409,'Membership verification unavailable. Please retry shortly.')
-   fail(403,'Host with MAXI+ or a verified Stupid MFs NFT.')
-  }
- }
+ const access=await memberAccess(env,session,h,{display:b.action==='home'})
+ if(access.unavailable)fail(409,'Membership verification unavailable. Please retry shortly.')
+ if(!access.active)fail(403,'Host with MAXI+ or a verified Stupid MFs NFT.')
  if(b.action==='home'){
   await schema()
   const episodes=(await q('SELECT id,body FROM mf_episodes WHERE owner=? ORDER BY rowid DESC LIMIT 50',id).all()).results.map(e=>({id:e.id,title:JSON.parse(e.body).title}))

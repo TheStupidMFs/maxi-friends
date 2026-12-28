@@ -138,7 +138,7 @@ export default {
 
 // Routing table (v0.7.0+: split out of fetch() so thrown errors are caught and returned as JSON).
 function communityHooks(){
-  return {ownedNfts,portalRole,requireSession,optionalSession,readJson,json,securityRateLimit,ensureJobsTables,ensureNotificationTables,ensureDiscoveryTables,ensureV23Tables}
+  return {ownedNfts,isPlatformOwner,portalRole,requireSession,optionalSession,readJson,json,securityRateLimit,ensureJobsTables,ensureNotificationTables,ensureDiscoveryTables,ensureV23Tables}
 }
 async function routeRequest(request, env, cors, ctx) {
     // Retain signed payment events and authenticated order history for prior orders.
@@ -174,16 +174,16 @@ async function routeRequest(request, env, cors, ctx) {
     if(url.pathname.startsWith('/boardroom/'))return boardroom(request,url,env,cors,{requireModerator,requireSession,optionalSession,json,readJson,securityRateLimit,ensureDiscoveryTables,ensureJobsTables,ensureTeamsTables})
     if(url.pathname.startsWith('/ideas/'))return ideas(request,url,env,cors,{requireSession,optionalSession,requireModerator,json,readJson,securityRateLimit,pacificDate})
     if(url.pathname.startsWith('/access/'))return access(request,url,env,cors,{ctx,json,readJson,securityRateLimit,sha256,ensureMarketplaceAccounts,createEmployeeNumber,issueEmployeeSession,requireModerator,requireSession,portalRole})
-    if(url.pathname.startsWith('/district/'))return district(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ownedNfts,sha256,ensureJobsTables,ensureConversation,ensureDiscoveryTables,pacificDate,ensureV23Tables})
+    if(url.pathname.startsWith('/district/'))return district(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ownedNfts,isPlatformOwner,sha256,ensureJobsTables,ensureConversation,ensureDiscoveryTables,pacificDate,ensureV23Tables})
     if(url.pathname.startsWith('/shift/'))return shift(request,url,env,cors,{isPlatformOwner,requireSession,json,readJson,securityRateLimit,pacificDate,ownedNfts,sha256,ensureDiscoveryTables,ensureJobsTables,ensureMaxiCalendarTables})
     // No new deposits. Keep status, confirmation of prior transfers, refunds and release available.
     if(['/jobs/funding-quote','/jobs/fund','/jobs/x402/blockhash','/jobs/verify-paid'].includes(url.pathname))
       throw httpError(410,'Job funding is closed. Discuss terms directly in Inbox.')
     if(url.pathname==='/jobs/x402/config')return json({success:true,enabled:false,configured:false},200,cors)
     if(url.pathname.startsWith("/shop/"))return shop(request,url,env,cors,{ensureConversation,ensureJobsTables,requireSession,json,readJson,securityRateLimit,sha256,manager:MANAGER_WALLET})
-    if(url.pathname.startsWith("/gather/"))return gather(request,url,env,cors,{requireSession,optionalSession,json,readJson,securityRateLimit,ensureNotificationTables})
+    if(url.pathname.startsWith("/gather/"))return gather(request,url,env,cors,{requireSession,optionalSession,json,readJson,securityRateLimit,ensureNotificationTables,ownedNfts,isPlatformOwner})
     const streamResponse = await handleCreatorStreamRoute(request, url, env, cors, {
-      requireSession, optionalSession, requireModerator, json, httpError, readJson, portalRole, securityRateLimit, requireManager, ensureNotificationTables, ownedNfts, ctx,
+      requireSession, optionalSession, requireModerator, json, httpError, readJson, portalRole, securityRateLimit, requireManager, ensureNotificationTables, ownedNfts, isPlatformOwner, ctx,
     })
     if (streamResponse) return streamResponse
     if (url.pathname === '/' && request.method === 'GET') {

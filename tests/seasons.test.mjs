@@ -165,10 +165,15 @@ test('Audio relay rejects nonmembers before host joins, forwards only speaker fr
  r.drop(r.peers.get(1))
 })
 
-test('Worker verifies signed requests, public APIs, membership upgrades and expired perks',async()=>{
+test('Worker verifies signed requests, public APIs, membership upgrades and expired perks',async t=>{
  const {default:worker}=await import('../backend/worker.js')
  const {createHash}=await import('node:crypto')
  const {env,db}=await seasonFixture()
+ let items=[]
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+  if(new URL(url).hostname!=='mainnet.helius-rpc.com'||JSON.parse(init.body).method!=='getAssetsByOwner')throw Error('Unexpected request')
+  return Response.json({result:{items}})
+ })
  db.exec(`ALTER TABLE employees ADD COLUMN primary_nft_name TEXT;
  CREATE TABLE employee_sessions(id INTEGER PRIMARY KEY,employee_id,token_hash,expires_at,last_seen_at,wallet_address);
  CREATE TABLE api_rate_limits(bucket,key_hash,window_start,hits,updated_at,PRIMARY KEY(bucket,key_hash));`)
@@ -197,6 +202,24 @@ test('Worker verifies signed requests, public APIs, membership upgrades and expi
  db.exec('DELETE FROM maxi_plus_accounts')
  assert.equal((await (await request('seasons/career?id=1')).json()).worn.Plate,undefined)
  assert.equal((await request('seasons/store',true,{action:'equip',item:'prism'})).status,403)
+ const chat='gather/rooms'
+ const canCreate=async()=> (await (await request(chat+'?access=create',true)).json()).canCreate
+ const create=()=>request(chat,true,{action:'create',name:'Fixture team'})
+ assert.equal((await request(chat+'?access=create')).status,401)
+ assert.equal(await canCreate(),false)
+ db.exec("UPDATE employees SET primary_nft_name='Stupid MF #0' WHERE id=1")
+ assert.equal(await canCreate(),true)
+ assert.equal((await create()).status,200)
+ assert.equal((await (await request('seasons/markets',true)).json()).plus,true)
+ db.exec("UPDATE employees SET primary_nft_name='Stupid MF #1' WHERE id=1")
+ const asset={id:'fixture',ownership:{owner:'example'},grouping:[{group_key:'collection',group_value:'FD2k6uSYStUdw9g3PmBHWVcs7btAfxCMFRutUpyeB7nV',verified:true}]}
+ items=[{...asset,burnt:true},{...asset,ownership:{owner:'elsewhere'}},{...asset,grouping:[]}]
+ assert.equal(await canCreate(),false)
+ items=[asset]
+ assert.equal(await canCreate(),true)
+ assert.equal((await create()).status,200)
+ items=[]
+ assert.equal((await create()).status,403)
 })
 test('Members cannot list, ticket or moderate a blocked audio room',async()=>{
  const {env,run,db}=await seasonFixture()

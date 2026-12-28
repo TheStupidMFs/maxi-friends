@@ -4,7 +4,7 @@ import {readClip} from '../live/share.js'
 import {resolveClip} from './clip-share.js'
 import {driveControl} from './live-drive.js'
 import {outputs} from './simulcast.js'
-import {entitlement} from './plus.js'
+import {memberAccess} from './member-access.js'
 import {liveHQ,storageSample,sampleChannel,held} from './live-hq.js'
 import {inputState,accessFor,authorize,applications,auditInputs} from './broadcast.js'
 export const auditStreams=(env,minute,owned)=>auditInputs(env,minute,owned,cloudflare)
@@ -289,7 +289,7 @@ export async function handleCreatorStreamRoute(request, url, env, cors, helpers)
     if(!channel)throw httpError(404,'Create your creator channel first.')
     if(body?.action==='add'){
       await authorize(env,session,helpers,cloudflare)
-      if(!(await entitlement(env,session.employee_id))?.active && !(await helpers.ownedNfts(session.wallet_address,env.HELIUS_API_KEY)).length)
+      if(!(await memberAccess(env,session,helpers)).active)
         throw httpError(403,'Membership required.')
     }
     return json({success:true,outputs:await outputs(env,channel.live_input_uid,body,enabled)},200,cors)

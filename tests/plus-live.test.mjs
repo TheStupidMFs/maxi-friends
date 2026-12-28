@@ -4,6 +4,7 @@ import {createHmac} from 'node:crypto'
 import {fixture} from './shift-fixture.js'
 import {billing,entitlement,salesOpen} from '../backend/plus.js'
 import {recordPunch} from '../backend/shift.js'
+import {gather} from '../backend/gather.js'
 
 const now=()=>Math.floor(Date.now()/1000)
 const product='prod_VokDahnaWMv51m'
@@ -87,6 +88,22 @@ test('Public checkout needs live restricted credentials, explicit tax choice, we
  state.nfts=[{mint:'holder'}]
  await assert.rejects(send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'year'}),{status:409})
  assert.equal(state.calls.length,0)
+})
+
+test('a paid plan can create a chat during NFT outages and an expired plan cannot reuse the access preview',async t=>{
+ const {env,state,send,helper}=setup(t)
+ await send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'month'})
+ state.history=[plan()]
+ const room=(write=false)=>gather({method:write?'POST':'GET'},new URL(origin+'/gather/rooms?access=create'),env,{},{
+  ...helper,optionalSession:helper.requireSession,readJson:()=>({action:'create',name:'Friends'}),
+  ownedNfts:()=>{if(state.offline)throw Error('Unavailable');return []}
+ })
+ state.offline=true
+ assert.equal((await room()).canCreate,true)
+ assert.ok((await room(true)).room)
+ state.offline=false
+ state.history=[]
+ await assert.rejects(room(true),{status:403})
 })
 
 test('Concurrent checkout retries reuse one subscription session and prevent overlapping plans',async t=>{
