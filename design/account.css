@@ -1,0 +1,90 @@
+/* Work, the appointment book, and account tools. */
+html[data-maxi-area="floor"] body .discovery-rail .mf-discovery>div.mf-saved:not(:empty) {
+  background:repeating-linear-gradient(-55deg,transparent 0 14px,#ffffff08 14px 16px),#12544a;
+}
+html[data-maxi-area="floor"] body .desktop-page.work-hub .work-banner {
+  background:var(--edition-grid),#ffcfb9;
+  color:var(--edition-ink);
+  border:1.5px solid;
+  box-shadow:0 3px var(--edition-ink);
+}
+html[data-maxi-area="floor"] body .desktop-page.work-hub .work-banner :is(h1,p,h1 span) {color:var(--edition-ink)}
+html[data-maxi-area="floor"] body .desktop-page.work-hub .work-banner :is(a,button) {
+  color:var(--edition-ink);
+  border-color:#15203b60;
+  background:#fffaf1;
+}
+html[data-maxi-area="floor"] body .desktop-page.work-hub .work-banner :is(a,button):first-child {background:var(--edition-gold)}
+html[data-maxi-area="floor"] body :is(.desktop-page,.mx-page,.profile-page) .state-card {
+  background:#fffcf4;
+  border:1px dashed #c6bead;
+}
+html[data-maxi-area="floor"] body .mx-page .mx-header {background:#fffdf7;border-color:var(--edition-rule)}
+html[data-maxi-area="floor"] body .mx-page .mx-header h1::before {
+  display:block;
+  content:"";
+  background:var(--edition-race);
+  width:32px;
+  height:8px;
+  margin-bottom:7px;
+}
+html[data-maxi-area="floor"] body .mx-page .mx-tabs {background:#f5f2e9}
+html[data-maxi-area="floor"] body .mx-page .mx-tabs button[aria-pressed=true] {
+  background:var(--edition-ink);
+  color:white;
+}
+html[data-maxi-area="floor"] body .mx-page :is(.mx-hero,.mx-summary) {
+  background:var(--edition-grid),#dbf5ed;
+  color:var(--edition-ink);
+  border-block:1px solid #a0cfbf;
+}
+html[data-maxi-area="floor"] body .mx-page :is(.mx-hero,.mx-summary)::before {display:none}
+html[data-maxi-area="floor"] body .mx-page .mx-hero::after {background:radial-gradient(#1b7f6c45 1.3px,transparent 1.5px) 0 0/8px 8px}
+html[data-maxi-area="floor"] body .mx-page :is(.mx-hero,.mx-summary) :is(small,p) {color:#205649}
+html[data-maxi-area="floor"] body .mx-page .mx-hero>svg {color:#0e5141}
+html[data-maxi-area="floor"] body .mx-page .mx-hero>.mx-face {box-shadow:0 4px var(--edition-ink)}
+html[data-maxi-area="floor"] body .mx-page.mx-progress .mx-hero {
+  background:url("./shift-break.svg") right 5% center / min(32%,154px) auto no-repeat,#ffe483;
+  padding-right:36%;
+  border-color:#e4c25e;
+}
+html[data-maxi-area="floor"] body .mx-page.mx-progress .mx-hero :is(p,small) {color:#5d3713}
+html[data-maxi-area="floor"] body .mx-page.mx-progress .mx-hero .mx-btn {
+  background:var(--edition-ink);
+  color:white;
+}
+html[data-maxi-area="floor"] body .mx-page .dy-quick {
+  background:var(--edition-grid),#ffdfc8;
+  border:1.5px solid var(--edition-ink);
+  box-shadow:0 3px var(--edition-ink);
+  position:relative;
+  margin:16px var(--pad);
+  color:var(--edition-ink);
+  grid-template-columns:minmax(0,1fr) auto;
+}
+html[data-maxi-area="floor"] body .mx-page .dy-quick>div:first-child {
+  padding-left:48px;
+  background:url("./date.svg") left center/37px auto no-repeat;
+}
+html[data-maxi-area="floor"] body .mx-page .dy-quick small {color:#553329}
+html[data-maxi-area="floor"] body .mx-page .dy-quick>div small {color:#92301c;font-family:var(--edition-mono)}
+html[data-maxi-area="floor"] body .mx-page .dy-quick>.mx-btn.mx-yellow {
+  padding-inline:12px;
+  background:var(--edition-ink);
+  color:white;
+}
+html[data-maxi-area="floor"] body .mx-page .dy-quick .dy-kinds {background:none;padding:0;gap:5px}
+html[data-maxi-area="floor"] body .mx-page .dy-quick .dy-kinds button.mx-btn {
+  background:#fffdf8;
+  font-size:clamp(11px,2.9vw,13px);
+  box-shadow:0 1px #15203b33;
+}
+@media(max-width:455px) {
+  html[data-maxi-area="floor"] body .mx-page .dy-quick {padding:12px;gap:10px 5px;margin-inline:10px}
+  html[data-maxi-area="floor"] body .mx-page .dy-quick strong {font-size:16px}
+  html[data-maxi-area="floor"] body .mx-page .dy-quick>div:first-child {padding-left:36px;background-size:29px}
+}
+@media(max-width:359px) {
+  html[data-maxi-area="floor"] body .mx-page .dy-quick>div:first-child {padding:0;background:none}
+  html[data-maxi-area="floor"] body .mx-page .dy-quick .dy-kinds {grid-template-columns:repeat(2,minmax(0,1fr))}
+}

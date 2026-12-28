@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 86" shape-rendering="crispEdges">
+  <title>Lighthouse over an island in the bay</title>
+  <path fill="#ffbc53" d="M93 10h15v2h5v3h4v5h2v14h-2v5h-4v3h-5v2H93v-2h-5v-3h-4v-5h-2V20h2v-5h4v-3h5z"/>
+  <path fill="#ffda45" d="M93 10h15v2h5v3h4v5h2v5H82v-5h2v-5h4v-3h5z"/>
+  <path fill="#fffdf2" d="M10 22h8v-4h6v-4h15v3h4v5h11v3H10zM75 19h10v3H75zm30 11h12v-4h11v4h5v3h-28zm47-14h8v-5h9V8h11v11h-28zM56 39h13v2H56z"/>
+  <path fill="#5aafae" d="M0 63h7v-3h7v-2h10v3h9v2h39v-3h8v-3h5v-5h5v4h4v4h8v-4h6v-3h8v-3h9v5h8v-7h47v21H0z"/>
+  <path fill="#16344a" d="M135 53V39h2V26h-3v-3h3V13h-2v-2h3V8h3V6h3V2h2v4h3v2h3v3h3v2h-2v10h3v3h-3v13h2v14z"/>
+  <path fill="#fffdf2" d="M139 27h12v12h2v12h-16V39h2zM139 14h12v8h-12z"/>
+  <path fill="#ffd648" d="M141 16h8v5h-8z"/>
+  <path fill="#e23828" d="M140 11V9h3V8h4v1h3v2zm-1 21h12v6h-12zm-2 12h16v6h-16z"/>
+  <path fill="#16344a" d="M143 41h3v3h-3zm0-13h3v3h-3zM120 64v-7h7v-4h8v-3h26v-4h19v20z"/>
+  <path fill="#16806a" d="M124 57h5v-4h28v-4h7v-6h-4v-3h2v-5h2v-4h3v4h2v5h2v3h-4v5h5v-6h4v-3h4v16h-38v4h-18z"/>
+  <path fill="#8dc45f" d="M128 53h12v-2h21v-3h14v-3h5v4h-12v3h-11v2h-29z"/>
+  <path fill="#25a7ac" d="M0 64h180v22H0z"/>
+  <path fill="#77dfcd" d="M0 64h118v3H90v2H43v-2H0zm20 11h24v2H20zm44-3h10v2H64zm40 0h26v2h-26zm42-5h34v3h-34z"/>
+  <path fill="#16758c" d="M0 75h14v3h17v2h13v3h8v-4h18v-2h7v-3h12v3h12v5h17v-3h14v-3h11v-3h13v4h16v-2h8v11H0z"/>
+  <path fill="#fff9db" d="M7 67h17v2H7zm7 9h10v2H14zm91-10h14v2h-14zm-12 5h6v2h-6zm38-6h5v2h-5zm17 6h11v2h-11zm-86 6h11v2H62zm45 4h17v2h-17zm49 0h12v2h-12z"/>
+  <path fill="#184761" d="M57 15h4v2h3v-2h4v2h-3v2h-5v-2h-3zm12-7h3v2h3V8h3v2h-2v2h-5v-2h-2z"/>
+</svg>

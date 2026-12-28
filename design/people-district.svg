@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 160 96" fill="#15203b" shape-rendering="crispEdges">
+  <defs>
+    <path id="sky" fill="#fffef5" d="M0 6h4V3h4V0h9v2h3v3h6v3H0z"/>
+    <path id="windows" d="M0 0h4v5H0zm8 0h4v5H8zm8 0h4v5h-4z"/>
+    <path id="shine" fill="#fffef5" d="M3 0h2v3h3v2H5v3H3V5H0V3h3z"/>
+    <g id="tree">
+      <path d="M6 0h8v3h3v5h3v11h-3v3h-6v8H9v-8H3v-3H0V8h3V3h3z"/>
+      <path fill="#3fad89" d="M7 2h6v3h2v5h3v8h-3v2H5v-2H2v-8h3V5h2z"/>
+      <path fill="#a4efbc" d="M7 2h5v4H9v5H6v6H2v-7h3V5h2z"/>
+      <path d="M9 13h2v5h3v2h-3v1H9z"/>
+    </g>
+    <g id="awning">
+      <path fill="#fffaf0" d="M0 0h14v9H0z"/>
+      <path fill="#e23828" d="M0 0h7v9H0z"/>
+      <path fill="#b92521" d="M0 7h7v2H0z"/>
+      <path fill="#f3c9aa" d="M7 7h7v2H7z"/>
+    </g>
+  </defs>
+  <path fill="#ffda45" d="M30 14h13v2h6v3h4v4h3v6h2v13h-2v6h-3v4h-4v3h-6v2H30v-2h-6v-3h-4v-4h-3v-6h-2V29h2v-6h3v-4h4v-3h6z"/>
+  <use xlink:href="#sky" x="3" y="32"/>
+  <use xlink:href="#sky" x="65" y="8"/>
+  <use xlink:href="#sky" x="134" y="19"/>
+  <path fill="#79c5b4" d="M5 90V68h6V49h10v5h9V36h3v-6h9v6h4v8h18v13h9V27h8v-9h2v9h7v21h9v-6h8V29h14v19h21V38h7v-5h11v59z"/>
+  <path fill="#fffdf5" opacity=".65" d="M36 39h2v18h-2zm43-7h2v15h-2zm5 0h2v15h-2zm69 6h3v17h-3z"/>
+  <path d="M45 90V28h6v-5h18v5h6v62z"/>
+  <path fill="#ff9c73" d="M47 30h26v60H47zm6-5h14v3H53z"/>
+  <path fill="#eb624d" d="M63 30h10v60H63z"/>
+  <use xlink:href="#windows" x="50" y="34"/>
+  <use xlink:href="#windows" x="50" y="44"/>
+  <use xlink:href="#windows" x="50" y="54"/>
+  <path fill="#fff2b1" d="M50 34h4v5h-4zm8 10h4v5h-4z"/>
+  <path d="M97 90V32h4v-7h10V10h3v15h10v7h5v58z"/>
+  <path fill="#fff8da" d="M99 34h28v56H99zm4-7h19v5h-19z"/>
+  <path fill="#eca449" d="M120 34h7v30h-7z"/>
+  <use xlink:href="#windows" x="103" y="37"/>
+  <use xlink:href="#windows" x="103" y="45"/>
+  <path fill="#e23828" d="M110 9h5v5h-5zm-7-3h3v3h-3v5h3v3h-3v-2h-2V8h2zm19 0v2h2v7h-2v2h-3v-3h3V9h-3V6zm-24-4h3v2h-2v3h-2v9h2v3h2v2h-3v-2h-2v-2h-2V6h2V4h2zm29 0v2h2v2h2v11h-2v2h-2v2h-3v-2h2v-3h2V7h-2V4h-2V2z"/>
+  <path d="M24 90V57h40v33h-2V51h65v39z"/>
+  <path fill="#b5d9f8" d="M26 59h36v31H26z"/>
+  <path fill="#fff3cb" d="M64 53h61v37H64z"/>
+  <path fill="#ffda45" d="M64 53h61v8H64z"/>
+  <path d="M57 61h74v13H57z"/>
+  <use xlink:href="#awning" x="59" y="63"/>
+  <use xlink:href="#awning" x="73" y="63"/>
+  <use xlink:href="#awning" x="87" y="63"/>
+  <use xlink:href="#awning" x="101" y="63"/>
+  <use xlink:href="#awning" x="115" y="63"/>
+  <path d="M32 66h23v24H32zm36 11h16v10H68zm20-3h12v16H88zm16 3h16v10h-16z"/>
+  <path fill="#8cc6cf" d="M34 68h19v20H34zm36 11h12v6H70zm20-3h8v14h-8zm16 3h12v6h-12z"/>
+  <path fill="#fff8e9" d="M36 70h2v8h-2zm4 0h2v5h-2zm32 9h2v4h-2zm20-1h2v6h-2zm17 1h2v4h-2z"/>
+  <use xlink:href="#tree" x="12" y="60"/>
+  <use xlink:href="#tree" x="123" y="60"/>
+  <use xlink:href="#tree" x="139" y="60"/>
+  <path d="M4 90h156v6H4z"/>
+  <path fill="#fff8da" d="M4 92h156v2H4z"/>
+  <use xlink:href="#shine" x="9" y="10"/>
+  <use xlink:href="#shine" x="86" y="38"/>
+  <use xlink:href="#shine" x="141" y="6"/>
+</svg>

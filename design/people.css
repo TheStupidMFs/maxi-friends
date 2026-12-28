@@ -1,0 +1,207 @@
+/* Network, holder directory and membership */
+html:is([data-maxi-area="network"],[data-maxi-area="collection"],[data-maxi-area="membership"]) body {
+  --people-ink: #15203b;
+  --people-red: #e23828;
+  --people-gold: #ffda45;
+  --people-paper: #fffef9;
+  --people-rule: 1px solid #d8d6cb;
+  --people-print: 0 3px var(--people-ink);
+  --people-dots: radial-gradient(#15203b12 .9px, transparent 1px) 0 0 / 6px 6px;
+  background-color: #faf8f1;
+}
+
+/* The district storefront sits in its own gutter, clear of every action. */
+html[data-maxi-area="network"] #desk #welcome {
+  color: var(--people-ink);
+  border: 2px solid;
+  box-shadow: var(--people-print);
+  background: url("/design/people-district.svg") right bottom / min(38%, 410px) auto no-repeat,
+    var(--people-dots), linear-gradient(112deg, #e2f9e8, #9de2db);
+  padding-right: 40%;
+}
+html[data-maxi-area="network"] #desk #welcome .net-lead {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px 20px;
+}
+html[data-maxi-area="network"] #desk #welcome h1 {color: inherit}
+html[data-maxi-area="network"] #desk #welcome .net-lead button {
+  color: #135341;
+  font-size: 14px;
+  background: transparent;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 0;
+}
+html[data-maxi-area="network"] #desk #welcome .net-quick > :is(a,button),
+html[data-maxi-area="network"] #desk #welcome #net-search {
+  background: var(--people-paper);
+  color: var(--people-ink);
+  border: 1.5px solid;
+  box-shadow: 0 2px currentColor;
+}
+html[data-maxi-area="network"] #desk #welcome .net-quick > button {
+  background: var(--people-gold);
+  white-space: normal;
+}
+html[data-maxi-area="network"] #desk #welcome .net-quick > :is(a,button):hover,
+html[data-maxi-area="network"] #desk #welcome #net-search button {
+  background: var(--people-ink);
+  border-color: var(--people-ink);
+  color: white;
+  box-shadow: none;
+}
+html[data-maxi-area="network"] #desk #welcome #net-search input {margin: 0}
+html[data-maxi-area="network"] #desk #welcome #net-search:focus-within {
+  outline: 3px solid #2061cc;
+  outline-offset: 2px;
+}
+html[data-maxi-area="network"] #desk #net-tabs {border-color: #d8d6cb}
+html[data-maxi-area="network"] #desk #net-tabs a:is(:hover,[aria-current]) {
+  color: var(--people-ink);
+  border-color: var(--people-red);
+}
+html[data-maxi-area="network"] #desk :is(#introductions,#results) :is(article.person,.side-block,.net-summary section) {
+  background: var(--people-paper);
+  border: var(--people-rule);
+  box-shadow: 0 3px #15203b10;
+}
+html[data-maxi-area="network"] #desk #results :is(.person .profile-card,.net-list>.opportunity) {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-maxi-area="network"] #desk #results .net-list>.opportunity + .opportunity {border-top: var(--people-rule)}
+html[data-maxi-area="network"] #desk #results .side-block.member-box {
+  color: var(--people-ink);
+  border-color: #e2bc9d;
+  background: linear-gradient(120deg,#fff1d8,#ffdaca);
+}
+html[data-maxi-area="network"] #desk #results .member-box :is(h2,p,.text-link,.minor-links .connect) {color: inherit}
+html[data-maxi-area="network"] #desk #results .member-box .minor-links {border-color: #15203b36}
+html[data-maxi-area="network"] #desk #results .member-box .btn {
+  background: var(--people-ink);
+  color: white;
+}
+html[data-maxi-area="network"] #desk .listing .byline small {background: #ffedac; color: #593810}
+html[data-maxi-area="network"] #desk .person .tags > :not(strong) {background: #f3efe3}
+@media (max-width: 760px) {
+  html[data-maxi-area="network"] #desk #welcome {
+    padding: 16px;
+    background-size: min(40%, 146px) auto, 6px 6px, auto;
+    background-position: right 10px top 10px, 0 0, 0 0;
+  }
+  html[data-maxi-area="network"] #desk #welcome .net-lead {
+    flex-flow: column;
+    align-items: flex-start;
+    padding-right: 43%;
+    gap: 0;
+    min-height: clamp(64px, 24vw, 84px);
+  }
+  html[data-maxi-area="network"] #desk #welcome h1 {font-size: clamp(21px,6.3vw,28px)}
+  html[data-maxi-area="network"] #desk #welcome .net-lead button {min-height: 40px}
+  html[data-maxi-area="network"] #desk #welcome .net-quick {margin-top: 8px}
+}
+@media (max-width: 420px) {
+  html[data-maxi-area="network"] #desk #welcome .net-quick button {flex-basis: 100%}
+}
+
+/* Founding collection. The individual brand palettes belong to the holders. */
+html[data-maxi-area="collection"] main .hero {
+  color: var(--people-ink);
+  border: 2px solid;
+  box-shadow: var(--people-print);
+  background: linear-gradient(90deg,#ffdf66 18%,#ffdf66bb 55%,transparent 75%),
+    var(--people-dots),
+    repeating-conic-gradient(from -7deg at 79% 50%, #ffda45 0deg 12deg, #ffed98 12deg 24deg);
+}
+html[data-maxi-area="collection"] main .hero small {color: #6a3519}
+html[data-maxi-area="collection"] main .hero h1 span {color: var(--people-red)}
+html[data-maxi-area="collection"] main .hero p {color: #323032; font-weight: 540}
+html[data-maxi-area="collection"] main .fan i:first-child {background: #ff765c}
+html[data-maxi-area="collection"] main .fan i:nth-child(2) {background: #7fe6c2}
+html[data-maxi-area="collection"] main .browser button,
+html[data-maxi-area="collection"] main #more {background: var(--people-ink)}
+html[data-maxi-area="collection"] main #cards article {
+  background: var(--people-paper);
+  border-color: var(--tint);
+  box-shadow: 0 3px var(--tint);
+}
+html[data-maxi-area="collection"] main #cards .head {
+  background: linear-gradient(110deg,transparent 70%,#fff1 70% 73%,transparent 73% 76%,#fff1 76% 87%,transparent 87%),
+    radial-gradient(#ffffff13 1px,transparent 1.3px) 0 0 / 7px 7px, var(--tint);
+}
+html[data-maxi-area="collection"] main #cards .portrait {box-shadow: 0 3px #10101c55}
+html[data-maxi-area="collection"] main #cards .note {background: #f7f2e6}
+html[data-maxi-area="collection"] main #cards .controls {border-top: 1px dashed #aaa79e}
+html[data-maxi-area="collection"] main #cards .controls button {background: #ffedac; color: var(--people-ink)}
+@media (max-width: 640px) {
+  html[data-maxi-area="collection"] main .hero {padding: 20px}
+  html[data-maxi-area="collection"] main .hero small {max-width: 73%}
+  html[data-maxi-area="collection"] main .hero h1 {font-size: clamp(32px,10vw,56px); max-width: 73%}
+  html[data-maxi-area="collection"] main .hero .fan {top: 22px; right: 10%}
+}
+
+/* Membership. The canvas owns its tier artwork and flip interaction. */
+html[data-maxi-area="membership"] #membership .hello h1::before {
+  content: "";
+  display: inline-block;
+  background: url("/design/people-crown.svg") center / contain no-repeat;
+  width: 1.28em;
+  height: .98em;
+  margin-right: .28em;
+  vertical-align: -.07em;
+}
+html[data-maxi-area="membership"] #membership .hello h1 span {color: var(--people-red)}
+html[data-maxi-area="membership"] #membership .member-jump a,
+html[data-maxi-area="membership"] #membership #compare {
+  background: var(--people-paper);
+  color: var(--people-ink);
+  border: var(--people-rule);
+}
+html[data-maxi-area="membership"] #membership .member-jump a:is(:hover,[href="#plus"]),
+html[data-maxi-area="membership"] #membership #compare:hover {background: var(--people-gold)}
+html[data-maxi-area="membership"] #membership .top:not([hidden]) {
+  border: var(--people-rule);
+  box-shadow: 0 3px #15203b10;
+  background: linear-gradient(90deg,transparent, var(--people-paper) 55%),
+    var(--people-dots), #f7e8cd;
+}
+html[data-maxi-area="membership"] #membership .commands button {border-color: #15203b70; color: var(--people-ink)}
+html[data-maxi-area="membership"] #membership .metrics > div {background: #ffedaa}
+html[data-maxi-area="membership"] #membership .metrics > div + div {background: #c8f1e1}
+html[data-maxi-area="membership"] #membership .metrics > div + div svg {fill: #7be2b9}
+html[data-maxi-area="membership"] #membership .tier-picker {background: #f1eee6}
+html[data-maxi-area="membership"] #membership #manage,
+html[data-maxi-area="membership"] #membership .tier-picker button[aria-pressed="true"] {background: var(--people-ink)}
+html[data-maxi-area="membership"] #membership #plus:not([hidden]) {
+  border: 2px solid var(--people-ink);
+  color: var(--people-ink);
+  box-shadow: var(--people-print);
+  background: repeating-linear-gradient(115deg, #e23828 0 8px, #fff5c5 8px 13px, #15203b 13px 21px, #fff5c5 21px 26px) top / 100% 8px no-repeat,
+    var(--people-dots), linear-gradient(110deg,#fff6cb,#ffda45);
+}
+html[data-maxi-area="membership"] #membership #plus :is(.eyebrow,h2,p,small,a,.mf-renew) {color: var(--people-ink)}
+html[data-maxi-area="membership"] #membership #plus .eyebrow img {filter: none}
+html[data-maxi-area="membership"] #membership #plus .eyebrow span {border-color: #15203b66}
+html[data-maxi-area="membership"] #membership #plus .plus-note {border-top: 1px dashed #15203b75}
+html[data-maxi-area="membership"] #membership #plus output {color: #842c16}
+html[data-maxi-area="membership"] #membership #plus .mf-renew input {accent-color: var(--people-ink)}
+html[data-maxi-area="membership"] #membership #plus .plus-choices button {
+  background: var(--people-paper);
+  border: 1.5px solid var(--people-ink);
+  color: var(--people-ink);
+}
+html[data-maxi-area="membership"] #membership #plus .plus-choices button:last-child {background: var(--people-ink); color: white}
+html[data-maxi-area="membership"] #membership #plus .plus-choices button:enabled:hover {box-shadow: 0 0 0 3px #15203b36}
+html[data-maxi-area="membership"] #membership #benefits .tiles a {border: var(--people-rule); background: var(--people-paper)}
+@media (max-width: 800px) {
+  html[data-maxi-area="membership"] #membership .top:not([hidden]) {
+    background: linear-gradient(transparent,var(--people-paper) 40%),var(--people-dots), #f7e8cd;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-maxi-area="membership"] #membership #benefits .tiles a:hover {transform: none}
+  html[data-maxi-area="network"] #desk :is(.paths,.build-paths) a:hover {transform: none}
+}

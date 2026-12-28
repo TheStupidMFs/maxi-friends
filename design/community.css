@@ -1,0 +1,174 @@
+/* Directory, ideas and season pages. Keep the conversation and voting UI native. */
+html[data-maxi-area="boardroom"] {
+  --club-tint: #c5f2e2;
+  --club-art: url("/design/creator-pencil.svg");
+}
+html[data-maxi-area="boiler"] {
+  --club-tint: #ffd2bb;
+  --club-art: url("/design/community-bulb.svg");
+}
+html[data-maxi-area="community"] {
+  --club-tint: #d2f3ef;
+  --club-art: url("/design/people-district.svg");
+}
+html[data-maxi-area="seasons"] {
+  --club-tint: #ffedaa;
+  --club-art: url("/design/people-crown.svg");
+}
+html:is([data-maxi-area="communities"],[data-maxi-area="boardroom"],[data-maxi-area="boiler"],[data-maxi-area="community"],[data-maxi-area="seasons"]) body {
+  background-color: var(--edition-paper);
+}
+html:is([data-maxi-area="community"],[data-maxi-area="seasons"]) body #cm {
+  background-color: transparent;
+}
+html:is([data-maxi-area="boardroom"],[data-maxi-area="boiler"]) body main.room .br-hero,
+html:is([data-maxi-area="community"],[data-maxi-area="seasons"]) body #cm :is(.hero,.arena) {
+  color: var(--edition-ink);
+  background: var(--club-art) right 5% center / 24% 78% no-repeat,
+    var(--edition-grid), var(--club-tint);
+  border: 2px solid var(--edition-ink);
+  box-shadow: 0 3px var(--edition-ink);
+  border-radius: 17px;
+  padding: clamp(19px,3vw,32px);
+  padding-right: 32%;
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+html[data-maxi-area="seasons"] body #cm .arena > div {
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+}
+html[data-maxi-area="community"] body #cm .hero > div:first-child { min-width: 0 }
+html:is([data-maxi-area="boardroom"],[data-maxi-area="boiler"]) body main.room .br-hero small,
+html[data-maxi-area="seasons"] body #cm .arena .ribbon {
+  display: block;
+  color: #563822;
+  font: 800 11px/1.4 var(--edition-mono);
+  letter-spacing: .06em;
+  margin-bottom: 7px;
+}
+html[data-maxi-area="boardroom"] main.room .br-hero small a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+html:is([data-maxi-area="boardroom"],[data-maxi-area="boiler"]) body main.room .br-hero h1,
+html:is([data-maxi-area="community"],[data-maxi-area="seasons"]) body #cm :is(.hero,.arena) h1 {
+  color: var(--edition-ink);
+  font-size: clamp(28px,3.7vw,46px);
+  line-height: 1.06;
+  letter-spacing: -.05em;
+  max-width: none;
+}
+html:is([data-maxi-area="boardroom"],[data-maxi-area="boiler"]) body main.room .br-hero h1 span,
+html:is([data-maxi-area="community"],[data-maxi-area="seasons"]) body #cm :is(.hero,.arena) :is(span,i) {
+  color: #ab2b1c;
+}
+html:is([data-maxi-area="boardroom"],[data-maxi-area="boiler"]) body main.room .br-hero p,
+html:is([data-maxi-area="community"],[data-maxi-area="seasons"]) body #cm :is(.hero,.arena) p {
+  max-width: 55ch;
+  font: 500 15px/1.5 system-ui,sans-serif;
+  margin: 8px 0 18px;
+  color: #354058;
+}
+html:is([data-maxi-area="boardroom"],[data-maxi-area="boiler"]) body main.room .br-hero :is(.go,.shortlist),
+html:is([data-maxi-area="community"],[data-maxi-area="seasons"]) body #cm :is(.hero,.arena) .actions > * {
+  color: var(--edition-ink);
+  background: #fffef9;
+  border: 1.5px solid var(--edition-ink);
+  box-shadow: 0 2px var(--edition-ink);
+  border-radius: 10px;
+  min-height: 44px;
+  font: 750 14px/1.25 system-ui,sans-serif;
+  padding: 10px 14px;
+  white-space: normal;
+}
+html:is([data-maxi-area="boardroom"],[data-maxi-area="boiler"]) body main.room .br-hero .go,
+html:is([data-maxi-area="community"],[data-maxi-area="seasons"]) body #cm :is(.hero,.arena) .actions > :first-child {
+  background: var(--edition-gold);
+}
+html[data-maxi-area="seasons"] #cm .arena .actions { flex-wrap: wrap; gap: 9px }
+html[data-maxi-area="seasons"] #cm .season-line { background: #fffefa; border-color: var(--edition-rule) }
+html[data-maxi-area="seasons"] #cm .season-line progress::-webkit-progress-value { background: #198168 }
+html[data-maxi-area="seasons"] #cm .season-line progress::-moz-progress-bar { background: #198168 }
+html[data-maxi-area="boiler"] main.room .br-grid aside > div:first-child {
+  background: #fff4cf;
+  border: 1px solid #e2c876;
+  border-radius: 4px 14px 14px 4px;
+  border-left: 4px solid var(--edition-gold);
+}
+html[data-maxi-area="boardroom"] main.room #search button,
+html[data-maxi-area="communities"] #tf-teams #tf-filters button[aria-pressed="true"],
+html:is([data-maxi-area="community"],[data-maxi-area="seasons"]) body #cm #sections a[aria-current="page"] {
+  color: white;
+  background: var(--edition-ink);
+}
+
+/* Team directory. Preserve the dynamic network nav inserted before the title. */
+html[data-maxi-area="communities"] body #tf-teams h1 {
+  color: var(--edition-ink);
+  margin: 22px 0 12px;
+  font-size: clamp(32px,4vw,52px);
+}
+html[data-maxi-area="communities"] body #tf-teams h1::before {
+  content: "";
+  float: right;
+  width: min(32%,240px);
+  aspect-ratio: 160 / 96;
+  background: url("/design/people-district.svg") center bottom / contain no-repeat;
+  margin: 0 0 14px 18px;
+  pointer-events: none;
+}
+html[data-maxi-area="communities"] #tf-teams h1 + p {
+  max-width: 64ch;
+  color: #454e62;
+  margin: 0 0 20px;
+}
+html[data-maxi-area="communities"] #tf-teams #tf-query {
+  clear: both;
+  display: block;
+  border: 1.5px solid var(--edition-ink);
+  box-shadow: 0 2px var(--edition-ink);
+  margin-bottom: 18px;
+}
+html[data-maxi-area="communities"] #tf-teams #tf-filters button:not([aria-pressed="true"]) {
+  border: 1px solid var(--edition-rule);
+  background: white;
+  color: var(--edition-ink);
+}
+html[data-maxi-area="communities"] #tf-list .tf-box {
+  border: 1px solid var(--edition-rule);
+  box-shadow: 0 3px #15203b0c;
+  margin: 0;
+  min-width: 0;
+}
+html[data-maxi-area="communities"] #tf-list .tf-line > a {
+  color: var(--edition-ink);
+  letter-spacing: -.04em;
+}
+html[data-maxi-area="communities"] #tf-list .tf-line > small {
+  background: #ddf6eb;
+  border-radius: 7px;
+  padding: 4px 9px;
+  color: #1b5746;
+}
+html[data-maxi-area="communities"] #tf-list .tf-box .tf-wrap a:first-child { background: var(--edition-ink) }
+
+@media(max-width:700px) {
+  html:is([data-maxi-area="boardroom"],[data-maxi-area="boiler"]) body main.room .br-hero,
+  html:is([data-maxi-area="community"],[data-maxi-area="seasons"]) body #cm :is(.hero,.arena) {
+    padding: 17px;
+    background-size: 21% 78px,19px 19px,19px 19px;
+    background-position: right 12px top 14px,0 0,0 0;
+  }
+  html:is([data-maxi-area="boardroom"],[data-maxi-area="boiler"]) body main.room .br-hero :is(h1,small),
+  html:is([data-maxi-area="community"],[data-maxi-area="seasons"]) body #cm :is(.hero,.arena) :is(h1,.ribbon) {
+    max-width: 73%;
+  }
+  html:is([data-maxi-area="boardroom"],[data-maxi-area="boiler"]) body main.room .br-hero p,
+  html:is([data-maxi-area="community"],[data-maxi-area="seasons"]) body #cm :is(.hero,.arena) p {
+    max-width: 73%;
+    font-size: 14px;
+  }
+}

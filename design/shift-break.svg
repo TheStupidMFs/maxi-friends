@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 50" shape-rendering="crispEdges" fill="#15203b">
+  <!-- A fresh cup, a paper time slip and the morning alarm. -->
+  <path fill="#eb9723" d="M6 42h56v2h5v2H55v2H11v-2H4v-2h2z"/>
+  <path d="M10 42h52v2H10zM18 10h20v2h3v19H18z"/>
+  <path fill="#fffdf5" d="M20 12h17v2h2v15H20z"/>
+  <path fill="#df3829" d="M22 14h7v2h-7z"/>
+  <path fill="#99b2b6" d="M22 18h15v1H22zM22 21h15v1H22z"/>
+  <path d="M13 19h7v2h3v3h2v3h1v2h-4v-2h-3v-2h-6v-2h-2v-2h2zM35 19h7v2h2v6h-8zM9 41h3v-4h3v3h2v2h-2v2H9zM34 39h4v3h2v2h-6z"/>
+  <path fill="#ec412e" d="M14 21h6v2h2v1h-8zM36 21h5v4h-5z"/>
+  <path d="M18 22h12v2h4v2h2v3h2v8h-2v3h-3v2H16v-2h-3v-3h-2v-9h2v-3h2v-2h3z"/>
+  <path fill="#e73926" d="M18 24h12v2h3v2h2v9h-2v2H16v-2h-3v-8h2v-2h3z"/>
+  <path fill="#ff8764" d="M18 24h10v1H18zM15 27h2v2h-2zM13 29h2v6h-2z"/>
+  <path d="M19 25h10v2h3v2h1v7h-2v2H18v-2h-2v-7h1v-2h2z"/>
+  <path fill="#fffdee" d="M20 27h9v2h2v7H18v-7h2z"/>
+  <path d="M23 28h2v4h3v2h-5z"/>
+  <path d="M36 16h23v2h2v4h2v4h-3v7h-1v7h-2v3H37v-3h-1v-6h-1v-8h-3v-5h2v-3h2z"/>
+  <path fill="#fdf6de" d="M37 18h21v3H37zM34 22h27v2H34zM37 26h21v7h-1v6h-2v2H39v-2h-1v-6h-1z"/>
+  <path fill="#c7b8aa" d="M51 18h7v3h-7zM53 22h8v2h-8zM37 26h21v2H37zM51 28h7v5h-1v6h-2v2h-5v-5h1z"/>
+  <path fill="#e43d29" d="M37 28h21v5h-1v4H38v-4h-1z"/>
+  <path fill="#a4191e" d="M52 28h6v5h-1v4h-6v-4h1z"/>
+  <path fill="#ffdf42" d="M41 35v-5h3v1h1v1h1v-1h1v-1h3v5h-2v-3h-1v2h-3v-2h-1v3z"/>
+  <path fill="#fff" d="M42 3h2v3h-2v4h2v4h-3v-3h-2V6h3zM50 1h3v4h-2v3h2v4h-3V9h-2V4h2zM9 7h2v4h3v2h-3v3H9v-3H6v-2h3zM64 26h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>
+  <path d="M62 7h2v3h3v2h-3v3h-2v-3h-3v-2h3zM4 26h2v2H4zM29 6h2v2h-2z"/>
+</svg>

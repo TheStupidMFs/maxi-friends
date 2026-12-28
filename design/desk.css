@@ -1,0 +1,53 @@
+/* A printed timecard for HQ and a planner for the creator dashboard. */
+html[data-maxi-area="shift"] #hq .hero {
+  background:var(--edition-grid),#ffe484;
+  color:var(--edition-ink);
+  border:2px solid var(--edition-ink);
+  border-bottom:0;
+  grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);
+}
+html[data-maxi-area="shift"] #hq .hero::before {display:none}
+html[data-maxi-area="shift"] #hq .hero p {color:#42372a}
+html[data-maxi-area="shift"] #hq .hero .btn {color:var(--edition-ink);background:#fffcf0;border:1px solid}
+html[data-maxi-area="shift"] #hq .hero .btn:first-child {color:white;background:var(--edition-ink)}
+html[data-maxi-area="shift"] #hq .hero aside {
+  background:repeating-linear-gradient(-60deg,#ffffff06 0 8px,transparent 8px 16px),#0c5145;
+  color:white;
+  border:2px solid var(--edition-ink);
+  box-shadow:0 3px var(--edition-ink);
+  min-width:0;
+}
+html[data-maxi-area="shift"] #hq .hero aside>b {overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+html[data-maxi-area="shift"] #hq .newsline {border-top:2px dashed #ffe690}
+html[data-maxi-area="shift"] #hq .jump button:hover {background:#fff3bd;color:var(--edition-ink);border-color:#b59633}
+html[data-maxi-area="shift"] body .shopHead {
+  background:linear-gradient(120deg,#1e181b 66%,#421b21 66% 78%,#70241e 78%);
+  border-bottom:4px solid #ffca38;
+}
+html[data-maxi-area="shift"] body #missions.tf-box {border-color:#ded6b9;background:#fffef8}
+html[data-maxi-area="shift"] #liveOwner .lh-hero {
+  background:radial-gradient(#ffffff0d 1px,transparent 1.5px) 0 0/7px 7px,linear-gradient(110deg,#292434,#651f35);
+  border-bottom:4px solid #ff795b;
+}
+html[data-maxi-area="desk"] body #desk.wrap #board>section.wide {
+  background:var(--edition-grid),#ffe8ad;
+  border:1.5px solid var(--edition-ink);
+  box-shadow:0 3px var(--edition-ink);
+}
+html[data-maxi-area="desk"] body #desk.wrap #board>section:not(.wide) {
+  border-color:var(--edition-rule);
+  box-shadow:0 2px #15203b08;
+}
+html[data-maxi-area="desk"] body #desk.wrap #board>section h2 {color:var(--edition-ink)}
+html[data-maxi-area="desk"] body #desk.wrap #board>section .kicker {font-family:var(--edition-mono)}
+@media(min-width:810px){
+  html[data-maxi-area="desk"] body #desk.wrap #board>section.wide:has(#d-brief) {
+    background:url("/desk/morning.svg") no-repeat right 5% center / 28% auto,var(--edition-grid),#ffe8ad;
+  }
+}
+@media(max-width:800px){
+  html[data-maxi-area="shift"] #hq .hero {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:480px){
+  html[data-maxi-area="shift"] #hq .hero aside {grid-template-columns:minmax(0,1fr);gap:7px}
+}

@@ -1,0 +1,290 @@
+/* MAXI Markets. Keep the desk separate from the market tape and chart canvases. */
+html[data-maxi-area="markets"] .markets-shell,
+html[data-maxi-area="token"] .hub {
+  --mk-ink: #15203b;
+  --mk-gold: #ffda45;
+  --mk-line: #d9d6cc;
+  --mk-shadow: 0 3px 0 #15203b0c;
+  --mk-bay: url("./markets-bay.svg") no-repeat right bottom;
+}
+html[data-maxi-area="markets"] #markets-home .markets-hero > div > small,
+html[data-maxi-area="markets"] #markets-home .market-search-wrap label {
+  color: #a42c1c;
+  font: 800 11px/1.4 ui-monospace, monospace;
+  letter-spacing: .11em;
+}
+html[data-maxi-area="markets"] #markets-home .market-title h1 {
+  color: var(--mk-ink);
+  font-size: clamp(36px,5vw,64px);
+  line-height: 1.05;
+}
+html[data-maxi-area="markets"] #markets-home .markets-hero > div > p {
+  color: #485366;
+  font-size: clamp(14px,1.4vw,17px);
+  margin-block: 5px;
+}
+html[data-maxi-area="markets"] #markets-home .market-search-wrap,
+html[data-maxi-area="markets"] #markets-home #research #tool-nav {
+  border: 1px solid var(--mk-line);
+  background: #fffefa;
+  border-radius: 14px;
+  box-shadow: var(--mk-shadow);
+}
+html[data-maxi-area="markets"] #markets-home .market-search-wrap:focus-within {
+  border-color: var(--mk-ink);
+  box-shadow: 0 0 0 3px #ffda4573;
+}
+html[data-maxi-area="markets"] #markets-home #research #tool-nav {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0,1fr));
+}
+html[data-maxi-area="markets"] #markets-home #research #other-tools {
+  grid-column: 1 / -1;
+}
+html[data-maxi-area="markets"] #markets-home #research #tool-nav button {
+  background: transparent;
+  color: var(--mk-ink);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 750;
+}
+html[data-maxi-area="markets"] #markets-home #research #tool-nav button:hover {
+  background: #fff5c9;
+}
+html[data-maxi-area="markets"] #markets-home #research #tool-nav button[aria-pressed="true"],
+html[data-maxi-area="markets"] #community-watch .cw-primary,
+html[data-maxi-area="token"] #community .gold {
+  background: var(--mk-gold);
+  border: 1px solid var(--mk-ink);
+  color: var(--mk-ink);
+  box-shadow: 0 2px 0 var(--mk-ink);
+}
+
+/* Make room for the terminal beside prices on wide screens, beside the timestamp on phones. */
+html[data-maxi-area="markets"] #sol-desk {
+  color: var(--mk-ink);
+  --terminal: url("./markets-terminal.svg") no-repeat;
+}
+html[data-maxi-area="markets"] #sol-desk > section,
+html[data-maxi-area="markets"] #markets-home :is(.overview-panel,.asset-section,.asset-panel,.exchange-graph,#heatmap),
+html[data-maxi-area="markets"] #community-watch :is(.cw-main,.cw-pools),
+html[data-maxi-area="token"] #community .panel {
+  border-color: var(--mk-line);
+  border-radius: 16px;
+  box-shadow: var(--mk-shadow);
+}
+html[data-maxi-area="markets"] #sol-desk .sd-hero {
+  position: relative;
+  color: var(--mk-ink);
+  background:
+    linear-gradient(#ab582311 1px,transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(90deg,#ab582311 1px,transparent 1px) 0 0 / 18px 18px,
+    #ffdfc6;
+  border: 1px solid #b97a5e;
+  box-shadow: 0 3px 0 #b97a5e45;
+  padding-right: 27%;
+}
+html[data-maxi-area="markets"] #sol-desk .sd-hero::after {
+  content: "";
+  position: absolute;
+  right: 1.5%;
+  top: 0;
+  width: 24%;
+  height: 100%;
+  background: var(--terminal) center / contain;
+  pointer-events: none;
+}
+html[data-maxi-area="markets"] #sol-desk .sd-hero > .sd-between > b,
+html[data-maxi-area="markets"] #community-watch .cw-kicker {
+  color: var(--mk-ink);
+  font: 800 12px/1.4 ui-monospace, monospace;
+  letter-spacing: .055em;
+}
+html[data-maxi-area="markets"] #sol-desk .sd-hero :is(small,.sd-stats) {
+  color: #534444;
+}
+html[data-maxi-area="markets"] #sol-desk .sd-stats b {
+  color: var(--mk-ink);
+}
+html[data-maxi-area="markets"] #sol-desk .sol-prices {
+  container-type: inline-size;
+}
+html[data-maxi-area="markets"] #sol-desk .sol-prices button {
+  background: #fffdf7;
+  color: var(--mk-ink);
+  min-width: 0;
+  border: 1px solid #d3a78f;
+  border-radius: 11px;
+  box-shadow: 0 3px 0 #96563220;
+  grid-template-columns: minmax(0,1fr);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+html[data-maxi-area="markets"] #sol-desk .sol-prices strong {
+  font-size: clamp(12px,4.3cqi,34px);
+  line-height: 1.25;
+}
+html[data-maxi-area="markets"] #sol-desk .sol-prices button[aria-pressed="true"] {
+  background: #fff2ab;
+  border-color: var(--mk-ink);
+  box-shadow: 0 3px 0 var(--mk-ink), inset 0 0 0 1px var(--mk-ink);
+}
+html[data-maxi-area="markets"] #sol-desk .sol-prices button:hover {
+  border-color: var(--mk-ink);
+  background-color: #ffe88b;
+}
+html[data-maxi-area="markets"] #sol-desk .sol-prices .sd-green { color: #08684a; }
+html[data-maxi-area="markets"] #sol-desk .sol-prices .sd-red { color: #a72736; }
+html[data-maxi-area="markets"] #sol-desk .sd-actions :is(button,a) {
+  background: #fff8ec;
+  border: 1px solid #cb967b;
+  color: var(--mk-ink);
+  min-height: 44px;
+}
+html[data-maxi-area="markets"] #sol-desk .sd-actions a,
+html[data-maxi-area="markets"] #sol-desk .sd-brief button,
+html[data-maxi-area="markets"] #sol-desk .sd-period button[aria-pressed="true"],
+html[data-maxi-area="markets"] #community-watch .cw-tabs button[aria-pressed="true"],
+html[data-maxi-area="token"] #community #community-watch .cw-link {
+  background: var(--mk-ink);
+  border-color: var(--mk-ink);
+  color: #fff;
+}
+html[data-maxi-area="markets"] #sol-desk button.cw-open {
+  background: #d4f4e9;
+  color: #104c48;
+  border-color: #77b8a5;
+  border-radius: 13px;
+}
+html[data-maxi-area="markets"] #sol-desk button.cw-open strong { font-size: 17px; }
+html[data-maxi-area="markets"] #sol-desk .sd-brief {
+  background: #fff4bc;
+  border-left: 4px solid var(--mk-gold);
+}
+html[data-maxi-area="markets"] #sol-desk .sd-brief summary {
+  color: var(--mk-ink);
+}
+html[data-maxi-area="markets"] #sol-desk .sd-changes {
+  background: #f7f6f1;
+}
+html[data-maxi-area="markets"] #sol-desk .sd-list article:hover {
+  background-color: #fffbef;
+}
+@media (max-width: 880px) {
+  html[data-maxi-area="markets"] #sol-desk .sd-hero {
+    padding-right: clamp(14px,2vw,26px);
+  }
+  html[data-maxi-area="markets"] #sol-desk .sd-hero::after { display: none; }
+  html[data-maxi-area="markets"] #sol-desk .sd-hero > .sd-between {
+    background: var(--terminal) right center / 96px auto;
+    min-height: 66px;
+    padding-right: 102px;
+    gap: 2px 8px;
+    align-content: center;
+  }
+}
+@media (max-width: 680px) {
+  html[data-maxi-area="markets"] #markets-home #research #tool-nav {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+  }
+  html[data-maxi-area="markets"] #markets-home .market-search-wrap input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 365px) {
+  html[data-maxi-area="markets"] #sol-desk .sd-hero > .sd-between {
+    background-size: 72px auto;
+    padding-right: 76px;
+  }
+  html[data-maxi-area="markets"] #sol-desk .sol-prices button { padding-inline: 3px; }
+  html[data-maxi-area="markets"] #sol-desk .sol-prices { grid-template-columns: 1fr 1.16fr 1fr; }
+}
+
+/* Place the existing whale above the bay, separate from the nomination control. */
+html[data-maxi-area="markets"] #community-watch {
+  --cw-ink: var(--mk-ink);
+  --cw-border: var(--mk-line);
+}
+html[data-maxi-area="markets"] #community-watch .cw-head {
+  background:
+    linear-gradient(90deg,#d6f5ed 56%,transparent 66%),
+    var(--mk-bay) / 44% auto, #d6f5ed;
+  border: 1px solid #79bcb7;
+  box-shadow: var(--mk-shadow);
+  color: var(--mk-ink);
+  padding-right: 45%;
+}
+html[data-maxi-area="markets"] #community-watch .cw-head p {
+  color: #284e52;
+  padding-right: 0;
+}
+html[data-maxi-area="markets"] #community-watch .cw-art {
+  position: absolute;
+  margin: 0;
+  right: 25%;
+  bottom: 3%;
+  width: 14%;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 0 #0c4269);
+}
+html[data-maxi-area="markets"] #community-watch .cw-manage {
+  background: #fff4bf;
+  border-color: #dec070;
+}
+html[data-maxi-area="markets"] #community-watch .cw-primary:active {
+  box-shadow: none;
+}
+@media (max-width: 700px) {
+  html[data-maxi-area="markets"] #community-watch .cw-head {
+    background: var(--mk-bay) / 100% auto, #d6f5ed;
+    padding-right: 18px;
+    padding-bottom: 45%;
+  }
+  html[data-maxi-area="markets"] #community-watch .cw-art {
+    display: block;
+    width: 32%;
+    right: 54%;
+    bottom: 3%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-maxi-area="markets"] #community-watch .cw-art { animation: none; }
+}
+
+/* Token profiles retain their creator banners, theme accent and quote colors. */
+html[data-maxi-area="token"] #community {
+  --navy: var(--mk-ink);
+  --border: var(--mk-line);
+  --tint: #f6f4ed;
+}
+html[data-maxi-area="token"] #community #identity .cover {
+  background: #ffe1c9;
+}
+html[data-maxi-area="token"] #community .logo {
+  box-shadow: 0 0 0 1px #15203b35, 0 4px 0 #15203b14;
+}
+html[data-maxi-area="token"] #community #tabs button[aria-pressed="true"] {
+  color: var(--mk-ink);
+  border-color: #e23828;
+}
+html[data-maxi-area="token"] #community #community-watch {
+  background: var(--mk-bay) / 100% auto, #d6f5ed;
+  border-color: #79bcb7;
+  padding-bottom: 46%;
+}
+html[data-maxi-area="token"] #community #community-watch .cw-label,
+html[data-maxi-area="token"] #community #community-watch p {
+  color: #18544e;
+}
+html[data-maxi-area="token"] #community .cw-sample .cw-alert {
+  background: #fffefa;
+  border: 1px solid #9bcfc4;
+}
+@media (min-width: 560px) and (max-width: 870px) {
+  html[data-maxi-area="token"] #community #community-watch {
+    background: linear-gradient(90deg,#d6f5ed 50%,transparent 62%), var(--mk-bay) / 50% auto, #d6f5ed;
+    padding: 20px 48% 20px 20px;
+  }
+}

@@ -1,0 +1,314 @@
+/* Studio surfaces. Keep printed media kits, user artwork and broadcast frames untouched. */
+@media screen {
+  html:is([data-maxi-area="podcast"],[data-maxi-area="studio"],[data-maxi-area="live"],[data-maxi-area="creator"]) {
+    --cr-ink: #15203b;
+    --cr-paper: #faf8f1;
+    --cr-gold: #ffda45;
+    --cr-mint: #c3efe2;
+    --cr-peach: #ffd2bd;
+    --cr-line: #d5d3ca;
+    --cr-edge: 2px solid var(--cr-ink);
+    --cr-print: 0 3px var(--cr-ink);
+  }
+  html:is([data-maxi-area="podcast"],[data-maxi-area="studio"],[data-maxi-area="creator"]) body,
+  html[data-maxi-area="live"] body:not(.theater,.mf-popout) {
+    background-color: var(--cr-paper);
+  }
+
+  /* Podcast library. The tape sits in its own column above the action row. */
+  html[data-maxi-area="podcast"] #app .pod-tools summary {
+    color: var(--cr-ink);
+    background: white;
+    border: 1px solid var(--cr-line);
+  }
+  html[data-maxi-area="podcast"] #app .pod-day .pod-card {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 33%;
+    column-gap: 10px;
+    align-content: center;
+    background: linear-gradient(115deg,#ffe4cf 0 53%,transparent 53%) var(--cr-peach);
+    color: var(--cr-ink);
+    border: var(--cr-edge);
+    border-radius: 19px;
+    box-shadow: var(--cr-print);
+    margin: 18px 0 24px;
+  }
+  html[data-maxi-area="podcast"] #app .pod-card > .mic { display: none }
+  html[data-maxi-area="podcast"] #app .pod-card::after {
+    content: "";
+    grid-area: 1 / 2 / 4 / 3;
+    align-self: center;
+    aspect-ratio: 100 / 72;
+    width: 100%;
+    background: url("creator-cassette.svg") center / contain no-repeat;
+    pointer-events: none;
+  }
+  html[data-maxi-area="podcast"] #app .pod-card > :is(small,h2,p) {
+    grid-column: 1;
+    max-width: none;
+    color: var(--cr-ink);
+  }
+  html[data-maxi-area="podcast"] #app .pod-card > small {
+    color: #8d2a1c;
+    align-self: end;
+  }
+  html[data-maxi-area="podcast"] #app .pod-card > h2 {
+    font: 900 clamp(25px,6.8vw,48px)/1.02 system-ui,sans-serif;
+    letter-spacing: -.055em;
+    margin: 8px 0;
+  }
+  html[data-maxi-area="podcast"] #app .pod-card p {
+    color: #343446;
+    font-size: 14px;
+    margin: 0;
+    max-width: none;
+  }
+  html[data-maxi-area="podcast"] #app .pod-buttons {
+    grid-column: 1/-1;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  html[data-maxi-area="podcast"] #app .pod-buttons p { flex: 1 1 190px }
+  html[data-maxi-area="podcast"] #app .pod-buttons button,
+  html[data-maxi-area="studio"] #workspace #make,
+  html[data-maxi-area="live"] #stage .standby.signal .tune .standby-link {
+    border: var(--cr-edge);
+    box-shadow: var(--cr-print);
+    color: var(--cr-ink);
+    background: var(--cr-gold);
+    border-radius: 12px;
+    font-weight: 800;
+  }
+  html[data-maxi-area="podcast"] #app .pod-buttons button { flex: 1 1 112px }
+  html[data-maxi-area="podcast"] #app .pod-buttons #plan-pod { background: #fffcf6 }
+  html[data-maxi-area="podcast"] #app .pod-day progress {
+    margin: 10px 0 6px;
+    height: 10px;
+    background: #e4e1d7;
+    accent-color: #15826c;
+  }
+  html[data-maxi-area="podcast"] #app .pod-day progress::-webkit-progress-bar { background: #e4e1d7 }
+  html[data-maxi-area="podcast"] #app .pod-day progress::-webkit-progress-value { background: #15826c }
+  html[data-maxi-area="podcast"] #app .pod-day progress::-moz-progress-bar { background: #15826c }
+  html[data-maxi-area="podcast"] #app .pod-tabs {
+    margin-top: 24px;
+    background: transparent;
+    border-bottom: 1px solid var(--cr-line);
+    border-radius: 0;
+    padding: 0;
+  }
+  html[data-maxi-area="podcast"] #app .pod-tabs button {
+    min-height: 46px;
+    border-radius: 0;
+    color: #50596b;
+  }
+  html[data-maxi-area="podcast"] #app .pod-tabs button[aria-pressed="true"] {
+    background: transparent;
+    color: var(--cr-ink);
+    box-shadow: inset 0 -4px #e23828;
+  }
+  html[data-maxi-area="podcast"] #app .hero:has(#cover) {
+    background: #29223e;
+    border: var(--cr-edge);
+    box-shadow: 0 4px #ff8060;
+    overflow-wrap: anywhere;
+  }
+  html[data-maxi-area="podcast"] #app .hero:has(#cover) p { max-width: 65% }
+
+  /* Design tools. The grid belongs to the work surface outside the canvas. */
+  html[data-maxi-area="studio"] body #workspace nav[aria-label="Studio"] {
+    margin-block: 16px 22px;
+    background: white;
+    border: 1px solid var(--cr-line);
+    box-shadow: 0 2px #15203b0c;
+  }
+  html[data-maxi-area="studio"] body #workspace nav[aria-label="Studio"] > [aria-current="page"] {
+    color: var(--cr-ink);
+    background: var(--cr-gold);
+    box-shadow: inset 0 0 0 1px var(--cr-ink);
+  }
+  html[data-maxi-area="studio"] #workspace .eyebrow {
+    color: #9e341f;
+    font-weight: 800;
+    letter-spacing: .09em;
+  }
+  html[data-maxi-area="studio"] #create .layout > div:first-child::before,
+  html[data-maxi-area="studio"] #upgrade::before {
+    content: "";
+    float: right;
+    width: min(23%,100px);
+    aspect-ratio: 64/60;
+    margin: 0 0 5px 10px;
+    background: url("creator-pencil.svg") center / contain no-repeat;
+    pointer-events: none;
+  }
+  html[data-maxi-area="studio"] #workspace #welcome + h1 {
+    font-size: clamp(32px,4.2vw,49px);
+    margin: 10px 0;
+  }
+  html[data-maxi-area="studio"] #workspace #welcome + h1 + p {
+    clear: both;
+    color: #465065;
+    margin: 0 0 22px;
+    padding-top: 5px;
+  }
+  html[data-maxi-area="studio"] #workspace .editor {
+    background: #fffefb;
+    border: var(--cr-edge);
+    border-radius: 17px;
+    box-shadow: var(--cr-print);
+  }
+  html[data-maxi-area="studio"] #workspace .editor .stage {
+    background: radial-gradient(#629f943b 1px,transparent 1px) 0 0/12px 12px,#e1f2e9;
+    border: 1px solid #b6d7cb;
+  }
+  html[data-maxi-area="studio"] #workspace .v-edit-bar button,
+  html[data-maxi-area="studio"] #workspace #today button {
+    color: var(--cr-ink);
+    background: var(--cr-paper);
+    border: 1px solid var(--cr-line);
+  }
+  html[data-maxi-area="studio"] #workspace #metrics > div {
+    background: var(--cr-mint);
+    border: 1px solid var(--cr-ink);
+    box-shadow: 0 2px var(--cr-ink);
+  }
+  html[data-maxi-area="studio"] #workspace #metrics > div:nth-child(2n) { background: var(--cr-peach) }
+
+  /* Channel guide. Artwork appears only when the channel has no portrait. */
+  html[data-maxi-area="live"] body:not(.theater,.mf-popout) #stage .standby {
+    background: linear-gradient(115deg,#dbf7ee 0 58%,transparent 58%) var(--cr-mint);
+    color: var(--cr-ink);
+    border: var(--cr-edge);
+    box-shadow: var(--cr-print);
+    margin-bottom: 5px;
+    overflow-wrap: anywhere;
+  }
+  html[data-maxi-area="live"] #stage .standby.signal:not(:has(.signal-avatar))::before {
+    content: "";
+    display: block;
+    position: static;
+    flex: 0 0 min(28%,195px);
+    aspect-ratio: 92/74;
+    align-self: center;
+    background: url("creator-tv.svg") center / contain no-repeat;
+    pointer-events: none;
+    z-index: auto;
+  }
+  html[data-maxi-area="live"] #stage .signal-copy { min-width: 0 }
+  html[data-maxi-area="live"] #stage .signal-avatar {
+    background: white;
+    padding: 4px;
+    border-radius: 50%;
+    border: var(--cr-edge);
+    box-shadow: 3px 3px var(--cr-ink);
+    line-height: 0;
+  }
+  html[data-maxi-area="live"] #stage .standby :is(h2,p,strong),
+  html[data-maxi-area="live"] #stage .standby .tune a { color: var(--cr-ink) }
+  html[data-maxi-area="live"] #stage .standby > span,
+  html[data-maxi-area="live"] #stage .standby .signal-copy > span { color: #105e52 }
+  html[data-maxi-area="live"] #stage .standby .tune,
+  html[data-maxi-area="live"] #stage .standby .mf-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  html[data-maxi-area="live"] #stage .standby .tune #surf,
+  html[data-maxi-area="live"] #stage .standby .mf-action:not([aria-pressed="true"]) {
+    color: var(--cr-ink);
+    background: #fffefb;
+    border: 1px solid #7d9f93;
+    border-radius: 10px;
+    min-height: 44px;
+    padding: 9px 14px;
+  }
+  html[data-maxi-area="live"] #guide .guide-switch button[aria-pressed="true"] {
+    background: var(--cr-ink);
+    color: white;
+  }
+
+  /* Creator access and OBS setup. Leave connection state and preview styling intact. */
+  html[data-maxi-area="creator"] .studio-shell #access-panel {
+    border: var(--cr-edge);
+    border-radius: 18px;
+    box-shadow: var(--cr-print);
+  }
+  html[data-maxi-area="creator"] .studio-shell #access-panel .gate-title {
+    color: var(--cr-ink);
+    background: var(--cr-mint) url("creator-tv.svg") right 5% center / 23% auto no-repeat;
+    padding-inline-end: 31%;
+    min-height: clamp(100px,23vw,150px);
+    display: grid;
+    align-content: center;
+    border-bottom: var(--cr-edge);
+  }
+  html[data-maxi-area="creator"] .studio-shell #access-panel .gate-title small { color: #105e52 }
+  html[data-maxi-area="creator"] .studio-shell #access-panel .gate-title h2 { color: var(--cr-ink) }
+  html[data-maxi-area="creator"] .studio-heading {
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--cr-line);
+  }
+  html[data-maxi-area="creator"] body.studio-body .studio-heading a.studio-link.secondary {
+    background: white;
+    border: 1px solid var(--cr-ink);
+    color: var(--cr-ink);
+    box-shadow: 0 2px var(--cr-ink);
+  }
+  html[data-maxi-area="creator"] .studio-shell .studio-card {
+    border: 1px solid var(--cr-line);
+    border-radius: 16px;
+    box-shadow: 0 2px #15203b0a;
+  }
+  html[data-maxi-area="creator"] .studio-card > header > span {
+    background: var(--cr-gold);
+    color: var(--cr-ink);
+    border: 1px solid var(--cr-ink);
+    border-radius: 9px;
+    font-size: 13px;
+  }
+  html[data-maxi-area="creator"] .studio-card:nth-child(2) > header > span { background: var(--cr-mint) }
+  html[data-maxi-area="creator"] .studio-card:nth-child(3) > header > span { background: var(--cr-peach) }
+  html[data-maxi-area="creator"] .studio-card > header p { font-size: 13px; line-height: 1.45 }
+  html[data-maxi-area="creator"] .studio-shell .studio-card label { font-size: 11px }
+  html[data-maxi-area="creator"] .studio-card :is(.save-key,.save-details) {
+    min-height: 44px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  html[data-maxi-area="podcast"] #app .pod-day .pod-card { grid-template-columns: minmax(0,1fr) 30%; gap: 0 6px }
+  html[data-maxi-area="podcast"] #app .pod-day .pod-card::after { grid-row-end: 3 }
+  html[data-maxi-area="podcast"] #app .pod-day .pod-card > p { grid-column: 1/-1; margin-top: 5px }
+  html[data-maxi-area="live"] #stage .standby.signal:not(:has(.signal-avatar))::before { flex-basis: 22%; align-self: flex-start }
+  html[data-maxi-area="live"] #stage .standby.signal { gap: 10px; padding: 15px }
+  html[data-maxi-area="creator"] .studio-card :is(input,select,textarea) { font-size: 16px }
+}
+@media screen and (prefers-reduced-motion: no-preference) and (hover: hover) {
+  html[data-maxi-area="podcast"] #app .pod-card::after,
+  html[data-maxi-area="studio"] #create .layout > div:first-child::before,
+  html[data-maxi-area="live"] #stage .standby.signal::before { transition: transform .2s ease-out }
+  html[data-maxi-area="podcast"] #app .pod-card:hover::after,
+  html[data-maxi-area="studio"] #create .layout > div:first-child:hover::before,
+  html[data-maxi-area="live"] #stage .standby.signal:hover::before { transform: translateY(-3px) rotate(-3deg) }
+}
+
+/* Clip and Drive handoff pages keep the player and upload controls independent. */
+@media screen {
+  html:is([data-maxi-area="clip"],[data-maxi-area="drive"]) body {
+    background:var(--edition-grid),var(--edition-paper);
+    min-height:100vh;
+    box-sizing:border-box;
+  }
+  html[data-maxi-area="drive"] main>section,
+  html[data-maxi-area="clip"] main>article {
+    border:1.5px solid var(--edition-ink);
+    box-shadow:0 4px var(--edition-ink);
+    border-top:6px solid var(--edition-gold);
+  }
+}

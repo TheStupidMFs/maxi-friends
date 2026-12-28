@@ -1,0 +1,207 @@
+/* The original time clock remains visible until the member punches in. */
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face {
+  background:
+    radial-gradient(circle at 92% 0, #fff9bb 0 7%,transparent 7.3%),
+    linear-gradient(108deg,#ffe589 0%,#ffdb4c 60%,#ffc338)!important;
+  color:var(--edition-ink);
+  border:1.5px solid var(--edition-ink);
+  border-bottom-width:3px;
+  border-radius:18px;
+  margin:12px 14px 0;
+  padding:20px;
+  box-sizing:border-box;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face.lf-win {
+  background:linear-gradient(105deg,#ffeda6,#ffcf35 55%,#ff9966)!important;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face::before {
+  display:block;
+  width:48%;
+  height:100%;
+  clip-path:none;
+  inset:0 0 0 auto;
+  background:radial-gradient(#aa4b2154 1px,transparent 1.4px) 0 0/6px 6px;
+  mask-image:linear-gradient(110deg,transparent 15%,#000);
+  opacity:.7;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face::after {display:none}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face :is(h2,.punch-meta,.punch-meta strong,.bell-copy p) {
+  color:var(--edition-ink);
+  text-shadow:none;
+}
+html[data-maxi-area="floor"] body .bell .bell-face .punch-meta {
+  font:750 clamp(10px,2.5cqw,12px)/1.35 var(--edition-mono);
+  letter-spacing:.055em;
+  gap:10px;
+}
+html[data-maxi-area="floor"] body .bell .punch-meta time {
+  border-left:1.5px solid #15203b75;
+  padding-left:10px;
+}
+html[data-maxi-area="floor"] body .bell .punch-meta i {
+  background:#117448;
+  box-shadow:0 0 0 3px #148b5129;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face .bell-copy h2 {
+  font:900 clamp(26px,6.6cqw,40px)/1.08 Inter,system-ui,sans-serif!important;
+  letter-spacing:-.06em;
+  margin:6px 0 4px;
+  text-wrap:balance;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face .bell-copy p {
+  font:600 clamp(12px,2.8cqw,14px)/1.4 Inter,system-ui,sans-serif;
+  margin:0;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face .bell-copy {
+  position:relative;
+  display:block;
+  width:100%;
+  max-width:none!important;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face:not(.on-shift) .bell-copy>:not(.bell-actions),
+html[data-maxi-area="floor"] body .floor-main .bell .lf-win .bell-copy>:not(.bell-actions) {
+  max-width:64%;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face:has(.punch-art):is(:not(.on-shift),.lf-win) .bell-actions {
+  max-width:65%;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .punch-art {
+  width:min(35%,205px);
+  right:0;
+  transform:none;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face.on-shift:not(.lf-win),
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face:not(:has(.punch-art)) {
+  padding:16px 18px 12px!important;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face.on-shift:not(.lf-win) .bell-copy>:not(.bell-actions) {
+  max-width:calc(100% - min(31%,150px));
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face:is(.on-shift:not(.lf-win),:not(:has(.punch-art))) .bell-copy::after {
+  content:"";
+  position:absolute;
+  right:-4px;
+  top:-6px;
+  height:min(64%,104px);
+  width:min(32%,150px);
+  background:url("./shift-break.svg") no-repeat right center/contain;
+  pointer-events:none;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face .bell-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:flex-start;
+  width:auto;
+  gap:6px 14px;
+  margin:12px 0 0;
+  padding-top:9px;
+  border-top:1px dashed #15203b61;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face .bell-actions :is(button,a) {
+  font:750 13px/1.22 Inter,system-ui,sans-serif;
+  min-height:40px;
+  color:var(--edition-ink)!important;
+  letter-spacing:-.015em;
+  padding:6px 5px;
+  border-radius:10px;
+  background:none;
+  border:0;
+  box-sizing:border-box;
+  box-shadow:none;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face .bell-actions :is(.tf-mission-link,:only-child),
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face .bell-actions:not(:has(.tf-mission-link)) .bell-button {
+  background:var(--edition-ink);
+  color:white!important;
+  padding:9px 14px;
+  order:-1;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-actions button[aria-expanded=true] {text-decoration:underline}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-face :focus-visible {outline:3px solid #8c2216;outline-offset:2px}
+@container timecard (max-width:540px) {
+  html[data-maxi-area="floor"] body .floor-main .bell .bell-face,
+  html[data-maxi-area="floor"] body .floor-main .bell .bell-face.on-shift:not(.lf-win),
+  html[data-maxi-area="floor"] body .floor-main .bell .bell-face:not(:has(.punch-art)) {
+    margin:10px 12px 0;
+    padding:14px 13px 11px!important;
+  }
+  html[data-maxi-area="floor"] body .floor-main .bell .dy-today {
+    padding:10px 12px 4px;
+  }
+  html[data-maxi-area="floor"] body .floor-main .bell .bell-face .bell-actions {
+    margin-top:10px;
+    padding-top:9px;
+    justify-content:space-between;
+    gap:4px;
+  }
+  html[data-maxi-area="floor"] body .floor-main .bell .bell-face .bell-actions :is(button,a) {
+    font-size:clamp(11px,3.4cqw,14px);
+    padding-inline:4px;
+  }
+  html[data-maxi-area="floor"] body .floor-main .bell .bell-face .bell-actions a.tf-mission-link {padding-inline:10px}
+  html[data-maxi-area="floor"] body .floor-main .bell .punch-meta {gap:7px;letter-spacing:.02em}
+  html[data-maxi-area="floor"] body .floor-main .bell .punch-meta time {padding-left:7px}
+  html[data-maxi-area="floor"] body .floor-main .bell .punch-art {width:34%;right:-1%}
+}
+@container timecard (max-width:345px) {
+  html[data-maxi-area="floor"] body .floor-main .bell .bell-face .bell-actions a.tf-mission-link {padding-inline:6px}
+  html[data-maxi-area="floor"] body .floor-main .bell .bell-face.on-shift:not(.lf-win) .bell-copy::after {width:25%}
+  html[data-maxi-area="floor"] body .floor-main .bell .bell-face.on-shift:not(.lf-win) .bell-copy>:not(.bell-actions) {max-width:75%}
+}
+@media(prefers-reduced-motion:no-preference) {
+  html[data-maxi-area="floor"] body .floor-main .bell-rung .bell-copy::after {
+    animation:edition-clocked .5s cubic-bezier(.2,.7,.4,1.2);
+    transform-origin:center bottom;
+  }
+  @keyframes edition-clocked {from{transform:scale(.74) rotate(-9deg);opacity:0}to{transform:none;opacity:1}}
+}
+
+/* Prompt and feed */
+html[data-maxi-area="floor"] body .bell .lf-now {
+  border-block:1px solid #efd1bd;
+  background:#ffefe4;
+}
+html[data-maxi-area="floor"] body .bell .lf-question small {
+  color:#a03721;
+  font:800 11px/1.35 var(--edition-mono);
+}
+html[data-maxi-area="floor"] body .bell .lf-question:after {border-color:#a03721}
+html[data-maxi-area="floor"] body .floor-main :is(.tf-meet,.floor-extras) {border-color:var(--edition-rule)}
+html[data-maxi-area="floor"] body .floor-main .tf-meet summary {color:#07624f}
+html[data-maxi-area="floor"] body .floor-main .floor-tabs {background:#fffdf6}
+html[data-maxi-area="floor"] body .floor-main .bell .bell-panel {background:#fffdfa}
+html[data-maxi-area="floor"] body .mf-entrance {
+  background:radial-gradient(ellipse at 50% 0%,#ffeba0,transparent 57%),var(--edition-paper);
+}
+
+/* Respect member art and accents. Frame the showcase like a printed patch. */
+html[data-maxi-area="floor"] body .ps-ready .ps-deck .ps-card:first-child {
+  color:var(--edition-ink);
+  background:var(--edition-grid),#fff2c1;
+  border:1.5px solid var(--edition-ink);
+  box-shadow:0 3px var(--edition-ink);
+  margin-bottom:14px;
+}
+html[data-maxi-area="floor"] body .ps-ready .ps-deck .ps-card:first-child .ps-copy small {color:#94391a}
+html[data-maxi-area="floor"] body .ps-ready .ps-deck .ps-card:first-child .ps-stamp {
+  background:var(--ps-color);
+  color:white;
+  border:2px solid white;
+}
+html[data-maxi-area="floor"] body .ps-ready .ps-card .ps-copy small {font-family:var(--edition-mono)}
+html[data-maxi-area="floor"] body .ps-ready .ps-card:nth-child(even) .ps-stamp {background:var(--edition-mint)}
+html[data-maxi-area="floor"] body .ps-ready .ps-tabs {
+  background:#f6f3ea;
+  border:1px solid var(--edition-rule);
+}
+html[data-maxi-area="floor"] body .ps-ready .ps-tabs button:not([aria-pressed=true]) {
+  background:transparent;
+  color:#404659;
+}
+html[data-maxi-area="floor"] body .ps-ready .ps-business a {background:#e1f6ed;color:#0c5a48}
+html[data-maxi-area="floor"] body .ps-ready .ps-panel .ps-grid :is(button,a):not([data-ps=out]) {
+  background:#fffdf7;
+  border:1px solid var(--edition-rule);
+  color:var(--edition-ink);
+}
