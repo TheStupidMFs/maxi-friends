@@ -9,7 +9,7 @@
 }
 
 /* Focused wallet entrance: one decision, no duplicate homepage underneath. */
-body.maxi-wallet-signin{background:#faf7ef;overflow:auto}
+body.maxi-wallet-signin{background:#faf7ef;overflow:auto;min-width:0}
 body.maxi-wallet-signin #root{min-height:100vh}
 
 /* The sign-in screen is also the default after an explicit sign-out. */
