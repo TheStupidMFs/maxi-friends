@@ -87,17 +87,23 @@
     const signinMode = isGuest() && sessionStorage.getItem(SIGNIN_KEY) && location.pathname === '/';
     document.body.classList.toggle('maxi-wallet-signin', Boolean(signinMode));
 
-    if (signinMode && window.maxiSignIn) {
-      const wallet = document.querySelector('.mf-entrance .mf-entry > button.mf-enter');
-      if (wallet && !document.getElementById('mf-use-account')) {
-        const other = document.createElement('button');
-        other.id = 'mf-use-account';
-        other.type = 'button';
-        other.textContent = 'Email or Google sign-in';
-        other.style.cssText = 'border:0;border-radius:12px;padding:14px;background:#173ec7;color:white;font-weight:700;cursor:pointer;width:100%';
-        other.onclick = showPrompt;
-        wallet.after(other);
+    // The wallet prompt is replaced in place by the new-profile form.
+    const wallet = signinMode && window.maxiSignIn && document.querySelector('.mf-entrance .mf-entry > button.mf-enter');
+    const account = document.getElementById('mf-use-account');
+    if (!wallet) {
+      account?.remove();
+    } else if (!account) {
+      const hint = wallet.parentElement.querySelector(':scope > small');
+      if (hint) {
+        hint.id = 'mf-wallet-hint';
+        wallet.setAttribute('aria-describedby', hint.id);
       }
+      const other = document.createElement('button');
+      other.id = 'mf-use-account';
+      other.type = 'button';
+      other.textContent = 'Use email or Google';
+      other.onclick = showPrompt;
+      (hint || wallet).after(other);
     }
     if (isGuest() && protectedRoutes.test(location.pathname)) {
       sessionStorage.setItem(RETURN_KEY, location.pathname + location.search + location.hash);
