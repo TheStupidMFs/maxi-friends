@@ -1,5 +1,6 @@
 import {opening as job,board,enableBoard} from './board.js?v=1'
 import {activity,matchReason,statusList,projectFeed} from './feed.js?v=1'
+import {creatorRadar} from './radar.js?v=1'
 const {api,login,token,esc:e}=window.MF
 const $=id=>document.getElementById(id),root=$('results'),dialog=$('pitch')
 const account=token(),get=(path,data)=>api('/district/'+path,data)
@@ -11,6 +12,7 @@ const pitch=(id,name)=>id===mine?.id?'':'<button class="btn" data-action="pitch"
 const profile=id=>btn('/people/'+id,'Profile')
 let mine,revision=0,q='',filter='',subject,toast,d,offset=0,tab='home'
 const routes={
+ scan:['Creator Radar','Find people and openings that fit your next project.'],
  people:['Meet people','Find someone you want to know. Open their profile or send a handshake.'],
  jobs:['Opportunities','Find a role, offer your services or recruit a teammate.'],
  talent:['Find talent','Search for a skill, review someone’s work and send a project pitch.'],
@@ -227,7 +229,9 @@ async function load(){
  $('start').append($('introductions'))
  $('introductions').replaceChildren()
  $('welcome').hidden=tab!=='home'
- const section=({projects:'projects',space:'projects',build:'projects',jobs:'jobs',talent:'people',people:'people'})[tab]||'home'
+ $('radar-link').hidden=!['home','people','jobs','talent'].includes(tab)
+ $('network-spotlight').hidden=tab!=='home'
+ const section=({projects:'projects',space:'projects',build:'projects',jobs:'jobs',talent:'people',people:'people',scan:'people'})[tab]||'home'
  for(const a of $('net-tabs').children){
   if(a.hash==='#'+section)a.setAttribute('aria-current','page')
   else a.removeAttribute('aria-current')
@@ -243,6 +247,7 @@ async function load(){
  root.setAttribute('aria-busy','true')
  try{
   if(key==='events'){location.replace('/calendar');return}
+  if(tab==='scan')return creatorRadar({root,account,face,pitch})
   const privateView=['space','projects'].includes(tab)
   if(!account&&privateView){root.innerHTML=act('login',0,'Sign in to continue');return}
   if(tab==='build')return build()
@@ -389,7 +394,7 @@ function updateStatus(){
  $('status-list').innerHTML=statuses(tab==='people')
 }
 setInterval(()=>{
- for(const el of root.ownerDocument.querySelectorAll(".tags [data-until]"))if(+el.dataset.until<=Date.now())el.remove()
+ for(const el of root.ownerDocument.querySelectorAll(".tags [data-until],#radar-output [data-until]"))if(+el.dataset.until<=Date.now())el.remove()
  if(!document.hidden&&d?.available?.some(x=>x.until_at<=Date.now())){
   d.available=d.available.filter(x=>x.until_at>Date.now())
   updateStatus()

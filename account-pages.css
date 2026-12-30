@@ -886,3 +886,50 @@ dialog.mx-dialog {
 .mx-page.mx-progress .mx-hero { background: linear-gradient(112deg,#0e2351,#183980); padding-block: 20px }
 .mx-page.mx-progress .mx-hero::before, .mx-page.mx-progress .mx-hero::after { display: none }
 .mx-page.mx-progress .mx-heroText { width: 100%; max-width: none }
+
+/* Calendar keeps the weekly planner inside My plans, alongside quick events. */
+body .mx-page.mx-calendar .dy-quick {width:auto}
+body .mx-calendar .dy-quick .mx-btn.mx-week-launch {
+  grid-column:1 / -1;
+  justify-content:space-between;
+  color:var(--ink);
+  background:#fff5c4;
+  border:1px solid #17244133;
+  box-shadow:0 2px #19284720;
+}
+body .mx-calendar .dy-quick .mx-week-launch:hover {background:#fffbea}
+.mx-week, .mx-week-offer {margin-top:10px}
+.mx-dialog .mx-week h3 {font-size:17px;margin:0 0 4px;letter-spacing:-.02em}
+.mx-week-kinds, .mx-week-pair, .mx-week-actions {
+  display:grid;
+  gap:8px;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+}
+.mx-week-kinds {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:3px;
+  border-radius:14px;
+  padding:4px;
+  background:#f0f3fa;
+  margin:14px 0;
+}
+.mx-dialog .mx-week-kinds button {min-height:42px;border-radius:10px;font-size:13px}
+.mx-week-kinds button[aria-pressed=true] {background:#17264c;color:white}
+.mx-dialog .mx-week :is(input,select) {padding-inline:8px}
+.mx-dialog .mx-week-pair label {margin:0 0 10px}
+.mx-week-step {border-bottom:1px solid #e0e5ef;padding:5px 0 11px}
+.mx-dialog .mx-week-step label {display:block;cursor:pointer;margin:0}
+.mx-week-step span {display:flex;align-items:center;gap:9px;min-height:42px}
+.mx-dialog .mx-week-step input[type=checkbox] {margin:0;padding:0;accent-color:#1545d8;width:19px;height:19px;min-height:0}
+.mx-week ol {list-style:none;margin:14px 0;padding:0}
+.mx-week li {border-left:4px solid #facb2a;padding:11px 12px;background:#fff9e5;border-radius:4px 13px 13px 4px;margin-bottom:9px}
+.mx-week li:nth-child(even) {border-left-color:#1e9474;background:#edf9f5}
+.mx-dialog .mx-week li small {color:#384e66;font-weight:700;margin-bottom:3px}
+.mx-dialog .mx-week li p {margin:3px 0 0}
+.mx-week-actions {margin-top:15px;grid-template-columns:auto 1fr}
+.mx-week-done,.mx-week-offer {display:grid;gap:9px}
+body .day-form textarea[name=notes] {display:block;width:100%;box-sizing:border-box;min-width:0;margin:5px 0 0;padding:10px;background:#f8f9fc;color:#142442;font:16px/1.4 system-ui;border:1px solid #dbe1ee;border-radius:12px;resize:vertical}
+@container (max-width:330px){
+  .mx-week-pair {grid-template-columns:1fr}
+  .mx-week-kinds button {font-size:12px}
+}

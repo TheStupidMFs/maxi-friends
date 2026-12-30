@@ -19,7 +19,7 @@ const icons={
  Messages:'M3 4h18v14H8l-5 4zM7 9h10M7 13h6',Notifications:'M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 21h4',Rewards:'M12 3l3 6 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',
  Account:'M12 3a5 5 0 1 0 .01 0M3 21a9 7 0 0 1 18 0',Create:'M12 4v16M4 12h16'
 }
-const pages=[['Home','/','The Floor'],['Markets','/markets/'],['Live','/live/'],['Network','/district/'],['Podcast','/studio/record/'],['Brand','/studio/','My Brand'],['Messages','/inbox'],['Notifications','/alerts'],['Rewards','/shift/#missions'],['Account'],['Calendar','/calendar']]
+const pages=[['Home','/','The Floor'],['Markets','/markets/'],['Live','/live/'],['Network','/district/'],['Podcast','/studio/record/'],['Brand','/studio/','My Brand'],['Messages','/inbox'],['Notifications','/alerts'],['Rewards','/bucks/','MAXI Bucks'],['Account'],['Calendar','/calendar']]
 function action([key,url,name],small=false){
  const label=small&&key==='Home'?'Home':small&&key==='Account'?'Me':name||key
  const a=url?link('',url):btn('',key==='Create'?create:()=>one('.mf-menu')?one('.tf-account-trigger,[data-more]')?.click():location.assign('/profile'))
@@ -133,7 +133,7 @@ function mount(){
  }
  const bell=one('.bell')
  if(bell?.dataset.memberKey&&account()&&!one('.tf-start')){
-  if(+bell.dataset.memberKey.split('/')[1]<2&&!dismissed())welcome(bell)
+  if(+bell.dataset.memberKey.split('/')[1]<2&&!dismissed()&&!one('.mf-pane6[data-coach-done]'))coachCard(bell)
   else if(!one('.tf-meet'))meet(bell)
  }
  if(one('.bell-face.on-shift')&&!one('.tf-mission-link')){
@@ -153,7 +153,7 @@ function accountPanel(){
  menu.setAttribute('aria-label','Account')
  const panel=make('div','','tf-links')
  const groups=[
-  ['', [['Rewards','/shift/#missions'],['Calendar','/calendar'],['My profile','/profile'],['Messages','/inbox']]],
+  ['', [['MAXI Bucks','/bucks/'],['Calendar','/calendar'],['My profile','/profile'],['Messages','/inbox']]],
   ['Creator tools',[['Podcast','/studio/record/'],['My Brand','/studio/'],['Live','/live/'],['Dashboard','/desk/']]],
   ['Work & community',[['My work','/work?tab=desk'],['My teams','/communities/?view=mine'],['Notifications','/alerts']]],
   ['Account',[['Membership','/membership/'],['Wallet & access','/wallet'],['Help','/support/']]]
@@ -163,9 +163,9 @@ function accountPanel(){
   if(title){parent.open=title==='Creator tools';parent.append(make('summary',title));panel.append(parent)}
   for(const pair of items){
    const a=link(...pair)
-   const key=({'My work':'Communities','My teams':'Network','My profile':'Account','My Brand':'Brand',Membership:'Rewards','Wallet & access':'Wallet'})[pair[0]]||pair[0]
+   const key=({'MAXI Bucks':'Rewards','My work':'Communities','My teams':'Network','My profile':'Account','My Brand':'Brand',Membership:'Rewards','Wallet & access':'Wallet'})[pair[0]]||pair[0]
    a.prepend(glyph(key))
-   if(['Rewards','Calendar'].includes(key))a.append(make('strong',key==='Rewards'?'Daily missions':'My plans','dy-'+key))
+   if(['MAXI Bucks','Calendar'].includes(pair[0]))a.append(make('strong',key==='Rewards'?'Marketplace':'My plans','dy-'+key))
    parent.append(a)
   }
  }
@@ -189,11 +189,9 @@ async function meet(bell){
  let picks=[]
  try{const saved=JSON.parse(localStorage.getItem(key()));if(Array.isArray(saved))picks=choices.filter(c=>saved.includes(c[1]))}catch{}
  panel.append(make('summary',picks.length?'My picks & people to meet':'People to meet'),row)
- if(picks.length){
-  const bar=make('div','','tf-wrap')
-  bar.append(...picks.map(c=>link(...c)),btn('Edit picks',()=>{panel.remove();welcome(bell,picks)}))
-  row.before(bar)
- }
+ const bar=make('div','','tf-wrap')
+ bar.append(...picks.map(c=>link(...c)),btn(picks.length?'Edit picks':'Pick shortcuts',()=>{panel.remove();welcome(bell,picks)}))
+ row.before(bar)
  const session=account()
  bell.after(panel)
  panel.ontoggle=async()=>{
@@ -210,14 +208,28 @@ async function meet(bell){
  }
 }
 function dismissed(){try{return !!localStorage.getItem(key())}catch{return true}}
+function coachCard(bell){
+ if(!one('#v6hub'))return
+ const card=make('section','','tf-start tf-box tf-coach'),head=make('div','','tf-line')
+ const open=skip=>document.dispatchEvent(new CustomEvent('maxi:preferences',{detail:{skip}}))
+ head.append(make('strong','MAXI Coach'),btn('Skip',()=>open(true)))
+ card.append(head,make('p','What do you want to do on MAXI? Choose a goal and get three steps you can take today.'),btn('Choose my goal',()=>open(false)))
+ bell.after(card)
+}
+document.addEventListener('maxi:coach-done',()=>{
+ const card=one('.tf-coach')
+ if(!card)return
+ try{if(!dismissed())localStorage.setItem(key(),'1')}catch{}
+ card.remove()
+})
 function welcome(bell,picks=[]){
- let saved='1'
+ let saved=JSON.stringify(picks.map(c=>c[1]))
  const card=make('section','','tf-start tf-box'),head=make('div','','tf-line'),row=make('div','','tf-wrap')
  const close=()=>{try{localStorage.setItem(key(),saved)}catch{}card.remove()}
- head.append(make('strong','What brings you here?'),btn('Skip',close))
+ head.append(make('strong','Choose shortcuts'),btn('Cancel',close))
  const next=make('div','','tf-wrap'),done=btn('Show my picks',()=>{
   const chosen=choices.filter((_,i)=>row.children[i].getAttribute('aria-pressed')==='true')
-  if(!chosen.length)return close()
+  if(!chosen.length){saved='1';return close()}
   saved=JSON.stringify(chosen.map(c=>c[1]))
   try{localStorage.setItem(key(),saved)}catch{}
   head.firstChild.textContent='Start here';head.lastChild.textContent='Done'
@@ -313,7 +325,7 @@ async function missions(){
 function init(){
  const css=make('link');css.rel='stylesheet';css.href='/daily.css?v=1';document.head.append(css)
  accountPanel();mount();teams()
- import('/daily.js?v=1').then(m=>m.start()).catch(()=>{})
+ import('/daily.js?v=week1').then(m=>m.start()).catch(()=>{})
  if(route()==='/shift'&&account()){
   const box=make('section','Checking daily missions…','tf-box');box.id='missions'
   one('#desk .sections')?.after(box)

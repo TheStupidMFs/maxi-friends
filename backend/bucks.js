@@ -1,0 +1,111 @@
+import {socialTable} from './floor-policy.js'
+
+// In-app promotional points only. No cash, token or external payment routes.
+const ready=new WeakSet()
+const price=75,cap=100,choices=[5,10,25,50,100],duration=86400000
+const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
+async function install(db){
+ if(ready.has(db))return
+ await db.batch([
+  socialTable,
+  'CREATE TABLE IF NOT EXISTS mf_timeouts(target INTEGER PRIMARY KEY,until INTEGER)',
+  `CREATE TABLE IF NOT EXISTS mf_buck_gifts(
+    receipt TEXT PRIMARY KEY,sender INTEGER NOT NULL,recipient INTEGER NOT NULL,day TEXT NOT NULL,
+    amount INTEGER NOT NULL CHECK(amount>0),created INTEGER NOT NULL,
+    UNIQUE(sender,recipient,day),CHECK(sender<>recipient))`,
+  'CREATE INDEX IF NOT EXISTS mf_buck_gifts_in ON mf_buck_gifts(recipient,created DESC)',
+  'CREATE INDEX IF NOT EXISTS mf_buck_gifts_out ON mf_buck_gifts(sender,created DESC)',
+  `CREATE TABLE IF NOT EXISTS mf_buck_spots(
+    owner INTEGER PRIMARY KEY,receipt TEXT UNIQUE,expires INTEGER NOT NULL,hidden INTEGER DEFAULT 0)`,
+  'CREATE INDEX IF NOT EXISTS mf_buck_places ON mf_buck_spots(hidden,expires)'
+ ].map(s=>db.prepare(s)))
+ ready.add(db)
+}
+const publicAccount=alias=>`${alias}.status='ACTIVE' AND ${alias}.is_public=1 AND length(${alias}.app_username) BETWEEN 3 AND 20
+ AND NOT EXISTS(SELECT 1 FROM mf_timeouts t WHERE t.target=${alias}.id AND t.until>?)`
+const unblocked=`NOT EXISTS(SELECT 1 FROM world_social w WHERE w.state='block' AND
+ ((w.player=? AND w.peer=e.id) OR (w.player=e.id AND w.peer=?)))`
+// Gifts can be spent, but can't be recycled into more gifts or career earnings.
+const funds=`SELECT COALESCE(SUM(amount),0) balance,
+ COALESCE(SUM(CASE WHEN entry LIKE 'punch/%' OR entry LIKE 'activity/%' OR entry LIKE 'referral/%'
+ OR entry LIKE 'gift/out/%' THEN amount ELSE 0 END),0) earned,
+ COALESCE(SUM(CASE WHEN entry LIKE 'gift/out/%' AND day=? THEN -amount ELSE 0 END),0) sent
+ FROM shift_ledger WHERE owner=?`
+const amountAvailable='max(0,min(balance,earned,? - sent))'
+export async function bucks({db,q,id,day,get,body,params,now=Date.now()}){
+ if(!Number.isSafeInteger(id)||id<1)fail(401,'Sign in to use MAXI Bucks.')
+ await install(db)
+ const op=get?params.get('view')||'home':body.action
+ if(get&&op==='spotlight'){
+  const creator=await q(`SELECT e.id,e.app_username handle,e.display_name name,s.expires
+   FROM mf_buck_spots s JOIN employees e ON e.id=s.owner
+   WHERE s.hidden=0 AND s.expires>? AND s.owner<>? AND ${publicAccount('e')} AND ${unblocked}
+   ORDER BY random() LIMIT 1`,now,id,now,id,id).first()
+  return {creator:creator||null}
+ }
+ const account=()=>q(`SELECT e.app_username handle,(${publicAccount('e')}) canShare FROM employees e WHERE e.id=? AND e.status='ACTIVE'`,now,id).first()
+ if(get&&op==='home'){
+  const me=await account()
+  if(!me)fail(403,'Account unavailable.')
+  const total=await q(`SELECT balance,sent,${amountAvailable} available FROM (${funds})`,cap,day,id).first()
+  const spot=await q('SELECT expires,hidden FROM mf_buck_spots WHERE owner=? AND expires>?',id,now).first()
+  // A blocked or private user disappears from the receipt without hiding the amount.
+  const history=(await q(`SELECT g.direction,g.amount,g.created,e.app_username handle FROM (
+    SELECT 'out' direction,recipient peer,amount,created FROM mf_buck_gifts WHERE sender=?
+    UNION ALL SELECT 'in',sender,amount,created FROM mf_buck_gifts WHERE recipient=?
+    ORDER BY created DESC LIMIT 15) g
+    LEFT JOIN employees e ON e.id=g.peer AND ${publicAccount('e')} AND ${unblocked}
+    ORDER BY g.created DESC`,id,id,now,id,id).all()).results
+  return {day,handle:me.handle,canShare:!!me.canShare,...total,history,spot:spot||null,price,cap,choices}
+ }
+ if(get)fail(404,'Unknown rewards page.')
+ if(op==='hide'){
+  await q('UPDATE mf_buck_spots SET hidden=1 WHERE owner=? AND expires=?',id,Number(body.expires)||0).run()
+  return {hidden:true}
+ }
+ const me=await account()
+ if(!me?.canShare)fail(403,'An active public profile with a username is required.')
+ if(op==='lookup'||op==='give'){
+  const handle=String(body.handle||'').trim().replace(/^@/,'').toLowerCase()
+  if(!/^[a-z0-9_]{3,20}$/.test(handle))fail(400,'Enter an exact username.')
+  const person=await q(`SELECT e.id,e.app_username handle,e.display_name name FROM employees e
+   WHERE lower(e.app_username)=? AND e.id<>? AND ${publicAccount('e')} AND ${unblocked}`,handle,id,now,id,id).first()
+  if(!person)fail(404,'This member is unavailable for gifts.')
+  if(op==='lookup')return {person}
+  if(body.recipient!==person.id||body.day!==day||body.confirm!==true)fail(409,'Review the recipient and day again.')
+  const amount=body.amount
+  if(!choices.includes(amount))fail(400,'Choose a listed gift amount.')
+  // Unique per pair and Pacific day. A fresh server receipt ties BOTH ledger
+  // entries to this successful insert only. D1 rolls back the batch on error.
+  const receipt=crypto.randomUUID()
+  const [result]=await db.batch([
+   q(`INSERT INTO mf_buck_gifts(receipt,sender,recipient,day,amount,created)
+    SELECT ?,s.id,e.id,?,?,? FROM employees s,employees e,(${funds})
+    WHERE s.id=? AND ${publicAccount('s')} AND e.id=? AND lower(e.app_username)=?
+    AND ${publicAccount('e')} AND ${unblocked} AND ${amountAvailable}>=?
+    ON CONFLICT(sender,recipient,day) DO NOTHING`,
+    receipt,day,amount,now,day,id,id,now,person.id,handle,now,id,id,cap,amount),
+   q(`INSERT INTO shift_ledger(owner,entry,amount,day,created)
+    SELECT sender,'gift/out/'||receipt,-amount,day,created FROM mf_buck_gifts WHERE receipt=?
+    UNION ALL SELECT recipient,'gift/in/'||receipt,amount,day,created FROM mf_buck_gifts WHERE receipt=?`,receipt,receipt)
+  ])
+  if(!result.meta.changes)fail(409,'Gift not repeated. Check history, your gift limit and today’s recipients.')
+  return {sent:amount}
+ }
+ if(op==='promote'){
+  if(body.confirm!==true||body.cost!==price||body.day!==day||body.handle!==me.handle)fail(409,'Review your profile and the current price again.')
+  const receipt=crypto.randomUUID()
+  const [result]=await db.batch([
+   q(`INSERT INTO mf_buck_spots(owner,receipt,expires,hidden)
+    SELECT e.id,?,?,0 FROM employees e WHERE e.id=? AND e.app_username=? AND ${publicAccount('e')}
+    AND (SELECT COALESCE(SUM(amount),0) FROM shift_ledger WHERE owner=?)>=?
+    ON CONFLICT(owner) DO UPDATE SET receipt=excluded.receipt,expires=excluded.expires,hidden=0
+    WHERE mf_buck_spots.expires<=?`,receipt,now+duration,id,body.handle,now,id,price,now),
+   q(`INSERT INTO shift_ledger(owner,entry,amount,day,created)
+    SELECT owner,'spotlight/'||receipt,?,?,? FROM mf_buck_spots WHERE owner=? AND receipt=?`,-price,day,now,id,receipt)
+  ])
+  if(!result.meta.changes)fail(409,'Check your balance or existing promotion before trying again.')
+  return {expires:now+duration}
+ }
+ fail(400,'Unknown rewards action.')
+}

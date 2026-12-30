@@ -1,5 +1,5 @@
 import {cosmetics} from '../seasons/rules.js'
-import {idCard,store,dashboard,fill,clearHQ,botPanel,setupBot} from './hq.js?v=four'
+import {idCard,store,dashboard,fill,clearHQ,botPanel,setupBot} from './hq.js?v=bucks1'
 const {token,api,login,esc:e}=window.MF
 const $=id=>document.getElementById(id)
 const root=$('body'),pt='America/Los_Angeles'
@@ -83,6 +83,8 @@ function bank(desk){
  const next=ranks.find(([n])=>n>state.total)
  const receipt=entry=>{
   const [kind,item]=entry.split('/')
+  if(kind==='gift')return item==='in'?'Gift received':'Gift sent'
+  if(kind==='spotlight')return 'Creator spotlight · 24 hours'
   if(kind==='activity')return 'Activity · '+entry.split('/').slice(2).join(' ').replaceAll('_',' ')
   if(kind==='closet')return cosmetics.find(c=>c.key===item)?.title||'Profile design'
   if(kind==='item')return desk.catalogue.find(c=>c.key===item)?.name||'Store item'
@@ -90,7 +92,7 @@ function bank(desk){
  }
  const history=state.ledger.map(r=>'<div class="row"><div><strong>'+e(receipt(r.entry))+'</strong>'+tag(date(r.day,{month:'short',day:'numeric',year:'numeric'}))+'</div><em class="'+(r.amount>0?'pos':'')+'">'+(r.amount>0?'+':'')+amount(r.amount)+'</em></div>').join('')
  const styles=Object.entries({ink:0,cobalt:25,rose:75,jade:125}).map(([k,v])=>'<div class="row"><strong>'+k[0].toUpperCase()+k.slice(1)+'</strong>'+(state.desk.theme===k?'Selected':'<button class="btn light" data-style="'+k+'">'+(state.styles.includes(k)?'Use':'Unlock · '+amount(v))+'</button>')+'</div>').join('')
- root.innerHTML=columns(block(date(first,{month:'long',year:'numeric'}),calendar+stats()+fine(next?(next[0]-state.total)+' more shifts to '+next[1]+'. Your total survives a missed day.':'All milestones reached.')+'<div class="inline">'+ranks.filter(([n])=>state.total>=n).map(([,t])=>'<b class="pill">'+t+'</b>').join('')+'</div>','Timecard · Pacific time')+block('Activity',history||empty('Your clock-in credits will appear here.'),'Most recent 30 entries'),idCard(desk,state)+block('My collection',btn('#store','My rewards')+btn('/seasons/#career','Shareable MAXI ID')+fine('Your private number and balance stay here. Share career highlights from your profile.'))+block('Card finishes',styles+fine('One-time unlocks. MB are virtual MAXI Bucks with no cash value or promised conversion.')+'<label><input id="sound" type="checkbox" '+(localStorage.getItem('mf.clockSound')==='yes'?'checked':'')+'>Play sounds for clock-ins and milestones</label>','Personalize'))
+ root.innerHTML=columns(block(date(first,{month:'long',year:'numeric'}),calendar+stats()+fine(next?(next[0]-state.total)+' more shifts to '+next[1]+'. Your total survives a missed day.':'All milestones reached.')+'<div class="inline">'+ranks.filter(([n])=>state.total>=n).map(([,t])=>'<b class="pill">'+t+'</b>').join('')+'</div>','Timecard · Pacific time')+block('Activity',history||empty('Your clock-in credits will appear here.'),'Most recent 30 entries'),idCard(desk,state)+block('My collection',btn('/bucks/','MAXI Bucks marketplace')+btn('#store','My rewards')+btn('/seasons/#career','Shareable MAXI ID')+fine('Your private number and balance stay here. Share career highlights from your profile.'))+block('Card finishes',styles+fine('One-time unlocks. MB are virtual MAXI Bucks with no cash value or promised conversion.')+'<label><input id="sound" type="checkbox" '+(localStorage.getItem('mf.clockSound')==='yes'?'checked':'')+'>Play sounds for clock-ins and milestones</label>','Personalize'))
  $('sound').onchange=ev=>localStorage.setItem('mf.clockSound',ev.target.checked?'yes':'no')
 }
 const field=(data,k,label,max=100,area=false,required=false)=>'<label>'+e(label)+(area?'<textarea':'<input')+' name="'+k+'" maxlength="'+max+'" '+(required?'required ':'')+(area?'>'+e(data[k])+'</textarea>':' value="'+e(data[k])+'"'+(k==='url'?' type="url" placeholder="https://"':'')+'>')+'</label>'

@@ -122,31 +122,123 @@
   sessionStorage.setItem('mf.invite',incoming)
   const clean=new URL(location.href);clean.searchParams.delete('invite');history.replaceState(history.state,'',clean)
  }
- const goals=[['Ideas','/boiler/','Visit the Boiler Room'],['Markets','/markets/','Explore markets'],['Watchlist','/markets/?watchlist=1','Build a watchlist'],['Work','/district/','Find people and projects'],['Live','/live/','Watch or host a stream']]
+ // Keep the existing Daily Brief roles. Only the specific goal stays on this device.
+ const coachGoals=[
+  ['Create','Create content','Creator',[
+   ['/studio/?today=1','Pick a story','Turn one thing you learned into a short post.'],
+   ['/calendar#add','Block out a recording slot','Give yourself a deadline for the first take.'],
+   ['/calendar#week','Plan a creator week','MAXI+ or NFT · Set aside time to record, post and follow up.']]],
+  ['Brand','Grow my brand','Creator',[
+   ['/profile','Make your profile pitch','Say who you help and show one example of your work.'],
+   ['/studio/','Build a post','Share what changed for someone who worked with you.'],
+   ['/district/#scan','Try Creator Radar','MAXI+ or NFT · Find a partner for a joint post.']]],
+  ['Ideas','Launch a project','Builder',[
+   ['/boiler/','Pitch one idea','Describe the problem and ask for specific feedback.'],
+   ['/district/','Find a teammate','Look for someone with a skill you need.'],
+   ['/calendar#add','Set a demo date','Give your first milestone a spot on the calendar.']]],
+  ['Work','Find paid work','Professional',[
+   ['/profile','Show your best work','Add your skills, availability and portfolio.'],
+   ['/work?tab=offers&create=1','Create an offer','Name the result, timeline and price.'],
+   ['/district/#jobs','Browse opportunities','Look for a project that fits your offer.']]],
+  ['Watchlist','Follow markets','Market watcher',[
+   ['/markets/?watchlist=1','Start a watchlist','Pick the markets you want in your daily brief.'],
+   ['/markets/#community-watch','Check Community Watch','See which communities have recent activity.'],
+   ['/calendar#add','Plan a review','Set a time to revisit what you noticed.']]],
+  ['Network','Meet collaborators','Explore',[
+   ['/district/','Introduce yourself','Set your availability and browse creators.'],
+   ['/communities/','Find a team','Explore communities that share your interests.'],
+   ['/district/#scan','Try Creator Radar','MAXI+ or NFT · Look for your next collaborator.']]]
+ ]
  const goalKey=()=> 'mf.start.'+hub.me.code
- function welcome(){
-  const roles=['Builder','Creator','Professional','Market watcher','Explore']
-  draw('Personalize the Floor','<p>Choose what to highlight in your daily brief. Only you can see these preferences.</p><form><label>I’m here as a<select name="role">'+roles.map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Ideas you’re interested in<select name="topic">'+['All','Art','Crypto','Tech','Business','Media','Other'].map(x=>'<option>'+x+'</option>').join('')+'</select></label><button>Save preferences</button></form>'+btn('v6later','Skip for now','soft'))
-  const f=panel.querySelector('form')
-  const key=goalKey()
-  let touched=false
-  f.oninput=()=>touched=true
-  api('/ideas/focus').then(d=>{
-   if(d.focus&&f.isConnected&&!touched){f.elements.role.value=d.focus.role;f.elements.topic.value=d.focus.topic}
-  }).catch(()=>{})
-  f.onsubmit=ev=>{
-   ev.preventDefault()
-   action(f.querySelector('button'),async()=>{
-    const focus=Object.fromEntries(new FormData(f))
-    await api('/ideas/focus',focus)
-    localStorage.setItem(key,({'Creator':'Live','Builder':'Ideas','Professional':'Work','Market watcher':'Watchlist'})[focus.role]||'Floor')
-    if(f.isConnected)panel.close()
-    document.dispatchEvent(new Event('maxi:focus'))
-   })
-  }
-  $('#v6later').onclick=()=>{if(!localStorage.getItem(key))localStorage.setItem(key,'Floor');panel.close()}
+ function coachDone(){
+  panel.dataset.coachDone='1'
+  document.dispatchEvent(new Event('maxi:coach-done'))
  }
- document.addEventListener('maxi:preferences',()=>{if(hub)welcome();else if(account)getHub().then(()=>{if(hub&&!panel.open)welcome()}).catch(()=>location.assign('/profile'));else signIn()})
+ function welcome(skip=false){
+  if(!hub||!account||token()!==account)return
+  const key=goalKey()
+  let draft,topic='All',chosen=false,topicChanged=false
+  const title=()=>{
+   const heading=panel.querySelector('h2')
+   heading.tabIndex=-1
+   heading.focus({preventScroll:true})
+  }
+  function confirmSkip(){
+   draw('Are you sure?', '<p>You can skip MAXI Coach and keep using the site. Your current preferences will stay the same.</p><p>Come back anytime from Me, then Settings, then MAXI Coach.</p>'+btn('v6continue','Choose a goal')+btn('v6skipCoach','Yes, skip for now','soft'))
+   $('#v6continue').onclick=choose
+   $('#v6skipCoach').onclick=()=>{
+    if(token()!==account)return
+    try{if(!localStorage.getItem(key))localStorage.setItem(key,'Floor')}catch{}
+    coachDone()
+    panel.close()
+   }
+   title()
+  }
+  function choose(){
+   draw('MAXI Coach',`<p>Pick a goal for three things to try today. Your focus also shapes your daily brief.</p>
+    <form class="v6-coach">
+     <fieldset><legend>What do you want to do?</legend>
+      <div class="coach-goals">${coachGoals.map(([value,label])=>'<label><input type="radio" required name="goal" value="'+value+'"><span>'+label+'</span></label>').join('')}</div>
+     </fieldset>
+     <label>Ideas to highlight<select name="topic">${['All','Art','Crypto','Tech','Business','Media','Other'].map(x=>'<option>'+x+'</option>').join('')}</select></label>
+     <button>Save and see my steps</button>
+     `+btn('v6later','Skip for now','soft')+'</form>')
+   const f=panel.querySelector('form')
+   const current=()=>f.isConnected&&panel.open&&token()===account
+   const goal=f.elements.goal
+   goal.value=draft||''
+   f.elements.topic.value=topic
+   f.onchange=event=>{
+    if(event.target.name==='goal'){chosen=true;draft=goal.value}
+    if(event.target.name==='topic'){topicChanged=true;topic=f.elements.topic.value}
+   }
+   api('/ideas/focus').then(({focus})=>{
+    if(!focus||!current())return
+    if(!topicChanged)f.elements.topic.value=topic=focus.topic
+    if(chosen)return
+    const options=coachGoals.filter(g=>g[2]===focus.role)
+    let saved
+    try{saved=localStorage.getItem(key)}catch{}
+    goal.value=draft=(options.find(g=>g[0]===saved)||options[0])?.[0]||''
+   }).catch(()=>{})
+   const save=f.querySelector('button'),later=$('#v6later')
+   f.onsubmit=event=>{
+    event.preventDefault()
+    const plan=coachGoals.find(g=>g[0]===goal.value)
+    if(!plan||!current()||save.disabled)return
+    const [value,label,role,steps]=plan
+    chosen=topicChanged=true
+    draft=value
+    topic=f.elements.topic.value
+    later.disabled=true
+    f.querySelector('fieldset').disabled=true
+    f.elements.topic.disabled=true
+    action(save,async()=>{
+     try{await api('/ideas/focus',{role,topic})}
+     finally{later.disabled=false;f.querySelector('fieldset').disabled=false;f.elements.topic.disabled=false}
+     if(token()!==account)return
+     try{localStorage.setItem(key,value)}catch{}
+     coachDone()
+     document.dispatchEvent(new Event('maxi:focus'))
+     if(!current())return
+     draw('MAXI Coach','<div class="coach-steps"><h3>'+e(label)+'</h3>'+steps.map(([path,name,hint],i)=>link(path,(i+1)+'. '+name,hint)).join('')+'</div>'+btn('v6done','Done')+btn('v6change','Change my goal','soft'))
+     $('#v6done').onclick=()=>panel.close()
+     $('#v6change').onclick=choose
+     title()
+    })
+   }
+   later.onclick=confirmSkip
+   title()
+  }
+  if(skip===true)confirmSkip()
+  else choose()
+ }
+ document.addEventListener('maxi:preferences',event=>{
+  const open=()=>welcome(event.detail?.skip===true)
+  if(hub)open()
+  else if(account)getHub().then(()=>{if(hub&&!panel.open)open()}).catch(()=>location.assign('/profile'))
+  else signIn()
+ })
  // Email and Google accounts start with a generated six-digit member name.
  const placeholder=name=>/^Member [0-9]{6}$/.test(name)
  const setupKey=()=> 'mf.setup.v1.'+hub.me.code
@@ -202,18 +294,23 @@
     draw('Welcome, @'+username,`
      <div style="color:#143fce;font-weight:750">Step 2 of 2 · You’re ready</div>
      <p>Your profile is ${visible?'public':'private'}. You can post on the Floor and follow people for free.</p>`+
-     btn('v6free','Continue free')+
+     btn('v6coach','Choose a goal with MAXI Coach')+
+     btn('v6free','Continue free','soft')+
      link('/profile','Add a photo and bio')+
      '<details class="start-plans"><summary>How do I earn MAXI Bucks?</summary><p>Upgrade to MAXI+ or verify a Stupid MF NFT to earn rewards when you clock in.</p>'+
      link('/membership/#plus','MAXI+ · $4.99/month','Or $49.99 yearly. Earn 50 MAXI Bucks per daily clock-in.')+
      link('/membership/#holder-options','Stupid MFs NFT','See holder benefits and how to sign in with your wallet.')+'</details>')
     let following=false
-    for(const a of panel.querySelectorAll('a'))a.onclick=()=>{
+    const leaving=event=>{
+     const a=event.target.closest('a')
+     if(!a)return
      following=true
      if(a.pathname===location.pathname){location.hash=a.hash;location.reload()}
     }
-    panel.addEventListener('close',()=>{if(!following)location.reload()},{once:true})
+    panel.addEventListener('click',leaving,true)
+    panel.addEventListener('close',()=>{panel.removeEventListener('click',leaving,true);if(!following)location.reload()},{once:true})
     $('#v6free').onclick=()=>panel.close()
+    $('#v6coach').onclick=()=>welcome()
    })
   }
  }
@@ -229,6 +326,7 @@
    menu.querySelector('nav a[href="/career"]').after(entry)
   }
   if(localStorage.getItem(goalKey())==="Play")localStorage.setItem(goalKey(),"Markets")
+  if(localStorage.getItem(goalKey()))coachDone()
   if(initial&&!hub.wallet&&placeholder(hub.me.name)&&!sessionStorage.getItem(setupKey())&&!panel.open&&!menu.open){
    await setupProfile(true)
   }
@@ -255,8 +353,8 @@
   draw('My account','<div class="account-list">'+
    '<h3>Profile &amp; privacy</h3>'+btn('v6edit','Name, username & visibility','soft')+
    link('/profile','Photo, bio & showcase')+link('/wallet','Wallet & sign-in')+
-   '<h3>Membership</h3>'+link('/membership/','My membership & billing')+link('/shift/#bank','MAXI Bucks history')+
-   '<h3>Preferences</h3>'+link('/alerts','Notifications')+btn('v6goal','Personalize my Floor','soft')+
+   '<h3>Membership</h3>'+link('/membership/','My membership & billing')+link('/bucks/','MAXI Bucks marketplace')+link('/shift/#bank','MAXI Bucks history')+
+   '<h3>Preferences</h3>'+link('/alerts','Notifications')+btn('v6goal','MAXI Coach · My goals & daily brief','soft')+
    btn('v6copy','Invite friends · '+hub.count+' accepted','soft')+
    (hub.moderator?'<h3>Moderation</h3>'+btn('v6cases','Past reports','soft')+link('/boiler/?reports=1','Boiler Room reports')+link('/manager','Manager panel'):'')+
    '<div class="account-foot">'+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger')+'</div></div>')
@@ -381,7 +479,7 @@
     else if(g.dataset.wasOpen){g.open=g.dataset.wasOpen==='true';delete g.dataset.wasOpen}
    }
   }
-  const settings=account&&term&&term.split(/\s+/).every(word=>'account settings privacy public private visibility change username name edit handle logout log out sign signout preferences invite friends personalize'.split(' ').some(key=>key.startsWith(word)))
+  const settings=account&&term&&term.split(/\s+/).every(word=>'account settings privacy public private visibility change username name edit handle logout log out sign signout preferences invite friends personalize maxi coach goals brief'.split(' ').some(key=>key.startsWith(word)))
   accountResult.hidden=!settings
   accountResult.textContent=/out/.test(term)?'Account settings · Sign out':'Account settings'
   result.textContent=found||settings?'':'No matches. Try “podcast”, “live” or “billing”.'

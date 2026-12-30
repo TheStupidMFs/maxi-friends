@@ -1,4 +1,4 @@
-import {plans,edit,exportURL} from './daily-plans.js?v=1'
+import {plans,edit,exportURL} from './daily-plans.js?v=week1'
 // My Account runs in the same session and React tree as the Floor.
 import { agenda, dayString, eventFile, notificationPath, stamp, rights } from './account-data.js?v=ticket2'
 
@@ -960,6 +960,16 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
     const teams = useData('/activity/pulse', 60000)
     const identity=useData('/shift/state', 300000)
     const owner=identity.data?.person?.id
+    const [week, setWeek]=state(null)
+    const planner=useAction()
+    const openWeek=()=>planner.run(async()=>{
+      const session=window.MF?.token()
+      if(!owner||!session)throw Error('Sign in to plan your week.')
+      const {active}=await get('/desk/access')
+      const view=active?(await import('./calendar/creator-week.js?v=1')).CreatorWeek:null
+      if(session!==window.MF?.token())throw Error('Account changed. Reopen Calendar.')
+      setWeek({view,session,owner})
+    })
     const [,redraw]=state(0)
     effect(()=>{
       function update(e){
@@ -972,6 +982,11 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
       window.addEventListener('mf-plans',update)
       window.addEventListener('storage',update)
       const add=()=>{
+       if(owner&&location.hash==='#week'){
+        history.replaceState(null,'',location.pathname+location.search)
+        openWeek()
+        return
+       }
        if(owner&&location.hash==='#add'){
         history.replaceState(null,'',location.pathname+location.search)
         edit(owner)
@@ -1064,8 +1079,15 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
         h('div',null,small('MY PLANS'),h('strong',null,selected?new Date(selected+'T12:00').toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}):'Plan your next move')),
         btn('+ Add event',()=>edit(owner,{day:selected}),'mx-yellow',{disabled:!owner}),
         h('div',{className:'dy-kinds'},...['Podcast','Stream','Meetup','Focus'].map(type=>btn(type,()=>edit(owner,{type,day:selected}),'mx-soft',{key:type,disabled:!owner}))),
+        btn([h('span',{key:'label'},planner.busy?'Checking access…':'Plan a creator week'),h('span',{key:'arrow'},icon('next',17))],openWeek,'mx-week-launch',{disabled:!owner||planner.busy,'aria-haspopup':'dialog'}),
         identity.error && feedback(identity),
         small('Private to this browser · Export a plan for offline reminders')),
+      planner.feedback,
+      week&&week.owner===owner&&h(Dialog,{name:'Plan a creator week',close:()=>setWeek(null)},
+        week.view?h(week.view,{React,owner,session:week.session,selected,close:()=>setWeek(null)}):
+          div('week-offer',p('Pick a topic, then schedule prep, recording and follow-up together. Export the week with reminders.'),
+            p('Included with MAXI+ or a verified Stupid MF NFT. You can still add individual events for free.'),
+            link('View membership','/membership/','mx-yellow'))),
       tabs('Calendar view', ['Month','Agenda'], mode, (next)=>{setMode(next);select('')}),
       tabs('Event source', ['All', 'Mine', 'MAXI', 'Teams'], tab, pick),
       div(

@@ -107,7 +107,7 @@ async function career(ctx){
    AND NOT EXISTS(SELECT 1 FROM world_social w WHERE w.state='block' AND ((w.player=c.author AND w.peer=c.recipient) OR (w.peer=c.author AND w.player=c.recipient)))) endorsements,
  (SELECT count(*) FROM sx_task WHERE winner=? AND state='awarded') bounties,
  (SELECT count(*) FROM sx_promo WHERE winner=? AND state='approved') wins`,who,who,who,who,who,id,id,who,id,id,who,who).first()
- if(own||p.earnings)stats.earned=(await q("SELECT coalesce(sum(amount),0) total FROM shift_ledger WHERE owner=? AND amount>0 AND entry NOT LIKE 'refund/%'",who).first()).total
+ if(own||p.earnings)stats.earned=(await q("SELECT coalesce(sum(amount),0) total FROM shift_ledger WHERE owner=? AND amount>0 AND entry NOT LIKE 'refund/%' AND entry NOT LIKE 'gift/in/%'",who).first()).total
  const history=await read(q('SELECT season,points,place FROM sx_finish WHERE person=? ORDER BY season DESC',who))
  const joined=!!await q('SELECT 1 FROM sx_join WHERE person=? AND season=?',who,s.n).first()
  const calls=summary(await read(q('SELECT result,coin,days FROM cm_calls WHERE owner=?',who)))

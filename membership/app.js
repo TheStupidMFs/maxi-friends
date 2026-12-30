@@ -88,16 +88,14 @@ function render(member,balance,award,clockedIn){
    '<a class="plan" href="/profile">Edit name and profile image</a>'+
    '<a class="plan" href="/wallet">Wallet &amp; access</a>'+
    (member.count?'<a class="plan" href="/shift/#membership">Manage Brand Slots</a><a class="plan" href="/markets/#community-watch">Community Watch</a><a class="plan" href="/collection/">The 2,222</a><a class="plan" href="/holder-chat">Holder chat</a>':'')+
-   '<a class="plan" href="/shift/#bank">MAXI Bucks history</a>'+
+   '<a class="plan" href="/bucks/">MAXI Bucks marketplace</a><a class="plan" href="/shift/#bank">MAXI Bucks history</a>'+
    ($('#plus').hidden?'':'<button class="plan" id="view-plus">View MAXI+ and billing</button>')+
    '<p class="note">Card designs follow your verified collection. No subscription is required for holder benefits.</p>')
   if($('#view-plus'))$('#view-plus').onclick=()=>{dialog.close();$('#plus').scrollIntoView({block:'center'})}
  }
  $('#compare').onclick=()=>{
-  modal('Compare tiers','<p>Choose a card to preview its finish.</p>'+
-   tiers.map((t,i)=>'<div class="plan"><button data-tier="'+i+'">'+t.title+(i===active?' (yours)':'')+'</button><span>'+t.range+'<br><small>'+t.finish+' · '+rates[i]+' MAXI Bucks/day</small></span></div>').join('')+
-   '<p class="note">Each verified Stupid MF gives you one Brand Slot. Holders can also nominate Solana tokens in Community Watch. Earn one reward per Pacific day at your highest eligible rate. Rates do not stack.</p>')
-  dialog.querySelectorAll('[data-tier]').forEach(btn=>btn.onclick=()=>{dialog.close();show(+btn.dataset.tier);$('#card').scrollIntoView({block:'center'})})
+  $('#compare-plans').focus({preventScroll:true})
+  $('#compare-plans').scrollIntoView({block:'start'})
  }
  $('#save').onclick=()=>{
   const {src,side}=cardImage()
@@ -129,7 +127,7 @@ function showPlans(){
 }
 function jumpToPlan(){
  if(location.hash==='#holder-options')$('#holder-options').open=true
- if(['#plus','#holder-options','#benefits','#signins'].includes(location.hash))$(location.hash).scrollIntoView({block:'start'})
+ if(['#plus','#compare-plans','#holder-options','#benefits','#signins'].includes(location.hash))$(location.hash).scrollIntoView({block:'start'})
 }
 window.addEventListener('hashchange',jumpToPlan)
 async function start(){

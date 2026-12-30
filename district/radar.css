@@ -1,0 +1,63 @@
+/* Keep paid placements outside the organic results. */
+#desk #network-spotlight:not([hidden]):has([data-maxi-promo]:not([hidden])){margin-top:18px}
+#desk #radar-link{
+ display:flex;align-items:center;gap:14px;padding:15px 19px;
+ border:1.5px solid var(--people-ink);box-shadow:0 2px var(--people-ink);border-radius:16px;
+ background:linear-gradient(105deg,#fff1b5 20%,transparent 85%),var(--people-dots),#ffe883;color:var(--people-ink);
+}
+#desk #radar-link:hover{background:#ffe578}
+#radar-link svg,#radar-link i{flex:none}
+#radar-link i{margin-left:auto}
+#radar-link b{font-size:19px;font-weight:850;letter-spacing:-.035em}
+#radar-link small{font-size:11px;vertical-align:2px;font-weight:800;margin-left:4px;background:var(--people-ink);color:#fff1b5;border-radius:5px;padding:3px 6px}
+#radar-link span span{display:block;font-size:14px;line-height:1.35;margin-top:2px}
+#desk #creator-radar{
+ padding:clamp(16px,3vw,28px);border:1.5px solid var(--people-ink);
+ border-radius:20px;box-shadow:var(--people-print);color:var(--people-ink);
+ background:linear-gradient(120deg,#fff6cf 15%,#fffdf5 60%,transparent),var(--people-dots),#fff4cb;
+}
+#creator-radar fieldset{min-width:0;border:0;padding:0;margin:0}
+#creator-radar legend{padding:0;font-weight:800;font-size:20px;letter-spacing:-.03em}
+#creator-radar .radar-goals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+#creator-radar .radar-goals label{display:flex;margin:0;position:relative}
+#creator-radar .radar-goals input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+#creator-radar .radar-goals span{
+ display:grid;place-items:center;text-align:center;font-size:14px;font-weight:700;line-height:1.25;
+ min-height:44px;width:100%;padding:8px 4px;border:1px solid #b2ad9d;background:white;border-radius:11px
+}
+#creator-radar .radar-goals input:checked+span{background:var(--people-ink);border-color:var(--people-ink);color:white}
+#creator-radar .radar-goals input:focus-visible+span{outline:3px solid #3963cb;outline-offset:2px}
+#creator-radar .radar-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+#creator-radar .radar-fields label{min-width:0;display:grid;gap:7px;margin:0;font-size:14px;font-weight:700}
+#creator-radar .radar-fields input,#creator-radar #radar-run{min-width:0;width:100%;margin:0;border-radius:12px;min-height:48px;font-size:16px;padding:11px 12px}
+#creator-radar .radar-fields input{background:white;border:1px solid #b2ad9d;font-weight:400}
+#creator-radar #radar-run{color:var(--people-ink);background:var(--people-gold);border:1.5px solid;box-shadow:0 2px currentColor;font-weight:800}
+#creator-radar #radar-run:hover{background:#ffce15}
+#creator-radar .radar-examples{display:flex;gap:2px 12px;align-items:center;flex-wrap:wrap;font-size:13px;margin-top:9px}
+#creator-radar .radar-examples button,#creator-radar a,#desk #radar-output a:not(.radar-person){
+ color:#153b99;font-weight:700;text-decoration:underline;text-underline-offset:3px;
+}
+#creator-radar .radar-examples button{padding:6px 0;background:none;border:none;min-height:36px;font-size:13px}
+#desk #creator-radar .radar-detail,#creator-radar .radar-access{font-size:13px;margin:7px 0 0;line-height:1.5}
+#desk #creator-radar .radar-access{border-top:1px solid #18203b30;padding-top:12px;margin-top:13px}
+#desk #radar-output{margin-top:21px}
+#desk .radar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:14px}
+#desk #radar-output .radar-card{
+ padding:19px;gap:11px;background:var(--people-paper);border:var(--people-rule);
+ box-shadow:0 3px #15203b10;border-radius:16px;color:var(--people-ink);font-size:14px
+}
+#desk #radar-output .radar-person{display:flex;align-items:center;gap:11px;line-height:1.2}
+#desk #radar-output .radar-card b{font-size:18px}
+#desk #radar-output .radar-card p{margin:0;color:inherit}
+#desk #radar-output .radar-card footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:auto}
+#radar-output .radar-tags{display:inline-flex;flex-wrap:wrap;gap:4px;max-width:100%}
+#radar-output .radar-tags span{background:#daf2e8;color:#065441;padding:4px 8px;border-radius:8px;font-size:13px;font-weight:650;overflow-wrap:anywhere}
+@media(max-width:720px){
+ #desk #radar-link{padding:13px;gap:10px}
+ #radar-link svg{width:34px;height:34px}
+ #radar-link b{font-size:17px}
+ #radar-link span span{font-size:13px}
+ #creator-radar .radar-goals{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #creator-radar .radar-fields{grid-template-columns:minmax(0,1fr)}
+ #creator-radar .radar-examples{gap:0 10px}
+}

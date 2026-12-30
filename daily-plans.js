@@ -3,19 +3,23 @@ import {dayString,eventFile} from './account-data.js?v=ticket2'
 const kinds=['Podcast','Stream','Meetup','Focus']
 const key=id=>'mf.plans.v1.'+id
 const valid=id=>Number.isSafeInteger(+id)&&+id>0
-export function plans(id){
- if(!valid(id))return []
- try{
-  return (JSON.parse(localStorage.getItem(key(id)))||[]).filter(x=>kinds.includes(x.type)&&typeof x.title==='string'&&Number.isFinite(x.at)&&/^plan-[a-f0-9-]{36}$/.test(x.uid)).sort((a,b)=>a.at-b.at).map(x=>{
+function readPlans(id,strict=false){
+  const raw=JSON.parse(localStorage.getItem(key(id))||'[]')
+  const rows=raw.filter(x=>kinds.includes(x.type)&&typeof x.title==='string'&&Number.isFinite(x.at)&&/^plan-[a-f0-9-]{36}$/.test(x.uid))
+  if(strict&&rows.length!==raw.length)throw Error('Invalid plan')
+  return rows.sort((a,b)=>a.at-b.at).map(x=>{
    const start=new Date(x.at)
    return {...x,source:'Mine',start,key:dayString(start),display:start.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',timeZoneName:'short'})}
   })
- }catch{return []}
+}
+export function plans(id){
+ if(!valid(id))return []
+ try{return readPlans(id)}catch{return []}
 }
 export const when=x=>x.start.toLocaleDateString([],{month:'short',day:'numeric'})+' · '+x.display
 export function file(x){
  const body=eventFile(x)
- return x.rem&&[10,30,60].includes(x.rem)?body.replace('END:VEVENT',['BEGIN:VALARM','TRIGGER:-PT'+x.rem+'M','ACTION:DISPLAY','DESCRIPTION:MAXI Friends event','END:VALARM','END:VEVENT'].join('\r\n')):body
+ return x.rem&&[10,30,60].includes(x.rem)?body.replace(/^END:VEVENT$/m,['BEGIN:VALARM','TRIGGER:-PT'+x.rem+'M','ACTION:DISPLAY','DESCRIPTION:MAXI Friends event','END:VALARM','END:VEVENT'].join('\r\n')):body
 }
 export function exportURL(x){return 'data:text/calendar;charset=utf-8,'+encodeURIComponent(file(x))}
 export function series(date,time,n){
@@ -29,9 +33,25 @@ export function series(date,time,n){
 }
 function save(id,rows,at){
  if(!valid(id))throw Error('Please sign in again.')
- try{localStorage.setItem(key(id),JSON.stringify(rows.map(({uid,title,type,at,rem})=>({uid,title,type,at,rem}))))}
+ try{localStorage.setItem(key(id),JSON.stringify(rows.map(({uid,title,type,at,rem,description})=>({uid,title,type,at,rem,description}))))}
  catch{throw Error('Storage is unavailable. Allow site storage and try again.')}
  window.dispatchEvent(new CustomEvent('mf-plans',{detail:at}))
+}
+// Check the latest local schedule at commit time. Save the whole batch or none of it.
+export function addPlans(id,session,events){
+ if(!valid(id)||!session||session!==window.MF?.token())throw Error('Account changed. Reopen Calendar.')
+ if(!events.length)throw Error('Choose at least one event.')
+ let existing
+ try{existing=readPlans(id,true)}catch{throw Error('Unable to read your saved events. No changes made.')}
+ const taken=new Set(existing.map(x=>x.at))
+ const created=events.map(({title,type,at,rem,description})=>{
+  if(!kinds.includes(type)||!title.trim()||!Number.isFinite(at)||at<=Date.now())throw Error('Choose a future time for each event.')
+  if(taken.has(at))throw Error('Another plan starts on '+new Date(at).toLocaleString()+'. Choose another time.')
+  taken.add(at)
+  return {uid:'plan-'+crypto.randomUUID(),at,type,title,rem,description,start:new Date(at)}
+ })
+ save(id,[...existing,...created],created[0].at)
+ return created
 }
 export function edit(id,{type='Meetup',day,original,title=''}={}){
  const session=window.MF?.token()
@@ -44,6 +64,7 @@ export function edit(id,{type='Meetup',day,original,title=''}={}){
  <div class="dy-row"><strong id="planTitle">${original?'Edit event':'Add event'}</strong><button type="button" aria-label="Close" id="planClose">×</button></div>
  <div class="dy-kinds">${kinds.map(t=>'<button type="button">'+t+'</button>').join('')}</div>
  <label>Title<input required name="subject" maxlength="80" placeholder="Name your event" autocomplete="off"></label>
+ ${original?.description?'<label>Prep notes<textarea name="notes" rows="3" maxlength="500"></textarea></label>':''}
  <div class="dy-two"><label>Day<input required type="date" name="date"></label><label>Start time<input required type="time" name="time"></label></div>
  <div class="dy-chips"><button type="button">Today</button><button type="button">Tomorrow</button><button type="button">Next week</button></div>
  <label>Reminder<select name="rem"><option value="0">Off</option><option value="10">10 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option></select></label>
@@ -59,6 +80,7 @@ export function edit(id,{type='Meetup',day,original,title=''}={}){
  a.date.value=original?dayString(start):day>=a.date.min?day:dayString(start)
  a.time.value=start.toTimeString().slice(0,5)
  a.subject.value=original?.title||title
+ if(a.notes)a.notes.value=original.description
  a.rem.value=original?.rem??10
  const pick=t=>{
   type=t
@@ -84,7 +106,7 @@ export function edit(id,{type='Meetup',day,original,title=''}={}){
     if(!a.subject.value.trim())throw Error('Give the event a title.')
     times=series(a.date.value,a.time.value,Number(a.repeat?.value||1))
     if(keep.some(x=>times.includes(x.at)))throw Error('Another plan starts at that time.')
-    for(const at of times)keep.push({uid:original?.uid||'plan-'+crypto.randomUUID(),at,type,title:a.subject.value.trim(),rem:+a.rem.value})
+    for(const at of times)keep.push({uid:original?.uid||'plan-'+crypto.randomUUID(),at,type,title:a.subject.value.trim(),rem:+a.rem.value,description:a.notes?.value.trim()||undefined})
    }
    save(id,keep,times[0]||0)
    d.close()

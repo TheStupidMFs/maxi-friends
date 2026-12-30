@@ -134,3 +134,21 @@ footer{margin-top:36px}
 #benefits .tiles p{font-size:.92rem}
 
 #membership .metrics>div[hidden]{display:none}
+
+#compare-plans{background:#fff;border:1px solid #d4daea;border-radius:22px;color:#16203c;margin:22px auto;padding:clamp(16px,3vw,30px);scroll-margin-top:92px}
+#compare-plans :is(h2,h3,p){margin:0;line-height:1.3;color:inherit}
+#compare-plans h2{font-size:clamp(25px,4vw,34px);letter-spacing:-.04em}
+#compare-plans h3{font-size:19px;margin-bottom:4px}
+#compare-plans p{font-size:15px;line-height:1.5;color:#43516d;margin:8px 0 14px}
+#compare-plans a{color:#123fbf;font-weight:750;text-decoration:underline;text-underline-offset:3px}
+#compare-plans .plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+#compare-plans article{background:#eff3ff;border-radius:16px;padding:18px;font-size:14px}
+#compare-plans article:nth-child(2){background:#ffe677}
+#compare-plans article:nth-child(3){background:#d2f7e7}
+#compare-plans article p{color:#283659;margin-bottom:0}
+#compare-plans table{width:100%;border-collapse:collapse;font-size:15px}
+#compare-plans caption{text-align:left;font-weight:850;font-size:21px;padding:6px 0}
+#compare-plans :is(th,td){text-align:left;border-bottom:1px solid #dce2ef;padding:10px 4px}
+#compare-plans :is(th,td):last-child{text-align:right;font-weight:850}
+#compare-plans thead{font-size:13px;color:#48536f}
+@media(max-width:740px){#compare-plans .plan-grid{grid-template-columns:1fr}}

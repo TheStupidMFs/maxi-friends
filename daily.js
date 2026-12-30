@@ -1,4 +1,4 @@
-import {plans,edit,check,when} from './daily-plans.js?v=1'
+import {plans,edit,check,when} from './daily-plans.js?v=week1'
 import {coins} from './daily-art.js?v=1'
 
 const $=s=>document.querySelector(s)
@@ -43,7 +43,7 @@ export function start(){
   const stamp=JSON.stringify([data.balance,goal,next,r?.xp,r?.bucks,data.award,data.desk?.theme])
   if(signature===stamp&&(!home||home.firstChild)&&(!box||box.firstChild))return
   signature=stamp
-  const wallet=`<a class="dy-wallet" href="/shift/#${box?'bank':'missions'}">${coins()}<span>MAXI BUCKS</span><b>${data.balance.toLocaleString()}</b>
+  const wallet=`<a class="dy-wallet" href="/bucks/">${coins()}<span>MAXI BUCKS</span><b>${data.balance.toLocaleString()}</b>
    <progress max="${cost||1}" value="${Math.min(cost||1,cost?data.balance:1)}"></progress><strong>${goal}</strong></a>`
   if(home){
    home.innerHTML=wallet+`<div class="dy-row"><a href="/calendar"><b>Calendar</b><span></span></a><button type="button">＋ Add event</button></div>`

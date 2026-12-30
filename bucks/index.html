@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-maxi-area="bucks"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fffaf0"><title>MAXI Bucks · MAXI Friends</title>
+<link rel="icon" href="/assets/maxi.svg">
+<link rel="stylesheet" href="/network.css?v=bell10">
+<link rel="stylesheet" href="/mobile.css?v=coach1">
+<link rel="stylesheet" href="/ui.css?v=clarity1">
+<link rel="stylesheet" href="/design/core.css?v=press1">
+<link rel="stylesheet" href="./market.css?v=one">
+<script src="/account-guard.js?v=6"></script><script defer src="/network.js?v=tools1"></script>
+<script defer src="./market.js?v=one"></script><script defer src="./spotlight.js?v=one"></script>
+</head><body>
+<header class="bar"><a href="/" aria-label="MAXI Friends"><img src="/assets/maxi-wordmark.svg" width="102" alt="MAXI"></a>
+<nav aria-label="Main navigation"><a href="/">Home</a><a href="/markets/">Markets</a><a href="/district/">Network</a><button data-more type="button">Menu</button></nav>
+<a href="/membership/" id="identity">Membership</a></header>
+<div class="live-mobile-nav"></div>
+<main id="bucks-market">
+ <div class="heading"><h1>MAXI Bucks</h1><a href="/shift/#bank">Full history</a></div>
+ <section class="purse" aria-label="My MAXI Bucks">
+  <div><span class="kicker" id="balance-label">Available balance</span><strong id="total" aria-live="polite">…</strong></div>
+  <img src="coins.svg" width="202" height="137" alt="">
+  <div class="actions"><button id="send" disabled>Send Bucks</button><a href="#shop">Spend Bucks</a></div>
+ </section>
+ <p id="feedback" aria-live="polite"></p>
+ <div class="earn"><a href="/clock-in">Clock in</a><span aria-hidden="true">·</span><a href="/shift/#missions">Missions</a><span aria-hidden="true">·</span><a href="/seasons/#tasks">Find bounties</a></div>
+ <aside data-maxi-promo hidden></aside>
+ <div class="heading" id="shop"><h2>Marketplace</h2></div>
+ <div class="offers">
+  <section id="promote" class="feature">
+   <div class="art"><i class="mi mi-watch" aria-hidden="true"></i></div>
+   <div><span class="kicker">Profile promotion</span><h3>Creator spotlight</h3>
+    <p>Put your public profile in the promoted rotation on Network, MAXI HQ and here for 24 hours. Views and follows vary.</p>
+    <p id="live-status" hidden></p>
+    <button id="boost" disabled>Review promotion</button></div>
+  </section>
+  <a href="/seasons/#store" class="offer mint"><i class="mi mi-person" aria-hidden="true"></i><h3>Profile store</h3><p>Collect badges and customize your nameplate.</p><strong>From 35 Bucks</strong></a>
+  <a href="/shift/#bank" class="offer peach"><i class="mi mi-wallet" aria-hidden="true"></i><h3>Card finishes</h3><p>Choose a new look for your MAXI ID.</p><strong>From 25 Bucks</strong></a>
+  <a href="/seasons/#tasks" class="offer sky"><i class="mi mi-spark" aria-hidden="true"></i><h3>Post a bounty</h3><p>Offer a reward for a creative challenge.</p><strong>5–500 Bucks</strong></a>
+ </div>
+ <section id="receipts" hidden><div class="heading"><h2>Recent gifts</h2><button id="refresh">Refresh</button></div><div id="history"></div></section>
+ <details><summary>How MAXI Bucks work</summary>
+  <p>MAXI+ and verified Stupid MF holders earn Bucks at clock-in and through eligible activity. Anyone with a public profile and username can receive gifts. Check your membership for your rate.</p>
+  <p>Send up to 100 Bucks per Pacific day, once per recipient. Your gift limit comes from your clock-ins, eligible activity and referrals, minus earlier gifts sent. Received Bucks can be spent here but don't increase your gift limit.</p>
+  <p>Gifts are final. Only the two members see the gift in their history. MAXI Bucks have no cash value. There are no withdrawals or promised token conversions.</p>
+  <a href="/membership/#compare-plans">Compare membership benefits</a>
+ </details>
+</main>
+<dialog id="review" aria-labelledby="title"><div class="heading"><h2 id="title">Review</h2><button id="close" aria-label="Close">×</button></div>
+<div id="step"></div><p id="notice" role="alert"></p></dialog>
+</body></html>

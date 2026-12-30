@@ -35,7 +35,7 @@ function art(item){
 }
 export function store(d,s){
  const items=d.catalogue.filter(i=>!i.until||i.until>=s.today||d.owned.includes(i.key))
- return '<div class="shopHead"><div><small>Virtual rewards · No transfers or cash value</small><h2>MAXI Store</h2><p>Your collection is saved. You can still claim earned rewards.</p></div><div class="inline">'+a('/seasons/#store','Profile store')+a('#bank','MAXI ID')+'</div></div>'+
+ return '<div class="shopHead"><div><small>Virtual rewards · No cash value</small><h2>MAXI Store</h2><p>Your collection is saved. You can still claim earned rewards.</p></div><div class="inline">'+a('/bucks/','Send & spend Bucks')+a('/seasons/#store','Profile store')+a('#bank','MAXI ID')+'</div></div>'+
  ['Wardrobe','Office & storefront','Mission rewards'].map((t,j)=>'<h3>'+t+'</h3><div class="rack">'+items.filter(i=>!i.cost?j===2:['head','feet','neck'].includes(i.slot)?j===0:j===1).map(i=>{
   const on=d.equipped[i.slot]===i.key,owned=d.owned.includes(i.key),can=owned||s.active&&(i.cost?i.cost<=d.balance:d.rewards.includes(i.key))
   return '<article class="pane">'+art(i)+'<small>'+type[i.slot]+'</small><h3>'+e(i.name)+'</h3><p>'+e(i.info)+(i.until?' · Through '+i.until+' PT':'')+'</p><button class="btn" data-item="'+i.key+'" data-cost="'+i.cost+'" data-action="'+(on?'remove':owned?'equip':'buy')+'" '+(can?'':'disabled')+'>'+ (on?'Remove':owned?'Equip':!s.active?'Clock in first':i.cost?(can?'Buy · ':'')+i.cost+' MB':can?'Claim':'Locked')+'</button></article>'

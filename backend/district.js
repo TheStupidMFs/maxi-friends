@@ -1,4 +1,5 @@
 import {roles} from './network-roles.js'
+import {creatorScan} from './creator-scan.js'
 import {visible as unblocked} from './floor-policy.js'
 import {showcase} from './showcase.js'
 import {worn} from './hq.js'
@@ -99,6 +100,13 @@ export async function district(req,url,env,cors,h){
   return ok({events,week,cup})
  }
  const session=get&&!req.headers?.get('Authorization')?null:await h.requireSession(req,env),id=Number(session?.employee_id||0)
+ if(path==='scan'){
+  if(req.method!=='POST')fail(405,'Submit a creator search.')
+  if(!id)fail(401,'Sign in to scan Network.')
+  await h.securityRateLimit(req,env,'district-scan-'+id,6,60)
+  const result=await creatorScan({env,h,session,rows,body:await h.readJson(req,1024)})
+  return h.json({success:true,...result},200,{...cors,'Cache-Control':'private, no-store'})
+ }
  const blocked=(a,b)=>first("SELECT 1 FROM world_social WHERE state='block' AND ((player=? AND peer=?) OR (player=? AND peer=?))",a,b,b,a)
  if(path==='showcase')return showcase({req,env,h,id,get,param,first,query,rows,blocked,ok})
  if(path==='browse'&&get){
