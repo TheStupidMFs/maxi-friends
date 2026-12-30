@@ -112,7 +112,9 @@
   $('feedback').textContent='Sign in to see your balance and send a gift.'
   send.disabled=boost.disabled=false
   send.textContent='Sign in'
-  boost.textContent='Sign in · 75 Bucks for 24h'
+  $('live-status').hidden=false
+  $('live-status').textContent='75 MAXI Bucks for 24 hours'
+  boost.textContent='Sign in to promote'
   send.onclick=boost.onclick=login
  }
 })()
