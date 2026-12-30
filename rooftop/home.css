@@ -1,4 +1,4 @@
-/* Guest rooftop, scoped to the public Floor. */
+/* Shared rooftop for guests and members on the Floor. */
 @font-face{font-family:RoofGrotesk;src:url('/maximalist/SpaceGrotesk_700Bold.ttf') format('truetype');font-weight:700;font-display:swap}
 .floor-main .bell .roof-home{--ink:#141b38;--blue:#2344c4;--gold:#ffdb3e;color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;container-type:inline-size;width:100%;min-width:0}
 .bell .roof-home *{box-sizing:border-box}
@@ -52,7 +52,7 @@
 .bell .roof-home .roof-shuffle{width:40px;flex:none;border-radius:11px}
 .bell .roof-home .roof-shuffle:hover{background:#fff6}
 .bell .roof-home .roof-shuffle svg{width:20px;height:20px;stroke-width:2.2}
-.bell:has(.roof-home) .lf-now:not(:has(.lf-badges :not([hidden]))){display:none}
+.bell:has(.roof-home):not(:has(.roof-member)) .lf-now:not(:has(.lf-badges :not([hidden]))){display:none}
 .bell:has(.roof-home) #maxi-intro a{display:inline;min-height:0;font:inherit}
 .floor-main:has(.roof-home) .maxi-live-stage--empty{display:none!important}
 body .floor-main .bell:has(.roof-home) .floor-extras>summary{min-height:42px;padding-inline:16px}
@@ -129,3 +129,72 @@ dialog.mx-dialog:is(.roof-activity,.roof-people){width:min(92%,430px);padding:20
 .mx-dialog.roof-activity .mf-warm[data-outcome] h2{font:600 1rem/1.4 Inter,system-ui,sans-serif;letter-spacing:0}
 .mx-dialog.roof-activity .mf-warm h2 strong{display:block;font-size:1.45rem;margin-bottom:5px}
 .mx-dialog.roof-activity .warm-picks svg{width:18px;fill:currentColor;stroke:none}
+
+/* Member tools live under the shared rooftop. The daily module adds the
+   wallet and calendar after the shift when account data is available. */
+.floor-main .bell .roof-member{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
+ padding:10px clamp(12px,3.7cqw,28px) 12px;align-items:stretch;
+}
+.floor-main .bell .roof-member>*{min-width:0}
+.floor-main .bell .roof-member .bell-panel{grid-column:1/-1;border-radius:14px}
+html[data-maxi-area="floor"] body .floor-main .bell .roof-member .bell-face.roof-shift{
+ display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;
+ background:linear-gradient(115deg,#fff9e9,#fff1c5)!important;
+ color:#141b38;margin:0;padding:14px 16px!important;border-width:1.5px 1.5px 3px;
+ border-radius:16px;box-shadow:none
+}
+html[data-maxi-area="floor"] body .floor-main .bell .roof-member .bell-face.roof-shift.lf-win{
+ background:linear-gradient(115deg,#fff6cf,#ffdf68)!important
+}
+html[data-maxi-area="floor"] body .floor-main .bell .roof-member .bell-face.roof-shift:before{width:44%;opacity:.32}
+html[data-maxi-area="floor"] body .floor-main .bell .roof-member .roof-shift h2{
+ font:700 clamp(1.55rem,4.8cqw,2rem)/1.06 RoofGrotesk,Inter,system-ui,sans-serif;
+ margin:0;letter-spacing:-.055em;overflow-wrap:anywhere
+}
+.floor-main .bell .roof-member .roof-shift p{font:600 .825rem/1.35 Inter,system-ui,sans-serif;margin:0;color:#283354}
+html[data-maxi-area="floor"] body .floor-main .bell .roof-member .roof-shift .punch-meta{
+ gap:6px 9px;font-size:.69rem;letter-spacing:.03em;line-height:1.5
+}
+html[data-maxi-area="floor"] body .floor-main .bell .roof-member .roof-shift .punch-meta time{padding-left:9px}
+.roof-shift .roof-pt{margin-left:auto;letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-maxi-area="floor"] body .floor-main .bell .roof-member .bell-face.roof-shift .bell-actions{
+ display:flex;gap:4px;flex-wrap:wrap;align-items:stretch;justify-content:start;
+ margin:5px 0 0;max-width:none;padding:0;border:0
+}
+html[data-maxi-area="floor"] body .floor-main .bell .roof-member .bell-face.roof-shift .bell-actions :is(a,button){
+ display:inline-flex;justify-content:center;align-items:center;min-height:42px;flex:1 1 auto;
+ text-align:center;font-size:.81rem;line-height:1.15;padding:6px;
+}
+html[data-maxi-area="floor"] body .floor-main .bell .roof-member .bell-face.roof-shift .bell-actions :is(.tf-mission-link,[data-bell=punch]){
+ background:#151d39;color:#fff!important;order:-1;padding:8px 11px
+}
+html[data-maxi-area="floor"] body .floor-main .bell .roof-member .bell-face.roof-shift .bell-actions :is(button,a):hover{box-shadow:inset 0 0 0 2px #35478b}
+html[data-maxi-area="floor"] body .floor-main .bell .roof-member .bell-face.roof-shift .bell-actions button[aria-expanded=true]{background:#fff}
+html[data-maxi-area="floor"] body .floor-main .bell .roof-member .dy-today{padding:0;background:none;gap:4px;grid-template-rows:1fr auto}
+html[data-maxi-area] body .bell .roof-member .dy-today a.dy-wallet{align-content:center;padding:10px 14px;gap:3px}
+html[data-maxi-area] body .bell .roof-member .dy-wallet b{font-size:1.75rem}
+html[data-maxi-area] body .bell .roof-member .dy-wallet strong{font-size:.755rem}
+html[data-maxi-area] body .bell .roof-member .dy-wallet progress{height:6px;margin:1px 0;min-width:0}
+html[data-maxi-area] body .bell .roof-member .dy-row{gap:4px;padding-block:0}
+html[data-maxi-area] body .bell .roof-member .dy-row button{font-size:.8rem;padding:8px}
+@container timecard (min-width:680px){
+ .floor-main .bell .roof-member:has(.dy-today){grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);gap:12px}
+}
+@container timecard (max-width:679px){
+ html[data-maxi-area="floor"] body .floor-main .bell .roof-member .bell-face.roof-shift{
+  padding:11px 12px!important;gap:4px
+ }
+ body .floor-main .bell .roof-member .dy-today{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto;gap:10px}
+ html[data-maxi-area] body .bell .roof-member .dy-row{display:grid;grid-template-columns:minmax(0,1fr);align-content:center}
+ html[data-maxi-area] body .bell .roof-member .dy-row a{padding-left:32px;background-size:26px}
+ html[data-maxi-area] body .bell .roof-member .dy-row a span{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ html[data-maxi-area] body .bell .roof-member .dy-row button{min-height:42px}
+ html[data-maxi-area] body .bell .roof-member .dy-wallet .coins{top:12%;height:48%;width:27%}
+ html[data-maxi-area] body .bell .roof-member .dy-wallet span{font-size:.65rem;letter-spacing:.05em}
+ html[data-maxi-area] body .bell .roof-member .dy-today a.dy-wallet{padding:10px}
+}
+@container timecard (max-width:375px){
+ html[data-maxi-area="floor"] body .floor-main .bell .roof-member .bell-face.roof-shift .bell-actions :is(a,button){font-size:.75rem;padding-inline:4px}
+ html[data-maxi-area="floor"] body .floor-main .bell .roof-member .roof-shift .punch-meta{font-size:.625rem;gap:5px}
+}

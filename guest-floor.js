@@ -109,12 +109,13 @@ const cards=[
  ['Market pick','SOL or BTC?','Pick','coin'],
  ['Team challenge','Team scores','View','cup']
 ]
-export function setupGuest(host){
+export function setupRooftop(host,identity,memberId){
  const root=host.querySelector('.roof-home'),scene=root.querySelector('.roof-scene')
  const feature=root.querySelector('.roof-feature'),skyButtons=root.querySelectorAll('[data-sky]')
  let mode,manual=false,activity,choice='',art,creators,latest=[],disposed=false
- const active=()=>!disposed&&root.isConnected&&location.pathname==='/'
- try{choice=sessionStorage.getItem('maxi.rooftop.pick')||''}catch{}
+ const active=()=>!disposed&&root.isConnected&&location.pathname==='/'&&window.MF.token()===identity
+ const pickKey=!identity?'maxi.rooftop.pick':Number.isSafeInteger(memberId)?'maxi.rooftop.pick.'+memberId:null
+ try{if(pickKey)choice=sessionStorage.getItem(pickKey)||''}catch{}
  if(!Object.hasOwn(markets,choice))choice=''
  function highlight(){
   const [label,title,action,spot]=cards[activity]
@@ -135,7 +136,7 @@ export function setupGuest(host){
   art?.paint(n)
  }
  function timeCheck(){
-  if(!root.isConnected)return dispose()
+  if(!active())return dispose()
   if(manual||document.hidden)return
   const local=period(new Date().getHours())
   if(local!==mode)changeSky(local)
@@ -144,7 +145,7 @@ export function setupGuest(host){
   if(activity===0)quickPlay()
   else if(activity===1)chooseMarket(choice,value=>{
    choice=value
-   try{sessionStorage.setItem('maxi.rooftop.pick',value)}catch{}
+   try{if(active()&&pickKey)sessionStorage.setItem(pickKey,value)}catch{}
    highlight()
   })
   else scores()
@@ -163,10 +164,10 @@ export function setupGuest(host){
  }
  const find=root.querySelector('.roof-match')
  find.onclick=()=>location.assign('/district/#people')
- import('./rooftop-people.js?v=1').then(({setupPeople})=>{
+ import('./rooftop-people.js?v=2').then(({setupPeople})=>{
   if(!active())return
   find.onclick=null
-  creators=setupPeople(host)
+  creators=setupPeople(host,identity,memberId)
   creators(latest)
  }).catch(()=>{find.onclick=()=>location.assign('/district/#people')})
  changeSky(period(new Date().getHours()))

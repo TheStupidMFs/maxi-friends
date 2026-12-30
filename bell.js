@@ -1,4 +1,4 @@
-import {guestWelcome,setupGuest} from './guest-floor.js?v=roof1'
+import {guestWelcome as rooftopWelcome,setupRooftop} from './guest-floor.js?v=roof2'
 import {clock as floorClock} from './moments/living.js'
 import {mission} from './moments/discovery.js'
 import {offerShift, markClockedIn} from './opening-shift.js?v=1'
@@ -106,13 +106,17 @@ async function loadPanel(el,mode){
  }
 }
 // The recorder shows the current Pacific time, independently of attendance.
+const pacificTime=()=>pt({hour:'numeric',minute:'2-digit',hour12:true})
 function timeDisplay(){
- const time=pt({hour:'numeric',minute:'2-digit',hour12:true})
+ const time=pacificTime()
  const [digits,period]=time.split(/\s+/)
  return '<b>'+e(digits)+'</b><span>'+e(period)+'<br>PT</span>'
 }
 function updateTime(){
- if(!document.hidden)for(const clock of document.querySelectorAll('.bell .punch-display,.opening-shift .punch-display'))clock.innerHTML=timeDisplay()
+ if(document.hidden)return
+ for(const clock of document.querySelectorAll('.opening-shift .punch-display'))clock.innerHTML=timeDisplay()
+ const local=$('.bell .roof-pt')
+ if(local)local.textContent=pacificTime()+' PT'
 }
 function scheduleTime(){
  setTimeout(()=>{updateTime();scheduleTime()},60000-Date.now()%60000)
@@ -153,9 +157,9 @@ function recorder(active){
  <circle cx="184" cy="197" r="2" fill="white" stroke="none"/>
  </svg><div class="punch-display">${timeDisplay()}</div></div>`
 }
-let closeGuest
+let closeRooftop
 function render(el){
- closeGuest?.()
+ closeRooftop?.()
  const active=!!(state?.active&&state.today===day())
  const name=state?.person?.name?.trim().split(/\s+/)[0]
  const role=focus?.role==='Builder'?['My pitches','/boiler/?mine=1']:roles[focus?.role]
@@ -168,15 +172,15 @@ function render(el){
  const topic=focus?.topic&&focus.topic!=='All'?'?topic='+encodeURIComponent(focus.topic):''
  el.dataset.view=''
  el.classList.remove('bell-rung')
- const face=!identity?guestWelcome:`<div class="bell-face ${milestone?'lf-win ':''}${active?'on-shift':''}">
- ${recorder(active)}
- <div class="bell-copy">
- <div class="punch-meta">${active?'<strong role="status"><i></i> '+(milestone?'Streak milestone':'Clocked in')+'</strong>':'<strong>MAXI TIME CLOCK</strong>'}<time datetime="${day()}">${e(date)}</time></div>
+ // Keep the same scene and creator controls before and after sign-in.
+ const tools=identity?`<section class="roof-member" aria-label="My shift">
+ <div class="bell-face roof-shift ${milestone?'lf-win ':''}${active?'on-shift':''}">
+ <div class="punch-meta">${active?'<strong role="status"><i></i> '+(milestone?'Streak milestone':'Clocked in')+'</strong>':'<strong>MAXI time clock</strong>'}<time datetime="${day()}">${e(date)}</time><span class="roof-pt">${e(pacificTime())} PT</span></div>
  <h2>${e(title)}</h2><p>${e(caption)}</p>
- <div class="bell-actions"><button class="bell-button" data-bell="${active?'brief':'punch'}" ${active?'aria-expanded="false" aria-controls="daily-panel"':''}>${cta}<span aria-hidden="true"><i aria-hidden="true" class="mi mi-${active?'down':'forward'}"></i></span></button>
- ${active?'<button data-bell="close" aria-controls="daily-panel" aria-expanded="false">Shift notes</button>':'<a href="/shift/#bank">My timecard</a>'}</div></div></div>`
- el.innerHTML=face+`
- <div class="bell-panel" id="daily-panel" hidden></div>
+ <div class="bell-actions"><button type="button" class="bell-button" data-bell="${active?'brief':'punch'}" ${active?'aria-expanded="false" aria-controls="daily-panel"':''}>${cta}</button>
+ ${active?'<button type="button" data-bell="close" aria-controls="daily-panel" aria-expanded="false">Shift notes</button>':'<a href="/shift/#bank">My timecard</a>'}</div></div>
+ <div class="bell-panel" id="daily-panel" hidden></div></section>`:''
+ el.innerHTML=rooftopWelcome+tools+`
  <details class="floor-extras"><summary>Explore the Floor <span>Ideas &amp; activity</span></summary>
  ${launch()}
  <div class="bell-line"><a class="boiler-link" href="/boiler/${topic}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ec3826" d="M10 1c1 7-7 8-7 15a9 9 0 0 0 18 0c0-5-3-8-4-9 0 2-1 3-2 4 0-4-1-8-5-10Z"/><path fill="#ffda32" d="M12 11c0 3-4 4-4 8a4 4 0 0 0 8 0c0-3-2-5-4-8Z"/></svg>Boiler Room</a>
@@ -184,13 +188,10 @@ function render(el){
  ${role?'<a class="bell-short" href="'+role[1]+'">'+role[0]+'</a>':''}
  ${identity?'<button title="Personalize the Floor" aria-label="Personalize the Floor" data-bell="prefs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>':''}</div></details>`
  const extras=el.querySelector('.floor-extras')
- let creators
- if(!identity){
-  const guest=setupGuest(el)
-  closeGuest=guest.dispose
-  creators=guest.update
-  if(about&&location.pathname==='/')extras.append(about)
- }
+ const roof=setupRooftop(el,identity,state?.person?.id)
+ closeRooftop=roof.dispose
+ const creators=roof.update
+ if(!identity&&about&&location.pathname==='/')extras.append(about)
  try{extras.open=sessionStorage.getItem('mf.floor.extras')==='open'}catch{}
  extras.ontoggle=()=>{try{sessionStorage.setItem('mf.floor.extras',extras.open?'open':'closed')}catch{}}
  mountPulse(extras)
@@ -289,7 +290,7 @@ async function init(el){
 }
 const about=document.getElementById('maxi-intro')
 function mount(){
- if(closeGuest&&!$('.floor-main .roof-home')){closeGuest();closeGuest=null}
+ if(closeRooftop&&!$('.floor-main .roof-home')){closeRooftop();closeRooftop=null}
  const floor=$('.floor-main')
  if(floor&&snapshot)move()
  if(!floor||location.pathname!=='/')$('.opening-shift[open]')?.close()

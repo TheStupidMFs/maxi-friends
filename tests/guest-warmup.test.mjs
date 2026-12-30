@@ -31,7 +31,7 @@ test('The guest welcome lets visitors play without an account or a ranked submis
  }finally{delete globalThis.document;delete globalThis.sessionStorage}
 })
 
-import {collectCrew} from '../rooftop-people.js'
+import {collectCrew,visibleCrew} from '../rooftop-people.js'
 import {period} from '../rooftop/panorama.js'
 
 test('The rooftop follows the visitor’s morning, afternoon and night',()=>{
@@ -55,4 +55,22 @@ test('The crew filters combine public posts and profiles once per creator',()=>{
  assert.equal(crew[0].avatar,undefined)
  assert.deepEqual([...crew[1].topics],['Podcasts'])
  assert.match(crew[1].avatar,/^https:.*employeeId=2$/)
+})
+
+test('Signed-in discovery respects the viewer’s feed and only enriches eligible authors',()=>{
+ const posts=[
+  {employeeId:7,author:'Me',body:'Gaming'},
+  {employeeId:8,author:'Also me',mine:true},
+  {employeeId:9,author:'Team',teamId:3},
+  {employeeId:10,author:'Hidden',visibility:'private'},
+  {employeeId:11,author:'Author',body:'Charts',visibility:'public'},
+  {employeeId:11,author:'Author',body:'Streaming',teamId:3},
+  {employeeId:12,author:'Another',body:'Live'},
+ ]
+ const directory=[7,8,9,10,11,13].map(id=>({id,name:'Person '+id,headline:'Podcast host'}))
+ const crew=visibleCrew(posts,directory,7)
+ assert.deepEqual(crew.map(p=>p.id),[11,12])
+ assert.deepEqual([...crew[0].topics],['Markets','Podcasts'])
+ assert.deepEqual([...crew[1].topics],['Streaming'])
+ assert.deepEqual(visibleCrew([],directory,7),[])
 })

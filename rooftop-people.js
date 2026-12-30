@@ -56,7 +56,15 @@ function creatorLink(person,src,compact){
  return a
 }
 
-export function setupPeople(host){
+// A signed-in feed can include the viewer's own posts and team-only posts.
+// Enrich only authors the current account can see in the public portion of its feed.
+export function visibleCrew(posts,people,memberId){
+ const eligible=posts.filter(p=>!p.mine&&p.employeeId!==memberId&&!p.teamId&&!p.team&&!p.private&&(!p.visibility||p.visibility==='public'))
+ const authors=new Set(eligible.map(p=>p.employeeId))
+ return collectCrew(eligible,people.filter(p=>authors.has(p.id)))
+}
+
+export function setupPeople(host,identity,memberId){
  const floor=host.closest('.floor-main'),section=host.querySelector('.roof-crew')
  const label=section.querySelector('.roof-crew-label'),all=section.querySelector('.roof-all')
  const faces=section.querySelector('.roof-faces'),match=host.querySelector('.roof-match')
@@ -64,9 +72,10 @@ export function setupPeople(host){
  status.setAttribute('role','status')
  section.append(status)
  let posts=[],people=[],crew=[],topic='',directory,active,search,frame=0,disposed=false
- const live=()=>!disposed&&section.isConnected&&location.pathname==='/'&&!window.MF.token()
+ const live=()=>!disposed&&section.isConnected&&location.pathname==='/'&&window.MF.token()===identity
  const avatars=new Map()
  function roster(){
+  if(!live())return dispose()
   const d=popup('Meet the crew')
   const input=node('input'),list=node('div','roof-list'),more=node('a','roof-reset','Explore Network')
   input.type='search';input.placeholder='Search names or interests'
@@ -94,6 +103,7 @@ export function setupPeople(host){
   return active
  }
  function choose(){
+  if(!live())return dispose()
   const d=popup('Find my people')
   const panel=node('div','roof-interests')
   for(const [name,,icon] of topics){
@@ -132,7 +142,7 @@ export function setupPeople(host){
   // Only narrow the loaded feed if the selection has results. Leave the app's
   // own tab selection, sorting, post visibility and event handlers intact.
   for(const card of cards)card.toggleAttribute('data-roof-skip',!!matches.size&&!matches.has(card))
-  crew=collectCrew(posts,people)
+  crew=identity?visibleCrew(posts,people,memberId):collectCrew(posts,people)
   const shown=crew.filter(p=>!topic||p.topics.has(topic)).slice(0,12)
   const stamp=JSON.stringify(shown.map(p=>[p.id,p.name,avatars.get(p.id)||p.avatar]))
   if(stamp!==last&&!faces.matches(':focus-within')){
@@ -167,6 +177,8 @@ export function setupPeople(host){
   floor.removeEventListener('change',schedule)
   for(const card of floor.querySelectorAll('[data-roof-skip]'))card.removeAttribute('data-roof-skip')
   match.onclick=all.onclick=null
+  faces.replaceChildren()
+  section.hidden=true
   active?.close()
  }
  match.onclick=choose
