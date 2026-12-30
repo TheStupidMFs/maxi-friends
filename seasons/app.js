@@ -1,6 +1,6 @@
 import '../moments/events.js'
 import {$,api,token,login,btn,e,link,sign,intro} from './ui.js'
-import * as views from './views.js?v=tools1'
+import * as views from './views.js?v=back2'
 import {invite} from './invite.js'
 import {card,identity} from '../moments/cards.js?v=clear1'
 import {cosmetics,medals} from './rules.js'
@@ -90,6 +90,7 @@ async function route(keep=false){
 const warnings={
  join:'Join this season with your public profile? Your score will include eligible activity since day one.',
  leave:'Remove yourself from the current season standings?',
+ back:'Reserve 10 MAXI Bucks? The host picks one winner who gets the full pool. You can no longer enter. You get your 10 Bucks back if canceled or no winner is chosen.',
  cancel:'Cancel this bounty and return the reserved Bucks?',
  award:'Award this submission the full bounty? This is final.',
  choose:'Make this entry public as the winner? This is final.',
@@ -118,6 +119,7 @@ async function action(el,kind,arg,fields={}){
  if(kind==='forget')body.address=arg
  if(path==='store')body.item=arg
  if(path==='audio')body.room=arg
+ if(path==='tasks'&&kind==='back')Object.assign(body,{amount:10,confirm:true})
  if(path==='tasks'&&arg)body.task=target
  if(path==='sponsors'&&arg)body.promo=+target
  if(peer)body.peer=+peer
@@ -143,7 +145,7 @@ async function action(el,kind,arg,fields={}){
    }
    return
   }
-  message(({join:'You’re in!',award:'Bounty awarded',buy:'Purchased and equipped',submit:'Work sent',speak:'Argument posted',propose:'Submitted for review',follow:'Address followed',enter:'Entry submitted'})[kind]||'Saved')
+  message(({join:'You’re in!',back:'10 Bucks added to the prize',award:'Bounty awarded',buy:'Purchased and equipped',submit:'Work sent',speak:'Argument posted',propose:'Submitted for review',follow:'Address followed',enter:'Entry submitted'})[kind]||'Saved')
   if(path==='wallets')await details(n)
   else await route(true)
  }catch(err){

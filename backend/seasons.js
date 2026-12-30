@@ -33,6 +33,8 @@ export async function setup(db,h){
    db.prepare('CREATE INDEX IF NOT EXISTS sx_end ON sx_task(state,due)'),
    db.prepare('CREATE INDEX IF NOT EXISTS sx_seen ON sx_visit(person,stamp)')]))
  }
+ // Existing seasons also need the co-funding table. Zero marks an opt-in by the host.
+ await db.prepare('CREATE TABLE IF NOT EXISTS sx_boost(task TEXT,person INTEGER,amount INTEGER,receipt TEXT UNIQUE,PRIMARY KEY(task,person))').run()
  await db.prepare('CREATE TABLE IF NOT EXISTS sx_display(person INTEGER PRIMARY KEY,items TEXT)').run()
  installed.add(db)
 }

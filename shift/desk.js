@@ -84,7 +84,10 @@ function bank(desk){
  const receipt=entry=>{
   const [kind,item]=entry.split('/')
   if(kind==='gift')return item==='in'?'Gift received':'Gift sent'
-  if(kind==='spotlight')return 'Creator spotlight · 24 hours'
+  if(kind==='spotlight')return 'Promoted placement · 24 hours'
+  if(kind==='back')return 'Community challenge contribution'
+  if(kind==='purchase')return 'Marketplace purchase'
+  if(kind==='sale')return 'Creator sale'
   if(kind==='activity')return 'Activity · '+entry.split('/').slice(2).join(' ').replaceAll('_',' ')
   if(kind==='closet')return cosmetics.find(c=>c.key===item)?.title||'Profile design'
   if(kind==='item')return desk.catalogue.find(c=>c.key===item)?.name||'Store item'

@@ -1,6 +1,6 @@
 // Loaded on demand after the same member check as Desk. Topics and times stay in this browser.
 import {dayString} from '../account-data.js?v=ticket2'
-import {addPlans, file, series} from '../daily-plans.js?v=week1'
+import {addPlans, file, series} from '../daily-plans.js?v=plan2'
 
 const templates = {
   Stream: [
@@ -29,7 +29,7 @@ const daysFrom = (day,n) => {
 }
 export function buildWeek({kind,topic,first,slots,weeks,rem}){
   const steps=templates[kind]
-  if(!steps||![1,4].includes(weeks)||![0,10,30,60].includes(rem)||slots.length!==steps.length)throw Error('Check your plan settings.')
+  if(!steps||![1,2,3,4].includes(weeks)||![0,10,30,60].includes(rem)||slots.length!==steps.length)throw Error('Check your plan settings.')
   if(!topic.trim()||topic.length>48)throw Error('Add a short topic for this week.')
   if(!/^\d{4}-\d\d-\d\d$/.test(first)||daysFrom(first,0)!==first)throw Error('Choose a valid start date.')
   const events=[]
@@ -102,7 +102,7 @@ export function CreatorWeek({React,owner,session,selected,close}){
     label('Topic or series',h('input',{required:true,value:topic,maxLength:48,placeholder:'Solana community spotlight',onChange:e=>setTopic(e.target.value)})),
     h('div',{className:'mx-week-pair'},
       label('Start date',h('input',{type:'date',required:true,value:first,min:today,max:'9999-11-30',onChange:e=>setFirst(e.target.value)})),
-      label('Schedule',options('Schedule',weeks,v=>setWeeks(+v),[[1,'One week'],[4,'Four weeks']]))),
+      label('Schedule',options('Schedule',weeks,v=>setWeeks(+v),[[1,'One week'],[2,'Two weeks'],[3,'Three weeks'],[4,'Four weeks']]))),
     h('small',null,'Local time · '+zone),
     templates[kind].map(([,name],i)=>{
       const slot=slots[i]

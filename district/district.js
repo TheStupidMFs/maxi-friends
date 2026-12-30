@@ -1,6 +1,6 @@
 import {opening as job,board,enableBoard} from './board.js?v=1'
 import {activity,matchReason,statusList,projectFeed} from './feed.js?v=1'
-import {creatorRadar} from './radar.js?v=1'
+import {creatorRadar,previewMatches} from './radar.js?v=matches2'
 const {api,login,token,esc:e}=window.MF
 const $=id=>document.getElementById(id),root=$('results'),dialog=$('pitch')
 const account=token(),get=(path,data)=>api('/district/'+path,data)
@@ -12,6 +12,7 @@ const pitch=(id,name)=>id===mine?.id?'':'<button class="btn" data-action="pitch"
 const profile=id=>btn('/people/'+id,'Profile')
 let mine,revision=0,q='',filter='',subject,toast,d,offset=0,tab='home'
 const routes={
+ matches:['My matches','Get a personal shortlist of people and open opportunities when you visit Network.'],
  scan:['Creator Radar','Find people and openings that fit your next project.'],
  people:['Meet people','Find someone you want to know. Open their profile or send a handshake.'],
  jobs:['Opportunities','Find a role, offer your services or recruit a teammate.'],
@@ -229,9 +230,11 @@ async function load(){
  $('start').append($('introductions'))
  $('introductions').replaceChildren()
  $('welcome').hidden=tab!=='home'
- $('radar-link').hidden=!['home','people','jobs','talent'].includes(tab)
+ $('radar-tools').hidden=!['home','people','jobs','talent'].includes(tab)
+ $('match-label').textContent='My matches'
+ $('match-context').textContent='Save a search for your personal digest.'
  $('network-spotlight').hidden=tab!=='home'
- const section=({projects:'projects',space:'projects',build:'projects',jobs:'jobs',talent:'people',people:'people',scan:'people'})[tab]||'home'
+ const section=({projects:'projects',space:'projects',build:'projects',jobs:'jobs',matches:'jobs',talent:'people',people:'people',scan:'people'})[tab]||'home'
  for(const a of $('net-tabs').children){
   if(a.hash==='#'+section)a.setAttribute('aria-current','page')
   else a.removeAttribute('aria-current')
@@ -247,7 +250,12 @@ async function load(){
  root.setAttribute('aria-busy','true')
  try{
   if(key==='events'){location.replace('/calendar');return}
-  if(tab==='scan')return creatorRadar({root,account,face,pitch})
+  if(tab==='scan'||tab==='matches'){
+   const digest=tab==='matches'
+   const owner=digest&&account?mine?.id||(await get('me?view=matches')).id:null
+   if(v===revision&&account===token())return creatorRadar({root,account,face,pitch,digest,owner})
+   return
+  }
   const privateView=['space','projects'].includes(tab)
   if(!account&&privateView){root.innerHTML=act('login',0,'Sign in to continue');return}
   if(tab==='build')return build()
@@ -263,7 +271,14 @@ async function load(){
   }
   if(tab==='space')return space()
   d=data;d.listings=board?.items;offset=0
-  if(tab==='home')home()
+  if(tab==='home'){
+   home()
+   if(mine)previewMatches(mine.id,account,summary=>{
+    if(v!==revision||account!==token())return
+    $('match-label').textContent=summary.label
+    $('match-context').textContent=summary.text
+   })
+  }
   else discover()
   const target=Number(new URLSearchParams(location.search).get('pitch'))
   if(Number.isSafeInteger(target)&&target>0&&target!==mine?.id){

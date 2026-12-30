@@ -35,15 +35,38 @@ function quota(){
 }
 function currentTab(){
  const id=location.hash.slice(1)
- return ['create','brand','week','insights','press'].includes(id)?id:'create'
+ return ['create','clips','brand','week','insights','press'].includes(id)?id:'create'
 }
 function show(id,push=true){
  if(push&&currentTab()!==id)history.pushState(history.state,'','#'+id)
  const locked=!state.premium&&['week','insights','press'].includes(id)
- for(const key of ['create','week','insights','press','brand','upgrade'])$(key).hidden=key!==(locked?'upgrade':id)
+ for(const key of ['create','clips','week','insights','press','brand','upgrade'])$(key).hidden=key!==(locked?'upgrade':id)
  for(const b of document.querySelectorAll('nav [data-go]'))b.setAttribute('aria-current',b.dataset.go===id?'page':'false')
+ if(id==='clips')clipTools()
  if(id==='press'&&!locked)press()
  window.scrollTo(0,0)
+}
+let clipsReady=false
+async function clipTools(){
+ if(clipsReady)return
+ clipsReady=true
+ try{
+  const {mountClips}=await import('./clips.js?v=1')
+  check()
+  mountClips({check,premium:state.premium,plan:addDraft,design:(headline,idea)=>{
+   if(($('idea').value.trim()||$('headline').value.trim())&&!confirm('Replace the current idea and headline in Create? Your clip picks will stay here.'))return
+   $('idea').value=idea
+   $('headline').value=headline
+   $('headline').dispatchEvent(new Event('change',{bubbles:true}))
+   render()
+   show('create')
+   $('idea').focus()
+   say('Preview ready. No pack used.')
+  }})
+ }catch{
+  clipsReady=false
+  $('clip-status').textContent='Clip desk couldn’t load. Reopen the tab to try again.'
+ }
 }
 function reset(){
  photo=upload||avatar
@@ -197,12 +220,13 @@ function creator(){
   try{await navigator.clipboard.writeText($('copy').value);say('Copied.')}
   catch{$('copy').select();say('Select Copy to finish.')}
  })
- $('plan').onclick=()=>{
-  if(!state.premium)return show('week')
-  const i=week.findIndex(d=>!d.body.trim())
-  if(i<0)return say('Your week is full. Edit a day in My week.')
-  week[i].body=$('copy').value;days(i);show('week');say('Draft added. Save drafts to keep it.')
- }
+ $('plan').onclick=()=>addDraft($('copy').value)
+}
+function addDraft(caption){
+ if(!state.premium)return show('week')
+ const i=week.findIndex(d=>!d.body.trim())
+ if(i<0)return say('Your week is full. Edit a day in My week.')
+ week[i].body=caption;days(i);show('week');say('Draft added. Save drafts to keep it.')
 }
 function dateKey(offset){
  const d=new Date();d.setDate(d.getDate()+offset)
@@ -272,6 +296,11 @@ function press(){
 async function boot(){
  if(!session){
   $('loading').innerHTML='<h1>Design a post</h1><p>Turn an idea into six drafts and a shareable graphic. Start with three packs a month.</p><button class="primary" id="login">Sign in to create</button><p>Making a podcast? <a href="/studio/record/">Open Podcast</a></p>'
+  if(currentTab()==='clips'){
+   $('loading').querySelector('h1').textContent='Clip desk'
+   $('loading').querySelector('p').textContent='Turn your transcript into clip ideas and editable captions. Your source stays in this tab.'
+   $('login').textContent='Sign in to find moments'
+  }
   $('login').onclick=login;return
  }
  state=await call()

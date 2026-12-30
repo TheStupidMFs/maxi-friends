@@ -1,7 +1,7 @@
 import {memberAccess} from './member-access.js'
 import {visible} from './floor-policy.js'
 
-// The scanner runs only on a submitted search. No LLM, embeddings or stored search history.
+// The browser submits manual searches or one saved digest on entry. No server-side search history.
 const groups=[
  ['video','videos','videography','videographer'],['editing','edits','editors','editor'],
  ['design','designers','designer','designing'],['art','artist','artists','artwork'],
@@ -77,16 +77,21 @@ export async function creatorScan({env,h,session,rows,body}){
  let roles=[]
  if(includeJobs){
   await h.ensureJobsTables(env.DB)
-  roles=await rows(`SELECT j.id,j.title,j.project_name project,j.opportunity_kind kind,substr(j.brief,1,600) brief
+  const digest=body.digest===true
+  // Skip opportunities the member already pursued. Never read application notes.
+  const exclude=digest?'AND NOT EXISTS(SELECT 1 FROM maxi_job_applications a WHERE a.job_id=j.id AND a.employee_id=?)':''
+  roles=await rows(`SELECT j.id,j.title,j.project_name project,j.opportunity_kind kind,substr(j.brief,1,600) brief,
+    j.compensation_type pay,j.compensation_amount amount,substr(j.compensation_detail,1,240) terms,j.closes_at deadline
    FROM maxi_jobs j JOIN employees e ON e.id=j.employee_id
    WHERE ${filter} AND j.status='open' AND (j.closes_at IS NULL OR j.closes_at>?)
     AND (?='work' OR j.opportunity_kind='Collaboration')
-   ORDER BY j.created_at DESC,j.id DESC LIMIT 80`,id,id,id,Date.now(),intent)
+   ${exclude}
+   ORDER BY j.created_at DESC,j.id DESC LIMIT 80`,id,id,id,Date.now(),intent,...(digest?[id]:[]))
  }
  const jobs=rank(roles,j=>{
   const words=terms([j.title,j.project,j.kind,j.brief].join(' '))
   const hit=match(words,words)
-  return hit&&{...hit,id:j.id,title:j.title,project:j.project,kind:j.kind}
+  return hit&&{...hit,id:j.id,title:j.title,project:j.project,kind:j.kind,pay:j.pay,amount:j.amount,terms:j.terms,deadline:j.deadline}
  })
  return {creators,jobs,checked:{profiles:profiles.length,roles:roles.length}}
 }

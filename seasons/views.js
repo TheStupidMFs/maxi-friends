@@ -44,16 +44,19 @@ export function season(d){
 export function tasks(d){
  const host=box('Post a bounty',d.viewer?fold('Reserve MAXI Bucks for a task',form('create',`<b>${d.balance} MAXI Bucks available</b>${field('title','Title',70)}${field('brief','What counts as finished?',700,true)}
  <div class="pair"><label>Reward<input name="reward" type="number" min="5" max="500" value="25" required></label><label>Days open<input name="days" type="number" min="1" max="30" value="7" required></label></div>
+ ${check('pool','Community challenge · let supporters add 10 Bucks each, up to 500 total',false)}
  <p>The task and winner are public. Only the poster can read the submission. We reserve the reward immediately. You may cancel before the first submission. Pick one winner by three days after submissions close or your Bucks return automatically.</p>`,'Reserve & post')):sign())
  return intro('Bounties','Offer MAXI Bucks for a specific task. Bucks are virtual rewards with no cash value.',refresh())+
  split(list(d.tasks,t=>{
   const owner=t.owner===d.viewer,open=t.state==='open',active=open&&d.now<t.due
-  const entries=d.entries.filter(x=>x.task===t.id)
-  return box(t.title,`<div class="between"><b class="gold">${t.reward} MB</b>${person(t.owner,t.name)}</div><p class="body">${e(t.brief)}</p>
+  const entries=d.entries.filter(x=>x.task===t.id),total=t.reward+(t.bonus||0)
+  return box(t.title,`<div class="between"><b class="gold">${total} MB</b>${person(t.owner,t.name)}</div><p class="body">${e(t.brief)}</p>
+  ${t.bonus==null?'':'<p><b>Community challenge</b> · '+(t.bonus/10)+' supporters · '+t.bonus+' bonus Bucks</p>'}
+  ${t.backed?'<p>You backed this challenge with 10 Bucks.</p>':active&&d.viewer&&!owner&&!entries.length&&t.bonus!=null&&total<=490?btn('back','Back with 10 Bucks',t.id):''}
   <small>${open?(active?'Due '+date(t.due):'Under review until '+date(t.due+259200000)):t.state==='awarded'?'Awarded':'Refunded'} · ${t.submissions} submitted</small>`+
   entries.map(x=>`<article class="event">${person(x.author,x.name)}<p class="body">${e(x.body)}</p>
-  ${t.winner===x.author?'<b>Winner</b>':owner&&open&&d.now<t.due+259200000?btn('award','Award '+t.reward+' MB',t.id+'/'+x.author):''}</article>`).join('')+
-  (owner?(open&&!t.submissions?btn('cancel','Cancel & refund',t.id):''):active?d.viewer?fold(entries.length?'Replace submission':'Submit work',form('submit',field('body','Notes or public portfolio link for the host',900,true),'Send to host',t.id)):sign():''))
+  ${t.winner===x.author?'<b>Winner</b>':owner&&open&&d.now<t.due+259200000?btn('award','Award '+total+' MB',t.id+'/'+x.author):''}</article>`).join('')+
+  (owner?(open&&!t.submissions?btn('cancel','Cancel & refund',t.id):''):active&&!t.backed?d.viewer?fold(entries.length?'Replace submission':'Submit work',form('submit',field('body','Notes or public portfolio link for the host',900,true),'Send to host',t.id)):sign():''))
  },'No bounties yet. Post a task to start the board.'),host)
 }
 export function sponsors(d){

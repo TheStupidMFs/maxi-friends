@@ -169,11 +169,12 @@ export async function district(req,url,env,cors,h){
   return ok({total:result.total,mail:unread.n})
  }
  if(path==='me'&&get){
+  if(param('view')==='matches')return h.json({success:true,id},200,{...cors,'Cache-Control':'private, no-store'})
   const home=await first('SELECT * FROM district_home WHERE owner=?',id)
   const projects=await rows(credits.replace('j.id,','j.id,j.chat,')+" AND (sender=? OR recipient=?) ORDER BY j.id DESC LIMIT 100",id,id)
   const going=await rows('SELECT event FROM district_rsvp WHERE owner=? ORDER BY event DESC LIMIT 6',id)
   const jobs=await rows(completed+' ORDER BY t.id DESC LIMIT 100',id,id)
-  return ok({jobs,home,projects,id,going:going.map(x=>x.event),visible:!!(await first('SELECT is_public FROM employees WHERE id=?',id))?.is_public})
+  return h.json({success:true,jobs,home,projects,id,going:going.map(x=>x.event),visible:!!(await first('SELECT is_public FROM employees WHERE id=?',id))?.is_public},200,{...cors,'Cache-Control':'private, no-store'})
  }
  if(req.method!=='POST')fail(404,'Unavailable.')
  const b=await h.readJson(req,5000)

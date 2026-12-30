@@ -933,3 +933,39 @@ body .day-form textarea[name=notes] {display:block;width:100%;box-sizing:border-
   .mx-week-pair {grid-template-columns:1fr}
   .mx-week-kinds button {font-size:12px}
 }
+
+/* Local accountability plans and the public community schedule */
+.mx-calendar .mx-plan-actions {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  margin:0 var(--pad) 14px;
+}
+.mx-calendar .mx-plan-actions .mx-btn {
+  justify-content:flex-start;
+  text-align:left;
+  gap:10px;
+  padding:14px;
+  min-width:0;
+  overflow-wrap:anywhere;
+  border:1px solid #c4e1d9;
+  background:#e2fbf2;
+  color:#153c36;
+}
+.mx-calendar .mx-plan-actions .mx-btn:nth-child(2) {background:#fff3cc;border-color:#ebdaab;color:#58400a}
+.mx-calendar .mx-plan-actions .mx-btn:hover {box-shadow:0 2px 0 #192b52;background:#fffdf5}
+.mx-calendar .mx-plan-actions span:first-child {display:grid;flex:none;place-items:center;background:#ffffffe0;width:34px;height:34px;border-radius:11px}
+.mx-calendar .mx-plan-actions b {display:block;font-size:15px;line-height:1.3}
+.mx-calendar .mx-plan-actions small {font-size:12px;font-weight:550;margin-top:2px;color:inherit}
+.mx-dialog .mx-partner {display:grid;gap:12px;margin-top:16px}
+.mx-dialog .mx-partner label {margin:0}
+.mx-dialog .mx-partner strong {color:#143960;background:#e7f9f5;border-radius:14px;padding:14px;overflow-wrap:anywhere}
+.mx-dialog .mx-partner input {max-width:100%;min-width:0}
+.mx-dialog .mx-partner .mx-btn {min-height:46px}
+@media(max-width:560px){
+ .mx-calendar .mx-plan-actions .mx-btn {padding:12px 9px;align-items:flex-start;flex-direction:column;gap:7px}
+ .mx-calendar .mx-plan-actions b {font-size:14px}
+ .mx-calendar .mx-plan-actions small {font-size:11px}
+ .mx-calendar .mx-tabs[aria-label="Event source"] {flex-wrap:wrap}
+ .mx-calendar .mx-tabs[aria-label="Event source"] button {font-size:12px;padding-inline:6px}
+}

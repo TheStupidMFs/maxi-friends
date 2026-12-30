@@ -1,5 +1,6 @@
 import {friendsTeams} from './friends.js'
 import {pageFor} from './claim-asset.js'
+import {visible} from './floor-policy.js'
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
 function field(value,max,min=1){
  if(typeof value!=='string'||value.trim().length<min||value.length>max)fail(400,'Check the required fields and lengths.')
@@ -14,6 +15,7 @@ async function tables(db){
   'CREATE TABLE IF NOT EXISTS studio_hubs(hub INTEGER PRIMARY KEY,symbol TEXT,alias TEXT UNIQUE,role TEXT,mission TEXT,ecosystem TEXT,partners TEXT,releases TEXT)',
   'CREATE TABLE IF NOT EXISTS studio_entries(id INTEGER PRIMARY KEY,hub INTEGER,kind TEXT,title TEXT,body TEXT,stage TEXT,starts INTEGER,created INTEGER,closed INTEGER DEFAULT 0)',
   'CREATE INDEX IF NOT EXISTS studio_list ON studio_entries(hub,kind,closed,id)',
+  'CREATE INDEX IF NOT EXISTS studio_upcoming ON studio_entries(starts) WHERE closed=0 AND kind=\'Event\'',
   'CREATE TABLE IF NOT EXISTS studio_history(hub INTEGER,item INTEGER,stage TEXT,created INTEGER)',
   'CREATE INDEX IF NOT EXISTS studio_milestones ON studio_history(hub,item)',
   'CREATE TABLE IF NOT EXISTS studio_members(hub INTEGER,member INTEGER,visible INTEGER,created INTEGER,PRIMARY KEY(hub,member))',
@@ -27,6 +29,19 @@ export async function directoryRead({db,url,id,ok}){
  if(!await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='studio_hubs'").first())return ok({items:[]})
  const q=(s,...args)=>db.prepare(s).bind(...args)
  const mode=url.searchParams.get('view')
+ if(mode==='events'){
+  const from=Number(url.searchParams.get('from')),until=Number(url.searchParams.get('until'))
+  if(!Number.isSafeInteger(from)||!Number.isSafeInteger(until)||from<=0||until<=from||until-from>32*86400000)
+   fail(400,'Select one month of events.')
+  // No RSVP list, private profile data, drafts or sandbox events in Calendar.
+  const filter=id&&await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='world_social'").first()
+  const rows=await q(`SELECT a.id,a.title,a.stage,a.starts,c.asset,h.symbol
+    ${directory} JOIN studio_entries a ON a.hub=h.hub
+    WHERE ${publicHub} AND a.closed=0 AND a.kind='Event' AND a.starts>=? AND a.starts<?
+    ${filter?' AND '+visible('c.applicant','?'):''}
+    ORDER BY a.starts,a.id LIMIT 101`,from,until,...(filter?[id,id]:[])).all()
+  return ok({more:rows.results.length>100,items:rows.results.slice(0,100).map(({asset,...r})=>({...r,url:path(asset)+'#Events'}))})
+ }
  if(mode==='teams')return ok({items:await friendsTeams(db,id,path)})
  if(mode==='resolve'){
   const row=await q('SELECT c.asset'+directory+' WHERE '+publicHub+' AND h.alias=?',url.searchParams.get('slug')).first()

@@ -4,16 +4,17 @@
 <meta name="robots" content="noindex"><title>My Brand · Maxi Friends</title>
 <link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="studio.css?v=member5">
 <script src="/account-guard.js?v=6"></script><script defer src="/network.js?v=tools1"></script>
-<script type="module" src="app.js?v=four1"></script><link rel="stylesheet" href="/network.css?v=profile1"><link rel="stylesheet" href="/mobile.css?v=coach1"><link rel="stylesheet" href="/wayfind.css?v=net1"><link rel="stylesheet" href="/experience.css?v=3"><script defer src="/wayfind.js?v=net1"></script><script defer src="/experience.js?v=4"></script><link rel="stylesheet" href="/together.css?v=4"><script defer src="/together.js?v=coach1"></script>
+<script type="module" src="app.js?v=clips1"></script><link rel="stylesheet" href="/network.css?v=profile1"><link rel="stylesheet" href="/mobile.css?v=coach1"><link rel="stylesheet" href="/wayfind.css?v=net1"><link rel="stylesheet" href="/experience.css?v=3"><script defer src="/wayfind.js?v=net1"></script><script defer src="/experience.js?v=tools2"></script><link rel="stylesheet" href="/together.css?v=4"><script defer src="/together.js?v=tools2"></script>
 <link rel="stylesheet" href="/design/core.css?v=press1">
 <link rel="stylesheet" href="/design/creator.css?v=press2">
+<link rel="stylesheet" href="clips.css?v=1">
 </head>
 <body>
 <header><a href="/" aria-label="Back to the Floor"><img src="/assets/maxi-wordmark.svg" alt="MAXI"></a><strong>My Brand</strong><a href="/desk/" class="studio-desk">My Desk</a><a href="/membership/" id="tier">MAXI+</a><button type="button" data-more aria-haspopup="dialog">Menu</button></header>
 <main>
 <section id="loading"><h1>My Brand</h1><p>Loading your workspace…</p></section>
 <div id="workspace" hidden>
-<nav aria-label="Studio"><button data-go="create">Create</button><a class="record-link" href="/studio/record/">Record</a><a href="/studio/record/#recent">Library</a><button data-go="brand">Brand kit</button><button data-go="week">Planner</button><button data-go="insights">Insights</button><button data-go="press">Media kit</button></nav>
+<nav aria-label="Studio"><button data-go="create">Create</button><a class="record-link" href="/studio/record/">Record</a><a href="/studio/record/#recent">Library</a><button data-go="clips">Clip desk</button><button data-go="brand">Brand kit</button><button data-go="week">Planner</button><button data-go="insights">Insights</button><button data-go="press">Media kit</button></nav>
 <div id="upgrade" hidden><h1>Make it yours.</h1><p>MAXI+ and verified Stupid MFs holders get 30 packs a month, saved branding, weekly planning, extra styles, insights and a printable media kit.</p><a class="primary" href="/membership/">See membership options</a> <button data-go="create">Back to Create</button><button id="forget" hidden>Delete saved kit and plan</button></div>
 <section id="create">
 <div class="layout">
@@ -49,6 +50,44 @@
 <div class="row"><button id="cut">Remove flat background</button><button id="reset">Reset image</button></div>
 </div>
 </div></div></section>
+<section id="clips" hidden aria-labelledby="clip-title">
+ <div class="clip-head">
+  <div><div class="eyebrow">My Brand · Studio</div><h1 id="clip-title">Clip desk</h1>
+  <p>Find up to three moments worth sharing. Edit a hook and caption for each one.</p></div>
+  <svg width="154" height="76" viewBox="0 0 154 76" fill="none" aria-hidden="true">
+   <g stroke="#192549" stroke-width="2"><rect x="28" y="6" width="104" height="64" rx="11" fill="#192549"/><rect x="25" y="2" width="104" height="64" rx="11" fill="#ffdf41"/></g>
+   <path stroke="#192549" stroke-width="5" stroke-linecap="round" d="M4 32v4m9-11v19m9-24v26m9-16v8m9-15v22m9-32v39m9-22v8m9-15v22m9-28v34m9-42v49m9-35v21m9-15v9m9-19v28m9-25v24m9-20v15m9-10v5m9-8v10"/>
+   <path stroke="#fff" stroke-width="3" d="M64 9v48"/><circle cx="64" cy="11" r="5" fill="#173fcc"/>
+  </svg>
+ </div>
+ <details open id="clip-input">
+  <summary>Source notes or transcript</summary>
+  <p id="clip-note">Works in this tab. No uploads, pack charges or automatic posts. This tool selects text and timecodes for your edit.</p>
+  <textarea id="clip-source" aria-label="Paste notes or a transcript" aria-describedby="clip-note" placeholder="Paste notes here. Keep timestamps like 01:25 to find the moment in your recording." autocomplete="off" spellcheck="false" rows="6"></textarea>
+  <div class="clip-tools">
+   <input type="file" accept=".txt,.srt,.vtt" id="clip-file" hidden>
+   <button id="clip-open">Open text file</button><button id="clip-demo">Try example</button><button id="clip-clear" class="plain">Clear all</button>
+  </div>
+  <small>TXT, SRT or VTT · Up to 140,000 characters</small>
+  <div class="clip-run"><label>Target length<select id="clip-length"><option value="15">15 seconds</option><option selected value="30">30 seconds</option><option value="60">60 seconds</option></select></label>
+   <button class="primary" id="clip-scan">Find moments</button></div>
+  <small>Looks for questions, numbers and practical tips. Uses complete lines, so timing may vary.</small>
+ </details>
+ <p id="clip-status" role="status"></p>
+ <div id="clip-results" hidden>
+  <div class="clip-choices" role="group" aria-label="Suggested clips" id="clip-picks"></div>
+  <div class="clip-edit">
+   <b id="clip-reason"></b>
+   <blockquote id="clip-excerpt"></blockquote>
+   <label>On-screen hook<input id="clip-hook" autocomplete="off" maxlength="64"></label>
+   <label>Editable caption<textarea id="clip-caption" autocomplete="off" rows="4" maxlength="800"></textarea></label>
+   <div class="clip-tools"><button id="clip-copy" class="primary">Copy caption</button><button id="clip-art">Design a graphic</button><button id="clip-plan">Add to week</button></div>
+   <small id="clip-edited" role="status">Review the wording before sharing.</small>
+  </div>
+  <div class="row"><button id="clip-export">Save all picks (.txt)</button><a href="/calendar#week">Plan in Calendar</a></div>
+  <small>Download your notes before leaving. Includes your edited hooks, captions and source excerpts.</small>
+ </div>
+</section>
 <section id="brand" hidden><div class="eyebrow">Your identity</div><h1>Brand kit<span>.</span></h1>
 <form id="kit">
 <div class="pair"><label>Name<input name="name" required maxlength="48"></label><label>Audience<input name="audience" maxlength="70" placeholder="Independent creators"></label></div>

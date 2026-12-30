@@ -139,14 +139,14 @@ export async function shift(req,url,env,cors,h){
  }
  const session=await h.requireSession(req,env),id=Number(session.employee_id),day=h.pacificDate()
  if(path==='member-test')return memberTest({req,env,h,session,day,ok})
- const body=get?{}:await h.readJson(req,path==='business'?30000:7000)
+ const body=get?{}:await h.readJson(req,path==='business'?30000:path==='bucks'?20000:7000)
  if(!get){
   if(req.method!=='POST'||!body)fail(400,'Invalid request.')
   await h.securityRateLimit(req,env,'shift-'+id,40,60)
  }
  if(path==='bucks'){
   if(get)await h.securityRateLimit(req,env,'bucks-'+id,36,60)
-  const result=await bucks({db,q:query,id,day,get,body,params:url.searchParams})
+  const result=await bucks({db,q:query,id,day,get,body,params:url.searchParams,h,env,session})
   return h.json({success:true,...result},200,{...cors,'Cache-Control':'private, no-store'})
  }
  if(path==='attendance'&&!get){
@@ -163,7 +163,7 @@ export async function shift(req,url,env,cors,h){
   const days=await rows('SELECT clock_in_date day FROM attendance WHERE employee_id=? AND clock_in_date<=? ORDER BY clock_in_date DESC',id,day)
   const person=await first('SELECT display_name name,employee_number number,is_public visible FROM employees WHERE id=?',id)
   const desk=await first('SELECT theme,note FROM shift_desk WHERE owner=?',id)
-  const ledger=await rows("SELECT CASE WHEN entry LIKE 'referral/%' THEN 'referral' WHEN entry LIKE 'gift/in/%' THEN 'gift/in' WHEN entry LIKE 'gift/out/%' THEN 'gift/out' WHEN entry LIKE 'spotlight/%' THEN 'spotlight' ELSE entry END entry,amount,day,created FROM shift_ledger WHERE owner=? ORDER BY created DESC LIMIT 30",id)
+  const ledger=await rows("SELECT CASE WHEN entry LIKE 'referral/%' THEN 'referral' WHEN entry LIKE 'gift/in/%' THEN 'gift/in' WHEN entry LIKE 'gift/out/%' THEN 'gift/out' WHEN entry LIKE 'purchase/%' THEN 'purchase' WHEN entry LIKE 'sale/%' THEN 'sale' WHEN entry LIKE 'back/%' THEN 'back' WHEN entry LIKE 'spotlight/%' THEN 'spotlight' ELSE entry END entry,amount,day,created FROM shift_ledger WHERE owner=? ORDER BY created DESC LIMIT 30",id)
   const unlocked=await rows("SELECT entry FROM shift_ledger WHERE owner=? AND entry LIKE 'style/%'",id)
   const punch=await first('SELECT amount FROM shift_ledger WHERE owner=? AND entry=?',id,'punch/'+day)
   return {...attendance(days.map(r=>r.day),day),person:{...person,id,liveManager:!!(await h.isPlatformOwner?.(db,session))},desk:desk||{theme:'ink',note:''},balance:await balance(),ledger,styles:['ink',...unlocked.map(r=>r.entry.slice(6))],award:punch?.amount||0}

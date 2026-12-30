@@ -177,7 +177,7 @@ function createProfile(page,identity,data,own){
  else if(!preview)tools.innerHTML=`<button type="button" data-shake="${Number(owner)}">Handshake</button>`
  else tools.innerHTML='<span>Visitor view</span>'
  if(own)tools.insertAdjacentHTML('beforeend',link('/studio/','My Brand'))
- else if(!preview)sub.querySelector('.ps-details').insertAdjacentHTML('beforeend',link('/district/?pitch='+Number(owner)+'&purpose=podcast','Invite to podcast'))
+ else if(!preview)sub.querySelector('.ps-details').insertAdjacentHTML('beforeend',link('/bucks/?tip='+Number(owner),'Tip Bucks')+link('/bucks/?seller='+Number(owner)+'#creator-shop','Shop')+link('/district/?pitch='+Number(owner)+'&purpose=podcast','Invite to podcast'))
  $('.profile-actions').append(tools)
  const banner=document.createElement('div')
  banner.className='ps-banner'

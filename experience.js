@@ -7,6 +7,12 @@ const el=(tag,cls,label)=>{const n=document.createElement(tag);n.className=cls;i
 const link=(label,url)=>{const a=el('a','v-link',label);a.href=url;return a}
 const btn=(text,fn)=>{const b=el('button','v-button',text);b.type='button';b.onclick=fn;return b}
 const tools=[
+ ['Creator shop','/bucks/#creator-shop','marketplace sell buy guide template unlock custom service'],
+ ['Tip a creator','/bucks/','tip gifts send MAXI Bucks rewards'],
+ ['Promote a post','/bucks/#promote','creator spotlight promotion stream community'],
+ ['My matches','/district/#matches','opportunities work creator radar digest'],
+ ['Clip desk','/studio/#clips','video clips captions hooks transcript timecode'],
+ ['Community challenges','/seasons/#tasks','sponsor prize back bounty contribute'],
  ['The Floor','/','post timeline feed'],['Communities','/communities/','teams find join claimed tokens'],['Daily missions','/shift/#missions','XP ranks MAXI Bucks'],['Network','/district/','people skills quick find'],['Opportunities','/district/#jobs','work hiring talent bounties'],['Projects','/district/#build','ideas teams collaborators'],['My Network','/district/#projects','handshakes saved pitches connections'],['Markets','/markets/','charts prices compare tokens'],['Watchlist','/markets/?watchlist=1','coins'],['Broadcast live','/creator-studio/','OBS streaming'],['Live channels','/live/','shows'],['Clips','/live/#clips','highlights'],['Audio rooms','/seasons/#audio','live voice'],['My Brand','/studio/','brand tools templates content pack design graphic'],['Record a podcast','/studio/record/','video MAXI Studio'],['Recording library','/studio/record/#recent','episodes drafts'],['Brand kit','/studio/#brand','logo'],['Planner','/studio/#week','schedule'],['Dashboard','/desk/','analytics briefing'],['My membership','/membership/','maxi+ subscription plan'],['Rewards & businesses','/shift/','businesses rewards clock in'],['My progress','/career','bucks streak badges'],['Calendar','/calendar','events'],['Messages','/inbox','inbox chat'],['Notifications','/alerts','updates'],['Account & access','/wallet','wallet settings sign in'],['My profile','/profile','portfolio'],['Support','/support/','help tickets'],['Billing & refunds','/billing/','cancel'],['Boiler Room','/boiler/','pitch feedback'],['Radar','/community/','interests'],['Circles','/community/#circles','groups'],['Seasons','/seasons/','points leaderboard'],['MAXI Coffee','/coffee/','notify']]
 const dlg=el('dialog','v-finder')
 dlg.setAttribute('aria-label','Search Maxi Friends')

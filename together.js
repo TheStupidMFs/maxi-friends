@@ -298,7 +298,7 @@ async function missions(){
  const box=one('#missions')
  if(!box)return
  const line=make('div','','tf-line')
- line.append(make('strong',rank(r.xp)+' · '+r.xp+' XP'),link('Spend MAXI Bucks','/shift/#store'))
+ line.append(make('strong',rank(r.xp)+' · '+r.xp+' XP'),link('Spend MAXI Bucks','/bucks/#shop'))
  const rewards=make('div','','dy-rewards')
  box.replaceChildren(rewards,line,make('h2','Daily missions · '+count+'/3'),make('p','+'+r.bucks+' activity Bucks today · Resets at midnight Pacific'))
  for(const t of r.tasks){
@@ -325,7 +325,7 @@ async function missions(){
 function init(){
  const css=make('link');css.rel='stylesheet';css.href='/daily.css?v=1';document.head.append(css)
  accountPanel();mount();teams()
- import('/daily.js?v=week1').then(m=>m.start()).catch(()=>{})
+ import('/daily.js?v=plan2').then(m=>m.start()).catch(()=>{})
  if(route()==='/shift'&&account()){
   const box=make('section','Checking daily missions…','tf-box');box.id='missions'
   one('#desk .sections')?.after(box)

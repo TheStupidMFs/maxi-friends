@@ -1,3 +1,5 @@
+import {shop} from './buck-shop.js'
+import {placement,placements} from './buck-placement.js'
 import {socialTable} from './floor-policy.js'
 
 // In-app promotional points only. No cash, token or external payment routes.
@@ -17,6 +19,7 @@ async function install(db){
   'CREATE INDEX IF NOT EXISTS mf_buck_gifts_out ON mf_buck_gifts(sender,created DESC)',
   `CREATE TABLE IF NOT EXISTS mf_buck_spots(
     owner INTEGER PRIMARY KEY,receipt TEXT UNIQUE,expires INTEGER NOT NULL,hidden INTEGER DEFAULT 0)`,
+  'CREATE TABLE IF NOT EXISTS mf_buck_dest(owner INTEGER PRIMARY KEY,receipt TEXT,target TEXT)',
   'CREATE INDEX IF NOT EXISTS mf_buck_places ON mf_buck_spots(hidden,expires)'
  ].map(s=>db.prepare(s)))
  ready.add(db)
@@ -32,23 +35,33 @@ const funds=`SELECT COALESCE(SUM(amount),0) balance,
  COALESCE(SUM(CASE WHEN entry LIKE 'gift/out/%' AND day=? THEN -amount ELSE 0 END),0) sent
  FROM shift_ledger WHERE owner=?`
 const amountAvailable='max(0,min(balance,earned,? - sent))'
-export async function bucks({db,q,id,day,get,body,params,now=Date.now()}){
+export async function bucks({db,q,id,day,get,body,params,h,env,session,now=Date.now()}){
  if(!Number.isSafeInteger(id)||id<1)fail(401,'Sign in to use MAXI Bucks.')
  await install(db)
  const op=get?params.get('view')||'home':body.action
  if(get&&op==='spotlight'){
-  const creator=await q(`SELECT e.id,e.app_username handle,e.display_name name,s.expires
-   FROM mf_buck_spots s JOIN employees e ON e.id=s.owner
+  const creator=await q(`SELECT e.id,e.app_username handle,e.display_name name,s.expires,d.target
+   FROM mf_buck_spots s JOIN employees e ON e.id=s.owner LEFT JOIN mf_buck_dest d ON d.owner=s.owner AND d.receipt=s.receipt
    WHERE s.hidden=0 AND s.expires>? AND s.owner<>? AND ${publicAccount('e')} AND ${unblocked}
    ORDER BY random() LIMIT 1`,now,id,now,id,id).first()
-  return {creator:creator||null}
+  if(!creator)return {creator:null}
+  const destination=await placement(q,creator.id,creator.target)
+  const {target,...profile}=creator
+  return {creator:destination?profile:null,...(target&&target!=='profile'&&destination?{destination}:{})}
  }
  const account=()=>q(`SELECT e.app_username handle,(${publicAccount('e')}) canShare FROM employees e WHERE e.id=? AND e.status='ACTIVE'`,now,id).first()
+ if(op==='shop')return shop({db,q,id,day,get,body,params,h,env,session,now},account)
+ if(get&&op==='targets')return {options:await placements(q,id)}
+ if(get&&op==='tip'){
+  const person=await q(`SELECT e.app_username handle FROM employees e WHERE e.id=? AND e.id<>? AND ${publicAccount('e')} AND ${unblocked}`,Number(params.get('person'))||0,id,now,id,id).first()
+  if(!person)fail(404,'This profile is not available for tips.')
+  return person
+ }
  if(get&&op==='home'){
   const me=await account()
   if(!me)fail(403,'Account unavailable.')
   const total=await q(`SELECT balance,sent,${amountAvailable} available FROM (${funds})`,cap,day,id).first()
-  const spot=await q('SELECT expires,hidden FROM mf_buck_spots WHERE owner=? AND expires>?',id,now).first()
+  const spot=await q('SELECT s.expires,s.hidden,d.target FROM mf_buck_spots s LEFT JOIN mf_buck_dest d ON d.owner=s.owner AND d.receipt=s.receipt WHERE s.owner=? AND s.expires>?',id,now).first()
   // A blocked or private user disappears from the receipt without hiding the amount.
   const history=(await q(`SELECT g.direction,g.amount,g.created,e.app_username handle FROM (
     SELECT 'out' direction,recipient peer,amount,created FROM mf_buck_gifts WHERE sender=?
@@ -93,6 +106,8 @@ export async function bucks({db,q,id,day,get,body,params,now=Date.now()}){
   return {sent:amount}
  }
  if(op==='promote'){
+  const dest=await placement(q,id,body.target??'profile')
+  if(!dest||dest.key!==(body.target??'profile')||(dest.key!=='profile'&&body.label!==dest.label))fail(409,'This placement changed. Review your selection again.')
   if(body.confirm!==true||body.cost!==price||body.day!==day||body.handle!==me.handle)fail(409,'Review your profile and the current price again.')
   const receipt=crypto.randomUUID()
   const [result]=await db.batch([
@@ -101,6 +116,7 @@ export async function bucks({db,q,id,day,get,body,params,now=Date.now()}){
     AND (SELECT COALESCE(SUM(amount),0) FROM shift_ledger WHERE owner=?)>=?
     ON CONFLICT(owner) DO UPDATE SET receipt=excluded.receipt,expires=excluded.expires,hidden=0
     WHERE mf_buck_spots.expires<=?`,receipt,now+duration,id,body.handle,now,id,price,now),
+   q('INSERT OR REPLACE INTO mf_buck_dest SELECT owner,receipt,? FROM mf_buck_spots WHERE owner=? AND receipt=?',dest.key,id,receipt),
    q(`INSERT INTO shift_ledger(owner,entry,amount,day,created)
     SELECT owner,'spotlight/'||receipt,?,?,? FROM mf_buck_spots WHERE owner=? AND receipt=?`,-price,day,now,id,receipt)
   ])

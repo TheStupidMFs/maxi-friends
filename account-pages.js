@@ -1,4 +1,5 @@
-import {plans,edit,exportURL} from './daily-plans.js?v=week1'
+import {plans,edit,exportURL,setDone} from './daily-plans.js?v=plan2'
+import {PartnerPlan,communityAgenda} from './calendar/social.js?v=1'
 // My Account runs in the same session and React tree as the Floor.
 import { agenda, dayString, eventFile, notificationPath, stamp, rights } from './account-data.js?v=ticket2'
 
@@ -958,15 +959,22 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
       until = new Date(year, month + 1, 1)
     const d = useData('/calendar?from=' + dayString(from) + '&to=' + dayString(until), 60000)
     const teams = useData('/activity/pulse', 60000)
+    const groups = useData('/token/community/directory?view=events&from='+first.getTime()+'&until='+until.getTime())
     const identity=useData('/shift/state', 300000)
-    const owner=identity.data?.person?.id
+    const session=window.MF?.token()
+    const owner=session&&window.MFAccount?.current()!==false?identity.data?.person?.id:null
+    const [partner,setPartner]=state(null)
+    const mark=useAction()
+    const openPartner=(extra={})=>{
+      if(!owner||!session||window.MF?.token()!==session)return
+      setPartner({owner,session,...extra})
+    }
     const [week, setWeek]=state(null)
     const planner=useAction()
     const openWeek=()=>planner.run(async()=>{
-      const session=window.MF?.token()
       if(!owner||!session)throw Error('Sign in to plan your week.')
       const {active}=await get('/desk/access')
-      const view=active?(await import('./calendar/creator-week.js?v=1')).CreatorWeek:null
+      const view=active?(await import('./calendar/creator-week.js?v=plan2')).CreatorWeek:null
       if(session!==window.MF?.token())throw Error('Account changed. Reopen Calendar.')
       setWeek({view,session,owner})
     })
@@ -982,13 +990,19 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
       window.addEventListener('mf-plans',update)
       window.addEventListener('storage',update)
       const add=()=>{
+       if(owner&&session&&location.hash.startsWith('#checkin=')){
+        const invite=location.hash
+        history.replaceState(history.state,'',location.pathname+location.search)
+        openPartner({invite})
+        return
+       }
        if(owner&&location.hash==='#week'){
-        history.replaceState(null,'',location.pathname+location.search)
+        history.replaceState(history.state,'',location.pathname+location.search)
         openWeek()
         return
        }
        if(owner&&location.hash==='#add'){
-        history.replaceState(null,'',location.pathname+location.search)
+        history.replaceState(history.state,'',location.pathname+location.search)
         edit(owner)
        }
       }
@@ -999,9 +1013,10 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
         window.removeEventListener('storage',update)
         window.removeEventListener('hashchange',add)
       }
-    },[owner])
+    },[owner,session])
     const mine=plans(owner)
-    const all = [...agenda(d.data?.events, teams.data?.events),...mine].sort((a,b)=>a.key.localeCompare(b.key)||Number(a.start)-Number(b.start))
+    const communities=communityAgenda(groups.data?.items)
+    const all = [...agenda(d.data?.events, teams.data?.events),...communities,...mine].sort((a,b)=>a.key.localeCompare(b.key)||Number(a.start)-Number(b.start))
     const today = dayString(new Date())
     const items = all.filter((x) => tab === 'All' || x.source === tab)
     const thisMonth = dayString(first).slice(0, 7)
@@ -1025,7 +1040,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
         div('dateBox', small(date.toLocaleDateString([], { weekday: 'short' })), b(date.getDate())),
         div(
           'grow',
-          small([x.source==='Mine'?'My plan':x.teamName || 'MAXI', x.type].filter(Boolean).join(' · ')),
+          small([x.source==='Mine'?(x.checkin?'Partner check-in':'My plan'):x.teamName || 'MAXI', x.checkin?(x.done?'Done':'Scheduled'):x.type].filter(Boolean).join(' · ')),
           h('h3', null, x.title),
           b(
             x.display +
@@ -1035,6 +1050,13 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
           x.description && p(x.description),
           div(
             'buttons',
+            x.checkin&&btn(x.done?'Undo completion':'Mark done',()=>mark.run(async tell=>{
+              setDone(owner,session,x)
+              tell(x.done?'Reopened check-in.':'Check-in complete.')
+            }),x.done?'mx-soft':'mx-yellow',{disabled:mark.busy,'aria-pressed':!!x.done}),
+            x.checkin&&!x.done&&x.at>Date.now()&&btn('Invite link',()=>openPartner({existing:x}),'mx-soft',{'aria-haspopup':'dialog'}),
+            x.communityURL&&link(x.start>Date.now()?'RSVP & details':'Event details',x.communityURL,'mx-yellow'),
+            x.communityURL&&owner&&x.start>Date.now()&&btn('Set reminder',()=>edit(owner,{starts:x.start,title:x.title.slice(0,80),type:x.type==='Livestream'?'Stream':'Meetup'})),
             x.source==='Mine' && btn('Edit',()=>edit(owner,{original:x})),
             x.source==='Mine' && x.type==='Podcast' && link('Studio','/studio/record/'),
             x.source==='Mine' && x.type==='Stream' && link('Studio','/creator-studio/'),
@@ -1064,15 +1086,16 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
       head(
         'date',
         'Calendar',
-        'Your plans, MAXI and team events',
+        'Your plans, communities and teams',
         tool(
           'refresh',
           'Refresh events',
           () => {
             d.reload()
             teams.reload()
+            groups.reload()
           },
-          d.loading || teams.loading,
+          d.loading || teams.loading || groups.loading,
         ),
       ),
       h('section',{className:'dy-quick'},
@@ -1083,13 +1106,20 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
         identity.error && feedback(identity),
         small('Private to this browser · Export a plan for offline reminders')),
       planner.feedback,
-      week&&week.owner===owner&&h(Dialog,{name:'Plan a creator week',close:()=>setWeek(null)},
+      h('div',{className:'mx-plan-actions'},
+        btn([h('span',{key:'icon'},icon('people')),h('span',{key:'text'},b('Partner check-in'),small('Set a time together'))],
+          ()=>openPartner(),'mx-soft',{disabled:!owner,'aria-haspopup':'dialog'}),
+        btn([h('span',{key:'icon'},icon('date')),h('span',{key:'text'},b('Community events'),small(groups.data?communities.length+(groups.data.more?'+':'')+' in '+pivot.toLocaleDateString([],{month:'long'}):'Browse schedules'))],
+          ()=>{pick('Community');setMode('Agenda');select('');requestAnimationFrame(()=>document.querySelector('.mx-calendar .mx-month')?.scrollIntoView({block:'center'}))},'mx-soft')),
+      partner&&partner.owner===owner&&partner.session===session&&h(Dialog,{name:'Partner check-in',close:()=>setPartner(null)},
+        h(PartnerPlan,{React,...partner,selected,close:()=>setPartner(null)})),
+      week&&week.owner===owner&&week.session===session&&h(Dialog,{name:'Plan a creator week',close:()=>setWeek(null)},
         week.view?h(week.view,{React,owner,session:week.session,selected,close:()=>setWeek(null)}):
           div('week-offer',p('Pick a topic, then schedule prep, recording and follow-up together. Export the week with reminders.'),
             p('Included with MAXI+ or a verified Stupid MF NFT. You can still add individual events for free.'),
             link('View membership','/membership/','mx-yellow'))),
       tabs('Calendar view', ['Month','Agenda'], mode, (next)=>{setMode(next);select('')}),
-      tabs('Event source', ['All', 'Mine', 'MAXI', 'Teams'], tab, pick),
+      tabs('Event source', ['All', 'Mine', 'Community', 'MAXI', 'Teams'], tab, pick),
       div(
         'month',
         div(
@@ -1135,18 +1165,18 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
             ? btn('Show all', () => select(''))
             : small(filtered.length + (filtered.length === 1 ? ' event' : ' events')),
         ),
-        tab !== 'Mine' && tab !== 'Teams' && feedback(d),
-        tab !== 'Mine' && tab !== 'MAXI' && feedback(teams),
+        mark.feedback,
+        ['All','MAXI'].includes(tab) && feedback(d),
+        ['All','Teams'].includes(tab) && feedback(teams),
+        ['All','Community'].includes(tab) && feedback(groups),
+        ['All','Community'].includes(tab) && groups.data?.more && p('Showing the first 100 community events this month.'),
         filtered.length
           ? filtered.map(event)
-          : !d.loading &&
-              !teams.loading &&
-              !d.error &&
-              !teams.error &&
+          : ![d,teams,groups].some((feed,i)=>(tab==='All'||tab===['MAXI','Teams','Community'][i])&&(feed.loading||feed.error)) &&
               empty(
-                selected ? 'Nothing scheduled that day' : 'No events on the calendar',
-                'Upcoming events appear here when published.',
-                link('Browse live streams', '/live/'),
+                selected ? 'Nothing scheduled that day' : tab==='Community'?'No upcoming community events this month':'No events on the calendar',
+                tab==='Community'?'See scheduled events from public communities here as organizers publish them.':'Upcoming events appear here when published.',
+                tab==='Community'?link('Browse communities', '/communities/'):link('Browse live streams', '/live/'),
               ),
       ),
       teams.data?.pulse &&

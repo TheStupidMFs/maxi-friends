@@ -1,6 +1,8 @@
 (() => {
  const {token,api,login,esc}=window.MF
  const $=id=>document.getElementById(id)
+ const tipId=Number(new URLSearchParams(location.search).get('tip'))
+ let tipHandle=''
  const session=token(), dialog=$('review'), send=$('send'), boost=$('boost')
  const stamp=time=>new Date(time).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
  let state,busy=false
@@ -23,6 +25,7 @@
  }
  function render(){
   const {balance,history,available,spot,price,canShare}=state
+  dispatchEvent(new CustomEvent('mf-wallet-balance',{detail:{balance,day:state.day}}))
   $('total').textContent=balance.toLocaleString()
   $('balance-label').textContent='Available MAXI Bucks'
   $('feedback').textContent=canShare?available+' Bucks available to send today. Minimum gift 5 Bucks.':'Sending and promoting require an active public profile with a username.'
@@ -46,6 +49,14 @@
   buttons()
   try{
    state=await request()
+   if(tipId&&!tipHandle&&state.canShare&&state.available>=5){
+    try{
+     tipHandle=(await api('/shift/bucks?view=tip&person='+tipId)).handle
+     sessionCheck()
+     send.textContent='Tip @'+tipHandle
+     message='Select Tip to review your gift to @'+tipHandle+'.'
+    }catch{message='This member is unavailable for tips.'}
+   }else if(tipId&&!tipHandle)message='You need a public profile and at least 5 sendable Bucks to tip.'
    render()
    if(message)$('feedback').textContent=message+' '+$('feedback').textContent
   }catch{
@@ -84,6 +95,10 @@
  send.onclick=()=>{
   const {choices,available,day,balance}=state
   step('Send Bucks','<form id="gift"><label>Exact username<input name="handle" autofocus required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@username" maxlength="21" pattern="@?[a-zA-Z0-9_]{3,20}"></label><label>Amount<select name="amount">'+choices.filter(n=>n<=available).map(n=>'<option value="'+n+'">'+n+' MAXI Bucks</option>').join('')+'</select></label><p>'+available+' available to send. One gift per member each Pacific day.</p><button>Review gift</button></form>')
+  if(tipHandle){
+   $('gift').elements.handle.value='@'+tipHandle
+   $('gift').elements.handle.readOnly=true
+  }
   $('gift').onsubmit=async e=>{
    e.preventDefault()
    if(busy)return
@@ -92,18 +107,35 @@
    buttons()
    try{
     const {person}=await request({action:'lookup',handle:data.get('handle')})
+    if(tipHandle&&person.id!==tipId)throw Error('That username changed. Reopen the creator’s profile to try again.')
     confirmAction('Review gift','<p>Send <strong>'+amount+' MAXI Bucks</strong> to <strong>'+esc(person.name||'')+' @'+esc(person.handle)+'</strong>?</p><p>You’ll have '+(balance-amount)+' Bucks left. Gifts are final and have no cash value.</p>','Send '+amount+' Bucks',
      {action:'give',recipient:person.id,handle:person.handle,amount,day,confirm:true},'Sent '+amount+' Bucks to @'+person.handle+'.')
    }catch(error){$('notice').textContent=error.message}
    finally{busy=false;buttons()}
   }
  }
- boost.onclick=()=>{
+ boost.onclick=async()=>{
   const {day,price,spot,handle,balance}=state
   if(spot)return confirmAction('Hide promotion?','<p>Remove your profile from rotation now. No refund. You can promote again after '+esc(stamp(spot.expires))+'.</p>','Hide promotion',{action:'hide',expires:spot.expires},'Your promotion is hidden.')
-  confirmAction('Promote @'+handle+'?','<p>Spend <strong>'+price+' MAXI Bucks</strong> for 24 hours in the labeled Promoted rotation on Network, MAXI HQ and the marketplace.</p><p>Only your public name and username appear, linked to your profile. No guaranteed views. Hiding or making your profile private won’t refund or extend the promotion.</p><p>Balance after purchase · '+(balance-price)+' Bucks</p>','Spend '+price+' Bucks',
-   {action:'promote',handle,day,cost:price,confirm:true},'Your profile joined the promoted rotation.')
+  busy=true;buttons()
+  let opts=[{key:'profile',label:'Profile · @'+handle}]
+  try{
+   const {options}=await api('/shift/bucks?view=targets')
+   sessionCheck()
+   opts.push(...options)
+  }catch{
+   $('feedback').textContent='Couldn’t load promotion options. Refresh to try again.'
+   return
+  }finally{busy=false;buttons()}
+  step('Get featured','<form id="placement"><label>What should we feature?<select name="target">'+opts.map((o,i)=>'<option value="'+i+'">'+esc(o.label)+'</option>').join('')+'</select></label><p>Your profile, recent public posts, approved public channel and claimed communities are eligible. A channel placement can appear while offline.</p><button>Review · '+price+' Bucks</button></form>')
+  $('placement').onsubmit=event=>{
+   event.preventDefault()
+   const {key,label}=opts[Number(event.target.elements.target.value)]
+   confirmAction('Review promotion','<p><strong>'+esc(label)+'</strong></p><p>Spend '+price+' MAXI Bucks for 24 hours in the labeled Promoted rotation on Network, MAXI HQ and the marketplace.</p><p>Members see your username and a link to the selected page. Views vary. Hiding or removing it won’t refund or extend the promotion.</p><p>Balance after purchase · '+(balance-price)+' Bucks</p>','Spend '+price+' Bucks',
+    {action:'promote',target:key,label,handle,day,cost:price,confirm:true},'Your promotion is in rotation.')
+  }
  }
+ addEventListener('mf-shop-change',()=>{if(!busy)refresh()})
  $('refresh').onclick=()=>refresh()
  if(session)refresh()
  else{

@@ -77,3 +77,46 @@ html[data-maxi-area=bucks],html[data-maxi-area=bucks] body{background:#faf8f1;co
  #bucks-market .purse img{animation:float-coin 4s ease-in-out infinite}
  @keyframes float-coin{50%{transform:translateY(-5px) rotate(2deg)}}
 }
+
+#creator-shop{scroll-margin-top:86px;background:#fff;border:1px solid var(--line);border-radius:21px;margin:0 0 28px;padding:clamp(14px,3vw,26px)}
+#creator-shop>header,#creator-shop nav,#creator-shop footer,#shop-pages{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#creator-shop>header,#creator-shop footer{justify-content:space-between}
+#creator-shop>header{padding:0;background:transparent;position:static}
+#creator-shop h3{font-size:clamp(20px,4vw,27px);letter-spacing:-.045em;line-height:1.16}
+#creator-shop .kicker{font-size:12px;letter-spacing:.055em;color:#475272}
+#creator-shop nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#f1f4f9;gap:4px;border-radius:14px;padding:4px;margin:18px 0 13px}
+#creator-shop nav button{padding:6px 2px;font-size:14px;background:transparent;color:#485572;min-height:44px}
+#creator-shop nav [aria-pressed=true]{background:#172341;color:white;border-radius:11px}
+#creator-shop details{border:0;border-top:1px solid var(--line);border-radius:0;margin:16px 0 0;padding:13px 0 0;font-size:14px}
+#creator-shop p{font-size:14px;overflow-wrap:anywhere}
+#shelves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+#shelves .shop-item{padding:18px;background:#e5f8f1;border:1px solid #bddece;border-radius:16px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+#shelves .service{background:#fff0e2;border-color:#f1d1bb}
+#shelves .pack{background:#fff6cf;border-color:#ebd682}
+#shelves .pack:nth-child(even){background:#e8ecff;border-color:#c9d4ff}
+#shelves h4{font-size:21px;margin:0;line-height:1.1;letter-spacing:-.035em}
+#shelves footer{margin-top:auto;padding:10px 0 0;text-align:left;color:#16213d;font-size:15px}
+#shelves footer small{font-size:14px}
+#creator-shop button.quiet,#order .quiet,#order-close{background:#edf0fa;color:#172341}
+#shop-pages:not(:empty){margin-top:16px}
+#order{box-sizing:border-box;width:min(calc(100% - 24px),490px);max-height:90dvh;border-radius:23px;border:1px solid #d2d7e4;background:white;color:#14203d;padding:21px;overscroll-behavior:contain;font:15px/1.45 system-ui;overflow-wrap:anywhere}
+#order::backdrop{background:#0d1833ab;backdrop-filter:blur(3px)}
+#order .heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+#order h2{font-size:25px;letter-spacing:-.035em;line-height:1.12}
+#order button{cursor:pointer;min-height:45px;font:750 15px/1.2 system-ui;background:#163fca;color:white;border-radius:12px;border:0;padding:11px 14px}
+#order #order-close{color:#172341;background:#edf0fa;font-size:24px;padding:5px;min-width:44px}
+#order :is(input,select,textarea){box-sizing:border-box;border:1px solid #bcc5d8;background:white;color:#172341;font:16px/1.4 system-ui;padding:11px;border-radius:11px;width:100%;min-width:0}
+#order :is(form,#order-body,label:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+#order label:not([hidden]){gap:5px;font-weight:700}
+#order p{margin:0;line-height:1.4}
+#order a{color:#153fc1;text-decoration:underline}
+#order .paid-copy{padding:14px;white-space:pre-wrap;background:#f3f5fc;border-radius:13px;max-height:46dvh;overflow:auto}
+#order-error:not(:empty){color:#a12721;margin-top:14px}
+#bucks-market #send{overflow-wrap:anywhere}
+@media(max-width:600px){
+ #shelves{grid-template-columns:1fr}
+ #creator-shop nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #creator-shop #sell{padding:9px;font-size:14px}
+ #shelves h4{font-size:19px}
+ #shelves .shop-item{padding:14px}
+}
