@@ -7,10 +7,10 @@ test('Network offers whole Bucks, unpaid work or a skill exchange',async()=>{
  const page=await readFile(new URL('../district/index.html',import.meta.url),'utf8')
  const options=page.match(/<select name="compensationType">(.+?)<\/select>/)[1]
  assert.deepEqual([...options.matchAll(/value="([^"]+)"/g)].map(m=>m[1]),['MAXI BUCKS','FREE','OTHER'])
- assert.match(page,/name="compensationAmount" min="5" max="500" step="1" required/)
+ assert.match(page,/name="compensationAmount" min="1" step="1" required/)
  assert.match(page,/href="\/bucks\/".*Send Bucks/)
- for(const amount of [5,'5','100','500'])assert.equal(isBucksAmount(amount),true)
- for(const amount of [null,undefined,'',0,-1,'4','5.1','5e1','501','1000','10x'])assert.equal(isBucksAmount(amount),false)
+ for(const amount of [1,'1',4,'5','100','500','501','100000',Number.MAX_SAFE_INTEGER])assert.equal(isBucksAmount(amount),true)
+ for(const amount of [null,undefined,'',0,-1,'5.1','5e1','10x','9007199254740992',[5],{}])assert.equal(isBucksAmount(amount),false)
 })
 
 test('Only public member links with a different numeric recipient open gift review',()=>{
@@ -27,6 +27,8 @@ test('The Bucks filter never converts historical amounts and preserves the job l
  const paid={id:4,title:'Edit a reel',project:'Launch',category:'Creative',pay:'MAXI BUCKS',amount:'50'}
  const previous={...paid,id:7,title:'Previous role',pay:'USDC'}
  const exchange={...paid,id:8,title:'Skill swap',pay:'OTHER',terms:'Artwork <img>'}
+ assert.match(opening({...paid,amount:'1'}),/1 MAXI Buck</)
+ assert.match(opening({...paid,amount:'100000'}),/100000 MAXI Bucks/)
  assert.match(opening(paid),/50 MAXI Bucks.*\n.*data-apply="4"/)
  assert.match(opening({...paid,applied:true}),/href="\/work\/4">Interest sent/)
  assert.equal(rewardLabel({...paid,pay:'FREE'}),'Unpaid')

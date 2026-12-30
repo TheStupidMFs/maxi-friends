@@ -33,7 +33,12 @@ test('Job form defaults to whole Bucks. Legacy roles cannot take new applicants 
   const React = {createElement:(tag,props,...children)=>({tag,props,children}),useState:value=>[value,()=>{}]}
   const form = JSON.stringify(JobTerms({React}))
   assert.match(form,/MAXI BUCKS/)
-  assert.doesNotMatch(form,/USDC|TOKEN DEAL/)
+  assert.doesNotMatch(form,/USDC|TOKEN DEAL|5–500|maxLength|max=|\{0,2\}/)
+  for(const amount of [1,4,501,250000]){
+    const offer={...job,compensationAmount:String(amount),availableBucks:amount}
+    assert.equal(canHire(offer,applicant),true)
+    assert.equal(canHire({...offer,availableBucks:amount-1},applicant),false)
+  }
   for (const type of ['USDC','TOKEN DEAL']) {
     const previous = {...job, compensationType:type, fundingStatus:'unfunded'}
     assert.equal(openForHire(previous),false)

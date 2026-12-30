@@ -35,7 +35,7 @@ function preview(){
 function invitation(){
  if(!ref&&!d?.eligible)return
  const valid=/^[a-f0-9]{12}$/i.test(ref)
- $('#invite').innerHTML='<h2>Member invitation</h2><p>Accept within 24 hours of joining. Your inviter sees totals only and earns 50 MAXI Bucks once if you pay for MAXI+.</p>'+
+ $('#invite').innerHTML='<h2>Member invitation</h2><p>Accept within 24 hours of joining. Your inviter sees totals only. They earn 50 MAXI Bucks if their MAXI+ access is active when you make your first qualifying payment.</p>'+
  (!session?button('login','Sign in to review'):d.eligible?form('accept',input('code','Invite code',12),'Accept invitation'):'<small>This account has already accepted an invite or is past the first day.</small>')
  if(valid&&$('#invite input'))$('#invite input').value=ref
 }
@@ -169,7 +169,7 @@ function extras(){
 function render(){
  market();network();studio();walletPanel();extras()
  set('season','<p>'+e(d.season.name)+' · Day '+d.season.day+'</p><h3>'+(d.shifts>=7?'Seven shifts complete':'Clock in on seven days')+'</h3><p>'+d.shifts+' shifts this season</p><progress max="7" value="'+Math.min(d.shifts,7)+'"></progress><p>Seven clock-ins unlock a gold MAXI+ badge for this season.</p><label><input type="checkbox" id="badge" '+(p.badge?'checked':'')+'> Show MAXI+ badge on my profile</label><p>'+link('/seasons/#career','My MAXI ID')+' · '+link('/seasons/#store','Profile cosmetics')+'</p>')
- set('invites',numbers({'Joined':d.refs.joined,'Paid':d.refs.paid,'Bucks':50*d.refs.paid})+'<p>Earn 50 MAXI Bucks once per friend after their first qualifying MAXI+ payment. Monthly and annual plans both count. No cash or billing credits.</p><code>'+d.code+'</code><div class="actions">'+button('copy','Copy invite link','','primary')+button('code','Copy code')+'</div><small>New accounts can accept within 24 hours. Trials and renewals don’t earn bonuses.</small>')
+ set('invites',numbers({'Joined':d.refs.joined,'Paid':d.refs.paid,'Bucks':d.refs.bucks})+'<p>Earn 50 MAXI Bucks when a friend makes their first qualifying MAXI+ payment. You need active MAXI+ access at that time, including through a verified Stupid MF. Monthly and annual plans both count.</p><code>'+d.code+'</code><div class="actions">'+button('copy','Copy invite link','','primary')+button('code','Copy code')+'</div><small>New accounts can accept within 24 hours. Trials and renewals don’t earn bonuses.</small>')
  if($('#d-news'))window.MF.news($('#d-news'))
  if($('#claim'))api('/token/stuck/profile').then(r=>{
   const box=$('#claim')

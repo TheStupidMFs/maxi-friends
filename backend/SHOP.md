@@ -1,8 +1,10 @@
 # Network and MAXI Bucks
 
-Send Bucks opens a private gift review with the existing daily limits. New paid jobs use whole MAXI Bucks (5–500). Posting and applying are free. The poster confirms a member and amount to reserve Bucks. Only the selected worker submits, then the poster confirms approval and the server releases the entire reservation. Either can request cancellation. The other person must agree to return the reservation. Use My Work Desk to check the current state after a network interruption.
+Send Bucks lets members send any positive whole amount within their spendable balance, including Bucks received from other members. Each review gets its own request ID. Duplicate confirmations cannot cause a second transfer. The ledger records matching debits and credits. Gift history includes both prior mf_buck_gifts and new mf_buck_transfers receipts.
 
-The worker installs mf_job_bucks lazily. The job key is unique and the financial entries are job-hold/<job>, job-payout/<job> or refund/job/<job> in shift_ledger. An atomic D1 batch ties each transition to its receipt. A job with a prior payment intent is ineligible. No points convert to cash or tokens. Work transfers do not increase gift limits, lifetime earned totals or verified-payment XP.
+Only active MAXI+ members, including verified NFT holders with MAXI+ access, earn platform rewards. Transfers move existing Bucks. New paid jobs use positive whole MAXI Bucks. Posting and applying are free. The poster confirms a member and amount to reserve Bucks. Only the selected worker submits, then the poster confirms approval and the server releases the entire reservation. Either can request cancellation. The other person must agree to return the reservation. Use My Work Desk to check the current state after a network interruption.
+
+The worker installs mf_job_bucks lazily. The job key is unique and the financial entries are job-hold/<job>, job-payout/<job> or refund/job/<job> in shift_ledger. An atomic D1 batch ties each transition to its receipt. A job with a prior payment intent is ineligible. No points convert to cash or tokens. Work transfers do not increase lifetime earned totals or verified-payment XP.
 
 Offer rates are descriptive. Free guides remain available. New hosted card payments, x402 funding, crypto job bonuses and payment verification are closed server-side. Prior records, reconciliation, confirmation of earlier transfers, refunds and releases remain. The isolated test Worker uses simulated payments only.
 

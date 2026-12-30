@@ -1,3 +1,4 @@
+import {earnsBucks,livePlus} from './buck-eligibility.js'
 import {bucks} from './bucks.js'
 import {attendance as eventAttendance} from './attendance.js'
 import {friendsActivity} from './friends.js'
@@ -149,13 +150,14 @@ export async function shift(req,url,env,cors,h){
   const result=await bucks({db,q:query,id,day,get,body,params:url.searchParams,h,env,session})
   return h.json({success:true,...result},200,{...cors,'Cache-Control':'private, no-store'})
  }
+ const eligible=()=>earnsBucks(env,id,session.wallet_address,h.ownedNfts,entitlement)
  if(path==='attendance'&&!get){
   await h.securityRateLimit(req,env,'attendance-'+id,8,60)
-  return ok(await eventAttendance(db,id,body,day,async()=>!!((await licenses(session.wallet_address)).length||(await entitlement(env,id))?.active)))
+  return ok(await eventAttendance(db,id,body,day,eligible))
  }
  if(path==='activity'&&!get){
   await h.securityRateLimit(req,env,'friends-'+id,6,60)
-  return ok(await friendsActivity(env,id,day,async()=>!!((await licenses(session.wallet_address)).length||(await entitlement(env,id))?.active),body.checkPodcast===true))
+  return ok(await friendsActivity(env,id,day,eligible,body.checkPodcast===true))
  }
  const balance=async()=>Number((await first('SELECT COALESCE(SUM(amount),0) balance FROM shift_ledger WHERE owner=?',id)).balance)
  if(path.startsWith('hq'))return hq({db,path,id,day,get,body,first,rows,query,balance,ok})
@@ -173,13 +175,18 @@ export async function shift(req,url,env,cors,h){
   return ok({...await state(),emailFloor:writer?.paused?'paused':writer?'open':'closed'})
  }
  if(path==='claim'&&!get){
-  // New punches already paid atomically. Recover pre-rollout attendance at its original rate.
+  // Only recover an older attendance row without a ledger entry. XP on
+  // its own cannot authorize a reward, and an existing rate is always final.
+  const current=await state()
+  if(!current.active)fail(403,'Clock in first.')
+  const missing=await first(`SELECT xp_earned FROM attendance WHERE employee_id=? AND clock_in_date=?
+    AND NOT EXISTS(SELECT 1 FROM shift_ledger WHERE owner=? AND entry=?)`,id,day,id,'punch/'+day)
+  if(!missing)return ok({...current,claimed:false})
+  const amount=missing.xp_earned>0 && await eligible()?50:0
   const result=await query(`INSERT OR IGNORE INTO shift_ledger(owner,entry,amount,day,created)
-   SELECT employee_id,?,CASE WHEN xp_earned>0 THEN 50 ELSE 0 END,clock_in_date,?
-   FROM attendance WHERE employee_id=? AND clock_in_date=?`,'punch/'+day,Date.now(),id,day).run()
-  const value=await state()
-  if(!value.active)fail(403,'Clock in first.')
-  return ok({...value,claimed:!!result.meta.changes})
+   SELECT employee_id,?,CASE WHEN xp_earned>0 THEN ? ELSE 0 END,clock_in_date,?
+   FROM attendance WHERE employee_id=? AND clock_in_date=?`,'punch/'+day,amount,Date.now(),id,day).run()
+  return ok({...await state(),claimed:!!result.meta.changes})
  }
  if(path==='style'&&!get){
   const theme=body.theme
@@ -200,7 +207,7 @@ export async function shift(req,url,env,cors,h){
   const linkActive=pair?.main===Number(id)
   if(plus && (session.account_type!=='builder'||(pair?.main&&!linkActive)))plus.open=false
   const preview=!owned.length&&!plus?.manage&&await canPreview(env,session)
-  return ok({...(linkActive?{linkActive:true}:{}),...(preview?{monthlyPreview:true}:{}),plus,dailyBucks:Math.max(rateForCount(owned.length),plus?.active?50:0),licenses:owned.map(n=>{
+  return ok({...(linkActive?{linkActive:true}:{}),...(preview?{monthlyPreview:true}:{}),plus,dailyBucks:Math.max(rateForCount(owned.length),livePlus(plus)?50:0),licenses:owned.map(n=>{
    const shop=shops.find(b=>b.license===n.key)
    return {...n,store:shop?{...JSON.parse(shop.content),published:!!shop.published,gallery:shop.gallery,highlight:shop.highlight}:null}
   })})

@@ -1191,7 +1191,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       const node=$('#asset-detail')
       node.hidden=false
       node.textContent='Opening $STUCK…'
-      opening=marketModule('coin.js?v=desk7').then(({mountCoin})=>{
+      opening=marketModule('coin.js?v=av1').then(({mountCoin})=>{
         mountCoin({node,asset:state.activeAsset,state,watches,api,escapeHtml,money,percent,toast,contract,introduce})
         node.querySelector('.cp-chart-title')?.insertAdjacentHTML('beforeend',swapButton(stuck))
       }).catch(()=>{

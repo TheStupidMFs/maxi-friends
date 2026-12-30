@@ -48,7 +48,7 @@ html[data-maxi-area=bucks],html[data-maxi-area=bucks] body{background:#faf8f1;co
 #bucks-market details p{margin:12px 0}
 #bucks-market .gift-row{padding:13px 0;border-top:1px solid var(--line);display:flex;gap:12px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
 #bucks-market .gift-row small{display:block;color:#53617b}
-#bucks-market .gift-row strong{white-space:nowrap}
+#bucks-market .gift-row strong{text-align:right;overflow-wrap:anywhere}
 #bucks-market .gift-row .incoming{color:#087054}
 #review{width:min(calc(100% - 28px),430px);max-height:90svh;background:white;padding:22px;border:1px solid var(--line);border-radius:22px}
 #review::backdrop{background:#081433a8;backdrop-filter:blur(3px)}
@@ -120,3 +120,8 @@ html[data-maxi-area=bucks],html[data-maxi-area=bucks] body{background:#faf8f1;co
  #shelves h4{font-size:19px}
  #shelves .shop-item{padding:14px}
 }
+
+#review .gift-amount{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+#review .gift-amount input{font-variant-numeric:tabular-nums}
+#review #gift-help{color:#475572;font-size:14px}
+#review #confirm,#review #all-bucks{overflow-wrap:anywhere}

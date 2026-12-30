@@ -2,6 +2,7 @@ import {pairState} from './identity-link.js'
 import {paidInFull} from './plus-payment.js'
 import {preview,privatePass} from './monthly-preview.js'
 import {reward} from './referral.js'
+import {earnsBucks} from './buck-eligibility.js'
 // Direct Maxi Friends subscriptions only. Never use a marketplace or sandbox key.
 const prices = {
   month: {id:'price_1UnAKwDqO8aTQfC5BXIVvViq', cents:499},
@@ -65,7 +66,7 @@ function planFor(price){
   return plan
 }
 
-async function lookup(env,row,event){
+async function lookup(env,row,event,ownedNfts){
   const list=await stripe(env,'subscriptions?customer='+row.customer+'&status=all&limit=100&expand[]=data.latest_invoice')
   if(!Array.isArray(list.data) || list.has_more)unavailable()
   const history=list.data.filter(s=>s.metadata?.project==='maxi_plus')
@@ -84,12 +85,13 @@ async function lookup(env,row,event){
   const active=until>now() && !sub.pause_collection && (trial ||
     (sub.status==='active' && await paidInFull(path=>stripe(env,path),sub.latest_invoice,row.customer,prices[plan].cents,true,unavailable)))
   if(active && !trial && event?.type==='invoice.paid' && event.data.object.id===sub.latest_invoice.id)
-    await reward(env.DB,row.owner,sub.latest_invoice.id)
+    await reward(env.DB,row.owner,sub.latest_invoice.id,
+      (sponsor,wallet)=>earnsBucks(env,sponsor,wallet,ownedNfts,entitlement))
   return {active,manage:true,trial:false,plan,until,ending,status:sub.status}
 }
 
-async function refresh(env,row,event){
-  const state=await lookup(env,row,event)
+async function refresh(env,row,event,ownedNfts){
+  const state=await lookup(env,row,event,ownedNfts)
   // Compare revisions so a delayed read cannot overwrite a newer webhook update.
   await env.DB.prepare(`UPDATE maxi_plus_accounts SET snapshot=?,refreshed=?,used=MAX(used,?),
     revision=revision+1 WHERE owner=? AND revision=?`)
@@ -135,7 +137,7 @@ export async function verifyEvent(request,secret,live=true){
   invalid()
 }
 
-async function webhook(request,env){
+async function webhook(request,env,ownedNfts){
   if(!hookReady(env) || !keyReady(env))unavailable()
   const event=await verifyEvent(request,env.PLUS_WEBHOOK_SECRET)
   const object=event.data.object
@@ -150,14 +152,14 @@ async function webhook(request,env){
     await install(env.DB)
     const row=await env.DB.prepare(`UPDATE maxi_plus_accounts SET revision=revision+1,snapshot=NULL
       WHERE customer=? RETURNING *`).bind(customer).first()
-    if(row)await refresh(env,row,event)
+    if(row)await refresh(env,row,event,ownedNfts)
   }
   return new Response(null,{status:204})
 }
 
 export async function billing(request,url,env,cors,h){
   if(request.method!=='POST')fail(405,'POST required.')
-  if(url.pathname==='/plus/webhook')return webhook(request,env)
+  if(url.pathname==='/plus/webhook')return webhook(request,env,h.ownedNfts)
   if(url.pathname==='/plus/preview')return preview(request,env,cors,h)
   if(!keyReady(env) || !['/plus/checkout','/plus/portal'].includes(url.pathname))fail(404,'Unavailable.')
   if(![site,'https://www.maxifriends.com'].includes(request.headers.get('Origin')))fail(403,'Open My Membership on Maxi Friends.')

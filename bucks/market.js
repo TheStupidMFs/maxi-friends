@@ -4,6 +4,7 @@
  const tipId=Number(new URLSearchParams(location.search).get('tip'))
  let tipHandle=''
  const session=token(), dialog=$('review'), send=$('send'), boost=$('boost')
+ const units=n=>Number(n).toLocaleString()+(n===1?' Buck':' Bucks')
  const stamp=time=>new Date(time).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
  let state,busy=false
  const sessionCheck=()=>{
@@ -18,7 +19,7 @@
   return data
  }
  function buttons(){
-  send.disabled=busy||!state?.canShare||state.available<5
+  send.disabled=busy||!state?.canShare||state.available<1
   boost.disabled=busy||!state||(state.spot?!!state.spot.hidden:!state.canShare||state.balance<state.price)
   $('refresh').disabled=busy
   dialog.querySelectorAll('button,input,select').forEach(el=>el.disabled=busy)
@@ -28,7 +29,7 @@
   dispatchEvent(new CustomEvent('mf-wallet-balance',{detail:{balance,day:state.day}}))
   $('total').textContent=balance.toLocaleString()
   $('balance-label').textContent='Available MAXI Bucks'
-  $('feedback').textContent=canShare?available+' Bucks available to send today. Minimum gift 5 Bucks.':'Sending and promoting require an active public profile with a username.'
+  $('feedback').textContent=canShare?available.toLocaleString()+' available to send. No daily or per-person limit.':'Sending and promoting require an active public profile with a username.'
   if(!canShare){
    const profile=document.createElement('a')
    profile.href='/profile'
@@ -41,7 +42,7 @@
   $('receipts').hidden=false
   $('history').innerHTML=history.map(gift=>{
    const incoming=gift.direction==='in'
-   return '<div class="gift-row"><span>'+(incoming?'From ':'To ')+(gift.handle?'@'+esc(gift.handle):'a member')+'<small>'+esc(stamp(gift.created))+'</small></span><strong class="'+(incoming?'incoming':'')+'">'+(incoming?'+':'−')+esc(gift.amount)+' Bucks</strong></div>'
+   return '<div class="gift-row"><span>'+(incoming?'From ':'To ')+(gift.handle?'@'+esc(gift.handle):'a member')+'<small>'+esc(stamp(gift.created))+'</small></span><strong class="'+(incoming?'incoming':'')+'">'+(incoming?'+':'−')+units(gift.amount)+'</strong></div>'
   }).join('')||'<p>Gifts you send and receive will appear here.</p>'
  }
  async function refresh(message=''){
@@ -49,14 +50,14 @@
   buttons()
   try{
    state=await request()
-   if(tipId&&!tipHandle&&state.canShare&&state.available>=5){
+   if(tipId&&!tipHandle&&state.canShare&&state.available>=1){
     try{
      tipHandle=(await api('/shift/bucks?view=tip&person='+tipId)).handle
      sessionCheck()
      send.textContent='Tip @'+tipHandle
      message='Select Tip to review your gift to @'+tipHandle+'.'
     }catch{message='This member is unavailable for tips.'}
-   }else if(tipId&&!tipHandle)message='You need a public profile and at least 5 sendable Bucks to tip.'
+   }else if(tipId&&!tipHandle)message='You need a public profile and at least 1 MAXI Buck to tip.'
    render()
    if(message)$('feedback').textContent=message+' '+$('feedback').textContent
   }catch{
@@ -93,23 +94,37 @@
   }
  }
  send.onclick=()=>{
-  const {choices,available,day,balance}=state
-  step('Send Bucks','<form id="gift"><label>Exact username<input name="handle" autofocus required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@username" maxlength="21" pattern="@?[a-zA-Z0-9_]{3,20}"></label><label>Amount<select name="amount">'+choices.filter(n=>n<=available).map(n=>'<option value="'+n+'">'+n+' MAXI Bucks</option>').join('')+'</select></label><p>'+available+' available to send. One gift per member each Pacific day.</p><button>Review gift</button></form>')
+  const {available,balance}=state
+  step('Send Bucks',`<form id="gift">
+    <label>Exact username<input name="handle" autofocus required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@username" maxlength="21" pattern="@?[a-zA-Z0-9_]{3,20}"></label>
+    <label for="gift-amount">MAXI Bucks</label>
+    <div class="gift-amount"><input id="gift-amount" type="text" inputmode="numeric" required autocomplete="off" name="amount" pattern="[0-9]+" aria-describedby="gift-help" placeholder="Enter amount">
+    <button type="button" class="secondary" id="all-bucks">Use all</button></div>
+    <p id="gift-help">${available.toLocaleString()} available. Enter a whole amount.</p>
+    <button>Review gift</button></form>`)
+  const input=$('gift-amount')
+  $('all-bucks').onclick=()=>{input.value=String(available);$('notice').textContent='';input.focus()}
   if(tipHandle){
    $('gift').elements.handle.value='@'+tipHandle
    $('gift').elements.handle.readOnly=true
+   input.focus()
   }
   $('gift').onsubmit=async e=>{
    e.preventDefault()
    if(busy)return
    const data=new FormData(e.target), amount=Number(data.get('amount'))
+   if(!Number.isSafeInteger(amount)||amount<1||amount>available){
+    $('notice').textContent='Enter a whole number from 1 to '+available.toLocaleString()+'.'
+    input.focus()
+    return
+   }
    busy=true
    buttons()
    try{
-    const {person}=await request({action:'lookup',handle:data.get('handle')})
+    const {person,requestId}=await request({action:'lookup',handle:data.get('handle')})
     if(tipHandle&&person.id!==tipId)throw Error('That username changed. Reopen the creator’s profile to try again.')
-    confirmAction('Review gift','<p>Send <strong>'+amount+' MAXI Bucks</strong> to <strong>'+esc(person.name||'')+' @'+esc(person.handle)+'</strong>?</p><p>You’ll have '+(balance-amount)+' Bucks left. Gifts are final and have no cash value.</p>','Send '+amount+' Bucks',
-     {action:'give',recipient:person.id,handle:person.handle,amount,day,confirm:true},'Sent '+amount+' Bucks to @'+person.handle+'.')
+    confirmAction('Review gift','<p>Send <strong>'+amount.toLocaleString()+(amount===1?' MAXI Buck':' MAXI Bucks')+'</strong> to <strong>'+esc(person.name||'')+' @'+esc(person.handle)+'</strong>?</p><p>You’ll have '+units(balance-amount)+' left. Gifts are final and have no cash value.</p>','Send '+units(amount),
+     {action:'give',requestId,recipient:person.id,handle:person.handle,amount,confirm:true},'Sent '+units(amount)+' to @'+person.handle+'.')
    }catch(error){$('notice').textContent=error.message}
    finally{busy=false;buttons()}
   }

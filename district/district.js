@@ -1,7 +1,7 @@
-import {sendBucksLink} from './rewards.js?v=bucks3'
-import {opening as job,board,enableBoard} from './board.js?v=bucks3'
+import {sendBucksLink} from './rewards.js?v=bucks4'
+import {opening as job,board,enableBoard} from './board.js?v=bucks4'
 import {activity,matchReason,statusList,projectFeed} from './feed.js?v=1'
-import {creatorRadar,previewMatches} from './radar.js?v=bucks3'
+import {creatorRadar,previewMatches} from './radar.js?v=bucks4'
 const {api,login,token,esc:e}=window.MF
 const $=id=>document.getElementById(id),root=$('results'),dialog=$('pitch')
 const account=token(),get=(path,data)=>api('/district/'+path,data)

@@ -1,4 +1,4 @@
-import {WorkJob,JobTerms,jobPayload,workReward} from '/work-bucks.js?v=1';
+import {WorkJob,JobTerms,jobPayload,workReward} from '/work-bucks.js?v=2';
 import {ProfilePost} from '/profile-post.js';
 import {floorContent as maxiFloorContent} from '/floor-content.js';
 import {useMaxThread} from '/message-history.js?v=1';

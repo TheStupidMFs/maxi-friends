@@ -1,6 +1,6 @@
 // Work and Network share the same job amount rules. Transfers happen only on
 // the server. Always re-read the job after a decision, including a lost reply.
-import {isBucksAmount} from './district/rewards.js?v=bucks3'
+import {isBucksAmount} from './district/rewards.js?v=bucks4'
 
 const bucks = job => job.compensationType === 'MAXI BUCKS'
 const legacy = job => ['USDC', 'TOKEN DEAL'].includes(job.compensationType)
@@ -10,7 +10,7 @@ const done = status => ['completed', 'paid', 'verified_paid'].includes(status)
 const selected = status => ['accepted', 'revision_requested', 'submitted'].includes(status) || done(status)
 
 export function workReward(job) {
-  if (bucks(job)) return job.compensationAmount + ' MAXI Bucks'
+  if (bucks(job)) return job.compensationAmount + (Number(job.compensationAmount) === 1 ? ' MAXI Buck' : ' MAXI Bucks')
   if (legacy(job)) return [job.compensationAmount, job.compensationType, '· Legacy'].filter(Boolean).join(' ')
   return job.compensationType === 'FREE' ? 'Unpaid' : job.compensationAmount || 'Skill exchange'
 }
@@ -25,9 +25,9 @@ export function JobTerms({React}) {
         h('option', {value:'OTHER'}, 'Skill exchange'),
         h('option', {value:'FREE'}, 'Unpaid'))),
     type === 'MAXI BUCKS' ?
-      h('label', null, 'MAXI BUCKS (5–500)',
+      h('label', null, 'TOTAL MAXI BUCKS',
         h('input', {name:'compensationAmount', inputMode:'numeric', type:'text',
-          pattern:'[1-9][0-9]{0,2}', maxLength:3, required:true, placeholder:'e.g. 50'})) :
+          pattern:'[1-9][0-9]*', required:true, placeholder:'e.g. 50'})) :
       h('input', {name:'compensationAmount', type:'hidden', value:''}),
     type === 'OTHER' && h('label', null, 'WHAT WILL YOU EXCHANGE?',
       h('input', {name:'compensationDetail', maxLength:240, required:true, pattern:'.*\\S.*',
@@ -38,7 +38,7 @@ export function JobTerms({React}) {
 
 export function jobPayload(form) {
   const data = Object.fromEntries(new FormData(form))
-  if (bucks(data) && !isBucksAmount(data.compensationAmount)) throw Error('Enter a whole number from 5 to 500 MAXI Bucks.')
+  if (bucks(data) && !isBucksAmount(data.compensationAmount)) throw Error('Enter a positive whole number of MAXI Bucks.')
   if (!bucks(data)) data.compensationAmount = ''
   return data
 }
@@ -114,7 +114,7 @@ function Reward({h, job, busy, send}) {
       h('h2', null, amount),
       h('p', null, copy[job.buckState] || 'The hirer reserves the Bucks when they select a creator. Approval transfers the full amount.'),
       balance && h('p', null, job.availableBucks + ' MAXI Bucks available.' +
-        (Number(job.availableBucks) < Number(job.compensationAmount) ? ' Earn more before hiring.' : '')),
+        (Number(job.availableBucks) < Number(job.compensationAmount) ? ' You need enough Bucks to cover the full reward when hiring.' : '')),
       job.buckState && h('small', null, 'Job #' + job.id),
       h(CancelActions, {h, job, busy, send})),
     h('a', {href:'/bucks/'}, 'My Bucks'))

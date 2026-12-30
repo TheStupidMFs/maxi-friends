@@ -235,3 +235,13 @@ test('Members cannot list, ticket or moderate a blocked audio room',async()=>{
  assert.equal(relay.tickets.size,0)
  assert.equal((await run(1,'audio')).rooms.length,0)
 })
+
+test('Lifetime Bucks earned counts platform credits only, even after repeated peer transfers',async t=>{
+ const {db,run}=await seasonFixture()
+ t.after(()=>db.close())
+ const put=db.prepare("INSERT INTO shift_ledger VALUES(1,?,?,'2026-12-30',1)")
+ for(const entry of ['gift/in/1','job-payout/2','sale/3','refund/job/4','award/5'])put.run(entry,1000)
+ put.run('activity/2026-12-30/post',25)
+ put.run('referral/3',50)
+ assert.equal((await run(1,'career')).stats.earned,120+25+50)
+})

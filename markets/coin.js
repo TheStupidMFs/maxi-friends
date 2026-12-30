@@ -77,7 +77,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
         <p>Select a wallet to see trades on the chart. Ranked by recent volume.</p>
         <input type="search" aria-label="Search wallet address" placeholder="Search wallet address" autocomplete="off" spellcheck="false">
         <div class="cp-results"></div>
-        <div class="cp-tks"><b>Explore on TKS</b><p>This view uses recent PumpSwap trades from GeckoTerminal. Turn on TKS for Solana trades on this chart.</p>
+        <div class="cp-tks"><b>Explore on TKS</b><p>This view uses recent PumpSwap trades from GeckoTerminal. Turn on TKS to see trade history in SOL.</p>
           <a href="https://terminal.tks.zone/${asset.tokenAddress}" ${out}>Open TKS Terminal</a></div>
       </aside>
       <section class="cp-card cp-trades" hidden>
@@ -94,7 +94,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       </section>
       </div>
     </div>
-    <footer>Quotes from <a ${out} href="https://dexscreener.com/solana/${asset.pairAddress}">DEX Screener</a> · USD prices from <a ${out} href="https://www.geckoterminal.com/solana/pools/${asset.pairAddress}">GeckoTerminal</a>. Solana swaps from <a href="https://terminal.tks.zone/" ${out}>TKS</a>. Data may be delayed.</footer>`
+    <footer>Quotes from <a ${out} href="https://dexscreener.com/solana/${asset.pairAddress}">DEX Screener</a> · USD prices from <a ${out} href="https://www.geckoterminal.com/solana/pools/${asset.pairAddress}">GeckoTerminal</a>. Solana swaps powered by <a href="https://aquavaults.com/" ${out}>AquaVaults</a>. Data may be delayed.</footer>`
 
   const updateChart=mountChart(node)
   node.updateTape=data=>{
@@ -277,9 +277,9 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     card.hidden=!!native||!series
     area.classList.toggle('waiting',!points.length)
     empty.hidden=!!points.length
-    $('.cp-source').textContent=native?'TKS · SOL swaps · '+tape.period:'GeckoTerminal · USD'+(series?' · '+(historyError?'Last good update ':'Updated ')+time(series.asOf):'')
+    $('.cp-source').textContent=native?'TKS · Trades in SOL · '+tape.period:'GeckoTerminal · USD'+(series?' · '+(historyError?'Last good update ':'Updated ')+time(series.asOf):'')
     if(!points.length){
-      empty.textContent=native?'No SOL swaps available. Try USD or another date.':historyError?'Chart unavailable. Try another range or refresh.':'Loading chart…'
+      empty.textContent=native?'No trades in SOL for this period. Try USD or another date.':historyError?'Chart unavailable. Try another range or refresh.':'Loading chart…'
       return
     }
     updateChart({points,stepMs,unit:native?'SOL':'USD',range:native?'day':range,candles,

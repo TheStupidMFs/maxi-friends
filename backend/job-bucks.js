@@ -3,21 +3,47 @@ import {socialTable,visible} from './floor-policy.js'
 
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
 const ready=new WeakSet()
+const jobSchema=`CREATE TABLE mf_job_bucks(
+  job INTEGER PRIMARY KEY, application INTEGER NOT NULL UNIQUE,
+  poster INTEGER NOT NULL, worker INTEGER NOT NULL, amount INTEGER NOT NULL,
+  state TEXT NOT NULL CHECK(state IN ('reserved','cancel_requested','released','refunded')),
+  requester INTEGER, created INTEGER NOT NULL, updated INTEGER NOT NULL, receipt TEXT NOT NULL UNIQUE,
+  CHECK(poster<>worker AND typeof(amount)='integer' AND amount>0),
+  CHECK((state='cancel_requested' AND requester IS NOT NULL AND requester IN (poster,worker))
+    OR (state<>'cancel_requested' AND requester IS NULL)))`
+const limitedSchema=jobSchema.replace('amount>0','amount BETWEEN 5 AND 500')
+const canonical=sql=>sql.replace(/\s+/g,' ').trim()
+const schemaError=()=>fail(503,'Job reservations are unavailable. Please contact support.')
+
+async function ensureAmounts(db){
+  const schema=await db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='mf_job_bucks'").first()
+  if(!schema?.sql)schemaError()
+  const ddl=canonical(schema.sql)
+  if(ddl===canonical(jobSchema))return
+  // Only the known v1 table can be rebuilt. Never discard custom indexes or triggers.
+  if(ddl!==canonical(limitedSchema)||await db.prepare(
+    "SELECT 1 FROM sqlite_master WHERE tbl_name='mf_job_bucks' AND type IN ('index','trigger') AND sql IS NOT NULL LIMIT 1"
+  ).first())schemaError()
+  // D1 serializes the entire batch. Even simultaneous cold starts re-read all
+  // current rows inside the transaction. No ledger debit or credit is replayed.
+  const fields='job,application,poster,worker,amount,state,requester,created,updated,receipt'
+  await db.batch([
+    db.prepare('ALTER TABLE mf_job_bucks RENAME TO mf_job_bucks_limited'),
+    db.prepare(jobSchema),
+    db.prepare(`INSERT INTO mf_job_bucks(${fields}) SELECT ${fields} FROM mf_job_bucks_limited`),
+    db.prepare('DROP TABLE mf_job_bucks_limited')
+  ])
+}
+
 export async function installJobBucks(db){
   if(ready.has(db))return
   await installShift(db)
   await db.batch([
     socialTable,
     'CREATE TABLE IF NOT EXISTS mf_timeouts(target INTEGER PRIMARY KEY,until INTEGER)',
-    `CREATE TABLE IF NOT EXISTS mf_job_bucks(
-      job INTEGER PRIMARY KEY, application INTEGER NOT NULL UNIQUE,
-      poster INTEGER NOT NULL, worker INTEGER NOT NULL, amount INTEGER NOT NULL,
-      state TEXT NOT NULL CHECK(state IN ('reserved','cancel_requested','released','refunded')),
-      requester INTEGER, created INTEGER NOT NULL, updated INTEGER NOT NULL, receipt TEXT NOT NULL UNIQUE,
-      CHECK(poster<>worker AND typeof(amount)='integer' AND amount BETWEEN 5 AND 500),
-      CHECK((state='cancel_requested' AND requester IS NOT NULL AND requester IN (poster,worker))
-        OR (state<>'cancel_requested' AND requester IS NULL)))`
+    jobSchema.replace('CREATE TABLE','CREATE TABLE IF NOT EXISTS')
   ].map(sql=>db.prepare(sql)))
+  await ensureAmounts(db)
   ready.add(db)
 }
 
@@ -25,8 +51,8 @@ export function jobTerms(body){
   const type=body.compensationType??'OTHER',value=body.compensationAmount??''
   if(!['MAXI BUCKS','FREE','OTHER'].includes(type))fail(410,'New paid work uses MAXI Bucks only.')
   if(type==='MAXI BUCKS'){
-    if(!['string','number'].includes(typeof value)||!(/^[1-9]\d{0,2}$/.test(String(value)))||Number(value)<5||Number(value)>500)
-      fail(400,'Choose 5 to 500 whole MAXI Bucks.')
+    if(!['string','number'].includes(typeof value)||!/^[1-9]\d*$/.test(String(value))||!Number.isSafeInteger(Number(value)))
+      fail(400,'Enter a positive whole number of MAXI Bucks.')
   }else if(value!=='')fail(400,'Only MAXI Bucks jobs can have a payment amount.')
   return {type,amount:String(value)}
 }
@@ -40,7 +66,7 @@ const eligible=(poster,worker)=>`EXISTS(SELECT 1 FROM employees p JOIN employees
   AND NOT EXISTS(SELECT 1 FROM mf_timeouts t WHERE t.target IN (p.id,wkr.id) AND t.until>?)
   AND ${visible('p.id','wkr.id')})`
 const confirm=body=>{
-  if(body.confirm!==true||!Number.isSafeInteger(body.recipient)||!Number.isSafeInteger(body.amount))
+  if(body.confirm!==true||!Number.isSafeInteger(body.recipient)||!Number.isSafeInteger(body.amount)||body.amount<1)
     fail(400,'Confirm the member and amount first.')
 }
 const check=(result,message)=>{

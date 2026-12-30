@@ -1,3 +1,4 @@
+import {earnsBucks} from './buck-eligibility.js'
 // Every award is derived from server records. No client-supplied owner, time or amount.
 const friendsReady=new WeakSet()
 export async function friendsInstall(db){
@@ -111,6 +112,6 @@ export async function friendsSample(env,row,videos,m,day,owned,plus){
  await friendsLive(db,id,sample.started,m*60000,sample.viewers,day,async()=>{
   const user=await db.prepare("SELECT wallet_address FROM employees WHERE id=? AND status='ACTIVE'").bind(id).first()
   if(!user)return false
-  return !!((await owned(user.wallet_address,env.HELIUS_API_KEY)).length||(await plus(env,id))?.active)
+  return earnsBucks(env,id,user.wallet_address,owned,plus)
  })
 }

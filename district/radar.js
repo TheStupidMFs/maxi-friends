@@ -1,4 +1,4 @@
-import {rewardLabel,sendBucksLink} from './rewards.js?v=bucks3'
+import {rewardLabel,sendBucksLink} from './rewards.js?v=bucks4'
 const {api,token,esc:e,login}=window.MF
 const goals={
  collab:['Collaborate','Find a collaborator or an open collaboration.','Skills you need'],

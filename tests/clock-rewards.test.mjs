@@ -42,3 +42,26 @@ test('Existing payouts stay unchanged and remain visible after 30 transactions',
  assert.equal((await call(1,'state')).award,50)
  assert.equal((await call(1,'state')).balance,50)
 })
+
+test('A free member cannot convert XP-only attendance into Bucks, even with forged membership fields or a later upgrade',async t=>{
+ const {DB,state,punch,call}=fixture()
+ t.after(()=>DB.db.close())
+ punch(2,1)
+ const result=await call(2,'claim',{holder:true,plus:true,amount:100})
+ assert.equal(result.award,0)
+ state.owner='wallet-two'
+ assert.equal((await call(2,'claim',{})).balance,0)
+ assert.equal(DB.db.prepare('SELECT xp_earned FROM attendance WHERE employee_id=2').get().xp_earned,1)
+})
+
+test('Platform issuance accepts live MAXI+ or a verified NFT, excluding staff overrides and private previews',async()=>{
+ const {earnsBucks}=await import('../backend/buck-eligibility.js')
+ const check=(plan,items=[])=>earnsBucks({isPlatformOwner:()=>true},1,'wallet',()=>items,()=>plan)
+ assert.equal(await check(null),false)
+ assert.equal(await check({active:false}),false)
+ assert.equal(await check({active:true,privatePass:true}),false)
+ assert.equal(await check({active:true}),true)
+ assert.equal(await check({active:true,status:'trialing'}),true)
+ assert.equal(await check(null,[{}]),false)
+ assert.equal(await check(null,nfts(1)),true)
+})

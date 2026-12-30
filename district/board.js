@@ -1,4 +1,4 @@
-import {acceptsInterest,hasReward,isBucksAmount,rewardLabel} from './rewards.js?v=bucks3'
+import {acceptsInterest,hasReward,isBucksAmount,rewardLabel} from './rewards.js?v=bucks4'
 const {esc:e,api,login,token}=window.MF
 const $=id=>document.getElementById(id)
 export function opening(j){
@@ -57,7 +57,7 @@ export function enableBoard(account,lookup,refresh){
      data.deadline=new Date(data.deadline).getTime()
      if(!(data.deadline>Date.now()))return error.textContent='Choose a future deadline.'
     }else delete data.deadline
-    if(data.compensationType==='MAXI BUCKS'&&!isBucksAmount(data.compensationAmount))return error.textContent='Enter a whole number from 5 to 500 MAXI Bucks.'
+    if(data.compensationType==='MAXI BUCKS'&&!isBucksAmount(data.compensationAmount))return error.textContent='Enter a positive whole number of MAXI Bucks.'
     if(data.compensationType==='OTHER'&&!data.compensationDetail.trim())return error.textContent='Describe the exchange of skills or services.'
    }
    pending=submit.disabled=true

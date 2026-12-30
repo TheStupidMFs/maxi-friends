@@ -34,6 +34,8 @@ function setup(t){
   if(state.outage)return new Response('example',{status:503})
   if(path==='customers')return ok({id:customer})
   if(path==='subscriptions'){
+   if(state.sponsor && url.searchParams.get('customer')==='cus_Sponsor')
+    return ok({data:[state.sponsor],has_more:false})
    assert.equal(url.searchParams.get('customer'),customer)
    assert.equal(url.searchParams.get('status'),'all')
    return ok({data:state.history,has_more:false})
@@ -271,12 +273,13 @@ test('Checkout requires a current renewal agreement and records the offered term
  assert.equal(receipt.terms_version,'2026-12-18')
 })
 
-test('Only a verified paid member invoice awards 50 once for either interval',async t=>{
- const {DB,state,send,hook}=setup(t)
+test('Only a verified paid member invoice awards a verified holder 50 once for either interval',async t=>{
+ const {DB,state,send,hook,helper}=setup(t)
  const {referralSchema}=await import('../backend/referral.js')
  await referralSchema(DB)
  DB.db.exec("INSERT INTO mf_member_refs VALUES(2,1,1,NULL)")
  await send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'year'})
+ helper.ownedNfts=wallet=>wallet==='wallet-one'?[{mint:'verified-holder'}]:[]
  const event={type:'invoice.paid',data:{object:{customer,id:'in_QA'}}}
  state.history=[plan('year')]
  state.charge.refunded=true
@@ -290,6 +293,25 @@ test('Only a verified paid member invoice awards 50 once for either interval',as
  assert.equal(DB.db.prepare('SELECT sum(amount) n FROM shift_ledger WHERE owner=1').get().n,50)
 })
 
+for(const active of [false,true])test('The invoice webhook rechecks a '+(active?'current':'lapsed')+' MAXI+ inviter before awarding Bucks',async t=>{
+ const {DB,state,send,hook,helper}=setup(t)
+ t.after(()=>DB.db.close())
+ const {referralSchema}=await import('../backend/referral.js')
+ await referralSchema(DB)
+ DB.db.exec("INSERT INTO mf_member_refs VALUES(2,1,1,NULL)")
+ await send('checkout',{renewal:'2026-12-18',trialDays:7,plan:'month'})
+ DB.db.prepare("INSERT INTO maxi_plus_accounts(owner,customer,snapshot,refreshed) VALUES(1,'cus_Sponsor',?,?)")
+  .run(JSON.stringify({active:!active,until:now()+7200}),now())
+ helper.isPlatformOwner=()=>true
+ state.sponsor={...plan(),customer:'cus_Sponsor',status:active?'trialing':'canceled',trial_end:now()+3600}
+ state.history=[plan()]
+ const event={type:'invoice.paid',data:{object:{customer,id:'in_QA'}}}
+ await hook(event)
+ assert.equal(DB.db.prepare('SELECT invoice FROM mf_member_refs WHERE member=2').get().invoice,'in_QA')
+ state.sponsor.status='trialing'
+ await hook(event)
+ assert.equal(DB.db.prepare("SELECT coalesce(sum(amount),0) n FROM shift_ledger WHERE owner=1 AND entry='referral/2'").get().n,active?50:0)
+})
 
 test('Emergency Floor pause preserves a verified MAXI+ subscription and fails closed on expiration',async t=>{
  const {emailWriter}=await import('../backend/floor-policy.js')

@@ -1,3 +1,4 @@
+import {livePlus} from './buck-eligibility.js'
 import {installJobBucks,jobTerms,noJobDeposit,reserveJob,finishJob,cancelJob,jobDetail} from './job-bucks.js'
 import {communityWatch,watchTick} from './community-watch.js'
 import {listingFields} from './network-roles.js'
@@ -1417,7 +1418,7 @@ async function clockIn(request, env, cors) {
     const verified = await ownedNfts(walletAddress, env.HELIUS_API_KEY)
     const plus = verified.length ? null : await entitlement(env,session.employee_id)
     const today = pacificDate()
-    const result = await recordPunch(env.DB, session.employee_id, today, 0, verified, plus?.active)
+    const result = await recordPunch(env.DB, session.employee_id, today, 0, verified, livePlus(plus))
     if (Number(result.meta?.changes || 0)) {
       await env.DB.prepare(
         `UPDATE employee_stats SET total_clock_ins=COALESCE(total_clock_ins,0)+1,last_clock_in_date=?,updated_at=CURRENT_TIMESTAMP WHERE employee_id=?`,
@@ -1442,7 +1443,7 @@ async function clockIn(request, env, cors) {
     // A subscriber can upgrade to holder and later transfer the NFT. Keep the
     // account's daily benefit, without granting NFT XP or modifying its career.
     const plus = session && await entitlement(env, session.employee_id)
-    if (!plus?.active) throw httpError(403, 'A Stupid MF is required to clock in.')
+    if (!livePlus(plus)) throw httpError(403, 'An active MAXI+ membership or verified Stupid MF is required to clock in.')
     const result = await recordPunch(env.DB, session.employee_id, pacificDate(), 0, [], true)
     const profile = await fetchProfile(env.DB, walletAddress)
     return json({ success: true, alreadyClockedIn: !result.meta?.changes,

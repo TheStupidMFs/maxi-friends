@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash,randomUUID} from 'node:crypto'
 import {memory} from './memory-db.js'
+import {installJobBucks} from '../backend/job-bucks.js'
 import {friendsInstall} from '../backend/friends.js'
 
 const listing={
@@ -52,34 +53,107 @@ async function fixture(t,balance=120){
   const {items}=await call(1,'/jobs/applications')
   return items.find(x=>x.jobId===jobId&&x.applicantEmployeeId===id).id
  }
- const prepare=async()=>{
-  const job=await post(),applicationId=await apply(job)
-  const terms={applicationId,confirm:true,recipient:2,amount:75}
+ const prepare=async(amount=75)=>{
+  const job=await post({compensationAmount:String(amount)}),applicationId=await apply(job)
+  const terms={applicationId,confirm:true,recipient:2,amount}
   return {job,terms,hire:{...terms,status:'accepted'}}
  }
  const ledger=()=>db.prepare("SELECT owner,entry,amount FROM shift_ledger WHERE entry NOT LIKE 'punch/%' ORDER BY rowid")
   .all().map(row=>[row.owner,row.entry,row.amount])
  const balances=()=>[1,2,3].map(id=>db.prepare('SELECT coalesce(sum(amount),0) n FROM shift_ledger WHERE owner=?').get(id).n)
  const state=job=>db.prepare('SELECT state FROM mf_job_bucks WHERE job=?').get(job)?.state
- return {db,call,post,apply,detail,prepare,ledger,balances,state}
+ return {DB,db,call,post,apply,detail,prepare,ledger,balances,state}
 }
 
 // A server error or throttling is never a passing negative test.
 const denied=promise=>assert.rejects(promise,err=>[400,401,403,404,409,410,422].includes(err.status))
 
-test('Network jobs use authenticated sessions and only whole MAXI Bucks in the supported range',async t=>{
+test('Network jobs use authenticated sessions and accept only positive, exact whole Bucks',async t=>{
  const {db,call,post,apply,balances}=await fixture(t)
  await assert.rejects(call(0,'/jobs',listing),{status:401})
- for(const compensationAmount of ['4','501','5.5','1e2','-5',''])
+ for(const compensationAmount of ['0','9007199254740992','5.5','1e2','-5',''])
   await denied(post({compensationAmount}))
- const jobId=await post({compensationAmount:'5'})
- await post({compensationAmount:'500'})
+ const jobId=await post({compensationAmount:'1'})
+ await post({compensationAmount:'5000'})
  assert.equal(db.prepare('SELECT count(*) n FROM maxi_jobs').get().n,2)
  assert.deepEqual(balances(),[120,0,0])
  await denied(call(1,'/jobs/apply',{jobId}))
  await apply(jobId)
  await denied(call(2,'/jobs/apply',{jobId}))
  await denied(call(1,'/jobs/update',{jobId,...listing}))
+})
+
+test('A creator can receive one Buck and a second job covering the entire remaining balance',async t=>{
+ const {call,prepare,balances,ledger}=await fixture(t,100001)
+ for(const amount of [1,100000]){
+  const {hire,terms}=await prepare(amount)
+  await call(1,review,hire)
+  await call(2,complete,{applicationId:terms.applicationId})
+  await call(1,complete,terms)
+  await denied(call(1,complete,terms))
+ }
+ const next=await prepare(1)
+ await denied(call(1,review,next.hire))
+ assert.deepEqual(balances(),[0,100001,0])
+ assert.deepEqual(ledger().map(row=>row[2]),[-1,1,-100000,100000])
+})
+
+const cappedJobs=`CREATE TABLE IF NOT EXISTS mf_job_bucks(
+      job INTEGER PRIMARY KEY, application INTEGER NOT NULL UNIQUE,
+      poster INTEGER NOT NULL, worker INTEGER NOT NULL, amount INTEGER NOT NULL,
+      state TEXT NOT NULL CHECK(state IN ('reserved','cancel_requested','released','refunded')),
+      requester INTEGER, created INTEGER NOT NULL, updated INTEGER NOT NULL, receipt TEXT NOT NULL UNIQUE,
+      CHECK(poster<>worker AND typeof(amount)='integer' AND amount BETWEEN 5 AND 500),
+      CHECK((state='cancel_requested' AND requester IS NOT NULL AND requester IN (poster,worker))
+        OR (state<>'cancel_requested' AND requester IS NULL)))`
+
+test('Concurrent upgrades keep old receipts, active deliveries and pending refunds intact',async t=>{
+ const {DB,db,call,balances,detail,prepare,ledger}=await fixture(t,150)
+ const a=await prepare(),b=await prepare()
+ db.exec(cappedJobs)
+ for(const {job,terms:{applicationId}} of [a,b]){
+  db.prepare("UPDATE maxi_jobs SET status='in_progress' WHERE id=?").run(job)
+  db.prepare("UPDATE maxi_job_applications SET status='accepted' WHERE id=?").run(applicationId)
+  db.prepare("INSERT INTO shift_ledger VALUES(1,?,-75,'2026-12-01',2)").run('job-hold/'+job)
+  db.prepare("INSERT INTO mf_job_bucks VALUES(?,?,1,2,75,?,?,2,3,?)")
+    .run(job,applicationId,job===a.job?'reserved':'cancel_requested',job===a.job?null:1,'old-'+job)
+ }
+ db.exec(`INSERT INTO mf_job_bucks VALUES
+ (500,500,3,2,40,'released',NULL,1,2,'done'),(501,501,3,2,40,'refunded',NULL,1,2,'cancelled')`)
+ const reservations=()=>db.prepare('SELECT * FROM mf_job_bucks ORDER BY job').all()
+ const before=reservations(),entries=ledger()
+ await Promise.all([installJobBucks(DB),installJobBucks({...DB})])
+ assert.deepEqual(reservations(),before)
+ assert.deepEqual(ledger(),entries)
+ assert.equal((await detail(2,b.job)).cancelRequestedBy,'partner')
+ await call(2,complete,{applicationId:a.terms.applicationId})
+ await call(1,complete,a.terms)
+ await call(2,cancel,{applicationId:b.terms.applicationId,action:'accept',confirm:true})
+ assert.deepEqual(balances(),[75,75,0])
+ const next=await prepare(1)
+ await call(1,review,next.hire)
+ assert.deepEqual(balances(),[74,75,0])
+})
+
+test('Unknown schemas are left intact and failed upgrades roll back all reservation changes',async t=>{
+ const DB=memory(),{db}=DB
+ t.after(()=>db.close())
+ db.exec(cappedJobs.replace('receipt TEXT','extra TEXT, receipt TEXT'))
+ await assert.rejects(installJobBucks(DB),{status:503})
+ assert.match(db.prepare("SELECT sql FROM sqlite_master WHERE name='mf_job_bucks'").get().sql,/extra TEXT/)
+ db.exec('DROP TABLE mf_job_bucks')
+ db.exec(cappedJobs)
+ db.exec("INSERT INTO mf_job_bucks VALUES(12,13,1,2,75,'reserved',NULL,1,2,'prior')")
+ const before=db.prepare("SELECT sql FROM sqlite_master WHERE name='mf_job_bucks'").get().sql
+ const faulty={...DB,prepare:sql=>DB.prepare(sql.startsWith('DROP TABLE')?'SELECT * FROM missing_table':sql)}
+ await assert.rejects(installJobBucks(faulty),/missing_table/)
+ assert.equal(db.prepare("SELECT sql FROM sqlite_master WHERE name='mf_job_bucks'").get().sql,before)
+ assert.equal(db.prepare("SELECT receipt FROM mf_job_bucks").get().receipt,'prior')
+ assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name='mf_job_bucks_limited'").get(),undefined)
+ await installJobBucks(DB)
+ assert.equal(db.prepare("SELECT receipt FROM mf_job_bucks").get().receipt,'prior')
+ // Once current, even a fresh isolate does not try rebuilding the table again.
+ await installJobBucks(faulty)
 })
 
 test('New listings and edits reject crypto terms, while unpaid listings remain usable',async t=>{

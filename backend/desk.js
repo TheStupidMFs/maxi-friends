@@ -85,7 +85,9 @@ export async function desk(request,url,env,cors,h){
  await q('INSERT OR IGNORE INTO mf_desk(owner,code) VALUES(?,?)',id,crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase()).run()
  const row=await q('SELECT * FROM mf_desk WHERE owner=?',id).first()
  const prefs=settings(JSON.parse(row.settings))
- const refs=await q('SELECT count(*) joined,count(invoice) paid FROM mf_member_refs WHERE sponsor=?',id).first()
+ const refs=await q(`SELECT count(*) joined,count(invoice) paid,
+   (SELECT coalesce(sum(amount),0) FROM shift_ledger WHERE owner=? AND entry LIKE 'referral/%') bucks
+   FROM mf_member_refs WHERE sponsor=?`,id,id).first()
  const season=calendar(Date.now())
  const shifts=(await q('SELECT count(*) n FROM attendance WHERE employee_id=? AND clock_in_date BETWEEN ? AND ?',id,season.from,season.through).first()).n
  const tables=new Set((await db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).results.map(x=>x.name))
