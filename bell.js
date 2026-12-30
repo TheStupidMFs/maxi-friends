@@ -1,3 +1,4 @@
+import {guestWelcome,setupGuest} from './guest-floor.js?v=roof1'
 import {clock as floorClock} from './moments/living.js'
 import {mission} from './moments/discovery.js'
 import {offerShift, markClockedIn} from './opening-shift.js?v=1'
@@ -152,26 +153,29 @@ function recorder(active){
  <circle cx="184" cy="197" r="2" fill="white" stroke="none"/>
  </svg><div class="punch-display">${timeDisplay()}</div></div>`
 }
+let closeGuest
 function render(el){
+ closeGuest?.()
  const active=!!(state?.active&&state.today===day())
  const name=state?.person?.name?.trim().split(/\s+/)[0]
  const role=focus?.role==='Builder'?['My pitches','/boiler/?mine=1']:roles[focus?.role]
  const streak=Number(state?.streak||0),total=Number(state?.total||0),award=Number(state?.award||0)
  const date=pt({weekday:'short',month:'short',day:'numeric'})
  const milestone=active&&([3,7,14,30,60,90,180,365].includes(streak)||streak>0&&streak%100===0)
- const title=!identity?'The Floor':active?streak+'-day streak':name&&name.length<=12?floorClock().greeting+', '+name:'Start your shift'
- const caption=!identity?'Read posts for free. Sign in to share ideas and follow people.':active?total+(total===1?' shift':' shifts')+(award>0?' · +'+award+' MAXI Bucks today':''):identity&&streak?'Clock in to keep your '+streak+'-day streak.':'Clock in for your daily brief.'
- const cta=active?'Daily brief':identity?'Clock in':'Sign in or join'
+ const title=active?streak+'-day streak':name&&name.length<=12?floorClock().greeting+', '+name:'Start your shift'
+ const caption=active?total+(total===1?' shift':' shifts')+(award>0?' · +'+award+' MAXI Bucks today':''):streak?'Clock in to keep your '+streak+'-day streak.':'Clock in for your daily brief.'
+ const cta=active?'Daily brief':'Clock in'
  const topic=focus?.topic&&focus.topic!=='All'?'?topic='+encodeURIComponent(focus.topic):''
  el.dataset.view=''
  el.classList.remove('bell-rung')
- el.innerHTML=`<div class="bell-face ${milestone?'lf-win ':''}${active?'on-shift':''}">
- ${identity?recorder(active):''}
- <div class="bell-copy"${identity?'':' style="max-width:100%"'}>
- <div class="punch-meta">${active?'<strong role="status"><i></i> '+(milestone?'Streak milestone':'Clocked in')+'</strong>':identity?'<strong>MAXI TIME CLOCK</strong>':'<strong>MAXI FRIENDS</strong>'}<time datetime="${day()}">${e(date)}</time></div>
+ const face=!identity?guestWelcome:`<div class="bell-face ${milestone?'lf-win ':''}${active?'on-shift':''}">
+ ${recorder(active)}
+ <div class="bell-copy">
+ <div class="punch-meta">${active?'<strong role="status"><i></i> '+(milestone?'Streak milestone':'Clocked in')+'</strong>':'<strong>MAXI TIME CLOCK</strong>'}<time datetime="${day()}">${e(date)}</time></div>
  <h2>${e(title)}</h2><p>${e(caption)}</p>
  <div class="bell-actions"><button class="bell-button" data-bell="${active?'brief':'punch'}" ${active?'aria-expanded="false" aria-controls="daily-panel"':''}>${cta}<span aria-hidden="true"><i aria-hidden="true" class="mi mi-${active?'down':'forward'}"></i></span></button>
- ${active?'<button data-bell="close" aria-controls="daily-panel" aria-expanded="false">Shift notes</button>':identity?'<a href="/shift/#bank">My timecard</a>':'<a href="/markets/">Explore markets</a>'}</div></div></div>
+ ${active?'<button data-bell="close" aria-controls="daily-panel" aria-expanded="false">Shift notes</button>':'<a href="/shift/#bank">My timecard</a>'}</div></div></div>`
+ el.innerHTML=face+`
  <div class="bell-panel" id="daily-panel" hidden></div>
  <details class="floor-extras"><summary>Explore the Floor <span>Ideas &amp; activity</span></summary>
  ${launch()}
@@ -180,10 +184,17 @@ function render(el){
  ${role?'<a class="bell-short" href="'+role[1]+'">'+role[0]+'</a>':''}
  ${identity?'<button title="Personalize the Floor" aria-label="Personalize the Floor" data-bell="prefs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>':''}</div></details>`
  const extras=el.querySelector('.floor-extras')
+ let creators
+ if(!identity){
+  const guest=setupGuest(el)
+  closeGuest=guest.dispose
+  creators=guest.update
+  if(about&&location.pathname==='/')extras.append(about)
+ }
  try{extras.open=sessionStorage.getItem('mf.floor.extras')==='open'}catch{}
  extras.ontoggle=()=>{try{sessionStorage.setItem('mf.floor.extras',extras.open?'open':'closed')}catch{}}
  mountPulse(extras)
- import('./moments/living-floor.js').then(m=>{if(el.isConnected&&extras.isConnected&&token()===identity)m.living(el,state)}).catch(()=>{})
+ import('./moments/living-floor.js?v=roof1').then(m=>{if(el.isConnected&&extras.isConnected&&token()===identity)m.living(el,state,creators)}).catch(()=>{})
  trail(el)
 }
 function trail(el){
@@ -278,6 +289,7 @@ async function init(el){
 }
 const about=document.getElementById('maxi-intro')
 function mount(){
+ if(closeGuest&&!$('.floor-main .roof-home')){closeGuest();closeGuest=null}
  const floor=$('.floor-main')
  if(floor&&snapshot)move()
  if(!floor||location.pathname!=='/')$('.opening-shift[open]')?.close()
@@ -286,7 +298,6 @@ function mount(){
  el.className='bell'
  el.setAttribute('aria-label','Your daily Floor')
  floor.prepend(el)
- if(about && !token() && location.pathname==='/')el.after(about)
  init(el)
 }
 let queued=false

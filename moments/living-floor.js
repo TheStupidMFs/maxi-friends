@@ -18,7 +18,7 @@ function write(text,dialog){
  field.focus();field.scrollIntoView({block:'center'})
 }
 let cleanup
-export function living(el,state){
+export function living(el,state,showCreators){
  cleanup?.()
  const id=Number(state?.person?.id),identity=token(),valid=()=>el.isConnected&&identity===token()&&location.pathname==='/'
  const extras=el.querySelector('.floor-extras')
@@ -31,6 +31,7 @@ export function living(el,state){
  panel.innerHTML='<button type="button" class="lf-question"><small></small><strong></strong></button><div class="lf-badges"><button hidden class="lf-new"></button><a hidden href="/alerts/" class="lf-alert"></a></div>'
  extras.before(panel)
  const question=panel.querySelector('.lf-question'),fresh=panel.querySelector('.lf-new'),alert=panel.querySelector('.lf-alert')
+ if(!identity)extras.querySelector('summary').after(question)
  function paint(){
   const c=clock()
   el.dataset.sky=c.zone
@@ -100,7 +101,9 @@ export function living(el,state){
    fresh.hidden=!count;fresh.textContent='Show '+count+' new post'+(count===1?'':'s')
    pulse({detail:presence()})
    const highlight=picks(posts).find(p=>p.label==='Yesterday’s highlight')
-   el.querySelector('.bell-face').dataset.yesterday=highlight?.item.id||''
+   const face=el.querySelector('.bell-face')
+   if(face)face.dataset.yesterday=highlight?.item.id||''
+   if(showCreators)showCreators(posts)
    document.dispatchEvent(new Event('maxi:refresh-reactions'))
   }catch{fresh.hidden=true;posts=[]}
   finally{busy=false}
