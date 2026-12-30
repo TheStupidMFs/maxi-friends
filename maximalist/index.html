@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#171445">
+  <link rel="canonical" href="https://maxifriends.com/maximalist/">
+  <meta name="description" content="Answer seven crypto and creator challenges. Turn Fooly’s first room into a penthouse in the MAXI Friends arcade.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src https://maxi-friends-beta.foolyonsol.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Maximalist • MAXI Friends Arcade</title>
+  <link rel="icon" href="maxi.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="arcade.css">
+  <link rel="preload" href="fooly.png" as="image">
+  <script defer src="room.js"></script>
+  <script defer src="skyline.js"></script>
+  <script type="module" src="arcade.js"></script>
+</head>
+<body data-screen="start">
+  <svg aria-hidden="true" class="definitions" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="cup" viewBox="0 0 20 20">
+      <path fill="#ff992f" d="M4 2h12v2h3v5h-2v2h-3v2h-2v3h3v2H5v-2h3v-3H6v-2H3V9H1V4h3zm-1 4v2h1v1h1V6zm12 0v3h1V8h1V6z" fill-rule="evenodd"/>
+      <path fill="#ffdd48" d="M4 2h11v7h-2v2h-2v5H8v-4H6v-2H5V8H4zm1 14h9v1H5z"/>
+      <path fill="#fff9c4" d="M5 3h6v1H7v4H5zm1 13h3v1H6z"/>
+    </symbol>
+    <symbol id="speaker" viewBox="0 0 20 20">
+      <path fill="currentColor" d="M1 7h4V5h2V3h3v14H7v-2H5v-2H1zM12 7h2v6h-2zm3-3h2v2h-2zm2 2h2v8h-2zm-2 8h2v2h-2z"/>
+    </symbol>
+    <symbol id="silent" viewBox="0 0 20 20">
+      <path fill="currentColor" d="M1 7h4V5h2V3h3v14H7v-2H5v-2H1zM12 7h2v2h-2zm2 2h2v2h-2zm2-2h2v2h-2zm0 4h2v2h-2zm-4 0h2v2h-2z"/>
+    </symbol>
+    <symbol id="cross" viewBox="0 0 16 16"><path stroke="currentColor" stroke-width="2.3" d="m2 2 12 12M14 2 2 14"/></symbol>
+    <symbol id="play" viewBox="0 0 16 16"><path fill="currentColor" d="M2 1h2v1h2v1h2v2h2v1h2v1h2v2h-2v1h-2v1H8v2H6v1H4v1H2z"/></symbol>
+    <symbol id="star" viewBox="0 0 16 16"><path fill="currentColor" d="M7 0h2v4h2v2h2v1h3v2h-3v1h-2v2H9v4H7v-4H5v-2H3V9H0V7h3V6h2V4h2z"/></symbol>
+    <symbol id="clock" viewBox="0 0 18 18"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 1h6M9 1v3M6 4h6v1h2v2h1v6h-1v2h-2v1H6v-1H4v-2H3V7h1V5h2ZM9 7v4h3"/></symbol>
+    <symbol id="gamepad" viewBox="0 0 24 16"><path fill="currentColor" fill-rule="evenodd" d="M4 1h16v2h2v3h1v9h-5v-2h-2v-2H8v2H6v2H1V6h1V3h2zm2 3v2H4v2h2v2h2V8h2V6H8V4zm11 0v2h2V4zm-3 3v2h2V7z"/></symbol>
+  </svg>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <header>
+    <a class="brand" href="/" aria-label="Back to MAXI Friends"><img src="maxi.svg" alt="MAXI"><span>Arcade</span></a>
+    <div class="tools">
+      <div class="record"><svg aria-hidden="true"><use href="#cup"/></svg><div><span id="scoreLabel">Practice PB</span><b id="score">000</b></div></div>
+      <button id="sound" class="square" aria-label="Mute sound" title="Mute sound"><svg aria-hidden="true"><use href="#speaker"/></svg></button>
+      <button id="options" class="square" aria-label="Game settings" title="Game settings"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M2 4h3V2h3v2h10v2H8v2H5V6H2zm0 5h10V7h3v2h3v2h-3v2h-3v-2H2zm0 5h4v-2h3v2h9v2H9v2H6v-2H2z"/></svg></button>
+      <button id="quit" hidden class="square" aria-label="End practice" title="End practice"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section id="start" aria-labelledby="title">
+      <div class="mast">
+        <h1 id="title"><span class="sr">Maximalist</span><canvas id="lettering" aria-hidden="true"></canvas></h1>
+        <p>Tap the right answer to upgrade Fooly’s room.</p>
+      </div>
+      <div class="start-actions">
+        <div class="perch"><img class="host" src="fooly.png" alt="Fooly in his blue cap and gold chain"></div>
+        <div class="specs"><span><svg aria-hidden="true"><use href="#gamepad"/></svg>7 questions</span><i></i><span>Play solo or for a team</span></div>
+        <button id="begin" class="gold"><svg aria-hidden="true"><use href="#play"/></svg>Daily challenge</button>
+        <div class="launch">
+          <button class="light" id="scores"><svg aria-hidden="true"><use href="#cup"/></svg>High scores</button>
+          <button class="light" id="practice">Practice</button>
+        </div>
+        <div class="links"><button class="guide" id="help"><b>?</b> How to play</button><button class="guide" id="tour"><svg aria-hidden="true"><use href="#star"/></svg>Room tour</button></div>
+      </div>
+    </section>
+    <section id="pad" aria-label="Fooly’s place" hidden>
+      <div class="room-title">
+        <span id="roomName">Fooly’s place</span>
+        <div id="steps" aria-hidden="true"></div>
+        <span id="upgradeCount"></span>
+      </div>
+      <canvas id="room" role="img"></canvas>
+      <div id="unlock" role="status"></div>
+    </section>
+    <section id="game" class="stage" hidden aria-label="Practice game">
+      <ol id="markers" class="sr" aria-label="Round progress"></ol>
+      <div class="panel">
+        <div class="round-head">
+          <strong id="number"></strong><span id="category"></span>
+          <span id="value"></span>
+          <span id="time" hidden><svg aria-hidden="true"><use href="#clock"/></svg><span id="sec"></span></span>
+        </div>
+        <div id="meter" hidden><div></div></div>
+        <h2 id="prompt" tabindex="-1"></h2>
+        <div id="question">
+          <p id="instruction">Tap one answer</p>
+          <div id="choices" role="group" aria-labelledby="prompt" aria-describedby="instruction"></div>
+        </div>
+        <div id="saveError" hidden role="alert">
+          <p id="saveMessage"></p><button id="recover" class="light">Resume challenge</button>
+        </div>
+        <div id="reveal" hidden>
+          <div id="rarity" tabindex="-1"></div>
+          <p id="picked" hidden></p>
+          <h3 id="solution"></h3>
+          <p id="fact"></p>
+          <button id="next" class="gold">Next question</button>
+        </div>
+      </div>
+    </section>
+    <section id="finish" class="stage" hidden aria-label="Final result">
+      <div class="panel">
+        <span class="eyebrow" id="summary">Practice complete</span>
+        <h2 id="total" tabindex="-1"></h2>
+        <p id="hits"></p>
+        <details id="review"><summary>Review answers</summary><ol id="results"></ol></details>
+        <p id="resultNote" class="fine" role="status"></p>
+        <div class="actions"><button class="gold" id="again">Play again</button><button class="light" id="copy">Copy score</button></div>
+        <div class="links"><button class="text" id="compare">Room tour</button><button class="text" id="home">Title screen</button></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="modal" aria-labelledby="dialogTitle" class="panel">
+    <button id="close" class="square" aria-label="Close"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    <h2 id="dialogTitle">How to play</h2>
+    <div id="lobby" hidden aria-live="polite"></div>
+    <div id="practiceMenu" hidden>
+      <p>Unlimited runs. Only the daily challenge counts toward high scores.</p>
+      <div class="sets" role="group" aria-label="Choose a practice set">
+        <button id="crew" aria-pressed="true">Crypto culture</button>
+        <button id="air" aria-pressed="false">On air</button>
+      </div>
+      <button class="gold" id="startPractice">Play practice</button>
+      <p id="pace" class="fine"></p>
+    </div>
+    <div id="rules" hidden>
+      <p>Tap one of the four answers. You’ll see the correct answer and a short explanation. Tap Next when you’re ready.</p>
+      <p>Every right answer upgrades Fooly’s room. Get all seven right to reach the penthouse.</p>
+      <p>Harder questions are worth more points.</p>
+      <ol id="levels"></ol>
+      <p class="fine">One ranked run per day, until midnight Pacific. Your team’s three best scores each day count toward the weekly race. Scores earn bragging rights only. Practice as often as you want.</p>
+      <button id="gotIt" class="gold">Got it</button>
+    </div>
+    <div id="showroom" hidden>
+      <canvas id="tourScene" role="img"></canvas>
+      <div class="tour-buttons" aria-label="Preview room upgrades" role="group"></div>
+      <h3 id="tourLabel" aria-live="polite"></h3>
+      <p id="tourInfo"></p>
+      <div class="actions"><button id="backStage" class="light">Previous</button><button id="forwardStage" class="gold">Next upgrade</button></div>
+    </div>
+    <div id="prefs" hidden>
+      <label><input id="timed" type="checkbox"> 25-second practice timer</label>
+      <label><input id="reduced" type="checkbox"> Reduce motion</label>
+      <label><input id="quiet" type="checkbox"> Mute game sounds</label>
+      <p class="fine">Your practice best stays on this device. Daily scores appear on the public leaderboard.</p>
+      <button id="save" class="gold">Done</button>
+    </div>
+    <div id="exit" hidden>
+      <p id="exitInfo">Ending this run clears your progress.</p>
+      <div class="actions"><button id="stay" class="gold">Keep playing</button><button id="leave" class="light">End run</button></div>
+    </div>
+    <div id="share" hidden>
+      <textarea id="card" rows="6" readonly aria-label="Score to copy"></textarea>
+      <p>Select and copy your result to share it without revealing any answers.</p>
+    </div>
+  </dialog>
+  <div class="sr" role="status" id="announce"></div>
+  <noscript>Turn on JavaScript to play Maximalist.</noscript>
+</body>
+</html>

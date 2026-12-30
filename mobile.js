@@ -394,7 +394,7 @@
   ['/membership/','Membership','Plans & billing','cancel subscription upgrade apple pay manage benefits']
  ]
  const groups=[
-  ['Discover','The Floor, markets and live streams',['/','/markets/','/markets/#community-watch','/markets/?watchlist=1','/live/','/live/#clips','/seasons/#audio','/community/#calls','/seasons/','/coffee/']],
+  ['Discover','The Floor, markets and live streams',['/','/maximalist/','/markets/','/markets/#community-watch','/markets/?watchlist=1','/live/','/live/#clips','/seasons/#audio','/community/#calls','/seasons/','/coffee/']],
   ['Connect','People, communities and work',['/district/','/collection/','/quick-find','/district/?panel=handshakes','/community/','/community/#circles','/holder-chat','/teams','/boardroom/','/work','/seasons/#tasks','/district/#projects']],
   ['Create','Design a post, record or go live',['/studio/','/studio/record/','/creator-studio/','/creator-studio/drive/','/boiler/']],
   ['Manage','Membership, rewards and tools',['/membership/','/billing/','/desk/','/shift/','/shift/#membership','/shift/#bank','/wallet','/calendar','/career','/seasons/#store','/seasons/#markets','/community/#alerts','/community/#wrapped','/shift/#bot']]
@@ -418,6 +418,7 @@
  for(const path of ['/profile','/inbox','/alerts'])quick.append(links.get(path))
  const tools=[
   ...shortcuts,
+  ['/maximalist/','Maximalist','Daily quiz & team high scores','arcade game play trivia leaderboard rankings challenge players teams highscores'],
   ['/studio/','Brand tools','Design a post','creator studio media kit brand graphics create content'],
   ['/creator-studio/','Go live','Set up OBS','creator studio stream key broadcast streaming simulcast'],
   ['/markets/#community-watch','Community Watch','Solana whale alerts','token swaps liquidity whale tracker nominate solana'],

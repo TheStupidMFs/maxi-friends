@@ -85,6 +85,7 @@
     ['Handshakes','/district/?panel=handshakes','M2 8l6-4 4 1 5-1 5 4v7l-9 6L2 15Zm10-3-5 5q2 3 6-1l7 7m-5 1 2 2'],
     ['MAXI Wrapped','/community/#wrapped','M3 17V7m6 13V4m6 14V6m6 10V8'],
     ['MAXI Seasons','/seasons/',icons.Seasons],
+    ['Maximalist','/maximalist/',icons.Seasons],
     ['Live audio','/seasons/#audio','M3 9v6m4-9v12m5-15v18m5-15v12m4-9v6'],
     ['Bounties','/seasons/#tasks',icons.Boardroom],
     ['MAXI Radar','/community/',icons.Radar],
@@ -299,7 +300,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=me2'
+  controls.src='/mobile.js?v=quiz1'
   controls.defer=true
   document.head.append(controls)
   const viewError=err=>err instanceof TypeError||err instanceof SyntaxError||err instanceof ReferenceError||err?.name==='AbortError'

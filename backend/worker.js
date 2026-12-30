@@ -1,3 +1,4 @@
+import {maximalist} from './maximalist.js'
 import {livePlus} from './buck-eligibility.js'
 import {installJobBucks,jobTerms,noJobDeposit,reserveJob,finishJob,cancelJob,jobDetail} from './job-bucks.js'
 import {communityWatch,watchTick} from './community-watch.js'
@@ -174,6 +175,11 @@ async function routeRequest(request, env, cors, ctx) {
     if(url.pathname.startsWith('/desk/'))return desk(request,url,env,cors,communityHooks())
     if(url.pathname.startsWith('/plus/'))return billing(request,url,env,cors,{requireSession,securityRateLimit,readJson,ownedNfts,json})
     if(url.pathname.startsWith('/boardroom/'))return boardroom(request,url,env,cors,{requireModerator,requireSession,optionalSession,json,readJson,securityRateLimit,ensureDiscoveryTables,ensureJobsTables,ensureTeamsTables})
+    if(url.pathname.startsWith('/maximalist/')){
+      const data=await maximalist(request,env,{requireSession,optionalSession,ensureDiscoveryTables,ensureTeamsTables,
+        readJson,securityRateLimit,pacificDate,addDays,httpError})
+      return json({success:true,...data},200,cors)
+    }
     if(url.pathname.startsWith('/ideas/'))return ideas(request,url,env,cors,{requireSession,optionalSession,requireModerator,json,readJson,securityRateLimit,pacificDate})
     if(url.pathname.startsWith('/access/'))return access(request,url,env,cors,{ctx,json,readJson,securityRateLimit,sha256,ensureMarketplaceAccounts,createEmployeeNumber,issueEmployeeSession,requireModerator,requireSession,portalRole})
     if(url.pathname.startsWith('/district/'))return district(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ownedNfts,isPlatformOwner,sha256,ensureJobsTables,ensureConversation,ensureDiscoveryTables,pacificDate,ensureV23Tables})

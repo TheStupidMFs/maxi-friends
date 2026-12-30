@@ -29,7 +29,7 @@
       if (location.pathname==='/' && new URLSearchParams(location.search).get('signin')==='wallet') {
         if(!localStorage.getItem('maxi.employee.session.v1'))sessionStorage.setItem('maxi.guest.signin','1')
         const back=new URLSearchParams(location.search).get('back')||''
-        if(/^\/(markets|live|shift|membership|desk|district|boiler|boardroom)\/?(\?|$)/.test(back))sessionStorage.setItem('maxi.auth.return',back)
+        if((back==='/maximalist/#daily'||/^\/(markets|live|shift|membership|desk|district|boiler|boardroom)\/?(\?|$)/.test(back)))sessionStorage.setItem('maxi.auth.return',back)
         history.replaceState(history.state,'','/')
       }
       if (/^\/(?:work|quick-find|teams|inbox|profile|alerts|wallet|calendar|career|manager|holder-chat|clock-in|people\/\d+)\/$/.test(location.pathname))
@@ -64,7 +64,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/account-pages.css?v=plan2">
   <link rel="stylesheet" href="/ui.css?v=clarity1">
-<link rel="stylesheet" href="/wayfind.css?v=net1"><link rel="stylesheet" href="/experience.css?v=3"><script defer src="/wayfind.js?v=net1"></script><script defer src="/experience.js?v=tools2"></script><link rel="stylesheet" href="/together.css?v=4"><script defer src="/together.js?v=tools2"></script>
+<link rel="stylesheet" href="/wayfind.css?v=net1"><link rel="stylesheet" href="/experience.css?v=3"><script defer src="/wayfind.js?v=net1"></script><script defer src="/experience.js?v=tools2"></script><link rel="stylesheet" href="/together.css?v=4"><script defer src="/together.js?v=quiz1"></script>
 <link rel="stylesheet" href="/design/core.css?v=press1">
 <link rel="stylesheet" href="/design/floor.css?v=press2">
 <link rel="stylesheet" href="/design/account.css?v=press1">
@@ -78,10 +78,10 @@
     <script>
       if (location.pathname !== '/' || localStorage.getItem('maxi.employee.session.v1')) document.getElementById("maxi-intro").remove()
     </script>
-      <script defer src="/network.js?v=hello1"></script><script type="module" src="/floor.js?v=start41"></script><script type="module" src="/bell.js?v=four"></script>
+      <script defer src="/network.js?v=quiz1"></script><script type="module" src="/floor.js?v=start41"></script><script type="module" src="/bell.js?v=four"></script>
       <script defer src="/profile-clock-polish.js?v=clips1"></script>
       <script defer src="/build-lab.js?v=1"></script>
-      <script defer src="/mobile-wallet-bridge.js?v=help1"></script>
+      <script defer src="/mobile-wallet-bridge.js?v=quiz1"></script>
       <script defer src="/launch-studio.js?v=1"></script>
     <script defer src="/shop-entry.js?v=jobb1"></script>
       <script defer src="/maxi-manuals.js?v=direct1"></script>

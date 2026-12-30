@@ -6,6 +6,7 @@ const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;r
 const route=()=>location.pathname.replace(/\/$/,'')||'/'
 const account=()=>window.MF?.token?.()
 const icons={
+ Maximalist:'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6M12 15v6m-5 0h10',
  Calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',
  Wallet:'M20 8V5H4v15h16v-4M4 8h17v8h-6a4 4 0 0 1 0-8M16 12h1',
  Help:'M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 4 3l-1 2m0 3v.1',
@@ -91,6 +92,7 @@ function roomLinks(){
   row.append(link('Handshakes','/district/?panel=handshakes'),link('Messages','/inbox/'))
  }
  row.append(link('Team chats','/groups/'),link('+ Start a team chat','/groups/?new=1'))
+ if(path==='/teams'||path==='/district')row.append(link('Maximalist · Daily team high scores','/maximalist/#teams'))
  box.append(row,items)
  if(path==='/communities')anchor.prepend(box)
  else anchor.after(box)
@@ -155,7 +157,7 @@ function accountPanel(){
  const groups=[
   ['', [['MAXI Bucks','/bucks/'],['Calendar','/calendar'],['My profile','/profile'],['Messages','/inbox']]],
   ['Creator tools',[['Podcast','/studio/record/'],['My Brand','/studio/'],['Live','/live/'],['Dashboard','/desk/']]],
-  ['Work & community',[['My work','/work?tab=desk'],['My teams','/communities/?view=mine'],['Notifications','/alerts']]],
+  ['Work & community',[['My work','/work?tab=desk'],['My teams','/communities/?view=mine'],['Maximalist','/maximalist/'],['Notifications','/alerts']]],
   ['Account',[['Membership','/membership/'],['Wallet & access','/wallet'],['Help','/support/']]]
  ]
  for(const [title,items] of groups){
