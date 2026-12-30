@@ -208,7 +208,7 @@ function fields(refresh){
    }
  }
  if(data.network){
-   $('#terms').textContent=k==='product'?'This guide will be free. Only share work you own.':'People can message you. Agree on scope, timing and any payment directly.'
+   $('#terms').textContent=k==='product'?'This guide will be free. Only share work you own.':'People can message you about scope and timing. Use a MAXI Bucks job to reserve a reward.'
    return
  }
  const draft=paid&&!data.ready
@@ -222,7 +222,7 @@ function view(id){
  const existing=data.orders.find(o=>!o.selling&&o.listing===id&&!['cancelled','expired'].includes(o.status)&&(i.kind==='product'||o.status!=='complete'))
  let content='<p>'+safe(i.summary)+'</p><p><b>'+price(i)+'</b> · '+safe(i.creator)+'</p>'
  if(data.network&&i.kind!=='product'){
-   content+='<p>Discuss the scope, timeline and any payment directly. Maxi Friends does not hold funds or guarantee delivery.</p>'
+   content+='<p>Discuss scope and timing in Inbox. For paid work, <a href="/district/#jobs">post a MAXI Bucks job</a> and choose the creator who applies.</p>'
    if(!i.mine){
     content+=actions(data.signed?btn('connect','Message creator',id,'primary'):btn('login','Sign in to message','','primary'),btn('share','Copy link',id),data.manager?btn('archive','Remove listing',id):'<a href="/support/#safety">Report</a>')
     return show(i.title,content)

@@ -1,6 +1,7 @@
-import {opening as job,board,enableBoard} from './board.js?v=1'
+import {sendBucksLink} from './rewards.js?v=bucks3'
+import {opening as job,board,enableBoard} from './board.js?v=bucks3'
 import {activity,matchReason,statusList,projectFeed} from './feed.js?v=1'
-import {creatorRadar,previewMatches} from './radar.js?v=matches2'
+import {creatorRadar,previewMatches} from './radar.js?v=bucks3'
 const {api,login,token,esc:e}=window.MF
 const $=id=>document.getElementById(id),root=$('results'),dialog=$('pitch')
 const account=token(),get=(path,data)=>api('/district/'+path,data)
@@ -15,7 +16,7 @@ const routes={
  matches:['My matches','Get a personal shortlist of people and open opportunities when you visit Network.'],
  scan:['Creator Radar','Find people and openings that fit your next project.'],
  people:['Meet people','Find someone you want to know. Open their profile or send a handshake.'],
- jobs:['Opportunities','Find a role, offer your services or recruit a teammate.'],
+ jobs:['Opportunities','Find work or offer MAXI Bucks for your next project.'],
  talent:['Find talent','Search for a skill, review someone’s work and send a project pitch.'],
  build:['Projects','See what people are building or invite them to help with your idea.'],
  projects:['My Network','Manage connections, introductions and work you’ve done together.'],
@@ -45,7 +46,7 @@ function person(p,talent=false,preview=false,priority=false){
  ${needs?'<div class="needs">Looking for · '+e(needs)+'</div>':''}
  ${reason?'<em>'+e(reason)+'</em>':''}
  <div class="actions"><button data-shake="${Number(p.id)}"></button>${project?btn('/inbox/'+Number(project.chat),'Message'):pitch(p.id,p.name)}</div>
- ${account?'<div class="peer-tools">'+gather('person','Connections & credits',p.id)+(p.headline||p.specialty?startLink('/boardroom/?kind=person&q='+encodeURIComponent(p.name),'Shortlist options'):'')+'</div>':''}</article>`
+ ${account?'<div class="peer-tools">'+sendBucksLink(p.id,mine?.id)+gather('person','Connections & credits',p.id)+(p.headline||p.specialty?startLink('/boardroom/?kind=person&q='+encodeURIComponent(p.name),'Shortlist options'):'')+'</div>':''}</article>`
 }
 $('introductions').onclick=ev=>{
  const b=ev.target.closest('[data-action="pitch"]')
@@ -146,7 +147,7 @@ function discover(){
  if(!categories.includes(filter))filter=categories[0]
  const show=k=>filter==='All'||filter===k
  const placeholder=tab==='discover'?'People, skills, jobs or projects':people?'Search names, interests or skills':jobs?'Job title, project or category':talent?'Try video, design or a creator’s name':'Search people, studios and jobs'
- const extras=people?startLink('/quick-find','Quick Find')+startLink('/communities/','Explore teams'):
+ const extras=people?startLink('/bucks/','Send Bucks')+startLink('/quick-find','Quick Find')+startLink('/communities/','Explore teams'):
    jobs?startLink('/work?tab=offers','Services')+startLink('#talent','Find talent')+startLink('/work?tab=desk','My work')+resume():
    talent?startLink('/work','Post a job in Work')+startLink('/work?tab=offers','Browse services'):
    startLink('#space','My listing')+startLink('/shift/#membership','Brand Slots')+startLink('/collection/','The 2,222')
@@ -192,9 +193,10 @@ function projects(){
   const mineApproved=mine.id===j.creator?j.approved:j.confirmed
   return tile(j.title,'MAXI Work · '+(j.approved&&j.confirmed?'Published':mineApproved?'Awaiting collaborator':'Private'),mine.id===j.creator?j.worker:j.client,act(mineApproved?'withdraw':'share',j.application,mineApproved?'Withdraw approval':'Approve for profiles'))
  })
- root.innerHTML='<p>Accept a pitch to open a conversation. Arrange terms directly. Confirm only work you actually finished. Both parties must confirm to publish the title, purpose and names on both profiles.</p>'+tiles('Project requests',mine.projects.map(p=>{
+ root.innerHTML='<p>Accept a pitch to open a conversation. Use Opportunities to offer MAXI Bucks for work. Confirm only work you actually finished. Both parties must confirm to publish the title, purpose and names on both profiles.</p>'+tiles('Project requests',mine.projects.map(p=>{
   const out=p.sender===mine.id,ok=out?p.author_ok:p.partner_ok,peer=out?p.recipient:p.sender
   let actions=profile(peer)
+  if(['active','completed'].includes(p.stage))actions+=sendBucksLink(peer,mine.id)
   if(p.stage==='pending'&&!out)actions+=act('accept',p.id,'Accept')
   if(p.chat&&p.stage!=='closed')actions+=btn('/inbox/'+p.chat,'Inbox')
   if(['active','completed'].includes(p.stage))actions+=ok?act('hide',p.id,'Withdraw confirmation'):act('confirm',p.id,'Confirm & publish together')
@@ -252,7 +254,7 @@ async function load(){
   if(key==='events'){location.replace('/calendar');return}
   if(tab==='scan'||tab==='matches'){
    const digest=tab==='matches'
-   const owner=digest&&account?mine?.id||(await get('me?view=matches')).id:null
+   const owner=account?mine?.id||(await get('me?view=matches')).id:null
    if(v===revision&&account===token())return creatorRadar({root,account,face,pitch,digest,owner})
    return
   }

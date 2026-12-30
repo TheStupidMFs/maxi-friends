@@ -1,0 +1,25 @@
+/* Work uses the same ink and gold on a job receipt and the board. */
+.app-shell .job-bucks-receipt,.app-shell .job-bucks-meta,.app-shell .job-bucks-actions,
+.app-shell .work-hub .work-direct{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.app-shell .job-bucks-meta,.app-shell .job-bucks-receipt{margin:14px clamp(12px,3vw,20px);color:#152141;overflow-wrap:anywhere}
+.app-shell .job-bucks-meta{font-size:14px}
+.app-shell .job-bucks-meta b,.app-shell .job-bucks-receipt small{text-transform:uppercase;letter-spacing:.07em;font-size:12px;font-weight:850}
+.app-shell .job-bucks-meta button{margin-left:auto;color:#163dc2;background:transparent;font-weight:750;padding:8px;min-height:42px}
+.app-shell .job-bucks-receipt{padding:clamp(15px,3vw,24px);border:2px solid #152141;border-radius:18px;background:linear-gradient(120deg,#fff9da,#ffeb8b);box-shadow:0 3px #152141}
+.app-shell .job-bucks-receipt>div,.app-shell .work-hub .work-direct>div{flex:1 1 240px;min-width:0}
+.app-shell .job-bucks-receipt h2{font-size:clamp(22px,5vw,32px);font-weight:900;line-height:1.15;letter-spacing:-.04em;color:inherit;margin:5px 0}
+.app-shell .job-bucks-receipt p,.app-shell .job-bucks-hint{font:500 15px/1.48 Inter,Arial,sans-serif;color:#26334b;max-width:55ch;margin:6px 0;text-transform:none;letter-spacing:normal}
+.app-shell .job-bucks-actions{margin:12px 0}
+.app-shell .desktop-page>.job-bucks-actions,.app-shell .desktop-page>div>.job-bucks-actions{padding:0 16px}
+.app-shell .job-bucks-actions button,.app-shell .job-bucks-actions a,.app-shell .job-bucks-receipt>a,
+.app-shell .work-hub .work-direct .work-send-bucks,.app-shell .page-actions .job-desk-link{
+  display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;min-height:44px;
+  font:bold 14px/1.3 Inter,Arial,sans-serif;text-transform:none;letter-spacing:normal;text-decoration:none;
+  background:white;color:#152141;border:1px solid #152141;border-radius:12px;cursor:pointer;white-space:normal}
+.app-shell .job-bucks-actions .primary,.app-shell .work-hub .work-direct .work-send-bucks,.app-shell .job-bucks-receipt>a{background:#142653;color:white}
+.app-shell .job-bucks-actions button:disabled,.app-shell .candidate-hire:disabled{cursor:not-allowed;opacity:.55}
+.app-shell .work-hub .work-banner p{max-width:100%}
+.app-shell .work-hub .work-banner>div>div{display:flex;flex-wrap:wrap;gap:9px}
+.app-shell .work-hub .work-banner button+button{margin-left:0}
+.app-shell .work-hub .work-tabs button:last-child:after{content:'My Work Desk';font-size:clamp(12px,3.5vw,15px);white-space:normal}
+.app-shell .work-hub .work-direct{background:#fff8d6;padding:13px 16px;border-radius:14px}

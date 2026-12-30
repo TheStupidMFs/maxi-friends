@@ -86,3 +86,15 @@ body.net-mine #desk #tf-rooms{display:block}
  #desk .feed .primary>section{min-width:0}
  #desk .group-heading h2{font-size:20px}
 }
+
+/* Keep member gifts visually separate from the job application flow. */
+#desk a.send-bucks{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff2b1;color:#142644;border:1px solid #efda80;border-radius:12px;padding:0 12px;min-height:42px;font-size:14px;font-weight:750;text-decoration:none}
+#desk a.send-bucks .mi{width:17px;height:17px}
+#desk a.send-bucks:is(:hover,:focus-visible){background:#ffdf46;color:#10234d;text-decoration:underline}
+#op-form [hidden]{display:none!important}
+#op-form :is(#bucks-fields,#apply-reward){background:#fff8d9;color:#182b52;padding:12px;border-radius:12px;margin-bottom:12px;overflow-wrap:anywhere;line-height:1.45}
+#op-form #apply-reward{font-weight:650;font-size:14px}
+@media(max-width:470px){
+ #desk #welcome .net-quick a.send-bucks{padding:0 8px;font-size:13px}
+ #desk #welcome .net-quick a.send-bucks .mi{display:none}
+}

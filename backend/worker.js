@@ -1,3 +1,4 @@
+import {installJobBucks,jobTerms,noJobDeposit,reserveJob,finishJob,cancelJob,jobDetail} from './job-bucks.js'
 import {communityWatch,watchTick} from './community-watch.js'
 import {listingFields} from './network-roles.js'
 import {creditFeed,saveCredit} from './clip-credit.js'
@@ -41,7 +42,7 @@ import { reviewSigning, handleCreatorStreamRoute, auditStreams, monitorStorage, 
 // plus Project Radar, team-logo upload, team roles, public voice-room discovery/access control,
 // real Market activity and the
 // official-collection event scanner, plus the v0.10.0 optional ORE features (switched
-// off unless ORE_ENABLED=1): the stORE Stash, hirer bonuses paid in stORE and the ORE Staker badge. Routes /ore/config,
+// off unless ORE_ENABLED=1): the stORE Stash, legacy bonus history and the ORE Staker badge. Routes /ore/config,
 // /ore/state, /ore/prefs, /ore/prepare, /ore/submit, /ore/action; see the ORE section at the end and ORE-INTEGRATION.md.
 // v0.9.2: v0.8.1 plus mainnet x402 hardening (wallet guard
 // layouts, PayAI merchant auth, blockhash-proven settlement recovery, finalized-only payouts), wallet-first onboarding
@@ -177,8 +178,8 @@ async function routeRequest(request, env, cors, ctx) {
     if(url.pathname.startsWith('/district/'))return district(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ownedNfts,isPlatformOwner,sha256,ensureJobsTables,ensureConversation,ensureDiscoveryTables,pacificDate,ensureV23Tables})
     if(url.pathname.startsWith('/shift/'))return shift(request,url,env,cors,{isPlatformOwner,requireSession,json,readJson,securityRateLimit,pacificDate,ownedNfts,sha256,ensureDiscoveryTables,ensureJobsTables,ensureMaxiCalendarTables})
     // No new deposits. Keep status, confirmation of prior transfers, refunds and release available.
-    if(['/jobs/funding-quote','/jobs/fund','/jobs/x402/blockhash','/jobs/verify-paid'].includes(url.pathname))
-      throw httpError(410,'Job funding is closed. Discuss terms directly in Inbox.')
+    if(['/jobs/funding-quote','/jobs/fund','/jobs/x402/blockhash','/jobs/x402/wallet','/jobs/verify-paid'].includes(url.pathname))
+      throw httpError(410,'New crypto funding is closed. Network jobs use MAXI Bucks.')
     if(url.pathname==='/jobs/x402/config')return json({success:true,enabled:false,configured:false},200,cors)
     if(url.pathname.startsWith("/shop/"))return shop(request,url,env,cors,{ensureConversation,ensureJobsTables,requireSession,json,readJson,securityRateLimit,sha256,manager:MANAGER_WALLET})
     if(url.pathname.startsWith("/gather/"))return gather(request,url,env,cors,{requireSession,optionalSession,json,readJson,securityRateLimit,ensureNotificationTables,ownedNfts,isPlatformOwner})
@@ -291,7 +292,8 @@ async function routeRequest(request, env, cors, ctx) {
     if (url.pathname === '/admin/blaster/mark-paid' && request.method === 'POST')
       return await markAdminBlasterPaid(request, env, cors)
 
-    if (!env.HELIUS_API_KEY) return json({ success: false, error: 'Helius API secret is not configured.' }, 500, cors)
+    const workRoute=/^\/jobs(?:\/(?:detail|mine|apply|contact|complete|review|update|withdraw|applications(?:\/review)?|bucks\/cancel))?$/.test(url.pathname)
+    if (!workRoute && url.pathname!=='/ore/prepare' && !env.HELIUS_API_KEY) return json({ success: false, error: 'Helius API secret is not configured.' }, 500, cors)
 
     if (url.pathname === '/identity/nfts' && request.method === 'GET') return listPlayableNfts(request, env, cors)
     if (url.pathname === '/auth/session' && request.method === 'POST') return createSession(request, env, cors)
@@ -370,7 +372,7 @@ async function routeRequest(request, env, cors, ctx) {
       const {applicationId}=await readJson(request)
       const row=await env.DB.prepare(`SELECT a.employee_id,a.job_id FROM maxi_job_applications a
         JOIN maxi_jobs j ON a.job_id=j.id JOIN employees e ON a.employee_id=e.id
-        WHERE a.id=? AND j.employee_id=? AND a.status IN ('interested','accepted','submitted','revision_requested','completed')
+        WHERE a.id=? AND j.employee_id=? AND a.status IN ('interested','accepted','submitted','revision_requested','completed','paid')
         AND e.status='ACTIVE'`).bind(positiveId(applicationId,'Select an applicant.'),session.employee_id).first()
       await env.DB.prepare(socialTable).run()
       if(!row||await blocked(env.DB,session.employee_id,row.employee_id))throw httpError(404,'Applicant unavailable.')
@@ -379,13 +381,21 @@ async function routeRequest(request, env, cors, ctx) {
     }
     if (url.pathname === '/jobs/apply' && request.method === 'POST') return applyForJob(request, env, cors)
     if (url.pathname === '/jobs/mine' && request.method === 'GET') return listMyJobs(request, env, cors)
-    if (url.pathname === '/jobs/funding-quote' && request.method === 'POST')
-      return createJobFundingQuote(request, env, cors)
-    if (url.pathname === '/jobs/x402/config' && request.method === 'GET') return x402ConfigStatus(request, env, cors)
-    if (url.pathname === '/jobs/x402/blockhash' && request.method === 'GET') return x402Blockhash(request, env, cors)
-    if (url.pathname === '/jobs/x402/wallet' && request.method === 'GET') return x402WalletStatus(request, url, env, cors)
-    if (url.pathname === '/jobs/fund' && (request.method === 'GET' || request.method === 'POST'))
-      return fundJobWithX402(request, url, env, cors)
+    if (url.pathname === '/jobs/detail' && request.method === 'GET') {
+      const actor=(await optionalSession(request,env))?.employee_id || 0
+      const id=positiveId(url.searchParams.get('jobId'),'Valid job required.')
+      await ensureJobsTables(env.DB)
+      const job=await jobDetail(env.DB,id,actor,jobRow)
+      return json({success:true,job},200,cors)
+    }
+    if (url.pathname === '/jobs/bucks/cancel' && request.method === 'POST') {
+      const s=await requireSession(request,env)
+      await securityRateLimit(request,env,'job-cancel',40,3600)
+      const b=await readJson(request)
+      const id=positiveId(b.applicationId,'Valid application required.')
+      const buckState=await cancelJob(env.DB,s.employee_id,id,b,pacificDate())
+      return json({success:true,buckState},200,cors)
+    }
     if (url.pathname === '/jobs/fund/confirm' && request.method === 'POST')
       return confirmDirectJobFunding(request, env, cors)
     if (url.pathname === '/jobs/funding-status' && request.method === 'GET')
@@ -408,7 +418,6 @@ async function routeRequest(request, env, cors, ctx) {
       return reviewJobApplication(request, env, cors)
     if (url.pathname === '/jobs/complete' && request.method === 'POST') return completeJob(request, env, cors)
     if (url.pathname === '/jobs/review' && request.method === 'POST') return reviewCompletedJob(request, env, cors)
-    if (url.pathname === '/jobs/verify-paid' && request.method === 'POST') return verifyPaidJob(request, env, cors)
     if (url.pathname === '/services' && request.method === 'GET') return listServices(request, env, cors)
     if (url.pathname === '/services' && request.method === 'POST') return createService(request, env, cors)
     if (url.pathname === '/services/update' && request.method === 'POST') return updateService(request, env, cors)
@@ -3366,7 +3375,7 @@ async function ensureJobsTables(db) {
   await db.prepare('CREATE TABLE IF NOT EXISTS maxi_offer_topics(id INTEGER PRIMARY KEY AUTOINCREMENT, listing TEXT UNIQUE, title TEXT)').run()
   await db
     .prepare(
-      `CREATE TABLE IF NOT EXISTS maxi_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER NOT NULL, project_name TEXT NOT NULL, title TEXT NOT NULL, brief TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'Other', compensation_type TEXT NOT NULL DEFAULT 'USDC', compensation_amount TEXT NOT NULL DEFAULT '', compensation_detail TEXT NOT NULL DEFAULT '', application_url TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
+      `CREATE TABLE IF NOT EXISTS maxi_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER NOT NULL, project_name TEXT NOT NULL, title TEXT NOT NULL, brief TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'Other', compensation_type TEXT NOT NULL DEFAULT 'OTHER', compensation_amount TEXT NOT NULL DEFAULT '', compensation_detail TEXT NOT NULL DEFAULT '', application_url TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`,
     )
     .run()
   await db
@@ -3414,7 +3423,7 @@ function jobRow(x) {
     kind: x.opportunity_kind,
     brief: x.brief,
     category: x.category || 'Other',
-    compensationType: x.compensation_type || 'USDC',
+    compensationType: x.compensation_type || 'OTHER',
     compensationAmount: x.compensation_amount || '',
     compensationDetail: x.compensation_detail || '',
     applicationUrl: x.application_url || '',
@@ -3470,10 +3479,7 @@ async function createJob(request, env, cors) {
     title = cleanText(b.title, 100, true),
     brief = cleanText(b.brief, 600, true),
     category = ['Creative', 'Community', 'Tech', 'Other'].includes(String(b.category)) ? String(b.category) : 'Other',
-    compType = ['USDC', 'TOKEN DEAL', 'FREE', 'OTHER'].includes(String(b.compensationType))
-      ? String(b.compensationType)
-      : 'OTHER',
-    amount = cleanText(b.compensationAmount, 40),
+    {type:compType,amount} = jobTerms(b),
     detail = cleanText(b.compensationDetail, 240),
     url = cleanText(b.applicationUrl, 500)
   const r = await env.DB.prepare(
@@ -3501,19 +3507,20 @@ async function applyForJob(request, env, cors) {
   const b = await readJson(request),
     id = positiveId(b.jobId, 'Valid job required.'),
     note = cleanText(b.note, 400)
-  const job = await env.DB.prepare(`SELECT id,title,status,employee_id FROM maxi_jobs WHERE id=? AND (closes_at IS NULL OR closes_at>?)`).bind(id,Date.now()).first()
+  const job = await env.DB.prepare(`SELECT id,title,status,employee_id,compensation_type,compensation_amount FROM maxi_jobs WHERE id=? AND (closes_at IS NULL OR closes_at>?)`).bind(id,Date.now()).first()
   await env.DB.prepare(socialTable).run()
   if (!job || job.status !== 'open' || await blocked(env.DB,job.employee_id,s.employee_id)) throw httpError(404, 'This job is no longer open.')
+  jobTerms({compensationType:job.compensation_type,compensationAmount:job.compensation_amount})
   if (Number(job.employee_id) === Number(s.employee_id)) throw httpError(409, 'You cannot apply to your own job post.')
-  try {
-    await env.DB.prepare(
-      `INSERT INTO maxi_job_applications(job_id,employee_id,note,status,created_at,updated_at) VALUES(?,?,?,'interested',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
-    )
-      .bind(id, s.employee_id, note)
-      .run()
-  } catch (e) {
-    throw httpError(409, 'You already marked interest in this job.')
-  }
+  const applied=await env.DB.prepare(
+    `INSERT INTO maxi_job_applications(job_id,employee_id,note,status,created_at,updated_at)
+      SELECT j.id,?,?,'interested',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP FROM maxi_jobs j
+      WHERE j.id=? AND j.status='open' AND (j.closes_at IS NULL OR j.closes_at>?)
+        AND j.compensation_type=? AND j.compensation_amount=? AND ${noJobDeposit('j')}
+        AND ${visible('j.employee_id','?')}
+      ON CONFLICT(job_id,employee_id) DO NOTHING`,
+  ).bind(s.employee_id,note,id,Date.now(),job.compensation_type,job.compensation_amount,s.employee_id,s.employee_id).run()
+  if(!applied.meta.changes)throw httpError(409,'Interest was already recorded or this listing changed. Refresh the job.')
   await addActivity(env.DB, s.employee_id, 'job_interest', `marked interest in ${job.title}.`)
   return json({ success: true, status: 'interested' }, 201, cors)
 }
@@ -3540,6 +3547,7 @@ async function listMyJobs(request, env, cors) {
   const s = await requireSession(request, env)
   await ensureJobsTables(env.DB)
   await ensureBoostTables(env.DB)
+  await env.DB.prepare(socialTable).run()
   const oreStaker = await oreBadgeColumn(env, 'j.employee_id', 'poster_ore_staker')
   const posted = await env.DB.prepare(
     `SELECT j.*,e.display_name,(SELECT COUNT(*) FROM maxi_job_applications a WHERE a.job_id=j.id) applications,0 applied,1 mine,
@@ -3551,13 +3559,13 @@ async function listMyJobs(request, env, cors) {
     .bind(s.employee_id, nowIso(), s.employee_id)
     .all()
   const applied = await env.DB.prepare(
-    `SELECT j.*,e.display_name,0 applications,1 applied,0 mine,a.id application_id,a.status application_status,a.note application_note,
+    `SELECT j.*,e.display_name,${visible('j.employee_id','a.employee_id')} unblocked,0 applications,1 applied,0 mine,a.id application_id,a.status application_status,a.note application_note,
       EXISTS(SELECT 1 FROM maxi_job_reviews r WHERE r.job_id=j.id AND r.author_employee_id=?) reviewed_by_me,${oreStaker} FROM maxi_job_applications a JOIN maxi_jobs j ON j.id=a.job_id JOIN employees e ON e.id=j.employee_id WHERE a.employee_id=? ORDER BY a.updated_at DESC`,
   )
     .bind(s.employee_id, s.employee_id)
     .all()
   return json(
-    { success: true, posted: (posted.results || []).map(jobRow), applied: (applied.results || []).map(jobRow) },
+    { success: true, posted: (posted.results || []).map(jobRow), applied: (applied.results || []).map(x=>jobRow(x.unblocked?x:{...x,display_name:'',application_url:'',funded_intent_id:'',poster_ore_staker:0})) },
     200,
     cors,
   )
@@ -3567,29 +3575,33 @@ async function updateJob(request, env, cors) {
   await ensureJobsTables(env.DB)
   const b = await readJson(request)
   const id = positiveId(b.jobId, 'Valid job required.')
-  const row = await env.DB.prepare(`SELECT id FROM maxi_jobs WHERE id=? AND employee_id=?`)
-    .bind(id, s.employee_id)
-    .first()
-  if (!row) throw httpError(404, 'You can only manage your own job posts.')
-  const status = ['open', 'closed', 'archived'].includes(String(b.status)) ? String(b.status) : null
-  if (status)
-    await env.DB.prepare(`UPDATE maxi_jobs SET status=?,closes_at=CASE WHEN ?='open' AND closes_at<=? THEN NULL ELSE closes_at END,updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(status,status,Date.now(),id).run()
-  else {
+  await installJobBucks(env.DB)
+  const status = ['open', 'closed', 'archived'].includes(b.status) ? b.status : null
+  // The application and reservation predicates also run in the write statement.
+  // An edit that races a hire must not change the agreed terms or reopen a paid job.
+  const editable=`id=? AND employee_id=? AND status IN ('open','closed','archived')
+    AND NOT EXISTS(SELECT 1 FROM mf_job_bucks WHERE job=maxi_jobs.id)
+    AND NOT EXISTS(SELECT 1 FROM maxi_job_applications a WHERE a.job_id=maxi_jobs.id
+      AND a.status NOT IN ('interested','pending','declined'))`
+  const current=`compensation_type IN ('MAXI BUCKS','FREE','OTHER') AND ${noJobDeposit('maxi_jobs')}`
+  let result
+  if (status) {
+    result=await env.DB.prepare(`UPDATE maxi_jobs SET status=?,closes_at=CASE WHEN ?='open' AND closes_at<=? THEN NULL ELSE closes_at END,updated_at=CURRENT_TIMESTAMP
+      WHERE ${editable} AND ((?<>'open' AND funding_status='unfunded') OR (${current}))`)
+      .bind(status,status,Date.now(),id,s.employee_id,status).run()
+  } else {
+    const {type,amount}=jobTerms(b)
     const projectName = cleanText(b.projectName, 100, true),
       title = cleanText(b.title, 100, true),
       brief = cleanText(b.brief, 600, true),
       category = ['Creative', 'Community', 'Tech', 'Other'].includes(String(b.category)) ? String(b.category) : 'Other',
-      compensationType = ['USDC', 'TOKEN DEAL', 'FREE', 'OTHER'].includes(String(b.compensationType))
-        ? String(b.compensationType)
-        : 'OTHER',
-      compensationAmount = cleanText(b.compensationAmount, 80),
       detail = cleanText(b.compensationDetail, 240)
-    await env.DB.prepare(
-      `UPDATE maxi_jobs SET project_name=?,title=?,brief=?,category=?,compensation_type=?,compensation_amount=?,compensation_detail=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`,
-    )
-      .bind(projectName, title, brief, category, compensationType, compensationAmount, detail, id)
-      .run()
+    result=await env.DB.prepare(
+      `UPDATE maxi_jobs SET project_name=?,title=?,brief=?,category=?,compensation_type=?,compensation_amount=?,compensation_detail=?,updated_at=CURRENT_TIMESTAMP
+        WHERE ${editable} AND ${current} AND NOT EXISTS(SELECT 1 FROM maxi_job_applications a WHERE a.job_id=maxi_jobs.id)`,
+    ).bind(projectName,title,brief,category,type,amount,detail,id,s.employee_id).run()
   }
+  if(!result.meta.changes)throw httpError(409,'This listing cannot be changed. Existing applications and payments keep their original terms.')
   return json({ success: true }, 200, cors)
 }
 async function withdrawJobApplication(request, env, cors) {
@@ -3624,10 +3636,10 @@ async function listJobApplications(request, env, cors) {
         jobTitle: x.title,
         projectName: x.project_name,
         applicantEmployeeId: x.applicant_id ? Number(x.applicant_id) : null,
-        applicantName: x.display_name,
-        applicantX: x.x_username || '',
-        applicantOreStaker: Number(x.applicant_ore_staker || 0) > 0,
-        note: x.note || '',
+        applicantName: x.applicant_id ? x.display_name : 'Member unavailable',
+        applicantX: x.applicant_id ? x.x_username || '' : '',
+        applicantOreStaker: !!x.applicant_id && Number(x.applicant_ore_staker || 0) > 0,
+        note: x.applicant_id ? x.note || '' : '',
         status: x.status,
         createdAt: x.created_at,
       })),
@@ -3644,41 +3656,36 @@ async function reviewJobApplication(request, env, cors) {
     status = ['accepted', 'declined'].includes(b.status) ? b.status : ''
   if (!status) throw httpError(400, 'Choose accepted or declined.')
   const a = await env.DB.prepare(
-    `SELECT a.*,j.employee_id poster_id,j.title job_title FROM maxi_job_applications a JOIN maxi_jobs j ON j.id=a.job_id WHERE a.id=?`,
+    `SELECT a.*,j.employee_id poster_id,j.title job_title,j.compensation_type FROM maxi_job_applications a JOIN maxi_jobs j ON j.id=a.job_id WHERE a.id=?`,
   )
     .bind(id)
     .first()
   if (!a || Number(a.poster_id) !== Number(s.employee_id)) throw httpError(404, 'Application not found.')
-  if (status === 'accepted') {
-    const existing = await env.DB.prepare(
-      `SELECT id FROM maxi_job_applications WHERE job_id=? AND status IN ('accepted','submitted','completed') AND id<>? LIMIT 1`,
-    )
-      .bind(a.job_id, id)
-      .first()
-    if (existing) throw httpError(409, 'This job already has an accepted worker.')
+  if (status==='accepted' && a.compensation_type==='MAXI BUCKS') {
+    await reserveJob(env.DB,s.employee_id,id,b,pacificDate())
+  } else {
+    // A stale review must not undo an accepted, withdrawn or completed application.
+    await env.DB.prepare(socialTable).run()
+    const decision=await env.DB.prepare(`UPDATE maxi_job_applications SET status=?,updated_at=CURRENT_TIMESTAMP
+      WHERE id=? AND status IN ('pending','interested')
+      AND EXISTS (SELECT 1 FROM maxi_jobs j WHERE j.id=maxi_job_applications.job_id AND j.employee_id=?
+        AND j.status='open' AND ${visible('j.employee_id','maxi_job_applications.employee_id')}
+        AND (?='declined' OR (j.compensation_type IN ('FREE','OTHER') AND j.compensation_amount=''
+          AND (j.closes_at IS NULL OR j.closes_at>?) AND ${noJobDeposit('j')})))
+      AND NOT EXISTS (SELECT 1 FROM maxi_job_applications other WHERE other.job_id=maxi_job_applications.job_id
+        AND other.status IN ('accepted','submitted','revision_requested','completed','verified_paid','paid'))`)
+      .bind(status, id, s.employee_id,status,Date.now()).run()
+    if(!decision.meta.changes)throw httpError(409,'This application is no longer available. Refresh your work desk.')
+    if(status==='accepted')await env.DB.batch([
+      env.DB.prepare(`UPDATE maxi_job_applications SET status='declined',updated_at=CURRENT_TIMESTAMP WHERE job_id=? AND id<>? AND status IN ('interested','pending')`).bind(a.job_id,id),
+      env.DB.prepare(`UPDATE maxi_jobs SET status='in_progress',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='open'`).bind(a.job_id)
+    ])
   }
-  // A stale review must not undo an accepted, withdrawn or completed application.
-  await env.DB.prepare(socialTable).run()
-  const decision=await env.DB.prepare(`UPDATE maxi_job_applications SET status=?,updated_at=CURRENT_TIMESTAMP
-    WHERE id=? AND status IN ('pending','interested')
-    AND EXISTS (SELECT 1 FROM maxi_jobs j WHERE j.id=maxi_job_applications.job_id AND j.employee_id=?
-      AND j.status='open' AND ${visible('j.employee_id','maxi_job_applications.employee_id')})
-    AND NOT EXISTS (SELECT 1 FROM maxi_job_applications other WHERE other.job_id=maxi_job_applications.job_id
-      AND other.status IN ('accepted','submitted','revision_requested','completed','verified_paid'))`)
-    .bind(status, id, s.employee_id)
-    .run()
-  if(!decision.meta.changes)throw httpError(409,'This application is no longer available. Refresh your work desk.')
   if (status === 'accepted') {
-    await env.DB.prepare(
-      `UPDATE maxi_job_applications SET status='declined',updated_at=CURRENT_TIMESTAMP WHERE job_id=? AND id<>? AND status IN ('interested','pending')`,
-    )
-      .bind(a.job_id, id)
-      .run()
-    await env.DB.prepare(`UPDATE maxi_jobs SET status='in_progress',updated_at=CURRENT_TIMESTAMP WHERE id=?`)
-      .bind(a.job_id)
-      .run()
-    await ensureConversation(env.DB, s.employee_id, a.employee_id, 'job', a.job_id)
-    await notifyEmployees(env,[Number(a.employee_id)],'job','You were selected for a job. Open Inbox to connect.',String(a.job_title||'Open My Work Desk for the job details.'),'job',Number(a.job_id))
+    await Promise.allSettled([
+      ensureConversation(env.DB,s.employee_id,a.employee_id,'job',a.job_id),
+      notifyEmployees(env,[Number(a.employee_id)],'job','You were selected for a job. Open Inbox to connect.',String(a.job_title||'Open My Work Desk for the job details.'),'job',Number(a.job_id))
+    ])
   }
   return json({ success: true, status }, 200, cors)
 }
@@ -3688,25 +3695,31 @@ async function completeJob(request, env, cors) {
   const b = await readJson(request)
   const id = positiveId(b.applicationId, 'Valid application required.')
   const a = await env.DB.prepare(
-    `SELECT a.*,j.employee_id poster_id,j.id job_id,j.title job_title FROM maxi_job_applications a JOIN maxi_jobs j ON j.id=a.job_id WHERE a.id=?`,
+    `SELECT a.*,j.employee_id poster_id,j.id job_id,j.title job_title,j.compensation_type FROM maxi_job_applications a JOIN maxi_jobs j ON j.id=a.job_id WHERE a.id=?`,
   )
     .bind(id)
     .first()
   if (!a || ![a.employee_id, a.poster_id].map(Number).includes(Number(s.employee_id)))
     throw httpError(404, 'Work thread not found.')
+  if(a.compensation_type==='MAXI BUCKS'){
+    const worker=Number(a.employee_id)===Number(s.employee_id)
+    const status=await finishJob(env.DB,s.employee_id,id,b,pacificDate(),worker)
+    const title=worker?'Work submitted for review':'MAXI Bucks received'
+    await notifyEmployees(env,[Number(worker?a.poster_id:a.employee_id)],'job',title,String(a.job_title),'job',Number(a.job_id)).catch(()=>{})
+    return json({success:true,status},200,cors)
+  }
   if (Number(a.employee_id) === Number(s.employee_id)) {
     if (!['accepted', 'submitted', 'revision_requested'].includes(a.status)) throw httpError(409, 'This work item cannot be submitted.')
-    await env.DB.prepare(`UPDATE maxi_job_applications SET status='submitted',updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+    await env.DB.prepare(`UPDATE maxi_job_applications SET status='submitted',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('accepted','revision_requested','submitted')`)
       .bind(id)
       .run()
     await notifyEmployees(env,[Number(a.poster_id)],'job','Work submitted for review',`${a.job_title||'A worker delivered the job'}. Review the delivery and discuss next steps in Inbox.`,'job',Number(a.job_id))
     return json({ success: true, status: 'submitted' }, 200, cors)
   }
   if (a.status !== 'submitted') throw httpError(409, 'The builder must submit the work before it can be approved.')
-  await env.DB.prepare(`UPDATE maxi_job_applications SET status='completed',updated_at=CURRENT_TIMESTAMP WHERE id=?`)
-    .bind(id)
-    .run()
-  await env.DB.prepare(`UPDATE maxi_jobs SET status='completed',updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+  const completed=await env.DB.prepare(`UPDATE maxi_job_applications SET status='completed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='submitted'`).bind(id).run()
+  if(!completed.meta.changes)throw httpError(409,'This work has already been reviewed.')
+  await env.DB.prepare(`UPDATE maxi_jobs SET status='completed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='in_progress'`)
     .bind(a.job_id)
     .run()
   await notifyEmployees(env,[Number(a.employee_id)],'job','Your shift was marked complete',`${a.job_title||'The job'} was marked complete. Confirm any remaining details in Inbox.`,'job',Number(a.job_id))
@@ -3720,16 +3733,18 @@ async function reviewCompletedJob(request, env, cors) {
     rating = Math.max(1, Math.min(5, Number(b.rating) || 0)),
     body = cleanText(b.body, 400)
   const a = await env.DB.prepare(
-    `SELECT a.employee_id,j.employee_id poster_id,j.status job_status FROM maxi_job_applications a JOIN maxi_jobs j ON j.id=a.job_id WHERE a.job_id=? AND a.status IN ('completed','paid','verified_paid') AND (a.employee_id=? OR j.employee_id=?)`,
+    `SELECT a.employee_id,j.employee_id poster_id,j.status job_status,j.compensation_type FROM maxi_job_applications a JOIN maxi_jobs j ON j.id=a.job_id WHERE a.job_id=? AND a.status IN ('completed','paid','verified_paid') AND (a.employee_id=? OR j.employee_id=?)`,
   )
     .bind(jobId, s.employee_id, s.employee_id)
     .first()
   if (!a) throw httpError(409, 'Reviews unlock after completed work.')
   const target = Number(a.employee_id) === Number(s.employee_id) ? a.poster_id : a.employee_id
+  await env.DB.prepare(socialTable).run()
+  if(await blocked(env.DB,s.employee_id,target))throw httpError(409,'Reviews are unavailable for this job.')
   const existing = await env.DB.prepare(`SELECT id FROM maxi_job_reviews WHERE job_id=? AND author_employee_id=?`).bind(jobId,s.employee_id).first()
   if (existing) throw httpError(409, 'You already reviewed this completed job.')
   await env.DB.prepare(`INSERT INTO maxi_job_reviews(job_id,author_employee_id,target_employee_id,rating,body,created_at) VALUES(?,?,?,?,?,CURRENT_TIMESTAMP)`).bind(jobId, s.employee_id, target, rating, body).run()
-  if (rating === 5 && ['paid', 'verified_paid'].includes(String(a.job_status)))
+  if (rating === 5 && a.compensation_type!=='MAXI BUCKS' && ['paid', 'verified_paid'].includes(String(a.job_status)))
     await awardFiveStarCareerXp(env.DB, jobId, s.employee_id, target)
   return json({ success: true }, 201, cors)
 }
@@ -3854,7 +3869,7 @@ async function listMessages(request, env, cors) {
         WHEN 'match' THEN 'QUICK FIND MATCH'
         ELSE 'DIRECT CONVERSATION' END context_title,
       CASE c.context_type
-        WHEN 'offer' THEN 'Agree on scope, timing and payment directly. Maxi Friends does not handle funds.'
+        WHEN 'offer' THEN 'Agree on scope and timing. Use a MAXI Bucks job for paid work. Maxi Friends does not handle funds.'
         WHEN 'job' THEN (SELECT brief FROM maxi_jobs WHERE id=c.context_id)
         WHEN 'service' THEN (SELECT description FROM maxi_services WHERE id=c.context_id)
         WHEN 'team' THEN (SELECT bio FROM maxi_teams WHERE id=c.context_id)
@@ -5046,7 +5061,7 @@ async function archiveTeamEvent(request,env,cors){const s=await requireSession(r
 async function getTeamFollow(request,url,env,cors){const s=await requireSession(request,env);await ensureTeamHubTables(env.DB);const teamId=positiveId(url.searchParams.get('teamId'),'Valid team required.'),row=await env.DB.prepare(`SELECT 1 following FROM maxi_team_follows WHERE team_id=? AND employee_id=?`).bind(teamId,s.employee_id).first();return json({success:true,following:Boolean(row)},200,cors)}
 async function toggleTeamFollow(request,env,cors){const s=await requireSession(request,env);await ensureTeamHubTables(env.DB);const b=await readJson(request),teamId=positiveId(b.teamId,'Valid team required.');const team=await env.DB.prepare(`SELECT id FROM maxi_teams WHERE id=? AND status='active'`).bind(teamId).first();if(!team)throw httpError(404,'Team not found.');const existing=await env.DB.prepare(`SELECT 1 following FROM maxi_team_follows WHERE team_id=? AND employee_id=?`).bind(teamId,s.employee_id).first();if(existing)await env.DB.prepare(`DELETE FROM maxi_team_follows WHERE team_id=? AND employee_id=?`).bind(teamId,s.employee_id).run();else await env.DB.prepare(`INSERT INTO maxi_team_follows(team_id,employee_id,created_at) VALUES(?,?,CURRENT_TIMESTAMP)`).bind(teamId,s.employee_id).run();return json({success:true,following:!existing},200,cors)}
 async function archiveTeam(request,env,cors){const s=await requireSession(request,env);await ensureTeamsTables(env.DB);await ensureTeamHubTables(env.DB);const b=await readJson(request),teamId=positiveId(b.teamId,'Valid team required.'),permission=await teamHubPermission(env.DB,s,teamId);if(permission.role!=='owner'&&!['manager','admin'].includes(permission.platformRole))throw httpError(403,'Only the team owner or platform administration can archive this team.');await env.DB.prepare(`UPDATE maxi_teams SET status='archived',updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(teamId).run();await moderationAudit(env.DB,s.employee_id,'archive','team',teamId,cleanText(b.note,240));return json({success:true,recoverable:true},200,cors)}
-async function adminArchiveJob(request,env,cors){const s=await requireModerator(request,env);await ensureJobsTables(env.DB);await ensureTeamHubTables(env.DB);const b=await readJson(request),jobId=positiveId(b.jobId,'Valid job required.'),row=await env.DB.prepare(`SELECT id,status FROM maxi_jobs WHERE id=?`).bind(jobId).first();if(!row)throw httpError(404,'Job not found.');await env.DB.prepare(`UPDATE maxi_jobs SET status='archived',updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(jobId).run();await moderationAudit(env.DB,s.employee_id,'archive','job',jobId,cleanText(b.note,240));return json({success:true,recoverable:true},200,cors)}
+async function adminArchiveJob(request,env,cors){const s=await requireModerator(request,env);await ensureJobsTables(env.DB);await ensureTeamHubTables(env.DB);const b=await readJson(request),jobId=positiveId(b.jobId,'Valid job required.'),row=await env.DB.prepare(`SELECT id,status FROM maxi_jobs WHERE id=?`).bind(jobId).first();if(!row)throw httpError(404,'Job not found.');const archived=await env.DB.prepare(`UPDATE maxi_jobs SET status='archived',updated_at=CURRENT_TIMESTAMP WHERE id=? AND NOT (compensation_type='MAXI BUCKS' AND status='in_progress')`).bind(jobId).run();if(!archived.meta.changes)throw httpError(409,'Resolve the reserved MAXI Bucks before archiving this job.');await moderationAudit(env.DB,s.employee_id,'archive','job',jobId,cleanText(b.note,240));return json({success:true,recoverable:true},200,cors)}
 async function moderateUnacceptedJob(request,env,cors){
   const s=await requireModerator(request,env)
   await ensureJobsTables(env.DB)
@@ -5070,7 +5085,8 @@ async function moderateUnacceptedJob(request,env,cors){
     await env.DB.prepare(`UPDATE maxi_jobs SET status='archived',updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(jobId).run()
     return response
   }
-  await env.DB.prepare(`UPDATE maxi_jobs SET status='archived',updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(jobId).run()
+  const archived=await env.DB.prepare(`UPDATE maxi_jobs SET status='archived',updated_at=CURRENT_TIMESTAMP WHERE id=? AND NOT (compensation_type='MAXI BUCKS' AND status='in_progress')`).bind(jobId).run()
+  if(!archived.meta.changes)throw httpError(409,'Resolve the reserved MAXI Bucks before archiving this job.')
   return json({success:true,status:'archived',recoverable:true,refunded:false},200,cors)
 }
 async function maxiActivityPulse(request,env,cors){const s=await optionalSession(request,env),viewerId=Number(s?.employee_id||0);await ensureTeamsTables(env.DB);await ensureTeamHubTables(env.DB);await ensureJobsTables(env.DB);const [teams,jobs,campaigns,events,voice,updates]=await Promise.all([env.DB.prepare(`SELECT COUNT(DISTINCT team_id) n FROM (SELECT team_id FROM maxi_team_posts WHERE status='active' AND created_at>=datetime('now','-1 day') UNION ALL SELECT team_id FROM maxi_team_milestones WHERE status='active' AND created_at>=datetime('now','-1 day'))`).first(),env.DB.prepare(`SELECT COUNT(*) n FROM maxi_job_payment_intents WHERE status IN ('funded','released') AND created_at>=datetime('now','-7 days')`).first().catch(()=>({n:0})),env.DB.prepare(`SELECT COUNT(*) n FROM maxi_team_campaigns WHERE status='active' AND (deadline_at IS NULL OR deadline_at>=CURRENT_TIMESTAMP)`).first(),env.DB.prepare(`SELECT COUNT(*) n FROM maxi_team_events WHERE status='active' AND starts_at>=CURRENT_TIMESTAMP`).first(),env.DB.prepare(`SELECT COUNT(*) n FROM maxi_team_voice_rooms WHERE status='live'`).first(),env.DB.prepare(`SELECT COUNT(*) n FROM maxi_team_posts WHERE visibility='public' AND status='active' AND created_at>=datetime('now','-7 days')`).first()]);const rows=await env.DB.prepare(`SELECT v.*,t.name team_name,e.display_name author_name FROM maxi_team_events v JOIN maxi_teams t ON t.id=v.team_id JOIN employees e ON e.id=v.created_by WHERE v.status='active' AND t.status='active' AND v.starts_at>=CURRENT_TIMESTAMP ORDER BY v.starts_at ASC LIMIT 8`).all();return json({success:true,pulse:{teamsActiveToday:Number(teams?.n||0),jobsFundedThisWeek:Number(jobs?.n||0),activeCampaigns:Number(campaigns?.n||0),upcomingEvents:Number(events?.n||0),liveVoiceRooms:Number(voice?.n||0),updatesThisWeek:Number(updates?.n||0)},events:(rows.results||[]).map(row=>teamEventRow(row,viewerId,false))},200,cors)}
@@ -11262,7 +11278,7 @@ function intentMemo(intentId) {
 function intentMemoTags(intentId) {
   return [intentMemo(intentId), `maxi-job:${intentId}`]
 }
-let x402SchemaReady = false
+const x402SchemaReady = new WeakSet()
 let x402FacilitatorCache = { url: '', network: '', feePayer: '', versions: [], fetchedAt: 0 }
 const x402AtaCache = new Map()
 
@@ -12279,7 +12295,7 @@ function eventPublicRow(x) {
 
 // ----- schema -----
 async function ensureJobEscrowTables(db) {
-  if (x402SchemaReady) return
+  if (x402SchemaReady.has(db)) return
   const addColumn = async (table, name, def) => {
     let existing = null
     try {
@@ -12349,7 +12365,7 @@ async function ensureJobEscrowTables(db) {
     )
     .run()
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_maxi_job_escrow_events_job ON maxi_job_escrow_events(job_id,id)`).run()
-  x402SchemaReady = true
+  x402SchemaReady.add(db)
 }
 async function logEscrowEvent(env, { jobId = 0, intentId = '', payoutId = 0, event, actor = null, detail = null }) {
   try {
@@ -13348,6 +13364,7 @@ async function jobEscrowSnapshot(env, cfg, jobId) {
     .bind(jobId)
     .first()
   if (!job) throw httpError(404, 'Job not found.')
+  if (job.compensation_type==='MAXI BUCKS') throw httpError(410,'MAXI Bucks job details are available in My Work Desk.')
   const intent = job.funded_intent_id
     ? await env.DB.prepare(`SELECT * FROM maxi_job_payment_intents WHERE id=?`).bind(job.funded_intent_id).first()
     : await env.DB
@@ -13923,7 +13940,7 @@ async function adminReconcileEscrow(request, env, cors) {
 }
 
 // =====================================================================================================================
-// ===== ORE (v0.10.0): the stORE Stash, hirer bonuses paid in stORE and the ORE Staker badge ==========================
+// ===== ORE (v0.10.0): the stORE Stash, legacy bonus history and the ORE Staker badge ==========================
 // =====================================================================================================================
 // Optional and switched off unless ORE_ENABLED=1 (mainnet only). ORE is a third-party protocol by Regolith Labs; stORE
 // is its liquid staking token (regolith-labs/ore-lst), which earns a share of ORE protocol revenue.
@@ -15066,7 +15083,7 @@ async function oreConfigStatus(request, env, cors) {
       network: ocfg.cfg?.network?.key || '',
       limits: {
         stash: { minUsdc: ocfg.stash.min, maxUsdc: ocfg.stash.max },
-        bonus: { minUsdc: ocfg.bonus.min, maxUsdc: ocfg.bonus.max },
+        bonus: { enabled:false },
       },
       slippageBps: ocfg.slippageBps,
       maxPriceImpactPct: ocfg.maxImpactPct,
@@ -15189,6 +15206,7 @@ async function oreSavePrefs(request, env, cors) {
 async function orePrepare(request, env, cors) {
   const body = await readJson(request)
   const kind = String(body.kind || '')
+  if(kind==='bonus')throw httpError(410,'Builder bonuses now use MAXI Bucks.')
   if (!ORE_KINDS.includes(kind)) throw oreError(400, 'bad_kind', 'Unknown ORE action.')
   const { s, ocfg } = await oreGate(request, env, { allowExitOnly: ORE_EXIT_KINDS.includes(kind) })
   await securityRateLimit(request, env, 'ore-prepare', 40, 3600)
@@ -15274,6 +15292,7 @@ async function oreSubmit(request, env, cors) {
   if (['expired', 'refused'].includes(action.status))
     throw oreError(409, action.reason_code || 'expired', `${action.error || 'This action can no longer be sent.'} Start again.`)
   if (body.transaction) {
+    if(action.kind==='bonus')throw httpError(410,'New crypto bonuses are closed. Nothing was sent.')
     const wire = String(body.transaction).trim()
     if (!wire || wire.length > 1800) throw oreError(400, 'bad_transaction', 'A signed transaction is required. Nothing was sent.')
     let tx

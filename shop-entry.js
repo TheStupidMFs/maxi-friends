@@ -1,4 +1,4 @@
-// Keep React in charge of jobs, custom quotes and their original funding flows.
+// React owns jobs and the work desk, including MAXI Bucks reservations.
 // Each Work page gets its own isolated instance of the same store as /shop/.
 (()=>{
  let current
@@ -9,7 +9,7 @@
   if(!desk||!post)return
   const banner=document.createElement('div')
   banner.className='work-banner'
-  banner.innerHTML=`<div><small>MAXI FRIENDS</small><h1>Work</h1><p>Find a job or offer your services.</p>
+  banner.innerHTML=`<div><small>MAXI FRIENDS</small><h1>Work</h1><p>Earn MAXI Bucks, trade skills or hire a creator.</p>
     <div><button>Post a job</button><button>Share an offer</button></div></div>`
   const panel=document.createElement('div')
   panel.className='work-offers'
@@ -26,12 +26,12 @@
   tabs.before(banner)
   const notice=document.createElement('div')
   notice.className='work-direct'
-  notice.innerHTML='<b>Deals are between members.</b> Agree on terms in chat and handle payments yourselves. Maxi Friends doesn’t hold funds or guarantee deals. <a href="/support/#safety">Safety tips</a>'
+  notice.innerHTML='<div><b>MAXI Bucks jobs</b><br>Hiring reserves the Bucks. Approving the work sends them to the creator. <a href="/support/#safety">Safety tips</a></div><a class="work-send-bucks" href="/bucks/">Send Bucks</a>'
   tabs.after(notice,panel)
   page.classList.add('work-hub')
   offers.firstChild.textContent='Offers'
   // Retain the native desk button's text for the guest sign-in guard.
-  desk.setAttribute('aria-label','My work')
+  desk.setAttribute('aria-label','My Work Desk')
   const [hire,sell]=banner.querySelectorAll('button')
   let active,store,lastRows
   const controls={
@@ -48,7 +48,7 @@
     return count
    }
   }
-  const ready=import('/shop/shop.js?v=direct1').then(({mountOffers})=>{
+  const ready=import('/shop/shop.js?v=jobb1').then(({mountOffers})=>{
     if(!panel.isConnected)return
     store=mountOffers(root,controls)
     store.setDesk(active===desk)

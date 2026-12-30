@@ -1,3 +1,4 @@
+import {rewardLabel,sendBucksLink} from './rewards.js?v=bucks3'
 const {api,token,esc:e,login}=window.MF
 const goals={
  collab:['Collaborate','Find a collaborator or an open collaboration.','Skills you need'],
@@ -55,12 +56,11 @@ export async function previewMatches(owner,account,show){
  }
 }
 function roleDetails(job){
- const pay=job.pay==='USDC'?[job.amount,'USDC'].filter(Boolean).join(' '):job.pay==='FREE'?'Unpaid':job.pay==='OTHER'?'':job.pay
  const date=Number(job.deadline)>0?'Closes '+new Date(job.deadline).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):''
- return [pay,job.terms,date].filter(Boolean).map(e).join(' · ')
+ return [rewardLabel(job),date].filter(Boolean).map(e).join(' · ')
 }
 const matches=item=>'<span class="radar-tags">'+item.matches.map(t=>'<span>'+e(t)+'</span>').join('')+'</span>'
-function results({creators,jobs,checked},intent,face,pitch,fresh=[]){
+function results({creators,jobs,checked},intent,face,pitch,owner,fresh=[]){
  const badge=key=>fresh.includes(key)?'<span class="match-new">New</span>':''
  const people=creators.map(p=>{
   const link='/people/'+Number(p.id)
@@ -70,7 +70,7 @@ function results({creators,jobs,checked},intent,face,pitch,fresh=[]){
   ${p.need?'<p><strong>Looking for</strong> · '+e(p.need)+'</p>':''}
   ${p.mode&&p.until>Date.now()?'<small data-until="'+Number(p.until)+'">'+e(p.mode)+'</small>':''}
   <div>${intent==='work'?'Needs match':'Profile matches'} ${matches(p)}</div>
-  <footer><a href="${link}">View profile</a>${pitch(p.id,p.name)}</footer></article>`
+  <footer><a href="${link}">View profile</a>${sendBucksLink(p.id,owner)}${pitch(p.id,p.name)}</footer></article>`
  })
  const openings=jobs.map(j=>`<article class="radar-card">
   ${badge('j'+j.id)}<small>${e(j.kind)} · ${e(j.project)}</small>
@@ -149,7 +149,7 @@ export function creatorRadar({root,account,face,pitch,digest=false,owner}){
   const fresh=pending(data,saved)
   const roles=data.jobs.length,people=data.creators.length
   out.innerHTML=`<div class="match-summary"><strong>${fresh.length} new · ${roles} open ${roles===1?'role':'roles'} · ${people} ${people===1?'person':'people'}</strong>
-   ${fresh.length?'<button type="button" id="match-read">Mark all reviewed</button>':''}</div>`+results(data,query.intent,face,pitch,fresh)
+   ${fresh.length?'<button type="button" id="match-read">Mark all reviewed</button>':''}</div>`+results(data,query.intent,face,pitch,owner,fresh)
   const review=out.querySelector('#match-read')
   if(review)review.onclick=()=>{
    if(!current())return
@@ -168,14 +168,14 @@ export function creatorRadar({root,account,face,pitch,digest=false,owner}){
   try{
    const data=await api('/district/scan',request)
    if(!current())return
-   if(!digest){out.innerHTML=results(data,request.intent,face,pitch);return}
+   if(!digest){out.innerHTML=results(data,request.intent,face,pitch,owner);return}
    if(automatic){
     if(saved&&JSON.stringify(read(owner))===JSON.stringify(saved))display(data,request)
     else out.textContent='Your saved matches changed. Reload Network to continue.'
     return
    }
    const same=saved&&JSON.stringify(requestFor(saved))===JSON.stringify(request)
-   out.innerHTML='<div class="match-summary"><strong>'+e(nameFor(request))+'</strong><button id="match-save" type="button">'+(same?'Return to digest':saved?'Replace saved search':'Save my digest')+'</button></div>'+results(data,request.intent,face,pitch)
+   out.innerHTML='<div class="match-summary"><strong>'+e(nameFor(request))+'</strong><button id="match-save" type="button">'+(same?'Return to digest':saved?'Replace saved search':'Save my digest')+'</button></div>'+results(data,request.intent,face,pitch,owner)
    out.querySelector('#match-save').onclick=()=>{
     if(!current())return
     try{

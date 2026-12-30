@@ -88,6 +88,9 @@ function bank(desk){
   if(kind==='back')return 'Community challenge contribution'
   if(kind==='purchase')return 'Marketplace purchase'
   if(kind==='sale')return 'Creator sale'
+  if(kind==='job-hold')return 'Job #'+item+' · Bucks reserved'
+  if(kind==='job-payout')return 'Job #'+item+' · Work approved'
+  if(kind==='refund'&&item==='job')return 'Job #'+entry.split('/')[2]+' · Bucks returned'
   if(kind==='activity')return 'Activity · '+entry.split('/').slice(2).join(' ').replaceAll('_',' ')
   if(kind==='closet')return cosmetics.find(c=>c.key===item)?.title||'Profile design'
   if(kind==='item')return desk.catalogue.find(c=>c.key===item)?.name||'Store item'

@@ -38,7 +38,7 @@ const completed=`SELECT j.title,t.id application,a.id creator,b.id builder,a.dis
  EXISTS(SELECT 1 FROM district_job_consent WHERE application=t.id AND person=a.id) approved,
  EXISTS(SELECT 1 FROM district_job_consent WHERE application=t.id AND person=b.id) confirmed
  FROM maxi_job_applications t JOIN maxi_jobs j ON j.id=t.job_id JOIN employees a ON a.id=j.employee_id JOIN employees b ON b.id=t.employee_id
- WHERE j.status='completed' AND t.status='completed' AND a.is_public=1 AND b.is_public=1 AND a.status='ACTIVE' AND b.status='ACTIVE'
+ WHERE ((j.status='completed' AND t.status='completed') OR (j.status='paid' AND t.status='paid')) AND a.is_public=1 AND b.is_public=1 AND a.status='ACTIVE' AND b.status='ACTIVE'
  AND (a.id=? OR b.id=?) AND NOT EXISTS(SELECT 1 FROM world_social WHERE state='block' AND ((player=a.id AND peer=b.id) OR (player=b.id AND peer=a.id)))`
 const shops=`SELECT s.rowid spaceId,(SELECT id FROM shift_collection c WHERE c.license=s.license AND c.owner=s.owner) gallery,s.owner,s.license,s.content,e.wallet_address,e.display_name host FROM shift_business s JOIN employees e ON e.id=s.owner WHERE s.published=1 AND `+visible
 const homes=`SELECT h.owner,COALESCE((SELECT enabled FROM door_settings WHERE owner=h.owner),0) accepts,h.title name,h.about description,h.theme,h.layout category,e.display_name host FROM district_home h JOIN employees e ON e.id=h.owner WHERE h.published=1 AND `+visible

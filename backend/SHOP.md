@@ -1,6 +1,10 @@
-# Work is networking only
+# Network and MAXI Bucks
 
-Production connects members in Inbox. Rates are descriptive. Free guides remain available. New Stripe onboarding, checkout, paid orders and job funding are closed server-side. Prior records, reconciliation, confirmation of earlier transfers, refunds and releases remain. The isolated test Worker uses simulated payments only.
+Send Bucks opens a private gift review with the existing daily limits. New paid jobs use whole MAXI Bucks (5–500). Posting and applying are free. The poster confirms a member and amount to reserve Bucks. Only the selected worker submits, then the poster confirms approval and the server releases the entire reservation. Either can request cancellation. The other person must agree to return the reservation. Use My Work Desk to check the current state after a network interruption.
+
+The worker installs mf_job_bucks lazily. The job key is unique and the financial entries are job-hold/<job>, job-payout/<job> or refund/job/<job> in shift_ledger. An atomic D1 batch ties each transition to its receipt. A job with a prior payment intent is ineligible. No points convert to cash or tokens. Work transfers do not increase gift limits, lifetime earned totals or verified-payment XP.
+
+Offer rates are descriptive. Free guides remain available. New hosted card payments, x402 funding, crypto job bonuses and payment verification are closed server-side. Prior records, reconciliation, confirmation of earlier transfers, refunds and releases remain. The isolated test Worker uses simulated payments only.
 
 The following material describes the archived payment implementation. Changing keys alone does not restore hosted payments. Review outstanding commitments, user disclosures, security and provider requirements before any future rollout.
 
