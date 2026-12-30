@@ -165,3 +165,12 @@ test('two clients on one service get separate deliveries and only participants c
  assert.equal((await read(3,item.item)).content,second)
  assert.deepEqual(balances(),[25,100,0])
 })
+
+test('listing keys are validated and Windows text is stored with normalized line endings',async t=>{
+ const {make,read,publish,buy}=await setup(t)
+ const guide=make()
+ await assert.rejects(publish({...guide,item:'-'.repeat(36)}),{status:400})
+ await publish({...guide,content:secret+'\r\nClip credits'})
+ await buy(guide)
+ assert.equal((await read(2,guide.item)).content,secret+'\nClip credits')
+})

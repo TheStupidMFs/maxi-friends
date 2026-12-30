@@ -114,6 +114,8 @@ export async function shop({db,q,id,day,body:b,get,params,now,session,env,h},acc
  }
  if(b.confirm!==true)fail(400,'Review this action first.')
  const action=b.op
+ if(typeof b.item!=='string'||!b.item||b.item.length>36)fail(400,'Select a listing.')
+ if(['deliver','closeRequest'].includes(action)&&(!Number.isSafeInteger(b.buyer)||b.buyer<1))fail(400,'Choose a request.')
  if(action==='unlist'){
   await q('UPDATE mb_goods SET active=0 WHERE id=? AND seller=?',b.item,id).run()
   return {}
@@ -128,7 +130,7 @@ export async function shop({db,q,id,day,body:b,get,params,now,session,env,h},acc
  if(action==='publish'){
   if(!me.canShare)fail(403,'Use an active public profile with a username.')
   if(!(await memberAccess(env,session,h)).active)fail(403,'Selling requires MAXI+ or a verified Stupid MF NFT.')
-  if(!['service','guide'].includes(b.kind)||![10,25,50,75,100].includes(b.price)||!/^[-a-f0-9]{36}$/.test(b.item))fail(400,'Check the listing details.')
+  if(!['service','guide'].includes(b.kind)||![10,25,50,75,100].includes(b.price)||typeof b.item!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(b.item))fail(400,'Check the listing details.')
   const result=await q(`INSERT OR IGNORE INTO mb_goods SELECT ?,?,?,?,?,?,?,?,1
    WHERE (SELECT count(*) FROM mb_goods WHERE seller=? AND active=1)<10`,
    b.item,id,b.kind,clean(b.title,4,60),clean(b.description,12,240),b.price,b.kind==='guide'?clean(b.content,60,3500):'',now,id).run()
