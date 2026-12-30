@@ -114,3 +114,78 @@
 .ps-ready .profile-identity .profile-name-line{flex-wrap:wrap}
 .ps-ready .profile-identity .profile-meta>*{max-width:100%;overflow-wrap:anywhere}
 .ps-ready .ps-dialog .ps-form [hidden]{display:none!important}
+
+/* Visitor profile — keep the conversation and shortcuts separate from metadata. */
+body .ps-ready:not(.own-profile) .profile-actions [aria-label="Message unavailable"]{display:none}
+body .ps-ready:not(.own-profile) .profile-identity :is(.handle,.headline,p,.profile-skills span){
+ max-width:100%;overflow-wrap:anywhere;white-space:normal
+}
+body .ps-ready:not(.own-profile) .profile-identity .headline{display:block;margin-top:6px}
+body .ps-ready:not(.own-profile) .profile-identity .profile-meta:empty,
+body .ps-ready .ps-hub .ps-details:empty{display:none}
+body .ps-ready:not(.own-profile) .profile-identity .profile-skills span{line-height:1.35}
+body .ps-ready:not(.own-profile) .profile-identity .follow-counts{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;
+ padding:9px 0;border-block:1px solid #dedfdc;color:#505a6c;font-size:13px
+}
+body .ps-ready:not(.own-profile) .follow-counts>span{
+ display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;padding:0 3px
+}
+body .ps-ready:not(.own-profile) .follow-counts>span+span{border-left:1px solid #dedfdc}
+body .ps-ready:not(.own-profile) .follow-counts b{color:#14203b;font-size:16px}
+body .ps-ready:not(.own-profile) .ps-hub .ps-details{margin:0 var(--ps-gap) 9px;font-size:12px;justify-content:space-between}
+body .ps-ready .ps-intro{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px 12px;
+ margin:0 var(--ps-gap) 13px;padding:14px 16px;border:2px solid #152342;border-radius:19px;
+ color:#14213d;box-shadow:0 3px #152342;
+ background:radial-gradient(circle,#0c705517 1px,transparent 1.2px) right top/8px 8px,
+ linear-gradient(112deg,#edfff5 4%,#c4f5e3 74%,#a6eadb)
+}
+body .ps-ready .ps-intro strong{display:block;font:850 21px/1.1 Inter,system-ui,sans-serif;letter-spacing:-.7px}
+body .ps-ready .ps-intro p{font:500 14px/1.4 Inter,system-ui,sans-serif;margin:5px 0 0;color:#182e40;overflow-wrap:anywhere}
+body .ps-ready .ps-pixel{width:clamp(62px,17vw,96px);height:auto}
+body .ps-ready .ps-intro-actions{grid-column:1/-1;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+body .ps-ready .ps-intro :is(a,button){
+ display:inline-flex;align-items:center;gap:7px;justify-content:center;padding:6px 12px;
+ border-radius:13px;min-height:43px;color:#13223e;font:750 14px/1.22 Inter,system-ui,sans-serif
+}
+body .ps-ready .ps-intro :is(a,.ps-write){background:#ffde48;border:2px solid #172445;box-shadow:0 2px #172445}
+body .ps-ready .ps-intro svg{flex:none}
+body .ps-ready .ps-intro .ps-next:hover{background:#ffffff9e}
+body .ps-ready .ps-intro :is(a,.ps-write):hover{background:#ffeb82}
+body .ps-ready .ps-intro :is(a,.ps-write):active{transform:translateY(2px);box-shadow:none}
+body .ps-ready .ps-shortcuts{
+ display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch;
+ margin:10px var(--ps-gap) 12px;gap:4px
+}
+body .ps-ready .ps-shortcuts :is(a,button){
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ color:#172441;border-radius:12px;padding:5px 0;min-width:0;
+ font:700 clamp(11px,3.05vw,13px)/1.25 Inter,system-ui,sans-serif;overflow-wrap:anywhere;text-align:center
+}
+body .ps-ready .ps-shortcuts svg{color:var(--ps-color);width:21px;height:21px}
+body .ps-ready .ps-shortcuts :is(a,button):hover{background:#edf2ff}
+body .ps-ready .ps-intro-form .ps-recipient{font-weight:750;color:var(--ps-color);margin:0 0 14px;overflow-wrap:anywhere}
+body .ps-ready .ps-intro-form label{display:block;margin-bottom:12px}
+body .ps-ready .ps-intro-form :is(input,textarea){
+ display:block;width:100%;box-sizing:border-box;min-width:0;border:1px solid #b5bdca;
+ padding:10px;border-radius:11px;font:16px/1.4 system-ui;background:white;color:#13223e;resize:vertical;margin-top:4px
+}
+@media(max-width:520px){
+ body .ps-ready .ps-intro{padding:12px;gap:9px}
+ body .ps-ready .ps-intro-actions>*{flex:1}
+ body .ps-ready .ps-intro :is(a,button){font-size:13px;padding:6px;gap:5px}
+ body .ps-ready .ps-intro a{grid-column:1/-1}
+ body .ps-ready:not(.own-profile) .profile-identity .follow-counts{font-size:12px}
+}
+@media(max-width:360px){
+ body .ps-ready .ps-pixel{width:48px}
+ body .ps-ready .ps-intro-actions button{font-size:12px}
+ body .ps-ready:not(.own-profile) .profile-identity .follow-counts>span{flex-direction:column;gap:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ body .ps-ready .ps-pixel{animation:ps-hello 2.9s steps(3) 2}
+ body .ps-ready .ps-intro .ps-next svg{transition:transform .25s}
+ body .ps-ready .ps-intro .ps-next:hover svg{transform:rotate(45deg)}
+}
+@keyframes ps-hello{50%{transform:translateY(-4px)}}

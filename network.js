@@ -107,11 +107,11 @@
     ['Follow us on X','https://x.com/maxifriendscom','M3 3h5l13 18h-5zM20 3l-7.1 8M4 21l7.2-8'],
   ]
   menu.innerHTML=`<form method="dialog"><h2 tabindex="-1" autofocus>Menu</h2><button aria-label="Close menu">${draw('M6 6l12 12M6 18L18 6')}</button></form>
-    <div class="gs-menu">
-      <button data-gs="pulse" data-value="">${draw('M2 12h5l3-9 4 18 3-9h5')}Community Pulse</button>
-      <button data-gs="mine" data-value="">${draw('M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l3 2')}My activity</button>
-    </div>
-    <nav aria-label="More destinations">${destinations.map(([name,path,icon])=>`<a href="${path}">${draw(icon)}${name}</a>`).join('')}</nav>`
+    <nav aria-label="More destinations">${destinations.map(([name,path,icon])=>`<a href="${path}">${draw(icon)}${name}</a>`).join('')}</nav>
+    <div class="gs-menu" role="group" aria-label="Community and activity">
+      <button type="button" data-gs="pulse" data-value="">${draw('M2 12h5l3-9 4 18 3-9h5')}<span>Community Pulse</span></button>
+      <button type="button" data-gs="mine" data-value="">${draw('M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l3 2')}<span>My activity</span></button>
+    </div>`
   const xLink=menu.querySelector('a[href="https://x.com/maxifriendscom"]')
   xLink.target='_blank'
   xLink.rel='noopener noreferrer'
@@ -129,7 +129,12 @@
   grip.addEventListener('pointerup',e=>{if(drag!=null&&e.clientY-drag>65)menu.close()})
   menu.addEventListener('close',()=>{drag=null;menu.style.transform=''})
   document.body.append(menu)
-  if(!document.querySelector('script[src^="/gather.js"]'))menu.querySelector('.gs-menu')?.remove()
+  // Some standalone pages load Gather in the script immediately after this one.
+  function checkGather(){
+    if(!document.querySelector('script[src^="/gather.js"]'))menu.querySelector('.gs-menu')?.remove()
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',checkGather,{once:true})
+  else checkGather()
   // Keep guest sign-in in context even on pages outside the Floor app.
   document.addEventListener('click',event=>{
     const a=event.target.closest('a[href]')
@@ -294,7 +299,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=coach1'
+  controls.src='/mobile.js?v=me2'
   controls.defer=true
   document.head.append(controls)
   const viewError=err=>err instanceof TypeError||err instanceof SyntaxError||err instanceof ReferenceError||err?.name==='AbortError'

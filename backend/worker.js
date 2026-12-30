@@ -4025,7 +4025,9 @@ function appUsername(value, required = false) {
 }
 function discoverySkills(value) {
   const input = Array.isArray(value) ? value : String(value || '').split(',')
-  return [...new Set(input.map((item) => cleanText(item, 30)).filter(Boolean))].slice(0, 8)
+  const skills = [...new Set(input.map(item => String(item || '').trim()).filter(Boolean))].slice(0, 8)
+  if (skills.some(skill => skill.length > 80)) throw httpError(400, 'Keep each skill to 80 characters or fewer.')
+  return skills
 }
 function discoveryRow(row) {
   let skills = []

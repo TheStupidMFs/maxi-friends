@@ -1,8 +1,12 @@
 import {presets,sections,accents,layout,safeLink} from './profile-layout.js?v=living1'
+import {addIntroductions} from './profile-intro.js?v=hello1'
 const {api,esc:e,token}=window.MF
 const btn=(key,label,attrs='')=>`<button type="button" data-ps="${key}" ${attrs}>${label}</button>`
 const link=(href,label)=>`<a href="${e(href)}">${e(label)}</a>`
 const icons={
+ mic:'M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8',
+ briefcase:'M3 7h18v13H3ZM9 7V4h6v3M3 11l9 3 9-3M12 13v3',
+ tip:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM8 15V9l4 4 4-4v6',
  share:'M12 16V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2',
  star:'m12 2 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z',
  post:'M4 4h16v13H9l-5 4ZM8 9h8m-8 4h5',
@@ -177,7 +181,6 @@ function createProfile(page,identity,data,own){
  else if(!preview)tools.innerHTML=`<button type="button" data-shake="${Number(owner)}">Handshake</button>`
  else tools.innerHTML='<span>Visitor view</span>'
  if(own)tools.insertAdjacentHTML('beforeend',link('/studio/','My Brand'))
- else if(!preview)sub.querySelector('.ps-details').insertAdjacentHTML('beforeend',link('/bucks/?tip='+Number(owner),'Tip Bucks')+link('/bucks/?seller='+Number(owner)+'#creator-shop','Shop')+link('/district/?pitch='+Number(owner)+'&purpose=podcast','Invite to podcast'))
  $('.profile-actions').append(tools)
  const banner=document.createElement('div')
  banner.className='ps-banner'
@@ -190,20 +193,26 @@ function createProfile(page,identity,data,own){
   match.shared?.length?'You both list '+match.shared.join(', '):''
  const joined=/^\d{4}-(0[1-9]|1[012])$/.test(data.joined)?new Date(data.joined+'-01T12:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric'}):''
  const streak=data.streak>0&&(own||style.showStreak)?'<span class="ps-streak">'+icon('star')+Number(data.streak)+'-day streak'+(own&&!style.showStreak?' · only you':'')+'</span>':''
- sub.querySelector('.ps-details').innerHTML+=(joined?'<span>Joined '+joined+'</span>':'')+streak+
- (!own&&!preview?link('/district/?pitch='+owner,'Pitch a project'):'')
  const details=sub.querySelector('.ps-details')
+ details.innerHTML=(joined?'<span>Joined '+joined+'</span>':'')+streak
  if(own)details.append(Object.assign(document.createElement('a'),{href:'/work?tab=offers&create=1',textContent:'Share an offer',className:'ps-offer'}))
- else if(!preview&&Number($('.follow-counts span:last-child b')?.textContent)>0&&byName('services')){
-  details.insertAdjacentHTML('afterend','<div class="ps-business">'+btn('Services','View services')+link('/district/?pitch='+owner,'Discuss a project')+'</div>')
-  details.querySelector('a[href$="pitch='+owner+'"]')?.remove()
+ else if(!preview&&data.visible){
+  const services=Number($('.follow-counts span:last-child b')?.textContent)>0&&!!byName('services')
+  const shortcut=(url,key,label,title=label)=>`<a href="${e(url)}" aria-label="${title}" title="${title}">${icon(key)}<span>${label}</span></a>`
+  details.insertAdjacentHTML('afterend','<nav class="ps-shortcuts" aria-label="Creator actions">'+
+   (services?btn('Services',icon('briefcase')+'<span>Services</span>','aria-label="View services"'):'')+
+   shortcut('/district/?pitch='+owner,'ideas','Pitch','Pitch a project')+
+   shortcut('/district/?pitch='+owner+'&purpose=podcast','mic','Podcast','Invite to podcast')+
+   shortcut('/bucks/?seller='+owner+'#creator-shop','business','Shop')+
+   shortcut('/bucks/?tip='+owner,'tip','Tip Bucks')+'</nav>')
+  addIntroductions({page,details,dialog,data,valid,services})
  }
  api('/token/community/directory?view=passport&member='+owner).then(({items})=>{
   if(!sub.isConnected||!items.length)return
   const passport=document.createElement('div')
   passport.className='ps-passports'
   passport.innerHTML='<strong>Community passport</strong>'+items.map(r=>'<a style="padding:7px 11px;background:#edf2ff;border-radius:12px;color:#153ea6;font-size:13px" href="'+e(r.url)+'"><b>$'+e(r.symbol)+'</b> · '+e(r.role)+'</a>').join('')
-  sub.querySelector('.ps-details').after(passport)
+  sub.querySelector('.ps-extras').before(passport)
  }).catch(()=>{})
  let tab='Overview',category='All'
  function content(){

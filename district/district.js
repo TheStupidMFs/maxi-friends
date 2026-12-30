@@ -5,6 +5,19 @@ import {creatorRadar,previewMatches} from './radar.js?v=bucks4'
 const {api,login,token,esc:e}=window.MF
 const $=id=>document.getElementById(id),root=$('results'),dialog=$('pitch')
 const account=token(),get=(path,data)=>api('/district/'+path,data)
+const identity=$('identity')
+if(account){
+ identity.href='/shift/'
+ identity.textContent='MAXI HQ'
+}
+identity.addEventListener('click',event=>{
+ if(account!==token()){event.preventDefault();check();return}
+ if(account)return
+ event.preventDefault()
+ // Use the current Network tab and filters, even after an earlier sign-in attempt.
+ sessionStorage.setItem('maxi.auth.return',location.pathname+location.search+location.hash)
+ login()
+})
 const btn=(url,label)=>'<a class="btn light" href="'+e(url)+'">'+e(label)+'</a>'
 const act=(action,id,label)=>'<button class="btn" data-action="'+action+'" data-id="'+e(id)+'">'+e(label)+'</button>'
 const tile=(name,info,body,buttons)=>'<article class="pane"><small>'+e(info)+'</small><h3>'+e(name)+'</h3><p>'+e(body)+'</p><div class="inline">'+buttons+'</div></article>'

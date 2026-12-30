@@ -436,7 +436,6 @@
   group.innerHTML='<summary><span>'+e(name)+'<small>'+e(hint)+'</small></span></summary>'
   group.firstChild.prepend(links.get(paths[0]).querySelector('svg').cloneNode(true))
   for(const path of paths)if(links.has(path))group.append(links.get(path))
-  if(name==='Connect'&&menu.querySelector('.gs-menu'))group.append(menu.querySelector('.gs-menu'))
   nav.append(group)
  }
  const footer=document.createElement('div')
@@ -464,15 +463,18 @@
   for(const other of nav.querySelectorAll('details[open]'))if(other!==group)other.open=false
   group.querySelector('summary').scrollIntoView({block:'nearest'})
  },true)
+ // Me hides the grouped navigation until search starts. Keep the community
+ // shortcuts outside that nav, but include them in filtering and Enter.
+ const searchItems=()=>[...menu.querySelectorAll('nav :is(a,button),.gs-menu button')]
  search.oninput=()=>{
   const term=search.value.trim().toLowerCase()
   let found=0
-  for(const a of nav.querySelectorAll('a,button')){
+  for(const a of searchItems()){
    const words=[a.textContent,a.dataset.keywords,a.closest('details')?.querySelector('summary span')?.firstChild.textContent].join(' ').toLowerCase()
    a.hidden=!term.split(/\s+/).every(w=>words.includes(w))
    if(!a.hidden)found++
   }
-  for(const g of nav.querySelectorAll(':scope > div,details,.gs-menu')){
+  for(const g of menu.querySelectorAll('nav > div,nav details,.gs-menu')){
    g.hidden=!g.querySelector('a:not([hidden]),button:not([hidden])')
    if(g.tagName==='DETAILS'){
     if(term){g.dataset.wasOpen??=String(g.open);g.open=!g.hidden}
@@ -488,10 +490,10 @@
  }
  menu.addEventListener('close',()=>{for(const g of nav.querySelectorAll('details')){delete g.dataset.wasOpen;g.open=false}})
  search.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&search.value){event.preventDefault();search.value='';search.oninput();return}
+  if(event.key==='Escape'&&search.value){event.preventDefault();search.value='';search.dispatchEvent(new Event('input'));return}
   if(event.key!=='Enter'||!search.value.trim()||event.isComposing)return
-  if(!accountResult.hidden){if(!nav.querySelector('a:not([hidden]),button:not([hidden])')){event.preventDefault();accountResult.click()}return}
-  const matches=nav.querySelectorAll('a:not([hidden]),button:not([hidden])')
+  const matches=searchItems().filter(item=>!item.hidden)
+  if(!accountResult.hidden){if(!matches.length){event.preventDefault();accountResult.click()}return}
   if(matches.length===1){event.preventDefault();matches[0].click()}
  })
  const host=$('main:is(#desk,#membership,#cm)')
