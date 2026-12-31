@@ -1,5 +1,5 @@
 import {floorContent} from './floor-content.js'
-import {postCardURL,shareURL} from './media/links.js?v=cards2'
+import {publicURL,shareURL} from './media/links.js?v=cards2'
 import {clipAttachment} from './live/share.js'
 // Floor conversations use the app's React instance and existing authenticated API.
 const drafts = new Map()
@@ -32,8 +32,8 @@ export async function shareFloorPost(post, notify) {
     try{const media=await import('/media/share.js?v=cards2');return await media.share('post',post.id,{fallback:postLink(post.id)})}
     catch{/* Use the original share action if the editor fails to load. */}
   }
-  // Keep native share in the tap gesture. The gateway checks public visibility.
-  const url = postCardURL(post.id)
+  // Keep native share in the tap gesture. The public endpoint checks visibility.
+  const url = publicURL('post',post.id)
   try {
     if (navigator.share) await navigator.share({title:name(post)+' on MAXI Friends',url})
     else { await navigator.clipboard.writeText(url); notify('Post link copied') }

@@ -92,18 +92,19 @@ test('the copied post page serves social tags and the actual image without JavaS
   assert.ok(url.startsWith(origin+'/p/61'))
   return postPreview(new Request(url,init),new URL(url),{DB})
  })
- for(const root of ['https://maxifriends-share.pages.dev',base]){
+ for(const root of [origin,'https://maxifriends-share.pages.dev',base]){
+  const get=url=>root===origin?fetch(url):pages.fetch(new Request(url))
   const link=root+'/p/61'
-  const response=await pages.fetch(new Request(link+'?post=4'))
+  const response=await get(link+'?post=4')
   const html=await response.text()
-  assert.equal(response.headers.get('x-maxi-card-origin'),root)
+  if(root!==origin)assert.equal(response.headers.get('x-maxi-card-origin'),root)
   assert.ok(html.includes('property="og:title" content="Max on the Floor"'))
   assert.ok(html.includes('property="og:description" content="Launch 🚀 &amp; &lt;friends&gt;"'))
   assert.ok(html.includes('property="og:url" content="'+link+'"'))
   assert.ok(html.includes('property="og:image" content="'+link+'/card.png"'))
   assert.ok(html.includes('name="twitter:image" content="'+link+'/card.png"'))
   assert.ok(html.includes('location.replace("https://maxifriends.com/?post=61&thread=1")'))
-  const png=await pages.fetch(new Request(link+'/card.png'))
+  const png=await get(link+'/card.png')
   assert.equal(png.headers.get('content-type'),'image/png')
   assert.equal(Buffer.from(await png.arrayBuffer()).toString('hex',0,8),'89504e470d0a1a0a')
  }
