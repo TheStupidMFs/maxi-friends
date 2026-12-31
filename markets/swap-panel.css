@@ -1,37 +1,32 @@
 /* Share the same instance and theme in the desktop rail and the phone sheet. */
 .av-dock,.av-modal{
-  --swap-base:#fff;--swap-ink:#11203d;--swap-line:#dce4ef;--swap-muted:#526179;
-  --swap-link:#1647ca;--swap-fill:#f2f6fb;
+  --swap-base:#101d34;--swap-ink:#f4f7fe;--swap-line:#324565;--swap-muted:#bacbe0;
+  --swap-link:#a6c4ff;--swap-fill:#1d304a;
   color:var(--swap-ink);background:var(--swap-base);
   font:14px/1.45 Inter,system-ui,sans-serif;box-sizing:border-box;
   min-width:0;max-width:100%;padding:0;border-radius:18px;
 }
-html[data-maxi-theme=dark] :is(.av-dock,.av-modal){
-  --swap-base:#121f33;--swap-ink:#f4f7fe;--swap-line:#314761;
-  --swap-muted:#bacbe0;--swap-link:#a6c4ff;--swap-fill:#1d304a
-}
-.av-dock{border:1px solid var(--swap-line);margin-bottom:16px;box-shadow:0 4px 18px #14234408}
+.av-dock{border:1px solid var(--swap-line);margin-bottom:16px;box-shadow:0 7px 22px #10224014}
 .cp-rail .av-dock{margin-bottom:0}
 .av-modal{width:min(440px,100vw);max-height:94dvh;border:0;overscroll-behavior:contain;overflow:auto}
 .av-modal::backdrop{background:#07142caa;backdrop-filter:blur(3px)}
 body:has(dialog.av-modal[open]){overflow:hidden}
-.av-sheet{padding:0 12px;box-sizing:border-box;min-width:0;letter-spacing:normal}
+.av-sheet{padding:0 4px;box-sizing:border-box;min-width:0;letter-spacing:normal}
 .av-sheet :is(.av-pending,.av-failure,#swap-widget)[hidden]{display:none!important}
 .av-sheet .av-head,.av-credit{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.av-sheet .av-head{padding:12px 5px 10px}
-.av-sheet .av-head h2{color:var(--swap-ink);font:800 22px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.045em;margin:0 auto 0 0}
+.av-sheet .av-head{padding:12px 12px 10px;border-bottom:1px solid var(--swap-line)}
+.av-sheet .av-head h2{display:flex;align-items:center;gap:9px;color:var(--swap-ink);font:800 22px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.045em;margin:0 auto 0 0}
+.av-head h2 svg{color:#ffda42;flex-shrink:0}
 .av-head button,.av-retry,.av-help button{font:650 13px/1.25 Inter,system-ui,sans-serif;cursor:pointer;border-radius:10px;background:var(--swap-fill);color:var(--swap-ink);border:0;min-height:38px}
-.av-head .av-risk{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;background:#fff4c5;color:#19243b}
+.av-head .av-risk{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;background:#ffdf5b;color:#14203c}
 .av-risk::before{content:'';display:block;width:15px;height:17px;flex:none;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%23162138' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 3 6v6c0 5 5 8 9 10 4-2 9-5 9-10V6zM12 7v6m0 2v2'/%3E%3C/svg%3E")}
 .av-head .av-exit{display:none}
 .av-modal .av-exit{display:grid;place-items:center;min-width:42px;min-height:42px}
 .av-sheet :is(.av-head,.av-credit,.av-failure) :is(a,button,summary):focus-visible{outline:3px solid var(--swap-link);outline-offset:2px}
 .av-head .av-risk:hover{background:#ffe997}
-.av-sheet .av-credit{font-size:12px;color:var(--swap-muted);padding:4px 5px 6px}
-.av-credit b{font-weight:750;color:var(--swap-ink)}
+.av-sheet .av-credit{font-size:12px;color:var(--swap-muted);padding:0 12px 3px;justify-content:center}
 .av-credit details[open]{flex:1}
-.av-credit:has([open])>span{display:none}
-.av-help summary{color:var(--swap-link);cursor:pointer;font-size:12px;font-weight:650;padding:12px 0;white-space:nowrap}
+.av-help summary{color:var(--swap-link);cursor:pointer;font-size:12px;font-weight:650;padding:10px 0;white-space:nowrap}
 .av-help code,.av-help output{display:block;overflow-wrap:anywhere;user-select:all;margin-bottom:8px}
 .av-help button{padding:7px 12px;margin:0 3px 6px 0}
 .av-sheet .av-failure,.av-sheet .av-pending{padding:18px 14px;background:var(--swap-fill);border-radius:14px;text-align:center;overflow-wrap:anywhere;color:var(--swap-muted);font:500 14px/1.5 Inter,system-ui,sans-serif}
@@ -62,3 +57,40 @@ body:has(dialog.av-modal[open]){overflow:hidden}
   #asset-detail.cp-wide .av-dock{display:none}
 }
 .av-verification{font-size:13px;text-align:left;margin:12px 0}.av-verification summary{cursor:pointer;color:var(--swap-link)}.av-verification div{white-space:pre-line;padding:6px 0}
+
+/* Keep AquaVaults' controls and disclosures together in a single card. */
+@media(min-width:1380px){
+  #asset-detail .asset-detail-grid:has(.av-dock){grid-template-columns:minmax(0,1fr) 390px;gap:18px}
+}
+#swap-widget .av-card-shell{background:var(--swap-base);box-shadow:none;border:0}
+#swap-widget .av-mode-tabs:has(>.av-mode-tab.active:only-child){display:none}
+#swap-widget .av-swap-card{padding:10px 12px 0;background:var(--swap-base)}
+#swap-widget .av-wallet-bar{padding:0 0 10px;gap:8px;background:transparent}
+#swap-widget .av-wallet-status{font-size:12px;line-height:1.4}
+#swap-widget :is(.av-wallet-btn,.av-btn-max,.av-flip-button,.av-btn-primary):not(:disabled){
+  color:#101d34;background:#ffdc4c;font-weight:750;
+}
+#swap-widget :is(.av-wallet-btn,.av-btn-max,.av-flip-button,.av-btn-primary):not(:disabled):hover{background:#ffe77f}
+#swap-widget .av-wallet-btn{padding:8px 12px;min-height:38px;font-size:13px;border-radius:11px;flex-shrink:0}
+#swap-widget .av-btn-max{min-height:40px}
+#swap-widget .av-btn-primary:disabled{background:#30435f;color:#cbd6eb;opacity:1;cursor:not-allowed}
+#swap-widget .av-btn-secondary{color:#c9d9ff;background:#213858}
+#swap-widget .av-community-selector{border:1px solid #465d7d;background:#1a2b48}
+#swap-widget .av-active-vault-pill{background:#112b35;border-color:#265453;color:#a9ecd8}
+#swap-widget .av-constraints-header{background:#192a44}
+#swap-widget .av-section{margin-bottom:12px}
+#swap-widget .av-direct-token-trigger{min-height:44px;font-size:15px;font-weight:700}
+#swap-widget .av-selected-mint-row{margin-top:5px;gap:6px;align-items:center}
+#swap-widget .av-selected-mint-value{color:#b6caff;letter-spacing:-.025em;text-wrap:balance;word-break:break-all}
+#swap-widget .av-selected-mint-copy{min-width:28px;min-height:26px}
+#swap-widget .av-flip-button{height:36px;width:36px;border:0}
+#swap-widget .av-form-input::placeholder{color:#afc2de}
+#swap-widget .av-form-input{font-size:17px}
+#swap-widget .av-form-label{font-weight:650;color:#d7e1f2}
+#swap-widget .av-action-row button{min-height:44px}
+@media(max-width:360px){
+  .av-sheet .av-head{padding-inline:6px}
+  .av-head .av-risk{padding-inline:8px}
+  #swap-widget .av-swap-card{padding-inline:8px}
+  #swap-widget .av-wallet-btn{font-size:12px;padding-inline:9px}
+}

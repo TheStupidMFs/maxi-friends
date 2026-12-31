@@ -49,18 +49,9 @@ function selectedMaxi(config,brand){
   return id===avCommunity || (id==='stupidmfs' && brand==='Maxi Friends')
 }
 function widgetBrand(root){
-  // Only read the provider's own listing identity, never the token names.
-  const logo=Array.from(root.querySelectorAll('img')).some(img=>{
-    try{
-      const url=new URL(img.src)
-      return url.origin==='https://aquavaults.com'&&url.pathname==='/assets/maxifriends-logo.png'
-    }catch{return false}
-  })
-  if(logo)return 'Maxi Friends'
-  const labels=root.querySelectorAll('[data-av-id*="community" i],[class*="community" i],[id*="community" i]')
-  if([...labels].some(label=>!label.closest('select,option,[role=listbox]')&&
-    (label.textContent.trim()==='Maxi Friends'||label.getAttribute('alt')==='Maxi Friends')))return 'Maxi Friends'
-  return ''
+  // The picker lists every partner. Only the selected row identifies
+  // the actual destination, never an image or a name elsewhere in the menu.
+  return root.querySelector('.av-community-selected .av-community-selected-name')?.textContent.trim()||''
 }
 export function widgetMatches(config,from,to,pair,brand=''){
   return !!pair && config?.lockCommunity===true && selectedMaxi(config,brand) &&
@@ -703,7 +694,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     const label=escapeHtml(String(asset.symbol).slice(0,24))
     const title=(pair.input===usdcMint?'USDC':'SOL')+' / '+label
     panel.innerHTML=`<div class="av-head">
-      <h2>Swap</h2>
+      <h2><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-5-5m5 13H4l5 5"/></svg>Swap</h2>
       <button class="av-risk" type="button" aria-haspopup="dialog" data-check-token="${mint}">Rug check</button>
       <button class="av-exit" type="button" aria-label="Close swap"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
     </div>
@@ -715,7 +706,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       <button class="av-retry" type="button">Retry swap form</button>
       <a class="av-handoff" href="${escapeHtml(pair.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open pair on AquaVaults <i class="mi mi-external" aria-hidden="true"></i></a>
     </div>
-    <div class="av-credit"><span>Powered by <b>AquaVaults</b></span><details class="av-help"><summary>Chart mint</summary>
+    <div class="av-credit"><details class="av-help"><summary>Chart mint &amp; link</summary>
       <div><code>${escapeHtml(mint)}</code><button type="button">Copy mint</button>
       <button type="button">Copy chart link</button><output aria-live="polite"></output></div></details></div>`
     host.append(panel)
@@ -777,14 +768,14 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         failbox.hidden=false
       }
       function ready(){
-        if(done||!sdk||!checked||!panel.isConnected)return
+        if(done||!sdk||!checked||!root.hidden||!panel.isConnected)return
         let config
         try{config=sdk.getConfig()}catch{return fail('AquaVaults could not verify the community.')}
         // Custom mint selectors settle asynchronously. A default or reversed
         // pair must never become visible while the intended token is loading.
         const from=field('fromSelect'),to=field('toSelect')
         const brand=widgetBrand(root)
-        if(!widgetMatches(config,from?.value,to?.value,pair,brand)){
+        if(brand!=='Maxi Friends'||!widgetMatches(config,from?.value,to?.value,pair,brand)){
           const status=(control,expected)=>{
             if(!control)return 'unavailable'
             if(control.value===expected)return 'matched'
@@ -793,10 +784,10 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
             return validMint(control.value)?'different mint':'mint unavailable'
           }
           const id=listingID(config)
-          const group=selectedMaxi(config,brand)?'matched':id==='stupidmfs'?'original ID, name unconfirmed':id==='aquavaults'?'provider default':id?'different listing':'pending'
+          const group=selectedMaxi(config,brand)&&brand==='Maxi Friends'?'matched':id==='stupidmfs'?'original ID, name unconfirmed':id==='aquavaults'?'provider default':id?'different listing':'pending'
           report=['Community · '+group,'Listing lock · '+(config?.lockCommunity===true?'confirmed':'unconfirmed'),
             'Pay token · '+status(from,pair.input),'Receive token · '+status(to,pair.output)].join('\n')
-          if(!selectedMaxi(config,brand))reason='AquaVaults did not select the Maxi Friends community.'
+          if(!selectedMaxi(config,brand)||brand!=='Maxi Friends')reason='AquaVaults did not select the Maxi Friends community.'
           else if(config?.lockCommunity!==true)reason='AquaVaults did not lock the community selection.'
           else if(!from||!to)reason='AquaVaults did not load both token selectors.'
           else if(from.value!==pair.input)reason='AquaVaults could not select the requested payment token.'
