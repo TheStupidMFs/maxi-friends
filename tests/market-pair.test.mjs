@@ -44,3 +44,15 @@ test('only verified chart mints enter AquaVaults and unrelated URL state survive
   const custom=widgetURL(input,swapPair({chainId:'solana',tokenAddress:mint}))
   assert.equal(custom.searchParams.get('av_buy'),mint)
 })
+
+test('the approved alias requires Maxi Friends branding, a locked listing and the exact pair',()=>{
+  const pair=swapPair({id:'solana'})
+  const config={community:'stupidmfs',lockCommunity:true}
+  const matches=(c,brand)=>widgetMatches(c,usdc,sol,pair,brand)
+  assert.ok(matches(config,'Maxi Friends'))
+  assert.ok(!matches(config,''))
+  assert.ok(!matches(config,'Other'))
+  assert.ok(!matches({...config,community:'other'},'Maxi Friends'))
+  assert.ok(!matches({...config,lockCommunity:false},'Maxi Friends'))
+  assert.ok(!widgetMatches(config,sol,usdc,pair,'Maxi Friends'))
+})

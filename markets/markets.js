@@ -37,8 +37,33 @@ export function widgetURL(href,pair){
   }
   return url
 }
-export function widgetMatches(config,from,to,pair){
-  return !!pair && config?.lockCommunity===true && config.community===avCommunity &&
+// AquaVaults redirects the original project slug to maxifriends. Some
+// community builds return the underlying ID even with the new slug locked.
+// Never infer an alias from a ticker, a URL supplied by a visitor or a wallet.
+function listingID(config){
+  const c=config?.community
+  return typeof c==='string'?c:c?.id
+}
+function selectedMaxi(config,brand){
+  const id=listingID(config)
+  return id===avCommunity || (id==='stupidmfs' && brand==='Maxi Friends')
+}
+function widgetBrand(root){
+  // Only read the provider's own listing identity, never the token names.
+  const logo=Array.from(root.querySelectorAll('img')).some(img=>{
+    try{
+      const url=new URL(img.src)
+      return url.origin==='https://aquavaults.com'&&url.pathname==='/assets/maxifriends-logo.png'
+    }catch{return false}
+  })
+  if(logo)return 'Maxi Friends'
+  const labels=root.querySelectorAll('[data-av-id*="community" i],[class*="community" i],[id*="community" i]')
+  if([...labels].some(label=>!label.closest('select,option,[role=listbox]')&&
+    (label.textContent.trim()==='Maxi Friends'||label.getAttribute('alt')==='Maxi Friends')))return 'Maxi Friends'
+  return ''
+}
+export function widgetMatches(config,from,to,pair,brand=''){
+  return !!pair && config?.lockCommunity===true && selectedMaxi(config,brand) &&
     from===pair.input && to===pair.output
 }
 
@@ -758,7 +783,8 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         // Custom mint selectors settle asynchronously. A default or reversed
         // pair must never become visible while the intended token is loading.
         const from=field('fromSelect'),to=field('toSelect')
-        if(!widgetMatches(config,from?.value,to?.value,pair)){
+        const brand=widgetBrand(root)
+        if(!widgetMatches(config,from?.value,to?.value,pair,brand)){
           const status=(control,expected)=>{
             if(!control)return 'unavailable'
             if(control.value===expected)return 'matched'
@@ -766,10 +792,11 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
             if(control.value===solMint||control.value===usdcMint)return 'different preset'
             return validMint(control.value)?'different mint':'mint unavailable'
           }
-          const group=config?.community===avCommunity?'matched':config?.community?'different listing':'pending'
+          const id=listingID(config)
+          const group=selectedMaxi(config,brand)?'matched':id==='stupidmfs'?'original ID, name unconfirmed':id==='aquavaults'?'provider default':id?'different listing':'pending'
           report=['Community · '+group,'Listing lock · '+(config?.lockCommunity===true?'confirmed':'unconfirmed'),
             'Pay token · '+status(from,pair.input),'Receive token · '+status(to,pair.output)].join('\n')
-          if(config?.community!==avCommunity)reason='AquaVaults did not select the Maxi Friends community.'
+          if(!selectedMaxi(config,brand))reason='AquaVaults did not select the Maxi Friends community.'
           else if(config?.lockCommunity!==true)reason='AquaVaults did not lock the community selection.'
           else if(!from||!to)reason='AquaVaults did not load both token selectors.'
           else if(from.value!==pair.input)reason='AquaVaults could not select the requested payment token.'
@@ -781,6 +808,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         root.hidden=false
         root.inert=false
         panel.readReceive=()=>!root.hidden&&!root.inert&&field('toSelect')?.value
+        risk.textContent='Rug check'
         risk.dataset.checkToken=''
         risk.setAttribute('aria-label','Rug check for the token you receive')
       }
