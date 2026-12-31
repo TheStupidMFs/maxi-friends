@@ -137,15 +137,19 @@ export async function playback(req,env,h,cloudflare){
  const viewer=await authorizeView(req,env,h,b)
  return issueLive(env,h,cloudflare,viewer,b.input)
 }
-export async function issueLive(env,h,cloudflare,viewer,input,expected){
- const db=env.DB
- const row=await q(db,`SELECT c.employee_id owner,s.video,s.at FROM creator_stream_channels c
+// Frames and playback must use the same approval, audience and hold checks.
+export function publicLiveInput(db,input){
+ return q(db,`SELECT c.employee_id owner,s.video,s.at FROM creator_stream_channels c
  JOIN creator_stream_access a ON a.employee_id=c.employee_id AND a.status='approved'
  JOIN employees e ON e.id=c.employee_id AND e.status='ACTIVE'
  LEFT JOIN creator_stream_profiles p ON p.employee_id=c.employee_id
  LEFT JOIN shield_inputs s ON s.owner=c.employee_id AND s.input=c.live_input_uid
  WHERE c.live_input_uid=? AND c.status='ready' AND coalesce(p.audience,'Everyone')='Everyone'
  AND NOT EXISTS(SELECT 1 FROM live_hq_policy WHERE owner IN (0,c.employee_id) AND hold<>'')`,input).first()
+}
+export async function issueLive(env,h,cloudflare,viewer,input,expected){
+ const db=env.DB
+ const row=await publicLiveInput(db,input)
  if(!row)fail(404,'Channel unavailable.')
  if(viewer.challenge)return viewer
  const now=Date.now()

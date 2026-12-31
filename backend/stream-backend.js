@@ -1,4 +1,5 @@
 import {reviewInput,playback,issueLive,authorizeView,signed,reserve} from './stream-shield.js'
+import {streamPoster} from './stream-poster.js'
 import {installLive} from './live-hq.js'
 import {readClip} from '../live/share.js'
 import {resolveClip} from './clip-share.js'
@@ -25,6 +26,7 @@ const authorImage = `CASE WHEN e.status='ACTIVE' AND e.is_public=1 THEN
     THEN 'https://maxi-friends-beta.foolyonsol.workers.dev/profile/avatar/public?employeeId='||e.id
     ELSE e.primary_nft_image END ELSE '' END primary_nft_image`
 export async function handleCreatorStreamRoute(request, url, env, cors, helpers) {
+  if(url.pathname==='/stream/poster' && request.method==='GET')return streamPoster(request,env,cors)
   const { requireSession, optionalSession, requireModerator, json, httpError, readJson, portalRole } = helpers
   const extra = await extras(request,url,env,cors,helpers)
   if (extra) return extra

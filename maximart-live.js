@@ -1,3 +1,5 @@
+import {attachPreview} from './live/timeline.js?v=inline1';
+
 (() => {
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev';
   const FALLBACK_AVATAR = '/assets/maxi.svg';
@@ -6,6 +8,7 @@
   let unavailable = false;
   let lastConfirmed = 0;
   let refreshTimer = 0;
+  let preview;
   const escapeHtml = value => String(value || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   function emptyMarkup() {
@@ -14,18 +17,25 @@
     </section>`;
   }
 
-  function liveMarkup() {
-    const channel = channels[0];
+  function liveMarkup(channel) {
     const watchUrl = `/live/?channel=${encodeURIComponent(channel.uid)}`;
     const profileUrl = channel.employeeId ? `/people/${Number(channel.employeeId)}` : '/search';
     const name = escapeHtml(channel.displayName || 'Creator');
     const title = escapeHtml(channel.title || 'Watch live');
     return `<section class="maxi-live-stage" id="maxi-live" aria-label="Featured live stream">
-      <div class="maxi-live-player"><a class="maxi-live-watch" href="${watchUrl}" style="color:white;padding:20px;display:block;text-align:center">Watch ${name} live</a></div>
+      <div class="maxi-live-player">
+        <button type="button" class="maxi-live-play" aria-label="Play ${name} live">
+          <span class="maxi-live-still"></span>
+          <span class="maxi-live-badge">LIVE</span>
+          <span class="maxi-live-start"><span class="maxi-live-disc" aria-hidden="true"></span><span class="maxi-live-label">Watch live</span></span>
+        </button>
+        <div class="maxi-live-slot" hidden></div>
+      </div>
       <div class="maxi-live-meta">
         <a class="maxi-live-profile" href="${profileUrl}" aria-label="${name} profile" title="${name}"><img width="24" height="24" src="${escapeHtml(channel.avatarUrl || FALLBACK_AVATAR)}" alt=""></a>
-        <a class="maxi-live-watch" href="${watchUrl}" title="${title}"><strong>${title}</strong><span><b>Live</b> ${name}</span></a>
-        <a class="maxi-live-browse" href="/live/">Browse Live</a>
+        <a class="maxi-live-watch" href="${watchUrl}" title="${title}"><strong>${title}</strong><span>${name}</span></a>
+        <a class="maxi-live-chat" href="${watchUrl}">Join chat <span aria-hidden="true">↗</span></a>
+        <a class="maxi-live-browse" href="/live/">${channels.length > 1 ? 'All ' + channels.length + ' live' : 'Browse Live'}</a>
       </div>
     </section>`;
   }
@@ -57,15 +67,27 @@
   function render() {
     if (location.pathname !== '/' || !findTabs()) return;
     const current = document.querySelector('.maxi-live-stage');
-    const channel = channels[0];
+    // Keep the selected stream when the directory reorders during playback.
+    const channel = (preview?.playing && channels.find(c => c.uid === preview.uid)) || channels[0];
     const key = JSON.stringify([channel?.uid, channel?.customerCode, channel?.title, channel?.displayName, channel?.employeeId, channel?.avatarUrl, channels.length, unavailable]);
     if (current?.dataset.key === key) return;
-    const next = document.createRange().createContextualFragment(channel ? liveMarkup() : emptyMarkup()).firstElementChild;
+    const next = document.createRange().createContextualFragment(channel ? liveMarkup(channel) : emptyMarkup()).firstElementChild;
     next.dataset.key = key;
-    if (channels.length > 1) next.querySelector('.maxi-live-browse').textContent = `All ${channels.length} live`;
+    const same = channel && current && preview?.stage === current && preview.uid === channel.uid &&
+      current.dataset.customer === channel.customerCode && current.dataset.owner === String(channel.employeeId);
+    if (same) {
+      current.querySelector('.maxi-live-meta').replaceWith(next.querySelector('.maxi-live-meta'));
+      current.dataset.key = key;
+      return;
+    }
+    preview?.dispose();
+    preview = null;
     current?.remove();
-    place(next);
-
+    if (place(next) && channel) {
+      next.dataset.customer = channel.customerCode;
+      next.dataset.owner = channel.employeeId;
+      preview = attachPreview(next, channel, API);
+    }
   }
 
   async function refresh() {
@@ -78,7 +100,9 @@
       if (!response.ok) throw new Error('Live status unavailable');
       const data = await response.json();
       if (!data.success || !Array.isArray(data.channels)) throw new Error('Invalid channel list');
-      const live = data.channels.filter(channel => channel.isLive === true);
+      const live = data.channels.filter(c => c?.isLive === true && c.enabled !== false && c.inputState !== 'disabled' &&
+        (!c.status || c.status === 'ready') && (!c.audience || c.audience === 'Everyone') &&
+        /^[a-f0-9]{32}$/i.test(c.uid) && /^[a-z0-9]+$/i.test(c.customerCode || ''));
       if (!live.length && data.channels.some(channel => channel.inputState === 'checking')) throw new Error('Checking signal');
       channels = live;
       document.dispatchEvent(new CustomEvent('maxi:live',{detail:live}))
@@ -99,6 +123,11 @@
   }
 
   function mount() {
+    if (preview && (!preview.stage.isConnected || location.pathname !== '/')) {
+      preview.dispose();
+      preview.stage.remove();
+      preview = null;
+    }
     const root = document.querySelector('#root');
     if (!root?.children.length) return;
     ensureNav();
