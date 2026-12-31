@@ -22,6 +22,7 @@ import {ideas} from './ideas.js'
 import {access} from './access.js'
 import {district} from "./district.js"
 import {shift,recordPunch} from './shift.js'
+import {ensureChatGifts} from './bucks.js'
 export {WorldRoom} from './world-room.js'
 import {shop} from './shop.js'
 import {reserve,recordAndSend,finish,credit} from './job-ledger.js'
@@ -183,7 +184,7 @@ async function routeRequest(request, env, cors, ctx) {
     if(url.pathname.startsWith('/ideas/'))return ideas(request,url,env,cors,{requireSession,optionalSession,requireModerator,json,readJson,securityRateLimit,pacificDate})
     if(url.pathname.startsWith('/access/'))return access(request,url,env,cors,{ctx,json,readJson,securityRateLimit,sha256,ensureMarketplaceAccounts,createEmployeeNumber,issueEmployeeSession,requireModerator,requireSession,portalRole})
     if(url.pathname.startsWith('/district/'))return district(request,url,env,cors,{requireSession,json,readJson,securityRateLimit,ownedNfts,isPlatformOwner,sha256,ensureJobsTables,ensureConversation,ensureDiscoveryTables,pacificDate,ensureV23Tables})
-    if(url.pathname.startsWith('/shift/'))return shift(request,url,env,cors,{isPlatformOwner,requireSession,json,readJson,securityRateLimit,pacificDate,ownedNfts,sha256,ensureDiscoveryTables,ensureJobsTables,ensureMaxiCalendarTables})
+    if(url.pathname.startsWith('/shift/'))return shift(request,url,env,cors,{isPlatformOwner,requireSession,json,readJson,securityRateLimit,pacificDate,ownedNfts,sha256,ensureDiscoveryTables,ensureJobsTables,ensureMaxiCalendarTables,notifyEmployees,ctx})
     // No new deposits. Keep status, confirmation of prior transfers, refunds and release available.
     if(['/jobs/funding-quote','/jobs/fund','/jobs/x402/blockhash','/jobs/x402/wallet','/jobs/verify-paid'].includes(url.pathname))
       throw httpError(410,'New crypto funding is closed. Network jobs use MAXI Bucks.')
@@ -3860,12 +3861,18 @@ async function listMessages(request, env, cors) {
   const s = await requireSession(request, env)
   await ensureJobsTables(env.DB)
   await ensureDiscoveryTables(env.DB)
+  await ensureChatGifts(env.DB)
   const r = await env.DB.prepare(
     `SELECT c.id,c.context_type,c.context_id,c.updated_at,
       CASE WHEN c.member_one=? THEN c.member_two ELSE c.member_one END other_id,
       e.display_name other_name,e.app_username other_username,e.primary_nft_image,
       a.mime_type avatar_mime,a.data_base64 avatar_data,
-      (SELECT body FROM maxi_messages m WHERE m.conversation_id=c.id ORDER BY m.id DESC LIMIT 1) last_body,
+      (SELECT CASE WHEN t.amount IS NULL THEN m.body
+              ELSE t.amount || CASE WHEN t.amount=1 THEN ' MAXI Buck' ELSE ' MAXI Bucks' END ||
+                   CASE WHEN m.body='' THEN '' ELSE ' · ' || m.body END END
+       FROM maxi_messages m LEFT JOIN mf_buck_messages g ON g.message_id=m.id
+       LEFT JOIN mf_buck_transfers t ON t.receipt=g.receipt AND t.sender=m.sender_employee_id
+       WHERE m.conversation_id=c.id ORDER BY m.id DESC LIMIT 1) last_body,
       CASE c.context_type
         WHEN 'offer' THEN (SELECT title FROM maxi_offer_topics WHERE id=c.context_id)
         WHEN 'job' THEN (SELECT title FROM maxi_jobs WHERE id=c.context_id)
@@ -3965,12 +3972,15 @@ async function getMessageThread(request, url, env, cors) {
     .bind(id, s.employee_id, s.employee_id)
     .first()
   if (!c) throw httpError(404, 'Conversation not found.')
-  await env.DB.prepare(socialTable).run()
+  await ensureChatGifts(env.DB)
   const canSend = !await blocked(env.DB,c.member_one,c.member_two)
+  const otherId = Number(c.member_one) === Number(s.employee_id) ? Number(c.member_two) : Number(c.member_one)
   const size = 250
   const r = await env.DB.prepare(
-    `SELECT m.id,m.body,m.created_at,m.sender_employee_id,e.display_name
+    `SELECT m.id,m.body,m.created_at,m.sender_employee_id,e.display_name,t.amount AS gift_amount
      FROM maxi_messages m JOIN employees e ON e.id=m.sender_employee_id
+     LEFT JOIN mf_buck_messages g ON g.message_id=m.id
+     LEFT JOIN mf_buck_transfers t ON t.receipt=g.receipt AND t.sender=m.sender_employee_id
      WHERE m.conversation_id=? ${cursor === null ? '' : 'AND m.id < ?'}
      ORDER BY m.id DESC LIMIT ?`,
   )
@@ -3982,10 +3992,13 @@ async function getMessageThread(request, url, env, cors) {
     {
       success: true,
       canSend,
+      otherId,
+      chatGifts: true,
       nextBefore: rows.length > size ? Number(items[0].id) : null,
       items: items.map((x) => ({
         id: Number(x.id),
         body: x.body,
+        ...(x.gift_amount == null ? {} : { giftAmount: Number(x.gift_amount) }),
         createdAt: x.created_at,
         sentByMe: Number(x.sender_employee_id) === Number(s.employee_id),
         senderName: x.display_name,

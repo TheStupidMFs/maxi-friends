@@ -93,3 +93,33 @@ test('Removing one side of a mutual block keeps existing threads read-only until
  assert.equal((await call(2,'/notifications')).unreadCount,1)
  assert.equal((await call(2,route)).items.length,original.length+1)
 })
+
+test('worker routes every in-chat gift once, handles private typed notes and prevents a receipt from text',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>assert.fail('Unexpected fetch'))
+ const {db,call}=await fixture()
+ t.after(()=>db.close())
+ const route='/messages/thread?conversationId=1'
+ const transfer='/shift/bucks'
+ const info=await call(1,route)
+ assert.equal(info.otherId,2)
+ assert.equal(info.chatGifts,true)
+ assert.equal((await call(1,transfer+'?view=balance')).balance,0)
+ db.exec("INSERT INTO shift_ledger VALUES(1,'punch/fixture',50,'2026-12-20',234)")
+ const review=await call(1,transfer,{action:'lookup',handle:'member2'})
+ const note='50 MAXI Bucks'
+ const req={action:'chatGift',requestId:review.requestId,handle:review.person.handle,recipient:review.person.id,amount:50,note,confirm:true,conversationId:1}
+ assert.equal((await call(1,transfer,req)).sent,50)
+ assert.equal((await call(1,transfer,req)).sent,50)
+ assert.equal((await call(2,transfer+'?view=balance')).balance,50)
+ assert.equal((await call(1,transfer+'?view=balance')).balance,0)
+ const inbox=await call(2,'/messages')
+ assert.match(inbox.items.find(i=>i.id===1).lastBody,/50 MAXI Bucks/)
+ assert.equal((await call(2,'/notifications')).unreadCount,1)
+ assert.equal((await call(1,'/messages',{conversationId:1,body:note,giftAmount:250})).code,201)
+ for(const who of [1,2]){
+   const page=await call(who,route)
+   assert.equal(page.otherId,3-who)
+   assert.deepEqual(page.items.map(i=>[i.giftAmount,i.sentByMe,i.body]),[[50,who===1,note],[undefined,who===1,note]])
+ }
+ assert.equal((await call(3,route)).code,404)
+})

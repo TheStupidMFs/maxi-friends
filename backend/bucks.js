@@ -6,10 +6,26 @@ import {socialTable} from './floor-policy.js'
 const ready=new WeakSet()
 const price=75,duration=86400000
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})}
+// A message is a gift only when linked to its original transfer. Never parse
+// receipt text from a sender, and never expose internal ledger keys to chat.
+const chatTables=[
+ socialTable,
+ `CREATE TABLE IF NOT EXISTS mf_buck_transfers(
+    receipt TEXT PRIMARY KEY,sender INTEGER NOT NULL,recipient INTEGER NOT NULL,day TEXT NOT NULL,
+    amount INTEGER NOT NULL CHECK(typeof(amount)='integer' AND amount>0),created INTEGER NOT NULL,
+    request_id TEXT NOT NULL,UNIQUE(sender,request_id),CHECK(sender<>recipient))`,
+ 'CREATE TABLE IF NOT EXISTS mf_buck_messages(receipt TEXT PRIMARY KEY,message_id INTEGER NOT NULL UNIQUE)'
+]
+const chatReady=new WeakSet()
+export async function ensureChatGifts(db){
+ if(chatReady.has(db))return
+ await db.batch(chatTables.map(s=>db.prepare(s)))
+ chatReady.add(db)
+}
 async function install(db){
  if(ready.has(db))return
  await db.batch([
-  socialTable,
+  ...chatTables,
   'CREATE TABLE IF NOT EXISTS mf_timeouts(target INTEGER PRIMARY KEY,until INTEGER)',
   // The old pair/day constraint belongs only to historical gifts. Keep
   // that table read-only so earlier receipts and ledger keys stay intact.
@@ -19,10 +35,6 @@ async function install(db){
     UNIQUE(sender,recipient,day),CHECK(sender<>recipient))`,
   'CREATE INDEX IF NOT EXISTS mf_buck_gifts_in ON mf_buck_gifts(recipient,created DESC)',
   'CREATE INDEX IF NOT EXISTS mf_buck_gifts_out ON mf_buck_gifts(sender,created DESC)',
-  `CREATE TABLE IF NOT EXISTS mf_buck_transfers(
-    receipt TEXT PRIMARY KEY,sender INTEGER NOT NULL,recipient INTEGER NOT NULL,day TEXT NOT NULL,
-    amount INTEGER NOT NULL CHECK(typeof(amount)='integer' AND amount>0),created INTEGER NOT NULL,
-    request_id TEXT NOT NULL,UNIQUE(sender,request_id),CHECK(sender<>recipient))`,
   'CREATE INDEX IF NOT EXISTS mf_buck_transfers_in ON mf_buck_transfers(recipient,created DESC)',
   'CREATE INDEX IF NOT EXISTS mf_buck_transfers_out ON mf_buck_transfers(sender,created DESC)',
   `CREATE TABLE IF NOT EXISTS mf_buck_spots(
@@ -31,6 +43,7 @@ async function install(db){
   'CREATE INDEX IF NOT EXISTS mf_buck_places ON mf_buck_spots(hidden,expires)'
  ].map(s=>db.prepare(s)))
  ready.add(db)
+ chatReady.add(db)
 }
 const publicAccount=alias=>`${alias}.status='ACTIVE' AND ${alias}.is_public=1 AND length(${alias}.app_username) BETWEEN 3 AND 20
  AND NOT EXISTS(SELECT 1 FROM mf_timeouts t WHERE t.target=${alias}.id AND t.until>?)`
@@ -59,10 +72,11 @@ export async function bucks({db,q,id,day,get,body,params,h,env,session,now=Date.
   if(!person)fail(404,'This profile is not available for tips.')
   return person
  }
- if(get&&op==='home'){
+ if(get&&(op==='home'||op==='balance')){
   const me=await account()
   if(!me)fail(403,'Account unavailable.')
   const {balance}=await q(funds,id).first()
+  if(op==='balance')return {day,canShare:!!me.canShare,balance}
   const spot=await q('SELECT s.expires,s.hidden,d.target FROM mf_buck_spots s LEFT JOIN mf_buck_dest d ON d.owner=s.owner AND d.receipt=s.receipt WHERE s.owner=? AND s.expires>?',id,now).first()
   // A blocked or private user disappears from the receipt without hiding the amount.
   const history=(await q(`SELECT g.direction,g.amount,g.created,e.app_username handle FROM (
@@ -82,7 +96,8 @@ export async function bucks({db,q,id,day,get,body,params,h,env,session,now=Date.
  }
  const me=await account()
  if(!me?.canShare)fail(403,'An active public profile with a username is required.')
- if(op==='lookup'||op==='give'){
+ const chat=op==='chatGift'
+ if(op==='lookup'||op==='give'||chat){
   const handle=String(body.handle||'').trim().replace(/^@/,'').toLowerCase()
   if(!/^[a-z0-9_]{3,20}$/.test(handle))fail(400,'Enter an exact username.')
   const person=await q(`SELECT e.id,e.app_username handle,e.display_name name FROM employees e
@@ -90,25 +105,62 @@ export async function bucks({db,q,id,day,get,body,params,h,env,session,now=Date.
   if(!person)fail(404,'This member is unavailable for gifts.')
   if(op==='lookup')return {person,requestId:crypto.randomUUID()}
   if(body.recipient!==person.id||body.confirm!==true)fail(409,'Review the recipient again.')
-  const {amount,requestId}=body
+  const {amount,requestId,conversationId,note=''}=body
   if(!Number.isSafeInteger(amount)||amount<1)fail(400,'Enter a positive whole number of MAXI Bucks.')
   if(typeof requestId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(requestId))
     fail(409,'Refresh the page and review this gift again.')
+  if(chat){
+   if(!Number.isSafeInteger(conversationId)||conversationId<1)fail(400,'Choose a conversation.')
+   if(typeof note!=='string'||note.length>600||note.includes('\0'))fail(400,'Use a note of up to 600 characters.')
+   await h?.ensureJobsTables?.(db)
+  }
+  // Bind both conversation members to the actual sender and verified recipient
+  // inside the debit statement. A username or conversation ID alone is insufficient.
+  const threadGuard=chat?`AND EXISTS(SELECT 1 FROM maxi_conversations c WHERE c.id=? AND
+    ((c.member_one=s.id AND c.member_two=e.id) OR (c.member_one=e.id AND c.member_two=s.id)))`:''
   // Each new review gets its own key. Only the batch which actually inserted
   // the row can reference this fresh internal receipt for the two ledger legs.
   const receipt=crypto.randomUUID()
-  const [result]=await db.batch([
+  const writes=[
    q(`INSERT INTO mf_buck_transfers(receipt,sender,recipient,day,amount,created,request_id)
     SELECT ?,s.id,e.id,?,?,?,? FROM employees s,employees e
     WHERE s.id=? AND ${publicAccount('s')} AND e.id=? AND lower(e.app_username)=?
-    AND ${publicAccount('e')} AND ${unblocked} AND (${funds})>=?
+    AND ${publicAccount('e')} AND ${unblocked} AND (${funds})>=? ${threadGuard}
     ON CONFLICT(sender,request_id) DO NOTHING`,
-    receipt,day,amount,now,requestId,id,now,person.id,handle,now,id,id,id,amount),
+    receipt,day,amount,now,requestId,id,now,person.id,handle,now,id,id,id,amount,...(chat?[conversationId]:[])),
    q(`INSERT INTO shift_ledger(owner,entry,amount,day,created)
     SELECT sender,'gift/out/'||receipt,-amount,day,created FROM mf_buck_transfers WHERE receipt=?
     UNION ALL SELECT recipient,'gift/in/'||receipt,amount,day,created FROM mf_buck_transfers WHERE receipt=?`,receipt,receipt)
-  ])
-  if(!result.meta.changes)fail(409,'No new transfer. Check your current balance and recent gifts.')
+  ]
+  if(chat)writes.push(
+   q(`INSERT INTO maxi_messages(conversation_id,sender_employee_id,body,created_at)
+      SELECT ?,sender,?,CURRENT_TIMESTAMP FROM mf_buck_transfers WHERE receipt=?`,conversationId,note.trim(),receipt),
+   // AUTOINCREMENT and the single D1 batch guarantee the newest message in
+   // this thread is ours. No other writer can interleave between statements.
+   q(`INSERT INTO mf_buck_messages(receipt,message_id)
+      SELECT receipt,(SELECT MAX(id) FROM maxi_messages WHERE conversation_id=?)
+      FROM mf_buck_transfers WHERE receipt=?`,conversationId,receipt),
+   q(`UPDATE maxi_conversations SET updated_at=CURRENT_TIMESTAMP
+      WHERE id=? AND EXISTS(SELECT 1 FROM mf_buck_messages WHERE receipt=?)`,conversationId,receipt)
+  )
+  const [result]=await db.batch(writes)
+  if(!result.meta.changes){
+   // A lost response can be retried with the same key. Reusing it for a new
+   // amount, recipient, thread, note or an ordinary gift never counts as success.
+   if(chat&&await q(`SELECT 1 FROM mf_buck_transfers t
+      JOIN mf_buck_messages g ON g.receipt=t.receipt JOIN maxi_messages m ON m.id=g.message_id
+      WHERE t.sender=? AND t.request_id=? AND t.recipient=? AND t.amount=?
+      AND m.conversation_id=? AND m.sender_employee_id=t.sender AND m.body=?`,
+      id,requestId,person.id,amount,conversationId,note.trim()).first())return {sent:amount}
+   fail(409,'No new transfer. Check your current balance and recent gifts.')
+  }
+  if(chat&&h?.notifyEmployees){
+   // Delivery of a push is best effort. Keep private notes and amounts off the lock screen.
+   const notify=h.notifyEmployees(env,[person.id],'message','@'+me.handle+' sent MAXI Bucks',
+    'Open Messages to view your gift.','message',conversationId).catch(()=>{})
+   if(h.ctx?.waitUntil)h.ctx.waitUntil(notify)
+   else await notify
+  }
   return {sent:amount}
  }
  if(op==='promote'){

@@ -207,51 +207,6 @@ init()
 const root=$('#root')
 if(root){
  const pins=new Set()
- const desktop=matchMedia('(min-width:1201px)')
- desktop.addEventListener('change',queue)
- function threadSidebar(){
-  const rail=$('.parity-shell .discovery-rail')
-  const route=path()
-  const old=$('.v-threads')
-  if(!desktop.matches||!rail||!identity||!/^\/inbox\/\d+$/.test(route)||!$('.thread-page')){
-   old?.remove();return
-  }
-  if(old?.dataset.route===route)return
-  old?.remove()
-  const pane=el('section','v-threads')
-  pane.dataset.route=route
-  pane.append(link('All messages','/inbox'),el('h2','','Conversations'))
-  const find=el('input','');find.type='search';find.placeholder='Filter conversations';find.setAttribute('aria-label',find.placeholder)
-  const list=el('div','v-chat-list')
-  pane.append(find,list)
-  rail.prepend(pane)
-  const guard=identity
-  window.MF.api('/messages').then(data=>{
-   if(!pane.isConnected||guard!==window.MF.token()||route!==path())return
-   const rows=data.items||data.threads||data.conversations||[]
-   const draw=()=>{
-    list.replaceChildren()
-    for(const t of rows){
-     const id=Number(t.id||t.conversationId),name=t.otherName||t.displayName||t.name||'Member'
-     if(!Number.isSafeInteger(id)||![name,'@'+(t.otherUsername||''),t.contextTitle,t.lastBody].join(' ').toLowerCase().includes(find.value.trim().toLowerCase()))continue
-     const a=result(name,t.contextTitle||t.contextType||'Direct conversation','/inbox/'+id)
-     const picture=el('img',''),src=t.otherAvatarUrl||t.avatarUrl
-     picture.alt='';picture.loading='lazy';picture.referrerPolicy='no-referrer'
-     picture.src=/^(https:\/\/|data:image\/|\/(?!\/))/.test(src)?src:'/assets/maxi.svg'
-     picture.onerror=()=>{picture.onerror=null;picture.src='/assets/maxi.svg'}
-     a.prepend(picture)
-     if(a.pathname===route)a.setAttribute('aria-current','page')
-     a.onclick=ev=>{
-      if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return
-      if(a.pathname===route||($('.message-box textarea')?.value&&!confirm('Leave this unsent draft and switch conversations?')))ev.preventDefault()
-     }
-     list.append(a)
-    }
-    if(!list.childElementCount)list.append(el('p','','No conversations here.'))
-   }
-   find.oninput=draw;draw()
-  }).catch(()=>{list.textContent='Open all messages to try again.'})
- }
  function floor(){
   const feed=$('.floor-main .feed')
   if(!feed||!feed.querySelector('[data-post]'))return
@@ -283,8 +238,8 @@ if(root){
  let identity=window.MF?.token(),scheduled=false
  function refresh(){
   scheduled=false
-  if(identity!==window.MF?.token()){pins.clear();$('.v-threads')?.remove();identity=window.MF?.token()}
-  threadSidebar();floor()
+  if(identity!==window.MF?.token()){pins.clear();identity=window.MF?.token()}
+  floor()
   const top=$('.global-search form.search input')
   if(top&&top.placeholder!==(innerWidth<700?'Search':'Search Maxi Friends')){top.placeholder=innerWidth<700?'Search':'Search Maxi Friends';top.setAttribute('aria-label',top.placeholder)}
   const bar=$('.global-search')

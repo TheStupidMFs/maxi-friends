@@ -1,3 +1,4 @@
+import {balanceBadge,giftButton,giftPanel,giftReceipt,useChatGift} from './gifts.js?v=1'
 import {stamp,dayString} from '../account-data.js?v=ticket2'
 
 const paths={
@@ -16,7 +17,7 @@ function icon(h,key){
   return h('svg',{viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor',strokeWidth:2,
     strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:paths[key]}))
 }
-const styles=h=>h('link',{rel:'stylesheet',href:'/inbox/messages.css?v=chat1',precedence:'maxi-inbox'})
+const styles=h=>h('link',{rel:'stylesheet',href:'/inbox/messages.css?v=gift1',precedence:'maxi-inbox'})
 const rows=data=>data?.items||data?.threads||data?.conversations||[]
 const idOf=t=>t.id||t.conversationId
 const nameOf=t=>t.otherName||t.displayName||t.name||'MAXI member'
@@ -89,7 +90,27 @@ const openers={
   direct:['What are you creating this week?','Want to plan a collab?'],
   match:['What got you into creating?','What’s one project you’d love to work on together?']
 }
-export function ThreadView({React,Link,avatar,post,id,inbox,history,category}){
+function Conversations({React,Link,avatar,inbox,id,category,leave}){
+  const {createElement:h,useState}=React
+  const [query,setQuery]=useState('')
+  const all=rows(inbox.data),matches=findThreads(all,'all',query)
+  return h('nav',{className:'dm-switch','aria-label':'Conversations'},
+    h('div',{className:'dm-cover'},h(Link,{to:'/inbox',onClick:leave},'Messages'),
+      h('small',null,all.length+(all.length===1?' conversation':' conversations'))),
+    h('div',{className:'dm-search'},icon(h,'search'),
+      h('input',{type:'search',value:query,placeholder:'Search conversations','aria-label':'Search conversations',
+        onChange:e=>setQuery(e.target.value)})),
+    h('div',{className:'dm-contacts'},
+      matches.map(t=>{
+        const current=String(idOf(t))===String(id)
+        return h(Link,{key:idOf(t),to:'/inbox/'+idOf(t),state:{messageCategory:category},title:topic(t),
+          'aria-current':current?'page':undefined,onClick:current?e=>e.preventDefault():leave},
+          portrait(h,avatar,t),h('strong',null,nameOf(t)),h('time',null,dateLabel(t.updatedAt)),
+          h('small',null,latest(t)||topic(t)))
+      }),
+      !matches.length&&h('p',{role:'status'},inbox.loading?'Loading…':inbox.error?'Couldn’t load conversations.':'No conversations found.')))
+}
+export function ThreadView({React,Link,avatar,post,id,inbox,history,category,client}){
   const {createElement:h,useState,useRef}=React
   const [draft,edit]=useState(''),[busy,setBusy]=useState(false),[warning,warn]=useState('')
   const input=useRef(null),lock=useRef(false)
@@ -97,10 +118,32 @@ export function ThreadView({React,Link,avatar,post,id,inbox,history,category}){
   const t=summary||{},name=nameOf(t),kind=typeOf(t)
   const {loading,error,data,container,pager}=history
   const messages=data.items||[],writable=data.canSend!==false
-  const ready=writable&&!loading&&!error&&!busy
+  const peer=handle(t)
+  const gift=useChatGift({React,id,client,handle:peer,otherId:data.otherId,draft,
+    allowed:writable&&!loading&&!error&&data.chatGifts===true,
+    onSent:()=>{
+      edit('')
+      warn('')
+      return Promise.all([history.reload(),inbox.reload()])
+    }})
+  // Keep a reader at the latest message when the panel changes the log height.
+  const follow=useRef(true)
+  React.useEffect(()=>{
+    const log=container?.current
+    if(!log||typeof ResizeObserver==='undefined')return
+    const resized=new ResizeObserver(()=>{if(follow.current)log.scrollTop=log.scrollHeight})
+    resized.observe(log)
+    return ()=>resized.disconnect()
+  },[container])
+  const ready=writable&&!loading&&!error&&!busy&&!gift.working
   async function submit(event){
     event.preventDefault()
-    if(!ready||lock.current||!draft.trim())return
+    if(!ready||lock.current)return
+    if(gift.open){
+      if(!gift.review){warn('');await gift.prepare()}
+      return
+    }
+    if(!draft.trim())return
     lock.current=true
     setBusy(true)
     warn('')
@@ -118,37 +161,52 @@ export function ThreadView({React,Link,avatar,post,id,inbox,history,category}){
   const note=t.contextType==='job'?'Check your Work Desk for job terms and payment status.':
     t.contextType==='service'?'For paid work, start a MAXI Bucks job in Network.':''
   const context=h('span',{className:'dm-context'},icon(h,kind),topic(t))
-  return h('main',{className:'thread-page dm-thread','data-context':kind},styles(h),
+  function leave(e){
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+    if(busy||gift.working||((draft.trim()||gift.open)&&!window.confirm('Leave this conversation and discard your draft?')))e.preventDefault()
+  }
+  return h('div',{className:'dm-studio'},styles(h),
+    h(Conversations,{React,Link,avatar,inbox,id,category,leave}),
+    h('main',{className:'thread-page dm-thread','data-context':kind},
     h('header',{className:'dm-head'},
-      h(Link,{to:'/inbox',state:{messageCategory:category},replace:true,'aria-label':'Back to messages'},icon(h,'back')),
+      h(Link,{to:'/inbox',state:{messageCategory:category},replace:true,onClick:leave,'aria-label':'Back to messages'},icon(h,'back')),
       summary&&portrait(h,avatar,t),
       h('div',null,h('h1',null,summary?name:'Conversation'),handle(t)&&h('span',null,'@'+handle(t))),
-      h('button',{type:'button',disabled:busy||loading,title:'Refresh conversation','aria-label':'Refresh conversation',
-        onClick:()=>{history.reload();inbox.reload()}},icon(h,'refresh'))),
+      balanceBadge(h,gift),
+      h('button',{type:'button',disabled:busy||loading||gift.working||gift.open,title:'Refresh conversation','aria-label':'Refresh conversation',
+        onClick:()=>{history.reload();inbox.reload();if(gift.enabled)gift.refresh()}},icon(h,'refresh'))),
     summary&&(t.contextDescription||note?h('details',{className:'dm-brief'},
       h('summary',null,context),t.contextDescription&&h('p',null,t.contextDescription),note&&h('p',null,note)):
       h('div',{className:'dm-brief'},context)),
-    h('div',{className:'dm-log',ref:container,role:'log','aria-label':'Conversation history'},
+    h('div',{className:'dm-log',ref:container,onScroll:event=>{
+      const log=event.currentTarget
+      follow.current=log.scrollHeight-log.scrollTop-log.clientHeight<36
+    },role:'log','aria-label':'Conversation history'},
       loading?h('p',{className:'dm-status'},'Loading messages…'):
       error?empty(h,'Couldn’t open this chat',String(error),h('button',{onClick:()=>history.reload()},'Try again')):
       messages.length?[pager,...messages.map((m,i)=>{
         const day=dateLabel(m.createdAt,undefined,true),date=stamp(m.createdAt)
+        const time=h('time',{dateTime:date?.toISOString()},clock(date))
         return h(React.Fragment,{key:m.id},
           day&&(!i||dateLabel(messages[i-1].createdAt,undefined,true)!==day)&&h('div',{className:'dm-day'},day),
           h('article',{'data-message':m.id,className:'dm-message'+(m.sentByMe?' dm-mine':'')},
             !m.sentByMe&&portrait(h,avatar,t),
-            h('div',null,h('span',{className:'dm-author'},m.sentByMe?'You':m.senderName||name),
-              h('p',null,m.body||m.message),h('time',{dateTime:date?.toISOString()},clock(date)))))
+            giftReceipt(h,m,peer?'@'+peer:name,time)||h('div',null,h('span',{className:'dm-author'},m.sentByMe?'You':m.senderName||name),
+              h('p',null,m.body||m.message),time)))
       })]:writable?empty(h,'Say hello to '+name,'Choose an opener to edit or write your own.',
-        h('div',{className:'dm-starters'},openers[kind].map(text=>h('button',{key:text,type:'button',disabled:!!draft.trim()||busy,
+        h('div',{className:'dm-starters'},openers[kind].map(text=>h('button',{key:text,type:'button',disabled:!!draft.trim()||!ready||gift.open,
           onClick:()=>{edit(text);input.current?.focus()}},text)))):h('p',{className:'dm-status'},'No messages yet.')),
     warning&&h('p',{role:'alert',className:'dm-status'},warning),
     !writable?h('p',{role:'status',className:'dm-status'},'Messaging is unavailable. You can still read this conversation.'):
-      h('form',{className:'message-box dm-compose',onSubmit:submit},
+      h('div',{className:'dm-editor',onKeyDown:e=>{if(e.key==='Escape'&&gift.open)gift.close()}},
+        giftPanel(h,gift,peer,portrait(h,avatar,t),name,icon,!ready),
+        h('form',{className:'message-box dm-compose',onSubmit:submit,hidden:!!gift.review},
+        giftButton(h,gift,!ready),
         h('div',{className:'dm-emoji',inert:!ready}),
         h('div',{className:'dm-field'},h('textarea',{value:draft,ref:input,placeholder:'Write a message…','aria-label':'Write a message',
           rows:1,maxLength:600,disabled:!ready,onChange:event=>edit(event.target.value)}),
           draft.length>=520&&h('span',{'aria-live':'polite'},600-draft.length+' left')),
-        h('button',{className:'dm-send',type:'submit',disabled:!ready||!draft.trim(),'aria-label':'Send message'},
-          icon(h,'send'),h('span',null,busy?'Sending…':'Send'))))
+        h('button',{className:'dm-send',type:'submit',disabled:!ready||(gift.open?!gift.ok:!draft.trim()),
+          'aria-label':gift.open?'Review gift':'Send message'},
+          !gift.open&&icon(h,'send'),h('span',null,gift.open?(gift.working?'Checking…':'Review'):busy?'Sending…':'Send'))))))
 }
