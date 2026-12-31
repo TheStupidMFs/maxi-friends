@@ -1,3 +1,87 @@
+/* Keep the field in place when search replaces an open tool with results. */
+@media (min-width:851px){
+  #markets-home:not(.tool-open) .markets-hero{
+    grid-template-columns:minmax(0,1fr) minmax(320px,40%);
+    gap:16px;
+  }
+}
+@media (max-width:850px){
+  #markets-home .markets-hero:has(.market-search-wrap){gap:10px}
+}
+/* The input owns the only border. Its wrapper still anchors the result list. */
+html[data-maxi-area=markets] #markets-home .markets-hero .market-search-wrap{
+  padding:0;
+  border:0;
+  box-shadow:none;
+  outline:none;
+}
+@layer maxiAppearance {
+  #markets-home .markets-hero .market-search-wrap{background:transparent!important}
+}
+#markets-home .market-search-wrap > label{
+  display:block;
+  position:absolute;
+  width:1px;
+  height:1px;
+  clip-path:inset(50%);
+  overflow:hidden;
+  white-space:nowrap;
+}
+#markets-home .market-query{
+  position:relative;
+  color:var(--mf-caption,#516077);
+}
+#markets-home .market-query > svg{
+  position:absolute;
+  left:15px;
+  top:50%;
+  transform:translateY(-50%);
+  pointer-events:none;
+}
+#markets-home #market-search{
+  display:block;
+  width:100%;
+  min-width:0;
+  min-height:50px;
+  padding:11px 14px 11px 46px;
+  border:1px solid #b9c5d7;
+  border-radius:15px;
+  background:#fff;
+  color:var(--mf-title,#15203b);
+  font-size:16px;
+  line-height:1.4;
+}
+#markets-home #market-search::placeholder{color:var(--mf-caption,#516077);opacity:1}
+#markets-home #market-search::-webkit-search-decoration{-webkit-appearance:none}
+#markets-home #market-search::-webkit-search-cancel-button{cursor:pointer}
+@media (max-width:340px){
+  #markets-home #market-search{padding-inline:40px 8px}
+  #markets-home .market-query > svg{left:11px}
+}
+#markets-home .market-query:focus-within{color:var(--mf-action,#1746cb)}
+#markets-home #market-search:focus{
+  outline:2px solid var(--mf-action,#1746cb);
+  outline-offset:-2px;
+  box-shadow:none;
+}
+#markets-home .market-quote-status{
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  gap:5px;
+  margin:7px 4px 0;
+  color:var(--mf-caption,#516077);
+}
+#markets-home .market-quote-status svg{flex:none}
+#markets-home #freshness{
+  margin:0;
+  color:inherit;
+  font-size:12px;
+  line-height:1.4;
+  text-align:right;
+}
+#markets-home #freshness a{color:var(--mf-action,#1746cb)}
+
 /* Keep buttons, native links and expandable pool details separate from the row target. */
 #markets-home :is(#asset-list > tr, #dex-results > article, .sd-list > article, .cw-list > article, .cw-feed > article):has(a[href^="/markets/?"]){
   cursor:pointer;

@@ -1,39 +1,63 @@
-/* The desktop dock and the phone sheet share the same exact-mint fallback. */
-.av-dock,.av-sheet .av-pair{--av-ink:#15213b;--av-base:#fff;--av-field:#f1f6f8;--av-soft:#4f6074;color:var(--av-ink);font:14px/1.45 Inter,system-ui,sans-serif;min-width:0;box-sizing:border-box}
-.av-dock{width:100%;border-radius:18px;border:2px solid #15213b;background:var(--av-base);box-shadow:0 3px 0 #15213b;margin:0 0 16px;overflow:hidden}
-.cp-rail .av-dock{margin-bottom:3px}
-.av-dock [hidden],.av-sheet .av-alternative[hidden]{display:none!important}
-.av-dock .av-banner{padding:14px 86px 14px 16px;position:relative;color:#13213b;background:radial-gradient(#13625b16 1px,transparent 1.5px) 0 0/8px 8px,linear-gradient(110deg,#e3fbeb,#99e4df);border-bottom:1px solid #13213b33}
-.av-dock .av-banner svg{position:absolute;top:calc(50% - 28px);right:14px}
-.av-dock .av-banner span{font:700 11px/1.5 ui-monospace,monospace;letter-spacing:.065em}
-.av-dock .av-banner h2{font:800 26px/1.15 Inter,system-ui,sans-serif;color:#13213b;margin:2px 0;letter-spacing:-.04em}
-.av-dock .av-banner small{font-size:13px;color:#13213b}
-.av-front .av-pair,.av-sheet .av-pair{padding:15px 14px 10px}
-.av-pair .av-route{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:center;gap:6px}
-.av-route>div{min-width:0;padding:10px;background:var(--av-field);border-radius:12px;overflow-wrap:anywhere}
-.av-route :is(span,strong,code){display:block;color:var(--av-soft);font-size:12px}
-.av-route code{font:12px/1.5 ui-monospace,monospace}
-.av-route strong{font-size:17px;line-height:1.5;color:var(--av-ink)}
-.av-pair a.av-handoff,.av-pair a.av-handoff:hover{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;border-radius:12px;background:#ffdd48;color:#121d36;min-height:46px;box-sizing:border-box;font-weight:800;font-size:15px;border:1.5px solid #121d36;text-decoration:none;margin:12px 0 0}
-.av-pair a.av-handoff:hover{background:#ffe97a;text-decoration:underline}
-.av-pair a.av-handoff .mi{width:17px;height:17px}
+/* Share the same instance and theme in the desktop rail and the phone sheet. */
+.av-dock,.av-modal{
+  --swap-base:#fff;--swap-ink:#11203d;--swap-line:#dce4ef;--swap-muted:#526179;
+  --swap-link:#1647ca;--swap-fill:#f2f6fb;
+  color:var(--swap-ink);background:var(--swap-base);
+  font:14px/1.45 Inter,system-ui,sans-serif;box-sizing:border-box;
+  min-width:0;max-width:100%;padding:0;border-radius:18px;
+}
+html[data-maxi-theme=dark] :is(.av-dock,.av-modal){
+  --swap-base:#121f33;--swap-ink:#f4f7fe;--swap-line:#314761;
+  --swap-muted:#bacbe0;--swap-link:#a6c4ff;--swap-fill:#1d304a
+}
+.av-dock{border:1px solid var(--swap-line);margin-bottom:16px;box-shadow:0 4px 18px #14234408}
+.cp-rail .av-dock{margin-bottom:0}
+.av-modal{width:min(440px,100vw);max-height:94dvh;border:0;overscroll-behavior:contain;overflow:auto}
+.av-modal::backdrop{background:#07142caa;backdrop-filter:blur(3px)}
+body:has(dialog.av-modal[open]){overflow:hidden}
+.av-sheet{padding:0 12px;box-sizing:border-box;min-width:0;letter-spacing:normal}
+.av-sheet :is(.av-pending,.av-failure,#swap-widget)[hidden]{display:none!important}
+.av-sheet .av-head,.av-credit{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.av-sheet .av-head{padding:12px 5px 10px}
+.av-sheet .av-head h2{color:var(--swap-ink);font:800 22px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.045em;margin:0 auto 0 0}
+.av-head button,.av-retry,.av-help button{font:650 13px/1.25 Inter,system-ui,sans-serif;cursor:pointer;border-radius:10px;background:var(--swap-fill);color:var(--swap-ink);border:0;min-height:38px}
+.av-head .av-risk{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;background:#fff4c5;color:#19243b}
+.av-risk::before{content:'';display:block;width:15px;height:17px;flex:none;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%23162138' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 3 6v6c0 5 5 8 9 10 4-2 9-5 9-10V6zM12 7v6m0 2v2'/%3E%3C/svg%3E")}
+.av-head .av-exit{display:none}
+.av-modal .av-exit{display:grid;place-items:center;min-width:42px;min-height:42px}
+.av-sheet :is(.av-head,.av-credit,.av-failure) :is(a,button,summary):focus-visible{outline:3px solid var(--swap-link);outline-offset:2px}
+.av-head .av-risk:hover{background:#ffe997}
+.av-sheet .av-credit{font-size:12px;color:var(--swap-muted);padding:4px 5px 6px}
+.av-credit b{font-weight:750;color:var(--swap-ink)}
+.av-credit details[open]{flex:1}
+.av-credit:has([open])>span{display:none}
+.av-help summary{color:var(--swap-link);cursor:pointer;font-size:12px;font-weight:650;padding:12px 0;white-space:nowrap}
+.av-help code,.av-help output{display:block;overflow-wrap:anywhere;user-select:all;margin-bottom:8px}
+.av-help button{padding:7px 12px;margin:0 3px 6px 0}
+.av-sheet .av-failure,.av-sheet .av-pending{padding:18px 14px;background:var(--swap-fill);border-radius:14px;text-align:center;overflow-wrap:anywhere;color:var(--swap-muted);font:500 14px/1.5 Inter,system-ui,sans-serif}
+.av-failure strong{font-size:17px;color:var(--swap-ink)}
+.av-failure p{color:inherit;margin:6px auto 16px}
+.av-failure button.av-retry{background:#1746cb;color:white;width:100%;font-size:15px;min-height:46px}
+.av-failure a.av-handoff{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--swap-link);font-weight:650;font-size:13px;margin-top:12px;padding:6px}
+.av-handoff i{width:15px;height:15px}
+.av-skeleton{background:var(--swap-base);box-shadow:0 92px var(--swap-base);border-radius:10px;height:80px;margin-bottom:110px}
+.av-sheet #swap-widget{
+  --av-bg-card:#101d34;--av-bg-input:#1d2f4b;--av-text:#f6f9ff;--av-text-muted:#bdcde2;
+  --av-border:#344866;--av-border-subtle:#344866;--av-accent:#ffda42;--av-accent-hover:#ffda4226;
+  --av-success:#54dfb2;--av-warning:#ffcb5d;--av-error:#ff929d;
+  --av-radius:15px;--av-radius-sm:10px;color-scheme:dark;
+  width:100%;max-width:100%;min-width:0;box-sizing:border-box;
+}
+#swap-widget .av-card-shell{margin:auto;max-width:100%;box-sizing:border-box}
 .asset-panel a.mf-discuss{display:inline-flex;align-items:center;background:#151310;color:#fff}
-.av-pair p{color:var(--av-soft);margin:10px 0 0;font:13px/1.45 Inter,system-ui,sans-serif}
-.av-dock .av-local{display:flex;gap:8px;padding:0 14px 14px}
-.av-dock .av-local button{flex:1;min-height:44px;border:1px solid #7790a661;background:var(--av-field);color:var(--av-ink);font:700 14px Inter,system-ui,sans-serif;border-radius:11px;padding:8px;cursor:pointer}
-.av-dock .av-local button:hover{text-decoration:underline}
-.av-dock .av-local button:only-child{width:100%}
-.av-dock .av-sheet{width:100%;max-width:100%;max-height:none;margin:0;box-sizing:border-box;border-radius:15px}
-.av-sheet .av-pair,html[data-maxi-theme=dark] .av-dock{--av-ink:#f1f7ff;--av-base:#132339;--av-field:#203651;--av-soft:#c5d4e4}
-html[data-maxi-theme=dark] .av-dock{border-color:#425b75;box-shadow:0 3px 0 #050c19}
-.av-sheet .av-note button{display:block;margin-top:8px}
-.av-sheet .av-note:has(+ #swap-widget[hidden]){font-size:13px}
-.av-dock .av-top h2{font-size:17px;color:white}
-.av-sheet .av-help{font-size:13px}
-.av-dock :is(button,a):focus-visible,.av-sheet :is(button,a):focus-visible{outline:3px solid #2384ec;outline-offset:2px}
-@media(max-width:1150px){.av-dock:not(:has(.av-sheet)){display:none}}
+@media(pointer:coarse){body button.av-open.av-small,.av-head button,.av-help button{min-height:44px}}
+@media(max-width:540px){
+  .av-modal{margin:auto auto 0;border-radius:20px 20px 0 0;width:100vw;padding-bottom:env(safe-area-inset-bottom)}
+  .av-sheet #swap-widget input{font-size:16px}
+}
+@media(max-width:1150px){.av-dock{display:none}}
 @media(min-width:1151px){
   #asset-detail:has(.av-dock) .premium-chart-panel .rc-actions{display:none}
   #asset-detail.cp-wide:has(.av-dock) .premium-chart-panel .rc-actions{display:flex}
-  #asset-detail.cp-wide .av-dock:not(:has(.av-sheet)){display:none}
+  #asset-detail.cp-wide .av-dock{display:none}
 }
