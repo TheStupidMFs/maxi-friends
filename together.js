@@ -358,7 +358,7 @@ async function missions(){
 function init(){
  const css=make('link');css.rel='stylesheet';css.href='/daily.css?v=plan3';document.head.append(css)
  accountPanel();mount();teams()
- import('/daily.js?v=ux2').then(m=>m.start()).catch(()=>{})
+ import('/daily.js?v=nav3').then(m=>m.start()).catch(()=>{})
  if(route()==='/shift'&&account()){
   const box=make('section','Checking daily missions…','tf-box');box.id='missions'
   one('#desk .sections')?.after(box)

@@ -83,7 +83,7 @@ async function load(){
     }
     directoryKey=''
     stopPlayer()
-    $('#guide').hidden=true
+    $('#browse-guide').hidden=$('#guide').hidden=true
     main.innerHTML='<div class="standby"><span>MAXI LIVE</span><h2>Reconnecting…</h2><p>We’ll check the channels again automatically.</p><button class="mf-action">Retry now</button></div>'
     main.querySelector('button').onclick=load
   } finally { loading=false }
@@ -102,8 +102,8 @@ function planKey(next){
 
 // Switch from the last confirmed directory, keeping the viewer's search and filters.
 function tune(uid){
-  document.body.classList.remove("clips-first")
   requested=uid
+  document.body.classList.toggle('clips-first', !requested && !plan.live.length)
   plan=channelPlan(plan.ordered,requested,'')
   renderStage()
   renderGuide()
@@ -164,7 +164,7 @@ async function saveShow(button,creator){
   if(!session)return MF.login()
   button.disabled=true
   try{
-    const [{person},{edit}]=await Promise.all([MF.api('/shift/state'),import('./daily-plans.js?v=ux2')])
+    const [{person},{edit}]=await Promise.all([MF.api('/shift/state'),import('./daily-plans.js?v=nav3')])
     if(!button.isConnected)return
     if(!person?.id||session!==MF.token()||window.MFAccount?.current()===false)throw Error()
     const starts=new Date(creator.nextShow)
@@ -250,7 +250,7 @@ function renderStage(){
 
 const search=$('#find-channel'), genre=$('#genre')
 function renderGuide(){
-  $('#guide').hidden=false
+  $('#browse-guide').hidden=$('#guide').hidden=false
   const current=genre.value
   const categories=[...new Set(plan.ordered.map(categoryLabel))].sort()
   genre.replaceChildren(new Option('Category',''),...categories.map(c=>new Option(c,c)))
@@ -293,8 +293,16 @@ function applyGuide(){
   })
   const empty=$('#guide-empty')
   empty.hidden=!!shown
-  empty.textContent=search.value||genre.value?'No channels match these filters.':view==='upcoming'?'No upcoming shows scheduled.':view==='live'?'No one is on air right now.':'No public channels yet.'
+  $('#channel-results').hidden=!shown
+  $('#guide-reset').hidden=!plan.ordered.length || !!shown
+  empty.querySelector('[role=status]').textContent=search.value.trim()||genre.value?'No channels match these filters.':view==='upcoming'?'No upcoming shows scheduled.':view==='live'?'No one is on air right now.':'No public channels yet.'
   for(const btn of document.querySelectorAll('[data-view]'))btn.setAttribute('aria-pressed',String(btn.dataset.view===view))
+}
+$('#guide-reset').onclick=()=>{
+  view='all'
+  search.value=genre.value=''
+  applyGuide()
+  search.focus()
 }
 search.oninput=genre.onchange=applyGuide
 for(const btn of document.querySelectorAll('[data-view]'))btn.onclick=()=>{view=btn.dataset.view;applyGuide()}

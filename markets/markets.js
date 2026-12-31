@@ -74,6 +74,12 @@ export function activateMarketRow(event){
   }else link.click()
 }
 
+// Accept cashtags on the board, as DEX search does. Never use a normalized
+// ticker to identify a mint, open a swap, or select a chart.
+export function boardSearchTerm(value){
+  return value.trim().replace(/^\$(?=.)/,'').toLowerCase()
+}
+
 export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{poolURL,poolHistory,sameAddress},marketModule){
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
   const TOKEN_KEY = 'maxi.employee.session.v1'
@@ -320,7 +326,8 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       }
     }
     const query = state.query.trim().toLowerCase()
-    if (query) assets = assets.filter((asset) => asset.name.toLowerCase().includes(query) || asset.symbol.toLowerCase().includes(query))
+    const term = boardSearchTerm(query)
+    if (term) assets = assets.filter((asset) => asset.name.toLowerCase().includes(term) || asset.symbol.toLowerCase().includes(term))
     if (!state.watchOnly&&query&&state.dexQuery===query)assets.push(...state.dexAssets)
     if (state.watchOnly) assets = assets.filter((asset) => state.watchlist.has(assetKey(asset)))
     const key = state.sort
@@ -408,10 +415,11 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     const cell=row.cells[8]
     if(!cell.offsetWidth||asset.sparkline?.length>1)return
     cell.innerHTML='<a class="chart-link" href="'+assetHref(asset)+'">View chart</a>'
+    const chartLink=cell.firstElementChild
     try{
       const data=await weekHistory(asset)
       if(!row.isConnected||!data.points?.length||data.stale)throw Error()
-      cell.innerHTML='<a class="chart-link" href="'+assetHref(asset)+'">'+sparkline(data.points.map(x=>x.price),asset.name+' · available prices this week')+'</a>'
+      chartLink.innerHTML=sparkline(data.points.map(x=>x.price),asset.name+' · available prices this week')
       cell.title=data.source+' · '+relative(data.updatedAt)
       if(!data.partial&&!finite(asset.change7d)&&finite(data.stats?.changePercent)){
         if(!asset.chainId){
@@ -422,7 +430,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         row.cells[5].textContent=percent(data.stats.changePercent)
         row.cells[5].className=direction(data.stats.changePercent)
       }
-    }catch{cell.innerHTML='<a class="chart-link" href="'+assetHref(asset)+'">View chart</a>'}
+    }catch{chartLink.textContent='View chart'}
   }
   function renderAssets() {
     drawMap?.()
@@ -440,8 +448,14 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     }
     $('.asset-section h2').textContent=state.watchOnly?'My watchlist':searching?'Search results':'Market board'
     $('.asset-section .section-head small').textContent=state.watchOnly?'SAVED COINS':searching?'COINS & DEX POOLS':'ESTABLISHED ASSETS'
-    const beforePrices=new Map(Array.from($('#asset-list').rows).filter(r=>r.quote).map(r=>[assetKey(r.quote),r.quote.priceUsd]))
-    $('#asset-list').innerHTML = assets.map((asset) => {
+    // Results can arrive after someone has tabbed to a row. Follow the
+    // exact chart URL and control across refreshes, never the row number.
+    const list=$('#asset-list'), focused=document.activeElement
+    const focusedRow=focused?.closest('#asset-list > tr')
+    const returnHref=focusedRow?.querySelector('a.asset-name')?.href
+    const control=returnHref&&['[data-watch]','[data-visibility]','[data-contract]','.av-open','.rc-quick'].find(s=>focused.matches(s))
+    const beforePrices=new Map(Array.from(list.rows).filter(r=>r.quote).map(r=>[assetKey(r.quote),r.quote.priceUsd]))
+    list.innerHTML = assets.map((asset) => {
       const trend = asset.chainId ? null : trendBySymbol.get(asset.symbol)
       const attention = asset.chainId ? 'View room' : trend ? `${Number(trend.watcherCount || 0)} watching` : 'Quiet'
       const key = assetKey(asset), watching = state.watchlist.has(key), isPublic = state.publicWatchlist.has(key)
@@ -464,12 +478,18 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     $('#overview-panel').hidden=searching||state.watchOnly
     table.classList.toggle('no-cap',!assets.some(x=>finite(x.marketCapUsd)))
     table.classList.toggle('no-hour',!assets.some(x=>finite(x.change1h)))
-    Array.from($('#asset-list').rows).forEach((row,i)=>{
+    Array.from(list.rows).forEach((row,i)=>{
       row.quote=assets[i]
       const old=beforePrices.get(assetKey(row.quote)),price=row.quote.priceUsd
       if(finite(old)&&finite(price)&&+old!==+price)row.cells[2]?.classList.add(+price>+old?'mx-rise':'mx-fall')
       if(row.quote.chainId||!row.quote.sparkline?.length)visible.observe(row)
     })
+    if(returnHref){
+      const link=Array.from(list.querySelectorAll('a.asset-name')).find(a=>a.href===returnHref)
+      const target=control&&link?.closest('tr').querySelector(control)
+      if(link)(target||link).focus({preventScroll:true})
+      else $('#market-search').focus()
+    }
   }
 
   function renderBreadth(assets) {
@@ -1368,7 +1388,14 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       } else if(!e.target.closest('.market-search-wrap'))$('#dex-results').hidden=true
     })
     $('#market-search').onfocus=renderDexResults
-    $('#market-search').onkeydown=e=>{if(e.key==='Escape')$('#dex-results').hidden=true}
+    $('#market-search').onkeydown=e=>{
+      if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return
+      if(e.key==='Escape')$('#dex-results').hidden=true
+      if(e.key==='ArrowDown'&&state.query.trim()){
+        const first=$('#dex-results:not([hidden]) a')||$('#asset-list a.asset-name')
+        if(first?.getClientRects().length){e.preventDefault();first.focus()}
+      }
+    }
     if(location.search.includes('watchlist=1')){
       if(!token())return signIn('/markets/?watchlist=1')
       state.watchOnly=true

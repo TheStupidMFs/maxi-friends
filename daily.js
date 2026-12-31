@@ -1,4 +1,4 @@
-import {plans,edit,check,when} from './daily-plans.js?v=ux2'
+import {plans,edit,check,when} from './daily-plans.js?v=nav3'
 import {coins} from './daily-art.js?v=1'
 
 const $=s=>document.querySelector(s)

@@ -1,5 +1,5 @@
 import {mic} from '/daily-art.js?v=1'
-import {edit,plans,when} from '/daily-plans.js?v=1'
+import {edit,plans,when} from '/daily-plans.js?v=nav3'
 import {challenge} from '/pass-mic.js?v=1'
 import {crosspost} from '/crosspost.js'
 import {list,persist,read,erase,connect,drive} from './files.js'
@@ -62,7 +62,7 @@ async function home(){
  <div class="dy-row"><b>${left} of 60 min left this month</b><a href="/calendar">Calendar</a></div>
  <progress aria-label="Recording time remaining" value="${user.left}" max="3600000"></progress>
  <small>Time starts when you open a room. Scheduling is free.</small>
- <div class="pod-tabs" id="recent">${['Upcoming','Drafts','Published'].map((t,i)=>btn('podtab'+i,t)).join('')}</div>
+ <div class="pod-tabs" id="recent" role="group" aria-label="Podcast library">${['Upcoming','Drafts','Published'].map((t,i)=>btn('podtab'+i,t)).join('')}</div>
  <div id="pod0"></div><div id="pod1" hidden><p>Drafts stay on this device. Download a copy before clearing site data.</p>
  ${local.map((t,i)=>'<div class="line"><b>'+esc(t.title)+'<small>'+new Date(t.created).toLocaleString()+' · '+(t.done?'Local draft':'Interrupted · recovery may be incomplete')+'</small></b>'+btn('read'+i,'Open')+btn('del'+i,'Delete','danger')+'</div>').join('')}
  ${local.length?'':'<article>No local drafts yet.</article>'}</div>
@@ -77,6 +77,16 @@ async function home(){
   }
  }
  for(let k=0;k<3;k++)on('podtab'+k,()=>select(k))
+ // The same-page Library link needs to activate Drafts just like a direct visit.
+ const library=root.querySelector('.pod-tools a[href="#recent"]')
+ library.addEventListener('click',event=>{
+  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return
+  event.preventDefault()
+  library.closest('details').open=false
+  select(1)
+  $('podtab1').focus({preventScroll:true})
+  $('recent').scrollIntoView({block:'center'})
+ })
  select(location.hash==='#recent'?1:0)
  if(location.hash==='#recent')$('recent').scrollIntoView({block:'center'})
  if($('new'))on('new',setup)

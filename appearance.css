@@ -657,3 +657,77 @@
     html[data-maxi-theme=dark] .maxi-market-drawer .market-global div {background:var(--mf-raised);color:var(--mf-title)}
     html[data-maxi-theme=dark] .maxi-market-drawer .market-state {color:var(--mf-caption)}
   }
+
+@layer maxiAppearance {
+  /* A real keyboard shortcut past the fixed navigation, without changing
+     the current route, tab or market selection. */
+  html[data-maxi-theme] body > .mf-skip {
+    position:fixed !important; top:10px !important; left:10px !important;
+    z-index:2147483646 !important; transform:translateY(-180%) !important;
+    border-radius:12px !important; padding:12px 18px !important;
+    color:var(--mf-on-yellow) !important; background:var(--mf-yellow) !important;
+    border:2px solid currentColor !important; font:var(--mf-label) !important;
+    transition:none !important;
+  }
+  html[data-maxi-theme] body > .mf-skip:focus {transform:none !important}
+  html[data-maxi-theme] :is(main,.desktop-page)[tabindex="-1"] {scroll-margin-top:80px}
+  /* Sign-in gates replace the regular page and have no navigation to skip. */
+  html[data-maxi-theme] body:is(.studio-locked,.maxi-wallet-signin) > .mf-skip {display:none !important}
+  @media print {body > .mf-skip {display:none !important}}
+
+  /* Once the search dialog is available, dedicate the entire control to
+     opening it on phones. The inline field remains the fallback. */
+  @media screen and (max-width:540px) {
+    .topbar .global-search:has(.v-open) form.search {visibility:hidden !important}
+    .topbar .global-search .v-open {
+      position:absolute !important; inset:0 !important; translate:none !important; transform:none !important;
+      display:flex !important; align-items:center !important; justify-content:center !important;
+      height:100% !important; width:100% !important; font-size:0 !important; padding:0 !important;
+      border:none !important; gap:0 !important; color:var(--mf-caption) !important; background:var(--mf-raised) !important;
+    }
+    .topbar .global-search .v-open::before {
+      content:""; flex:none; width:17px; height:17px; background:currentColor;
+      mask:url('/design/guest-search.svg') center / contain no-repeat;
+      -webkit-mask:url('/design/guest-search.svg') center / contain no-repeat;
+    }
+    .topbar .global-search .v-open::after {content:"Search";font:var(--mf-label);margin-left:5px}
+  }
+  @media screen and (max-width:345px) {
+    .topbar .global-search .v-open::after {display:none}
+  }
+  @media screen {
+    html[data-maxi-theme=dark] :is(.work-hub .work-tabs,.desktop-page .mf-next-step,.desktop-page:has(>.mf-next-step)>.scene-head) {
+      background:var(--mf-surface) !important; color:var(--mf-title) !important;
+      border-color:var(--mf-stroke) !important; box-shadow:none !important;
+    }
+    html[data-maxi-theme=dark] :is(.work-hub .work-tabs button,.desktop-page .mf-next-step p,.desktop-page:has(>.mf-next-step)>.scene-head p) {
+      color:var(--mf-caption) !important; background:transparent !important;
+    }
+    html[data-maxi-theme=dark] .work-hub .work-tabs button[aria-pressed=true] {
+      color:var(--mf-yellow) !important; border-bottom-color:currentColor !important;
+    }
+    html[data-maxi-theme=dark] .work-hub .work-direct {
+      background:var(--mf-surface) !important; border:1px solid var(--mf-stroke); color:var(--mf-caption) !important;
+    }
+    html[data-maxi-theme=dark] :is(.work-hub .work-direct b,.desktop-page .mf-next-step h2,.desktop-page:has(>.mf-next-step)>.scene-head h1) {color:var(--mf-title) !important}
+    html[data-maxi-theme=dark] .work-hub .work-direct a {color:var(--mf-action) !important}
+    html[data-maxi-theme=dark] :is(.work-hub .work-direct a.work-send-bucks,.desktop-page .mf-next-step>a) {
+      background:var(--mf-yellow) !important; color:var(--mf-on-yellow) !important;
+    }
+  }
+}
+@layer maxiAppearance {
+  @media screen and (max-width:360px) {
+    .mx-top .mx-search:not(:focus-within):has(input:placeholder-shown) {
+      position:relative !important;
+    }
+    .mx-top .mx-search:not(:focus-within):has(input:placeholder-shown) > svg {
+      position:absolute !important; display:block !important;
+      pointer-events:none; left:50%; top:50%; transform:translate(-50%,-50%);
+      color:var(--mf-caption);
+    }
+    html[data-maxi-theme] .mx-top .mx-search input:placeholder-shown:not(:focus)::placeholder {
+      color:transparent !important;
+    }
+  }
+}

@@ -121,3 +121,34 @@ a{color:inherit;text-decoration:none}
 }
 @media(max-width:375px){#sections a{font-size:11px;padding:2px}#cm .hero .actions>*{font-size:12px;padding:7px}.scope{right:-115px}}
 @media(prefers-reduced-motion:reduce){#cm *,#cm :before{transition:none!important;animation:none!important}}
+
+/* The heatmap crosses a narrow middle band where neither white nor navy
+   labels have enough contrast. Give each text color its own ramp. */
+#cm .map button[data-dark=false]{background:color-mix(in srgb,#7aa5fa calc(100% * var(--heat)),#eff4ff)}
+#cm .map button[data-dark=true]{background:color-mix(in srgb,#1036b9 calc(100% * var(--heat)),#7687e5)}
+#cm .status:is(.open,.void){color:#1d2940}
+body #cm button.v-more{padding-inline:12px;min-height:44px}
+@layer maxiAppearance {
+ @media screen {
+  /* Shared only by Community and Seasons. Leave member themes, art and heroes intact. */
+  html[data-maxi-theme=dark] #cm {
+   --line:var(--mf-stroke);
+   & :is(#sections,.box){
+    background-color:var(--mf-surface)!important;color:var(--mf-title)!important;border-color:var(--mf-stroke)!important
+   }
+   & :is(.stats>div,.reason,.cm-chip){background:var(--mf-raised)!important;color:var(--mf-title)!important}
+   & :is(.rank,.event,.line,.result,.mt-stats){border-color:var(--mf-stroke)!important}
+   & :is(.mx-week details p,.box p:not(.body),.box small:not(.sx-art *,button *),details,.rank>b,#sections a){color:var(--mf-caption)!important}
+   & :is(summary,a.line,.call a:not(.act),.cm-person,.reason){color:var(--mf-action)!important}
+   & :is(.cm-person:hover,a.line:hover,.line:hover small){color:var(--mf-focus)!important}
+   & .up{color:var(--mf-rise)!important}
+   & .down{color:var(--mf-fall)!important}
+   & #sections a:hover{background:var(--mf-raised)!important}
+   & #sections a[aria-current=page]{background:var(--mf-yellow)!important;color:var(--mf-on-yellow)!important}
+   & :is(.box,.intro,.mt-actions,.season-line,.mx-week .actions) :is(button,.act):not(.primary,[aria-pressed=true],.map button,[data-shake]){
+    background:var(--mf-raised)!important;color:var(--mf-title)!important;border-color:var(--mf-stroke)!important
+   }
+   & :is(button,a,summary):focus-visible{outline:3px solid var(--mf-focus);outline-offset:3px}
+  }
+ }
+}

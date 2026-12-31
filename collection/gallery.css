@@ -54,3 +54,18 @@ footer{padding:24px 0 48px;border-top:1px solid #dadce5;margin-top:30px}
 footer p{width:100%;font-size:14px;color:#465473}
 @media(max-width:640px){.fan{right:10%;top:24px;width:12%}.fan i{border-width:2px}.hero div:first-child{width:100%}.hero small{max-width:25ch;font-size:10px}nav{gap:9px}.logo img{width:72px}.gold{padding:10px}.hero{margin-top:15px}.browser{margin-top:20px}form{width:100%}}
 @media(prefers-reduced-motion:no-preference){.fan{animation:deal .45s ease-out}@keyframes deal{from{transform:translate(30%,50%) rotate(16deg);opacity:.3}}}
+
+/* Let holder artwork keep its own palette across both themes. */
+#cards .identity img{object-fit:contain;flex-shrink:0;background:#fff}
+#cards .identity>div{min-width:0;overflow-wrap:anywhere}
+@layer maxiAppearance {
+ @media screen {
+  html[data-maxi-theme=dark] #cards article{
+   background-color:var(--mf-surface)!important;color:var(--mf-title)!important
+  }
+  html[data-maxi-theme=dark] #cards .note{background:var(--mf-raised)!important;color:var(--mf-title)!important}
+  html[data-maxi-theme=dark] #cards .note small{color:var(--mf-yellow)!important}
+  html[data-maxi-theme=dark] #cards .identity small{color:var(--mf-caption)!important}
+  html[data-maxi-theme=dark] #cards .controls{border-color:var(--mf-stroke)!important}
+ }
+}

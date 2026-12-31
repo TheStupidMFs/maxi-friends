@@ -1,6 +1,6 @@
 import {balanceBadge,giftButton,giftPanel,giftReceipt,useChatGift} from './gifts.js?v=1'
 import {stamp,dayString} from '../account-data.js?v=ticket2'
-import {edit as planEvent,threadRef} from '../daily-plans.js?v=ux2'
+import {edit as planEvent,threadRef} from '../daily-plans.js?v=nav3'
 
 const paths={
   plan:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5',
@@ -183,7 +183,7 @@ export function ThreadView({React,Link,avatar,post,id,inbox,history,category,cli
       const owner=person?.id
       const conversation=threadRef(owner,{dmOwner:owner,dmPeer:data.otherId,dmThread:Number(id)})
       if(!conversation)throw Error()
-      planEvent(owner,{conversation,onView:e=>guard.current(e)})
+      planEvent(owner,{conversation,onView:e=>guard.current(e),returnFocus:button})
     }catch{
       if(current())warn('Couldn’t open the calendar. Refresh this chat and try again.')
     }finally{

@@ -202,7 +202,7 @@ body .ps-ready:not(.own-profile) .profile-banner:has(.default-profile-banner){
     linear-gradient(117deg,transparent 46%,#ffffff0d 46% 50%,transparent 50% 54%,#ffffff16 54% 58%,transparent 58%),
     linear-gradient(120deg,#0b1a3a,var(--ps-color) 115%);
 }
-body .profile-page .profile-nav>a{display:inline-flex;align-items:center;min-height:44px}
+body .profile-page .profile-nav>a{display:inline-flex;align-items:center;min-height:44px;flex-shrink:0;white-space:nowrap}
 body .profile-page .ps-top button[data-ps=share],
 body .profile-page .ps-dialog header button,
 body .ps-ready:not(.own-profile) .profile-actions button,

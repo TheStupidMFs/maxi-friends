@@ -92,7 +92,7 @@ export function setDone(id,session,event){
  item.done=!item.done
  save(id,rows,0)
 }
-export function edit(id,{type='Meetup',day,original,title='',starts,channel=original?.channel,conversation,onView}={}){
+export function edit(id,{type='Meetup',day,original,title='',starts,channel=original?.channel,conversation,onView,returnFocus}={}){
  const session=window.MF?.token()
  if(!valid(id)||!session)return window.MF?.login()
  if(document.querySelector('.day-form'))return
@@ -168,8 +168,19 @@ export function edit(id,{type='Meetup',day,original,title='',starts,channel=orig
  shortcuts.forEach((b,i)=>b.onclick=()=>{a.date.value=shortcutDay(i);showDay();preview()})
  showDay()
  f.querySelector('#planZone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone+' · Only on this browser. Reminders appear while MAXI is open. Export to your calendar for alerts away from the site.'+(original?.checkin?' Share a new link if you change the time.':'')
- f.querySelector('#planClose').onclick=()=>d.close()
- d.onclose=()=>d.remove()
+ const snapshot=()=>JSON.stringify([type,a.subject.value,a.notes.value,a.date.value,a.time.value,
+   a.rem.value,a.repeat?.value,repeating()?a.count.value:null])
+ const initial=snapshot()
+ const canDismiss=()=>snapshot()===initial||confirm('Discard unsaved changes to this event?')
+ f.querySelector('#planClose').onclick=()=>{if(canDismiss())d.close()}
+ d.oncancel=e=>{if(!canDismiss())e.preventDefault()}
+ d.onclose=()=>{
+  d.remove()
+  // The chat button is briefly disabled while the editor opens, so the browser
+  // can lose its focus target. Avoid stealing focus if the user already moved.
+  if(document.activeElement===document.body&&returnFocus?.isConnected&&!returnFocus.disabled)
+   returnFocus.focus({preventScroll:true})
+ }
  function update(remove){
   try{
    if(session!==MF.token()||window.MFAccount?.current()===false)throw Error('Account changed. Reload this page.')

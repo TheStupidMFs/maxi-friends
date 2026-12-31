@@ -49,3 +49,11 @@ dialog h2{margin:8px 0 18px}dialog h3,dialog p,dialog details{margin:14px 0}dial
  .back{display:inline-block;font-size:20px}.top{padding:calc(10px + env(safe-area-inset-top)) 10px 10px}.scroll{padding:12px}
  article{max-width:93%}.tools button{min-height:38px}footer{padding-inline:10px}.row{gap:7px}
 }
+
+/* Leave room for Appearance alongside the three team shortcuts. */
+@media(max-width:400px){
+ header{height:auto;min-height:54px;gap:6px;flex-wrap:wrap;padding:4px 8px}
+ header img{display:block;width:clamp(60px,calc(100vw - 260px),86px)}
+ header nav{min-width:0;gap:8px;flex-wrap:wrap;flex:1;justify-content:flex-end}
+ header nav a{display:flex;align-items:center;min-height:44px}
+}

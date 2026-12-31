@@ -83,6 +83,9 @@
     ensureModal().showModal();
   }
 
+  // Several shell updates can land before a slow sign-in navigation
+  // commits. Issuing replace again cancels the previous request.
+  let signInPending = false;
   function decorateApp() {
     const signinMode = isGuest() && sessionStorage.getItem(SIGNIN_KEY) && location.pathname === '/';
     document.body.classList.toggle('maxi-wallet-signin', Boolean(signinMode));
@@ -106,9 +109,11 @@
       (hint || wallet).after(other);
     }
     if (isGuest() && protectedRoutes.test(location.pathname)) {
+      if (signInPending) return;
       sessionStorage.setItem(RETURN_KEY, location.pathname + location.search + location.hash);
       sessionStorage.setItem(SIGNIN_KEY, '1');
       sessionStorage.setItem('mf.chooseLogin', '1');
+      signInPending = true;
       window.location.replace('/');
       return;
     }

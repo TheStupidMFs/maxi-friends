@@ -1,6 +1,6 @@
 // Loaded on demand after the same member check as Desk. Topics and times stay in this browser.
 import {dayString} from '../account-data.js?v=ticket2'
-import {addPlans, file, series} from '../daily-plans.js?v=ux2'
+import {addPlans, file, series} from '../daily-plans.js?v=nav3'
 
 const templates = {
   Stream: [

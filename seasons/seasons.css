@@ -108,3 +108,23 @@ html:has(#pass[open]){overflow:hidden}
  #pass .pass-actions>:last-child:nth-child(odd){grid-column:1/-1}
 }
 #notice{pointer-events:none}
+
+@layer maxiAppearance {
+ @media screen {
+  html[data-maxi-theme=dark] #cm {
+   & :is(.badge-path,.season-line){
+    background:var(--mf-surface)!important;color:var(--mf-title)!important;border-color:var(--mf-stroke)!important
+   }
+   & :is(.badge-path small,.season-line span,.target span,div.line,.poll button[aria-pressed=false] small){color:var(--mf-caption)!important}
+   & :is(.badge-path strong,.badge-path a,.badge-path span,.sx-person,.result strong,.mt-stats b span){color:var(--mf-action)!important}
+   & :is(.mx-identity .mx-pins,.mx-identity .mx-pins span){background:var(--mf-raised)!important;color:var(--mf-caption)!important;border-color:var(--mf-stroke)!important}
+   & .mx-identity form output{color:var(--mf-action)!important}
+   & .mx-identity label:has(input:disabled){color:var(--mf-caption)!important}
+   & .mx-pins b{color:var(--mf-title)!important}
+   & .gold{color:var(--mf-on-yellow)!important}
+   & progress,& progress::-webkit-progress-bar{background:var(--mf-stroke)!important}
+   & progress::-webkit-progress-value{background:var(--mf-rise)!important}
+   & progress::-moz-progress-bar{background:var(--mf-rise)!important}
+  }
+ }
+}

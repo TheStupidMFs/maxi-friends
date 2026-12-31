@@ -1,5 +1,5 @@
-import {plans,edit,exportURL,setDone,threadRef,threadPath,file as planFile} from './daily-plans.js?v=ux2'
-import {PartnerPlan,communityAgenda} from './calendar/social.js?v=ux2'
+import {plans,edit,exportURL,setDone,threadRef,threadPath,file as planFile} from './daily-plans.js?v=nav3'
+import {PartnerPlan,communityAgenda} from './calendar/social.js?v=nav3'
 // My Account runs in the same session and React tree as the Floor.
 import { agenda, dayString, eventFile, notificationPath, stamp, rights } from './account-data.js?v=ticket2'
 
@@ -267,12 +267,23 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
   function Preferences({ initial, close, done }) {
     const [s, set] = state(initial),
       a = useAction()
+    // The feed polls in the background. Compare against the settings the user opened.
+    const original = ref(initial)
+    const dismiss = () => {
+      const dirty = Object.keys(s).some(key => {
+        const before = original.current[key]
+        if (key === 'teamLevel') return (s[key] || 'all') !== (before || 'all')
+        if (key === 'quietStart' || key === 'quietEnd') return (s[key] || '') !== (before || '')
+        return !!s[key] !== !!before
+      })
+      if (!dirty || window.confirm('Discard unsaved notification settings?')) close()
+    }
     const patch = (field) => (e) =>
       set({ ...s, [field]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
     const muted = s.teamLevel === 'muted'
     return h(
       Dialog,
-      { name: 'Notification settings', close, busy: a.busy },
+      { name: 'Notification settings', close: dismiss, busy: a.busy },
       h(
         'form',
         {
@@ -1056,7 +1067,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
     const openWeek=()=>planner.run(async()=>{
       if(!owner||!session)throw Error('Sign in to plan your week.')
       const {active}=await get('/desk/access')
-      const view=active?(await import('./calendar/creator-week.js?v=ux2')).CreatorWeek:null
+      const view=active?(await import('./calendar/creator-week.js?v=nav3')).CreatorWeek:null
       if(session!==window.MF?.token())throw Error('Account changed. Reopen Calendar.')
       setWeek({view,session,owner})
     })

@@ -72,6 +72,15 @@ function search(){
 }
 for(const k of categories)tabs.append(btn(k,()=>{section=k;search()}))
 input.oninput=search
+// Native search fields can consume Escape just to clear the typed text.
+// Close the finder with a single press and restore its invoking control.
+input.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!event.isComposing){
+  event.preventDefault()
+  event.stopPropagation()
+  dlg.close()
+ }
+})
 form.onsubmit=e=>{e.preventDefault();search()}
 dlg.onclose=()=>{seq++;clearTimeout(delay);input.value='';out.replaceChildren()}
 function open(q=''){
@@ -94,7 +103,13 @@ function links(node,items,heading){
 function init(){
  const p=path()
  const box=$('.mx-search input')
- if(box){box.placeholder='Search Maxi Friends';box.setAttribute('aria-label',box.placeholder)}
+ if(box){
+  box.setAttribute('aria-label','Search Maxi Friends')
+  const phone=matchMedia('(max-width: 700px)')
+  const label=()=>{box.placeholder=phone.matches?'Search':'Search Maxi Friends'}
+  label()
+  phone.addEventListener('change',label)
+ }
  const menu=$('.mx-links'),launcher=btn('Search',()=>open())
  launcher.classList.add('v-launch');launcher.title='Search Maxi Friends (Ctrl or Command + K)'
  if(menu&&!box)menu.prepend(launcher)

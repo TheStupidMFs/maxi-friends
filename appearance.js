@@ -17,7 +17,7 @@ function setup(){
   if (!document.querySelector('link[data-mf-palette]')) {
   const css=document.createElement('link')
   css.rel='stylesheet'
-  css.href='/appearance.css?v=2'
+  css.href='/appearance.css?v=nav3'
   document.head.append(css)
   }
 
@@ -75,7 +75,25 @@ function setup(){
     if(event.key===key||event.key===null)apply(read())
   })
   apply(choice)
+  // Look up the visible destination on activation. Client-side navigation
+  // replaces the page, and several routes already use hashes for state.
+  const skip=document.createElement('button')
+  skip.type='button'
+  skip.className='mf-skip'
+  skip.textContent='Jump to main content'
+  skip.onclick=()=>{
+    const visible=selector=>Array.from(document.querySelectorAll(selector)).find(n=>n.getClientRects().length&&!n.closest('[inert]'))
+    const target=visible('main.main-column .desktop-page')||visible('main,[role=main]')
+    if(!target)return
+    if(!target.hasAttribute('tabindex')){
+      target.tabIndex=-1
+      target.addEventListener('blur',()=>target.removeAttribute('tabindex'),{once:true})
+    }
+    target.focus({preventScroll:true})
+    target.scrollIntoView({block:'start',behavior:'instant'})
+  }
   function attach(){
+    if(!skip.isConnected&&document.querySelector('main,[role=main]'))document.body.prepend(skip)
     if(!quick.isConnected){
       const search=document.querySelector('.topbar > .global-search, .social-header > .global-search, .mx-top .mx-search')
       if(search)search.after(quick)

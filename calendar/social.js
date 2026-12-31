@@ -1,5 +1,5 @@
 import {dayString} from '../account-data.js?v=ticket2'
-import {addPlans,plans,series,when,exportURL} from '../daily-plans.js?v=ux2'
+import {addPlans,plans,series,when,exportURL} from '../daily-plans.js?v=nav3'
 
 export function communityAgenda(rows=[]){
  return rows.flatMap(({id,starts,symbol,url,title,stage})=>{

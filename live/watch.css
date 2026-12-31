@@ -174,3 +174,9 @@ body.theater .live-shell{max-width:none;padding:0 10px!important;--bar:54px}
   body:not(.theater) .live-chat{height:clamp(292px,calc(100dvh - 56vw - 340px),490px)}
   .guide-filters select{min-width:112px}
 }
+
+/* Separate guide actions and keep empty-state recovery reachable by keyboard. */
+#guide .gs-live{display:flex;flex-wrap:wrap;gap:8px}
+#guide .gs-live .gs-btn{min-height:44px}
+#guide-empty #guide-reset{display:block;margin:14px auto 0;padding:0 16px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:750;min-height:44px;border-radius:12px}
+#guide-empty #guide-reset:hover{text-decoration:underline;text-underline-offset:3px}
