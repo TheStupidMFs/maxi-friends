@@ -1,0 +1,71 @@
+.floor-main .floor-composer footer:has(.pe-trigger),
+.floor-plan .plan-media:has(.pe-trigger){flex-wrap:wrap}
+.floor-main .floor-composer footer .pe-trigger,.floor-plan .plan-media .pe-trigger{
+ display:inline-grid;place-items:center;width:36px;min-height:40px;cursor:pointer;
+ border-radius:11px;padding:0;color:#1959ce;touch-action:manipulation
+}
+.floor-main .floor-composer footer .pe-trigger svg,.floor-plan .pe-trigger svg{width:21px;height:21px}
+.floor-main .floor-composer footer .pe-trigger[aria-expanded=true],.floor-plan .pe-trigger[aria-expanded=true]{
+ background:#ffe570;color:#141e39
+}
+html:has(#post-emojis[open]){overflow:hidden}
+#post-emojis{
+ position:fixed;inset:auto;margin:0;padding:14px;box-sizing:border-box;
+ width:min(370px,calc(100vw - 16px));max-width:none;height:404px;
+ background:#fffefa;color:#141e39;border:1.5px solid currentColor;border-radius:22px;
+ box-shadow:0 4px 0 #141e39,0 14px 38px #0a173a29;
+ font:500 15px/1.3 Inter,system-ui,sans-serif;text-align:left;
+ overscroll-behavior:contain;overflow:auto
+}
+#post-emojis[open]{display:flex;flex-direction:column;gap:9px}
+#post-emojis *{box-sizing:border-box}
+#post-emojis::backdrop{background:#10234a22}
+#post-emojis button{
+ display:inline-grid;place-items:center;flex:none;min-width:0;
+ border:0;border-radius:11px;color:inherit;background:none;padding:0;
+ font:inherit;letter-spacing:normal;cursor:pointer;touch-action:manipulation
+}
+#post-emojis button:focus-visible,#post-emojis label:focus-within{
+ outline:3px solid #1c49c8;outline-offset:-2px
+}
+#post-emojis .pe-head{display:flex;align-items:center;justify-content:space-between}
+#post-emojis strong{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800;letter-spacing:-.045em}
+#post-emojis strong:before{content:"";width:7px;height:21px;transform:skewX(-19deg);margin:0 10px 0 4px;background:#2042c3;box-shadow:9px 0 #ffcf32}
+#post-emojis .pe-head button{height:38px;width:38px;background:#f2efe8;border-radius:50%}
+#post-emojis label{display:flex;flex:none;align-items:center;gap:8px;background:#f0f3f8;border-radius:13px;padding:0 12px;color:#52627e}
+#post-emojis input{
+ width:100%;min-width:0;min-height:44px;color:#141e39;
+ font:500 16px/1.2 Inter,system-ui,sans-serif;background:transparent;
+ margin:0;outline:0;border:none;box-shadow:none;padding:0
+}
+#post-emojis input::placeholder{color:#58667d;opacity:1}
+#post-emojis .pe-categories{display:flex;justify-content:space-between;gap:1px}
+#post-emojis .pe-categories button{flex:auto;min-height:39px;font-size:14px;font-weight:750}
+#post-emojis .pe-categories button[aria-pressed=true]{background:#ffdf51}
+#post-emojis .pe-items{
+ display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-content:start;
+ flex:1 0 88px;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin
+}
+#post-emojis .pe-items button{
+ min-height:46px;font:26px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif
+}
+#post-emojis [role=status]{text-align:center;font-size:14px;padding:9px;background:#fff4c5;color:#61450c;border-radius:12px}
+#post-emojis [role=status]:empty,#post-emojis .pe-items:empty{display:none}
+@media (hover:hover){
+ #post-emojis button:hover,.floor-plan .pe-trigger:hover{background:#e6edf9}
+}
+@media(max-width:560px){
+ #post-emojis{width:min(410px,calc(100vw - 16px));padding-bottom:max(14px,env(safe-area-inset-bottom));height:416px}
+ #post-emojis::backdrop{background:#14204070}
+ #post-emojis .pe-head button{width:42px;height:42px}
+ #post-emojis .pe-categories button{min-height:42px}
+}
+@media(max-width:365px){
+ #post-emojis{padding-inline:10px}
+ #post-emojis .pe-items{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #post-emojis .pe-categories button{font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #post-emojis[open]{animation:pe-open .14s ease-out}
+ @keyframes pe-open{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+}

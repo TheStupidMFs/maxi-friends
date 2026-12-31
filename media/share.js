@@ -1,6 +1,6 @@
 import {paint,code,image,sizes,looks} from './design.js'
 import {clipPreviewURL} from '../live/share.js'
-import {publicURL,shareURL,checkedPreview} from './links.js'
+import {publicURL,shareURL,checkedPreview} from './links.js?v=cards2'
 export {publicURL}
 const css=`
 :host{font:15px/1.4 Arial,sans-serif;color:#101936}*{box-sizing:border-box}
@@ -53,7 +53,7 @@ export async function share(kind,id,extras={}){
    if(!r.ok)throw Error()
    data=await r.json()
    if(data.url!==url)throw Error()
-   data.url=await checkedPreview(url,shareURL(kind,id))
+   data.url=await checkedPreview(url,shareURL(kind,id),kind==='post'?id:undefined)
   }
  }catch{
   if(!dialog.open)return
@@ -126,7 +126,7 @@ export async function share(kind,id,extras={}){
   skills.onclick=()=>{const active=$('textarea').value===data.skills;$('textarea').value=active?data.detail:data.skills;skills.textContent=active?'Use profile skills':'Use profile intro';update()}
  }
  for(const el of ['textarea','#cta','#code'])$(el).oninput=update
- $('#note').textContent=kind==='clip'?'This clip link may expire. Video exports animate the card only.':'Copy the Maxi Friends link. Share the graphic separately for a custom preview.'
+ $('#note').textContent=kind==='post'?'Copy or share the link to preview the original post. Save the graphic to share your edits.':kind==='clip'?'This clip link may expire. Video exports animate the card only.':'Copy the Maxi Friends link. Share the graphic separately for a custom preview.'
  task('#download',async()=>save(canvas,'-'+opts.shape+'.png'))
  task('#qr',async()=>save(art.qr,'-QR.png'))
  task('#file',async()=>{if(cached){await navigator.share({files:[cached]});count('Shares')}})
