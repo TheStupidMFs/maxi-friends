@@ -14,7 +14,7 @@ const Room = (() => {
   ];
   const centers = [[0,0],[117,86],[223,132],[282,63],[55,69],[220,39],[267,25],[178,33]];
   const hero = new Image();
-  hero.src='fooly.png';
+  hero.src='/rooftop/fooly.png';
   const W=352,H=156;
   const ink='#130f2c',shade='#24163a', plum='#492752', gold='#ffb433',sun='#ffec7d',ice='#9bffec',white='#fff9dc',berry='#e83260';
   function count(state) { return state ? state.history.filter(item=>item.reason==='hit').length : 0; }

@@ -1,17 +1,6 @@
 import {modal} from './moments/dialog.js'
 import {period,rooftop} from './rooftop/panorama.js?v=1'
 
-// The guest warm-up is local. Only the full game can enter a ranked run.
-export const warmups=[
-  ['Which chain did BONK launch on?', 'Solana', 'Ethereum', 'BONK landed on Solana on Christmas Day in 2022.'],
-  ['Which coin uses a dog in a pink hat?', 'WIF', 'DOGE', 'The dog in the pink knit hat is named Achi.'],
-  ['Which coin came first?', 'Bitcoin', 'Dogecoin', 'Bitcoin launched in 2009. Dogecoin followed in 2013.'],
-  ['What does GM mean in crypto?', 'Good morning', 'Go mint', 'GM is a quick way to say good morning.'],
-  ['What’s the ticker for Pudgy Penguins?', 'PENGU', 'PUDGY', 'The Pudgy Penguins token trades as PENGU.'],
-  ['What does PFP stand for?', 'Profile picture', 'Post for profit', 'Your PFP is the picture next to your name.']
-]
-
-const cup='<svg aria-hidden="true" viewBox="0 0 20 20"><path fill="currentColor" fill-rule="evenodd" d="M4 2h12v2h3v5h-2v2h-3v2h-2v3h3v2H5v-2h3v-3H6v-2H3V9H1V4h3zm-1 4v2h1v1h1V6zm12 0v3h1V8h1V6z"/></svg>'
 export const guestWelcome=`
 <div class="roof-home">
  <section class="roof-scene" aria-label="MAXI rooftop">
@@ -33,60 +22,25 @@ export const guestWelcome=`
   <nav class="roof-faces" aria-label="Creator profiles"></nav>
   <p class="roof-empty-status" role="status" hidden></p>
  </section>
- <section class="roof-pick" aria-label="Quick activities">
-  <button class="roof-feature" type="button"><span class="roof-pixel" aria-hidden="true"></span><span class="roof-what" aria-live="polite"></span><span class="roof-cta"></span></button>
+ <section class="roof-pick" aria-label="Activities" aria-live="polite" data-spot="pad">
+  <a class="roof-feature" href="/maximalist/" data-spot="pad">
+   <span class="roof-pixel" aria-hidden="true"></span><span class="roof-what"><small>Arcade</small><strong>Maximalist</strong></span><span class="roof-cta">Play</span>
+  </a>
+  <button class="roof-feature" type="button" data-spot="coin" aria-haspopup="dialog" hidden>
+   <span class="roof-pixel" aria-hidden="true"></span><span class="roof-what"><small>Market pick</small><strong>SOL or BTC?</strong></span><span class="roof-cta">Pick</span>
+  </button>
+  <button class="roof-feature" type="button" data-spot="cup" aria-haspopup="dialog" hidden>
+   <span class="roof-pixel" aria-hidden="true"></span><span class="roof-what"><small>Team challenge</small><strong>Team scores</strong></span><span class="roof-cta">View</span>
+  </button>
   <button class="roof-shuffle" type="button" aria-label="Show another activity" title="Show another activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3q3 0 6 6t6 6h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-6q1-3 4-3h2m-3-3 3 3-3 3"/></svg></button>
  </section>
 </div>`
 
-export function playWarmup(host){
-  const stage=host.querySelector('.mf-warm')
-  const prompt=stage.querySelector('h2')
-  const actions=stage.querySelector('.warm-picks')
-  let turn=0
-  try{turn=Number(sessionStorage.getItem('maxi.warmup'))||0}catch{}
-  if(!Number.isSafeInteger(turn)||turn<0)turn=0
-  const [question,answer,other,detail]=warmups[turn%warmups.length]
-  prompt.textContent=question
-  actions.setAttribute('role','group')
-  actions.setAttribute('aria-label','Pick one answer to try Maximalist')
-  for(const label of Math.random()<.5?[answer,other]:[other,answer]){
-    const button=document.createElement('button')
-    button.type='button'
-    button.textContent=label
-    button.onclick=()=>{
-      if(stage.dataset.outcome)return
-      const correct=label===answer
-      stage.dataset.outcome=correct?'hit':'miss'
-      try{sessionStorage.setItem('maxi.warmup',String((turn+1)%warmups.length))}catch{}
-      const lead=document.createElement('strong')
-      lead.textContent=correct?'Nailed it!':'It’s '+answer+'.'
-      prompt.replaceChildren(lead,document.createTextNode(detail))
-      actions.setAttribute('aria-label','More Maximalist')
-      actions.innerHTML='<a href="/maximalist/">Open arcade</a><a href="/maximalist/#scores">'+cup+' High scores</a>'
-      prompt.focus({preventScroll:true})
-    }
-    actions.append(button)
-  }
-}
-
-// Only the main game can record a ranked run or issue rewards.
 function activityDialog(name,html){
  const d=modal(name)
  d.classList.add('roof-activity')
  d.querySelector('section').innerHTML=html
  return d
-}
-function quickPlay(){
- const d=activityDialog('Maximalist','<div class="mf-warm"><small>Free warm-up · Unranked</small><h2 tabindex="-1" aria-live="polite"></h2><div class="warm-picks"></div></div><button type="button" class="roof-next">Another question</button><a href="/maximalist/#daily">Play the daily challenge</a>')
- const next=d.querySelector('.roof-next')
- function round(){
-  delete d.querySelector('.mf-warm').dataset.outcome
-  d.querySelector('.warm-picks').replaceChildren()
-  playWarmup(d)
- }
- next.onclick=round
- round()
 }
 const markets={SOL:'solana',BTC:'bitcoin'}
 function chooseMarket(selection,change){
@@ -104,35 +58,45 @@ function chooseMarket(selection,change){
  reveal(selection)
 }
 const scores=()=>activityDialog('Maximalist','<p>See who’s leading the arcade on MAXI Friends.</p><a href="/maximalist/#teams">Team standings</a><a href="/maximalist/#scores">Individual high scores</a>')
-const cards=[
- ['Arcade','Maximalist','Play','pad'],
- ['Market pick','SOL or BTC?','Pick','coin'],
- ['Team challenge','Team scores','View','cup']
-]
-export function setupRooftop(host,identity,memberId){
- const root=host.querySelector('.roof-home'),scene=root.querySelector('.roof-scene')
- const feature=root.querySelector('.roof-feature'),skyButtons=root.querySelectorAll('[data-sky]')
- let mode,manual=false,activity,choice='',art,creators,latest=[],disposed=false
- const active=()=>!disposed&&root.isConnected&&location.pathname==='/'&&window.MF.token()===identity
- const pickKey=!identity?'maxi.rooftop.pick':Number.isSafeInteger(memberId)?'maxi.rooftop.pick.'+memberId:null
+// Keep Play a native link. Only an explicit shuffle changes the activity.
+export function setupActivities(root,pickKey,active){
+ const picker=root.querySelector('.roof-pick')
+ const cards=picker.querySelectorAll('.roof-feature')
+ const market=picker.querySelector('[data-spot="coin"]')
+ let index=0,choice=''
  try{if(pickKey)choice=sessionStorage.getItem(pickKey)||''}catch{}
  if(!Object.hasOwn(markets,choice))choice=''
- function highlight(){
-  const [label,title,action,spot]=cards[activity]
-  const picked=activity===1&&choice
-  root.querySelector('.roof-pick').dataset.spot=spot
-  const small=document.createElement('small'),strong=document.createElement('strong')
-  small.textContent=label
-  strong.textContent=picked?'You picked '+choice:title
-  feature.querySelector('.roof-what').replaceChildren(small,strong)
-  feature.querySelector('.roof-cta').textContent=picked?'Edit':action
+ function showChoice(){
+  if(!choice)return
+  market.querySelector('strong').textContent='You picked '+choice
+  market.querySelector('.roof-cta').textContent='Edit'
  }
+ showChoice()
+ market.onclick=()=>chooseMarket(choice,value=>{
+  choice=value
+  try{if(active()&&pickKey)sessionStorage.setItem(pickKey,value)}catch{}
+  showChoice()
+ })
+ picker.querySelector('[data-spot="cup"]').onclick=scores
+ picker.querySelector('.roof-shuffle').onclick=()=>{
+  cards[index].hidden=true
+  index=(index+1)%cards.length
+  cards[index].hidden=false
+  picker.dataset.spot=cards[index].dataset.spot
+ }
+}
+export function setupRooftop(host,identity,memberId){
+ const root=host.querySelector('.roof-home'),scene=root.querySelector('.roof-scene')
+ const skyButtons=root.querySelectorAll('[data-sky]')
+ let mode,manual=false,art,creators,latest=[],disposed=false
+ const active=()=>!disposed&&root.isConnected&&location.pathname==='/'&&window.MF.token()===identity
+ const pickKey=!identity?'maxi.rooftop.pick':Number.isSafeInteger(memberId)?'maxi.rooftop.pick.'+memberId:null
+ setupActivities(root,pickKey,active)
  function changeSky(n){
   mode=n
   scene.dataset.time=n
   scene.querySelector('h1').textContent=['GM, Maxis!','Yo, Maxis!','Still up?'][n]
   for(const b of skyButtons)b.setAttribute('aria-pressed',String(+b.dataset.sky===n))
-  activity=[1,0,2][n];highlight()
   art?.paint(n)
  }
  function timeCheck(){
@@ -141,16 +105,6 @@ export function setupRooftop(host,identity,memberId){
   const local=period(new Date().getHours())
   if(local!==mode)changeSky(local)
  }
- feature.onclick=()=>{
-  if(activity===0)quickPlay()
-  else if(activity===1)chooseMarket(choice,value=>{
-   choice=value
-   try{if(active()&&pickKey)sessionStorage.setItem(pickKey,value)}catch{}
-   highlight()
-  })
-  else scores()
- }
- root.querySelector('.roof-shuffle').onclick=()=>{activity=(activity+1)%cards.length;highlight()}
  for(const button of skyButtons)button.onclick=()=>{manual=true;changeSky(+button.dataset.sky)}
  const timer=setInterval(timeCheck,60000)
  document.addEventListener('visibilitychange',timeCheck)

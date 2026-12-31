@@ -1,34 +1,35 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {warmups,playWarmup,guestWelcome} from '../guest-floor.js'
+import {guestWelcome,setupActivities} from '../guest-floor.js'
 
-test('The guest welcome lets visitors play without an account or a ranked submission',()=>{
- assert.doesNotMatch(guestWelcome,/sign in|join|data-bell/i)
- assert.equal(new Set(warmups.map(q=>q[0])).size,warmups.length)
- const values=new Map()
- const node=()=>({children:[],dataset:{},setAttribute(){},append(el){this.children.push(el)},
-   replaceChildren(...els){this.children=els},focus(){}})
- globalThis.document={createElement:node,createTextNode:text=>text}
- globalThis.sessionStorage={getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)}
- try{
-  for(const outcome of ['hit','miss']){
-   for(const [question,answer,alternate,explanation] of warmups){
-    const actions=node(),heading=node(),stage=node()
-    stage.querySelector=selector=>selector==='h2'?heading:actions
-    playWarmup({querySelector:()=>stage})
-    assert.equal(heading.textContent,question)
-    assert.notEqual(answer,alternate)
-    assert.deepEqual(actions.children.map(el=>el.textContent).sort(),[answer,alternate].sort())
-    actions.children.find(el=>el.textContent===(outcome==='hit'?answer:alternate)).onclick()
-    assert.equal(stage.dataset.outcome,outcome)
-    assert.equal(heading.children[1],explanation)
-    assert.ok(actions.innerHTML.includes('/maximalist/#scores'))
-    for(const button of actions.children)button.onclick()
-    assert.equal(stage.dataset.outcome,outcome)
-   }
-  }
-  assert.deepEqual([...values],[['maxi.warmup','0']])
- }finally{delete globalThis.document;delete globalThis.sessionStorage}
+test('Play points directly at the full Maximalist start page for every visitor',()=>{
+ assert.doesNotMatch(guestWelcome,/sign in|join|data-bell|warm-up|mf-warm/i)
+ const link=guestWelcome.match(/<a class="roof-feature"([^>]*)>([\s\S]*?)<\/a>/)
+ assert.ok(link)
+ assert.match(link[1],/href="\/maximalist\/"/)
+ assert.doesNotMatch(link[1],/hidden|target=|onclick=|aria-haspopup/)
+ assert.match(link[2],/>Maximalist<.*>Play</)
+})
+
+test('Shuffle cycles through market and score dialogs and returns to the same native game link',()=>{
+ const cards=Array.from(guestWelcome.matchAll(/<(?:a|button) class="roof-feature"[^>]*data-spot="(\w+)"[^>]*>/g),
+  ([tag,spot])=>({dataset:{spot},hidden:tag.includes('hidden')}))
+ const shuffle={}
+ const picker={
+  dataset:{spot:'pad'},
+  querySelectorAll:key=>key==='.roof-feature'?cards:[],
+  querySelector:key=>key==='.roof-shuffle'?shuffle:cards.find(c=>key==='[data-spot="'+c.dataset.spot+'"]')
+ }
+ setupActivities({querySelector:key=>key==='.roof-pick'?picker:null},null,()=>true)
+ const shown=()=>cards.filter(c=>!c.hidden).map(c=>c.dataset.spot)
+ assert.deepEqual(shown(),['pad'])
+ assert.equal(cards[0].onclick,undefined)
+ for(const expected of ['coin','cup','pad']){
+  shuffle.onclick()
+  assert.deepEqual(shown(),[expected])
+  assert.equal(picker.dataset.spot,expected)
+  assert.equal(typeof cards.find(c=>!c.hidden).onclick,expected==='pad'?'undefined':'function')
+ }
 })
 
 import {collectCrew,visibleCrew} from '../rooftop-people.js'
@@ -73,4 +74,17 @@ test('Signed-in discovery respects the viewer’s feed and only enriches eligibl
  assert.deepEqual([...crew[0].topics],['Markets','Podcasts'])
  assert.deepEqual([...crew[1].topics],['Streaming'])
  assert.deepEqual(visibleCrew([],directory,7),[])
+})
+
+test('The game start screen and room renderer use the same Fooly art as the timeline',async()=>{
+ const {readFile}=await import('node:fs/promises')
+ const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8')
+ const [start,room]=await Promise.all([read('maximalist/index.html'),read('maximalist/room.js')])
+ const image=guestWelcome.match(/<img class="roof-fooly" src="([^"]+)"/)?.[1]
+ assert.ok(image)
+ assert.ok(start.includes('class="host" src="'+image+'"'))
+ assert.ok(start.includes('rel="preload" href="'+image+'"'))
+ assert.ok(room.includes("hero.src='"+image+"'"))
+ const png=await readFile(new URL('..'+image,import.meta.url))
+ assert.equal(png.subarray(1,4).toString(),'PNG')
 })

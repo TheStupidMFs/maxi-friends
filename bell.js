@@ -1,4 +1,4 @@
-import {guestWelcome as rooftopWelcome,setupRooftop} from './guest-floor.js?v=roof2'
+import {guestWelcome as rooftopWelcome,setupRooftop} from './guest-floor.js?v=arcade1'
 import {clock as floorClock} from './moments/living.js'
 import {mission} from './moments/discovery.js'
 import {offerShift, markClockedIn} from './opening-shift.js?v=1'
