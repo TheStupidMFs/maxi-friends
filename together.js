@@ -145,7 +145,7 @@ function firstNavigation(){
  initialNav.disconnect()
 }
 const initialNav=new MutationObserver(firstNavigation)
-if(document.documentElement.dataset.maxiArea==='floor'){
+if(document.documentElement?.dataset?.maxiArea==='floor' && document.body){
  initialNav.observe(document.body,{childList:true,subtree:true})
  firstNavigation()
  addEventListener('pagehide',()=>initialNav.disconnect(),{once:true})

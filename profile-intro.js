@@ -58,17 +58,19 @@ function writeIntro({page,dialog,owner,valid,who,suggestion,card,draft,podcast=f
  const saved=draft.value
  title.value=podcast&&!saved?.customTitle?'Podcast invitation':saved?.title??suggestion.title
  description.value=saved?.description??suggestion.description
- discard.hidden=!saved
  const active=()=>valid()&&el.open&&el.isConnected
  form.oninput=()=>{
   if(!active()||submit.disabled)return
   draft.value={title:title.value,description:description.value,customTitle:title.value!==suggestion.title}
-  discard.hidden=false
+  if(discard)discard.hidden=false
  }
- discard.onclick=()=>{
-  if(!active()||submit.disabled||!confirm('Discard this unsent introduction?'))return
-  draft.value=null
-  el.close()
+ if(discard){
+  discard.hidden=!saved
+  discard.onclick=()=>{
+   if(!active()||submit.disabled||!confirm('Discard this unsent introduction?'))return
+   draft.value=null
+   el.close()
+  }
  }
  form.onsubmit=async event=>{
   event.preventDefault()
