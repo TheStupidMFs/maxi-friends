@@ -28,6 +28,15 @@ export function swapPair(asset){
   return {input,output,url:url.href}
 }
 
+export function widgetURL(href,pair){
+  const url=new URL(href)
+  for(const key of ['av_buy','av_sell','input','output','inputMint','outputMint'])url.searchParams.delete(key)
+  if(pair){
+    url.searchParams.set('av_sell',pair.input)
+    url.searchParams.set('av_buy',pair.output)
+  }
+  return url
+}
 export function widgetMatches(config,from,to,pair){
   return !!pair && config?.lockCommunity===true && config.community===avCommunity &&
     from===pair.input && to===pair.output
@@ -572,7 +581,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     // The user may have reversed the pair or changed it in the SDK. Read
     // the actual receive selector, never the chart mint or a ticker.
     const sheetVisible=()=>sheet?.isConnected&&(!sheet.matches('dialog')||sheet.open)
-    const receive=sheet&&!button.dataset.checkToken?()=>sheetVisible()&&sheet.querySelector('#swap-widget:not([hidden]):not([inert]) [data-av-id="toSelect"]')?.value:null
+    const receive=sheet&&!button.dataset.checkToken?()=>sheetVisible()&&sheet.readReceive?.():null
     const input=$('#market-search')?.value.trim()
     const mint=button.dataset.checkToken||(validMint(input)?input:'')
     button.disabled=true
@@ -677,6 +686,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     <div id="swap-widget" inert hidden></div>
     <div class="av-failure" hidden>
       <strong>${title}</strong><p role="status"></p>
+      <details class="av-verification" hidden><summary>Verification details</summary><div></div></details>
       <button class="av-retry" type="button">Retry swap form</button>
       <a class="av-handoff" href="${escapeHtml(pair.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open pair on AquaVaults <i class="mi mi-external" aria-hidden="true"></i></a>
     </div>
@@ -709,9 +719,17 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     async function load(){
       release()
       let sdk,timer,probe,done=false,checked=false
+      const verification=failbox.querySelector('.av-verification')
+      verification.hidden=true
+      let report=''
       const controller=new AbortController()
-      const field=k=>root.querySelector('[data-av-id="'+k+'"]')
-      const stop=()=>{clearTimeout(timer);clearInterval(probe)}
+      const field=k=>root.querySelector('[data-av-id="'+k+'"],[id="'+k+'"],[id$="-'+k+'"],[id$="_'+k+'"]')
+      let reason='The swap service did not respond in time.',selectedURL
+      function restoreURL(){
+        if(selectedURL&&location.href===selectedURL.href)history.replaceState(history.state,'',widgetURL(location.href))
+        selectedURL=null
+      }
+      const stop=()=>{clearTimeout(timer);clearInterval(probe);restoreURL()}
       release=()=>{
         done=true
         stop()
@@ -727,6 +745,10 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         cleanup()
         status.hidden=true
         failbox.querySelector('p').textContent=message
+        if(report){
+          verification.querySelector('div').textContent=report
+          verification.hidden=false
+        }
         failbox.hidden=false
       }
       function ready(){
@@ -735,20 +757,38 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         try{config=sdk.getConfig()}catch{return fail('AquaVaults could not verify the community.')}
         // Custom mint selectors settle asynchronously. A default or reversed
         // pair must never become visible while the intended token is loading.
-        if(!widgetMatches(config,field('fromSelect')?.value,field('toSelect')?.value,pair))return
+        const from=field('fromSelect'),to=field('toSelect')
+        if(!widgetMatches(config,from?.value,to?.value,pair)){
+          const status=(control,expected)=>{
+            if(!control)return 'unavailable'
+            if(control.value===expected)return 'matched'
+            if(!control.value)return 'pending'
+            if(control.value===solMint||control.value===usdcMint)return 'different preset'
+            return validMint(control.value)?'different mint':'mint unavailable'
+          }
+          const group=config?.community===avCommunity?'matched':config?.community?'different listing':'pending'
+          report=['Community · '+group,'Listing lock · '+(config?.lockCommunity===true?'confirmed':'unconfirmed'),
+            'Pay token · '+status(from,pair.input),'Receive token · '+status(to,pair.output)].join('\n')
+          if(config?.community!==avCommunity)reason='AquaVaults did not select the Maxi Friends community.'
+          else if(config?.lockCommunity!==true)reason='AquaVaults did not lock the community selection.'
+          else if(!from||!to)reason='AquaVaults did not load both token selectors.'
+          else if(from.value!==pair.input)reason='AquaVaults could not select the requested payment token.'
+          else reason='AquaVaults could not select the requested receive token.'
+          return
+        }
         stop()
         status.hidden=true
         root.hidden=false
         root.inert=false
+        panel.readReceive=()=>!root.hidden&&!root.inert&&field('toSelect')?.value
         risk.dataset.checkToken=''
         risk.setAttribute('aria-label','Rug check for the token you receive')
       }
       status.hidden=false
       failbox.hidden=true
-      timer=setTimeout(()=>fail('AquaVaults could not confirm this community and token pair.'),22000)
+      timer=setTimeout(()=>fail(reason),16000)
       // Untrusted deep links may not override the mint chosen by the chart.
-      const clean=new URL(location.href)
-      for(const key of ['av_buy','av_sell','input','output','inputMint','outputMint'])clean.searchParams.delete(key)
+      const clean=widgetURL(location.href)
       if(clean.href!==location.href)history.replaceState(history.state,'',clean)
       try{
         await library('https://cdn.jsdelivr.net/npm/@solana/web3.js@1.95.8/lib/index.iife.min.js','ujeTtvHxhu2g5lnu14Roii2ajvVKJ74KQ6eo6GGfAi0IrKZ1YkF8N68Iw5VmIJO0')
@@ -757,6 +797,10 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       }catch{return fail('The verified swap widget could not load.')}
       if(done)return
       try{
+        // The SDK looks up custom mints asynchronously via its own URL parameters.
+        // Only supply the verified chart pair, then remove these temporary keys.
+        selectedURL=widgetURL(location.href,pair)
+        history.replaceState(history.state,'',selectedURL)
         sdk=window.AquaVaultsSDK.mount('#swap-widget',{
           apiBase:'https://aquavaults.com/',community:avCommunity,lockCommunity:true,
           defaultFrom:pair.input,defaultTo:mint,wallet:{autoConnect:false},

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {swapPair,widgetMatches} from '../markets/markets.js'
+import {swapPair,widgetMatches,widgetURL} from '../markets/markets.js'
 import {riskLabel,reportHTML} from '../markets/token-risk.js'
 const sol='So11111111111111111111111111111111111111112'
 const usdc='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
@@ -34,4 +34,13 @@ test('risk labels expire and never invent a rating, and totals are separate from
   assert.match(html,/3 pools/)
   assert.match(html,/total across pools/)
   assert.match(html,/chart shows one pool/)
+})
+
+test('only verified chart mints enter AquaVaults and unrelated URL state survives',()=>{
+  const input='https://maxifriends.com/markets/?asset=solana&av_buy=bad&input=x&outputMint=bad&av_sell=bad&av_buy=bad&inputMint=x&output=x#chart'
+  const preload=widgetURL(input,swapPair({id:'solana'}))
+  assert.deepEqual([...preload.searchParams],[['asset','solana'],['av_sell',usdc],['av_buy',sol]])
+  assert.equal(widgetURL(preload).href,'https://maxifriends.com/markets/?asset=solana#chart')
+  const custom=widgetURL(input,swapPair({chainId:'solana',tokenAddress:mint}))
+  assert.equal(custom.searchParams.get('av_buy'),mint)
 })

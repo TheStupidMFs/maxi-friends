@@ -61,3 +61,4 @@ body:has(dialog.av-modal[open]){overflow:hidden}
   #asset-detail.cp-wide:has(.av-dock) .premium-chart-panel .rc-actions{display:flex}
   #asset-detail.cp-wide .av-dock{display:none}
 }
+.av-verification{font-size:13px;text-align:left;margin:12px 0}.av-verification summary{cursor:pointer;color:var(--swap-link)}.av-verification div{white-space:pre-line;padding:6px 0}
