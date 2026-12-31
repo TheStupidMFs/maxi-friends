@@ -39,6 +39,11 @@
   ['Manage'],['My Membership','/membership/','M2 5h20v14H2zM2 10h20M6 15h5'],['MAXI Desk','/desk/','M3 4h18v16H3zM3 10h18M11 10v10'],['My profile','/profile','M12 3a5 5 0 1 0 .01 0M3 21a9 7 0 0 1 18 0'],['Menu','','M3 5h18M3 12h18M3 19h18'],
   ['Account shortcuts'],['Notifications','/alerts','M5 10a7 7 0 1 1 14 0v4l2 3H3l2-3zM10 21h4'],['MAXI HQ','/shift/','M4 21V4h16v17M2 21h20M9 8h6M9 12h6M10 21v-5h4v5'],['Calendar','/calendar','M3 6h18v15H3zM8 3v6M16 3v6M3 11h18'],['Wallet & access','/wallet','M3 5h17v15H3zM20 10h-6v5h6']
  ]
+ // Standalone tools without the shared sidebar still get the full game link.
+ if(!document.querySelector('script[src^="/together.js"]')){
+  paths.splice(paths.findIndex(([label])=>label==='Connect'),0,
+   ['Arcade','/maximalist/','M7 5h10q3 0 4 5l1 6q0 5-4 2l-3-3H9l-3 3q-4 3-4-2l1-6q1-5 4-5ZM6 10h4M8 8v4m7-1h.2m2-2h.2'])
+ }
  const nav=el('div','mx-links')
  const active=path==='/markets'&&new URLSearchParams(location.search).get('watchlist')==='1'?'/markets/?watchlist=1':path.startsWith('/c/')?'/markets/':path+'/'
  for(const [label,url,d] of paths){

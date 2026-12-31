@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-maxi-area="bucks"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fffaf0"><title>MAXI Bucks · MAXI Friends</title>
+<meta name="theme-color" content="#fffaf0"><title>MAXI Bucks Marketplace · MAXI Friends</title>
 <link rel="icon" href="/assets/maxi.svg">
 <link rel="stylesheet" href="/network.css?v=hello1">
 <link rel="stylesheet" href="/shift/desk.css">
@@ -13,34 +13,70 @@
 <link rel="stylesheet" href="/experience.css?v=3">
 <link rel="stylesheet" href="/together.css?v=4">
 <link rel="stylesheet" href="/design/core.css?v=press1">
-<link rel="stylesheet" href="./market.css?v=send4">
+<link rel="stylesheet" href="./market.css?v=street1">
 <script src="/account-guard.js?v=6"></script><script defer src="/network.js?v=hello1"></script>
 <script defer src="/gather.js?v=living1"></script>
 <script defer src="/wayfind.js?v=net1"></script>
 <script defer src="/experience.js?v=tools2"></script>
-<script defer src="/together.js?v=tools2"></script>
-<script defer src="./market.js?v=send4"></script><script defer src="./shop.js?v=market3"></script><script defer src="./spotlight.js?v=promo2"></script>
+<script defer src="/together.js?v=arcade1"></script>
+<script defer src="./market.js?v=street1"></script><script defer src="./shop.js?v=street1"></script><script defer src="./spotlight.js?v=promo2"></script>
+<script defer src="./street.js?v=street1"></script>
 </head><body>
 <header class="bar"><a href="/" aria-label="MAXI Friends"><img src="/assets/maxi-wordmark.svg" width="102" alt="MAXI"></a>
 <nav aria-label="Main navigation"><a href="/">Home</a><a href="/markets/">Markets</a><a href="/district/">Network</a><button data-more type="button" aria-haspopup="dialog">Menu</button></nav>
 <a href="/membership/" id="identity">Membership</a></header>
 <div class="live-mobile-nav"></div>
 <main id="bucks-market">
- <div class="heading"><h1>MAXI Bucks</h1><a href="/shift/#bank">Full history</a></div>
+
  <section class="purse" aria-label="My MAXI Bucks">
-  <div><span class="kicker" id="balance-label">Available balance</span><strong id="total" aria-live="polite">…</strong></div>
-  <img src="coins.svg" width="202" height="137" alt="">
-  <div class="actions"><button id="send" disabled>Send Bucks</button><a href="#shop">Spend Bucks</a></div>
+  <div class="street" aria-hidden="true">
+   <img class="city" src="street.svg" alt="">
+   <img class="booth" src="stall.svg" alt="">
+   <img class="wordmark" src="/assets/maxi-wordmark.svg" alt="">
+   <span class="shopkeeper"><img src="/rooftop/fooly.png" alt=""></span>
+   <i></i><i></i><i></i><i></i>
+  </div>
+  <div class="wallet-copy">
+   <span class="kicker">MAXI Bucks</span>
+   <h1>Marketplace</h1>
+   <div class="funds"><svg aria-hidden="true"><use href="goods.svg#coin"/></svg>
+    <strong id="total" aria-live="polite">…</strong><span id="balance-label">available</span>
+    <a href="/shift/#bank" aria-label="Full history" title="Full history"><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6m3-3v5l4 2"/></svg> <span>History</span></a>
+   </div>
+   <div class="actions"><button id="send" disabled>Send Bucks</button><button id="earn-bucks" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg> Earn Bucks</button></div>
+  </div>
  </section>
  <p id="feedback" aria-live="polite"></p>
- <div class="earn"><a href="/clock-in">Clock in</a><span aria-hidden="true">·</span><a href="/shift/#missions">Missions</a><span aria-hidden="true">·</span><a href="/seasons/#tasks">Find bounties</a></div>
+ <div class="daily-strip">
+ <button id="daily-drop" hidden aria-haspopup="dialog">
+  <svg aria-hidden="true"><use href="goods.svg#gift"/></svg>
+  <span>Fooly’s daily drop<small id="drop-name"></small></span>
+  <b>Open free</b>
+ </button>
+ <section id="board" aria-label="Community bounties" hidden>
+  <a href="/seasons/#tasks" id="bounty-link">
+   <span class="prize"><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M6 3h12v7a6 6 0 1 1-12 0zM6 5H2q0 6 5 6m11-6h4q0 6-5 6M12 16v5m-5 0h10"/></svg></span>
+   <span class="job"><strong id="board-title">Community bounties</strong><span id="board-text">Set a prize for your next community challenge.</span></span>
+   <span id="board-go">Post a bounty</span><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
+  </a>
+  <button id="next-bounty" hidden aria-label="Show next bounty"><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M9 5l7 7-7 7"/></svg></button>
+ </section>
+ </div>
  <aside data-maxi-promo hidden></aside>
- <div class="heading" id="shop"><h2>Marketplace</h2></div>
+ <div id="shop"></div>
  <section id="creator-shop" aria-labelledby="creator-title">
-  <header><div><span class="kicker">Creator shop</span><h3 id="creator-title">Made by members</h3></div><button id="sell">List an item</button></header>
-  <nav aria-label="Creator shop">
-   <button data-shelf="discover" aria-pressed="true">Explore</button><button data-shelf="library">Library</button><button data-shelf="requests">Requests</button><button data-shelf="selling">My listings</button>
-  </nav>
+  <header><h2 id="creator-title">Creator shop</h2><button id="sell"><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M12 4v16M4 12h16"/></svg> List an item</button></header>
+  <div class="shop-bar">
+   <nav aria-label="Creator shop">
+    <button data-shelf="discover" aria-pressed="true">Explore</button><button data-shelf="library">Library</button><button data-shelf="requests">Requests</button><button data-shelf="selling">My listings</button>
+   </nav>
+   <div class="shop-tools" id="shop-tools" hidden>
+    <label class="sort"><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M3 6h18M6 12h12M9 18h6"/></svg><select id="sort-items" aria-label="Sort or filter listings">
+     <option value="latest">Latest</option><option value="low">Lowest price</option><option value="high">Highest price</option><option id="budget-option" value="affordable">In my budget</option>
+    </select></label>
+    <button id="shop-reload" aria-label="Refresh listings" title="Refresh listings"><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg></button>
+   </div>
+  </div>
   <p id="shop-note" role="status"></p>
   <div id="shelves"></div><div id="shop-pages"></div>
   <details><summary>How buying and selling works</summary>
@@ -53,7 +89,7 @@
  <div class="heading"><h2>Promote &amp; customize</h2></div>
  <div class="offers">
   <section id="promote" class="feature">
-   <div class="art"><i class="mi mi-watch" aria-hidden="true"></i></div>
+   <div class="art"><svg aria-hidden="true"><use href="goods.svg#launch"/></svg></div>
    <div><span class="kicker">Promoted placement</span><h3>Get featured</h3>
     <p>Feature a profile, public post, stream channel or community on Network, MAXI HQ and here for 24 hours. Views and follows vary.</p>
     <p id="live-status" hidden></p>
@@ -72,6 +108,24 @@
   <a href="/membership/#compare-plans">Compare membership benefits</a>
  </details>
 </main>
+<dialog id="drop" aria-labelledby="drop-title">
+ <form method="dialog"><button aria-label="Close daily drop">×</button></form>
+ <svg aria-hidden="true"><use href="goods.svg#gift"/></svg>
+ <small>FOOLY’S DAILY DROP</small>
+ <h2 id="drop-title"></h2>
+ <p id="drop-body"></p>
+ <button id="copy-prompt">Copy prompt</button>
+ <p role="status" id="copy-note"></p>
+ <small>Free creator prompt · New every midnight PT</small>
+</dialog>
+<dialog id="ways" aria-labelledby="earn-title">
+ <div class="heading"><h2 id="earn-title">Earn MAXI Bucks</h2><form method="dialog"><button aria-label="Close earning options">×</button></form></div>
+ <p>MAXI+ members and verified Stupid MF holders earn daily rewards.</p>
+ <a href="/clock-in"><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6m3-3v5l4 2"/></svg><span>Clock in<small>Collect your daily reward.</small></span><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M9 5l7 7-7 7"/></svg></a>
+ <a href="/shift/#missions"><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg><span>Daily missions<small>Check your progress on today’s goals.</small></span><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M9 5l7 7-7 7"/></svg></a>
+ <a href="/seasons/#tasks"><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M6 3h12v7a6 6 0 1 1-12 0zM6 5H2q0 6 5 6m11-6h4q0 6-5 6M12 16v5m-5 0h10"/></svg><span>Community bounties<small>Submit work for a chance to win a prize.</small></span><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M9 5l7 7-7 7"/></svg></a>
+ <a href="/membership/#compare-plans">Compare membership benefits <svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M9 5l7 7-7 7"/></svg></a>
+</dialog>
 <dialog id="review" aria-labelledby="title"><div class="heading"><h2 id="title">Review</h2><button id="close" aria-label="Close">×</button></div>
 <div id="step"></div><p id="notice" role="alert"></p></dialog>
 <dialog id="order" aria-labelledby="order-title"><div class="heading"><h2 id="order-title"></h2><button id="order-close" aria-label="Close window">×</button></div><div id="order-body"></div><p id="order-error" role="alert"></p></dialog>

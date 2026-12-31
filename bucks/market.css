@@ -1,32 +1,122 @@
-html[data-maxi-area=bucks],html[data-maxi-area=bucks] body{background:#faf8f1;color:#121e38;font-family:Inter,system-ui,sans-serif}
-#bucks-market,#review{--ink:#121e38;--blue:#173fcb;--line:#d5d9e4;box-sizing:border-box;color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
-#bucks-market{max-width:902px;width:calc(100% - 32px);margin:clamp(20px,5vw,50px) auto 0;padding-bottom:calc(115px + env(safe-area-inset-bottom))}
-:is(#bucks-market,#review) *{box-sizing:border-box;min-width:0}
-:is(#bucks-market,#review) [hidden]{display:none!important}
-:is(#bucks-market,#review) :is(h1,h2,h3,p){margin:0;overflow-wrap:anywhere}
-:is(#bucks-market,#review) .heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-#bucks-market h1{font:900 clamp(31px,6vw,48px)/1.04 Inter,system-ui,sans-serif;letter-spacing:-.06em}
-:is(#bucks-market,#review) h2{font:850 clamp(23px,4vw,29px)/1.1 Inter,system-ui,sans-serif;letter-spacing:-.045em}
+@font-face{font-family:Market;src:url('/maximalist/SpaceGrotesk_700Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+html[data-maxi-area=bucks],html[data-maxi-area=bucks] body{background:#faf8f2;color:#121e38;font-family:Inter,system-ui,sans-serif}
+#bucks-market,#review,#ways,#order{--ink:#141e39;--blue:#173fcb;--line:#deddd8;--gold:#ffdc42;box-sizing:border-box;color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
+#bucks-market{max-width:1080px;width:calc(100% - clamp(26px,6vw,84px));margin:clamp(16px,2.6vw,36px) auto 0;padding-bottom:calc(96px + env(safe-area-inset-bottom));container-type:inline-size}
+:is(#bucks-market,#review,#ways) *{box-sizing:border-box;min-width:0}
+:is(#bucks-market,#review,#ways) [hidden]{display:none!important}
+:is(#bucks-market,#review,#ways) :is(h1,h2,h3,p){margin:0;overflow-wrap:anywhere}
+:is(#bucks-market,#review,#ways) .heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+:is(#bucks-market,#review,#ways) h2{font:700 clamp(23px,3.3vw,32px)/1.12 Market,system-ui,sans-serif;letter-spacing:-.06em}
 #bucks-market h3{font-size:21px;line-height:1.18;letter-spacing:-.035em}
-#bucks-market .kicker{display:block;font:800 12px/1.3 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;margin-bottom:7px}
-:is(#bucks-market,#review) a{font-weight:750;text-decoration:none;color:var(--blue)}
-:is(#bucks-market,#review) a:hover{text-decoration:underline;text-underline-offset:4px}
-:is(#bucks-market,#review) button,#bucks-market .actions a{border:0;color:white;background:var(--blue);border-radius:13px;cursor:pointer;font-family:inherit;font-weight:750;font-size:15px;line-height:1.3;min-height:46px;padding:12px 17px}
-:is(#bucks-market,#review) button:disabled{opacity:.6;cursor:default}
-:is(#bucks-market,#review) :focus-visible{outline:3px solid #1663cf;outline-offset:3px}
-#bucks-market .heading a,#bucks-market #refresh{font-size:14px;background:transparent;color:var(--blue);padding:8px 0}
-#bucks-market .purse{position:relative;isolation:isolate;overflow:hidden;background:#ffdf50;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) min(34%,230px);gap:18px;padding:clamp(20px,4vw,34px);border:2px solid var(--ink);border-radius:24px;box-shadow:0 5px 0 var(--ink)}
-#bucks-market .purse:before{position:absolute;inset:0;content:'';z-index:-1;background:radial-gradient(#ad76195c 1px,transparent 1.25px) 0 0/7px 7px;mask-image:linear-gradient(100deg,transparent 25%,black);-webkit-mask-image:linear-gradient(100deg,transparent 25%,black)}
-#total{display:block;font-size:clamp(36px,7vw,64px);line-height:1.05;letter-spacing:-.06em;overflow-wrap:anywhere;font-weight:900}
-#bucks-market .purse img{width:100%;height:auto;grid-column:2;grid-row:1/3;align-self:center}
-#bucks-market .actions{display:flex;gap:10px;flex-wrap:wrap}
-#bucks-market .actions :is(a,button){border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;padding:10px 16px;text-decoration:none}
-#bucks-market .actions a{background:#fffdf3;color:var(--ink)}
-#bucks-market .actions button{background:var(--ink)}
-#bucks-market .earn{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:22px 0 25px;font-size:14px}
-#bucks-market .earn span{color:#8c8776}
-#bucks-market #feedback:not(:empty){margin:18px 0 0;padding:12px;background:#fff;border-radius:12px;font-weight:650}
-#bucks-market #shop,#bucks-market #receipts,#bucks-market details{margin-top:26px;scroll-margin-top:88px}
+#bucks-market .kicker{display:block;font:800 12px/1.3 var(--edition-mono,monospace);letter-spacing:.09em;text-transform:uppercase}
+:is(#bucks-market,#review,#ways) a{font-weight:750;text-decoration:none;color:var(--blue)}
+:is(#bucks-market,#review,#ways) a:hover{text-decoration:underline;text-underline-offset:4px}
+:is(#bucks-market,#review,#ways) button{border:0;color:white;background:var(--blue);border-radius:12px;cursor:pointer;font-family:inherit;font-weight:750;font-size:15px;line-height:1.3;min-height:44px;padding:10px 16px;touch-action:manipulation}
+:is(#bucks-market,#review,#ways) button:disabled{opacity:.6;cursor:default}
+:is(#bucks-market,#review,#ways,#order) :focus-visible{outline:3px solid #1663cf;outline-offset:3px}
+#bucks-market .market-icon,#ways .market-icon{display:block;flex:none;width:20px;height:20px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2;fill:none}
+#bucks-market #feedback:empty,#shop-note:empty{display:none}
+#bucks-market #feedback:not(:empty){margin-top:14px;font-size:14px;font-weight:650;color:var(--ink)}
+#bucks-market #shop,#bucks-market #receipts,#creator-shop,#promote{scroll-margin-top:84px}
+#bucks-market #receipts{margin-top:30px}
+
+/* Street scene. All layers share the 260 x 116 artboard. */
+#bucks-market .purse{isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:center;min-height:26cqw;border:2px solid var(--ink);border-radius:24px;background:linear-gradient(105deg,#d0f9f2 0%,#cdf8f0b8 33%,transparent 67%),linear-gradient(#6bcafa,#aff0fd 47%,#fff0a8 88%);box-shadow:0 4px 0 var(--ink)}
+.street{position:absolute;right:0;bottom:0;width:60%;aspect-ratio:260/116;mask-image:linear-gradient(90deg,transparent,#000 20%);z-index:-1;pointer-events:none}
+.street img{display:block;position:absolute;max-width:none;height:auto}
+.street .city,.street .booth{inset:0;width:100%}
+.street .wordmark{top:4.7%;left:55%;width:15.6%}
+.shopkeeper{display:block;position:absolute;left:50%;top:26%;width:25%;height:46%;overflow:hidden}
+.shopkeeper img{width:73%;top:0;left:13.5%}
+.street i{position:absolute;display:block;top:37%;left:21%;width:4%;aspect-ratio:1;clip-path:polygon(40% 0,60% 0,60% 27%,73% 27%,73% 40%,100% 40%,100% 60%,73% 60%,73% 73%,60% 73%,60% 100%,40% 100%,40% 73%,27% 73%,27% 60%,0 60%,0 40%,27% 40%,27% 27%,40% 27%);background:#fff}
+.street i:nth-of-type(2){top:22%;left:32%;width:2.8%;animation-delay:-1.6s}
+.street i:nth-of-type(3){top:8%;left:84%;width:3.3%;animation-delay:-.8s}
+.street i:nth-of-type(4){top:51%;left:76%;width:2.8%;animation-delay:-2.2s;background:#fff494}
+#bucks-market .wallet-copy{width:53%;padding:clamp(22px,3cqw,36px) 0 clamp(23px,3cqw,36px) 3.8cqw}
+#bucks-market .wallet-copy .kicker{display:flex;align-items:center;gap:8px;font-size:clamp(11px,1.3cqw,14px)}
+.wallet-copy .kicker:before{content:"";width:24px;height:10px;background:var(--edition-race)}
+#bucks-market h1{font:700 clamp(34px,6.6cqw,72px)/1.08 Market,system-ui,sans-serif;letter-spacing:-.08em;color:var(--ink);margin:5px 0 10px -.04em;text-shadow:0 3px #ffffffa1}
+#bucks-market .funds{display:flex;align-items:center;flex-wrap:wrap;gap:0 7px;min-height:38px;font-size:15px;font-weight:650}
+.funds>svg{width:26px;height:26px;shape-rendering:crispEdges;flex:none}
+#total{font:700 clamp(23px,2.65cqw,32px)/1.1 Market,system-ui,sans-serif;letter-spacing:-.055em;overflow-wrap:anywhere}
+#bucks-market .funds a{display:inline-flex;align-items:center;gap:5px;font-size:14px;min-height:38px;color:#134674;padding-inline:7px}
+.funds a:before{content:'';width:1px;height:16px;background:#13304c55;margin-right:10px}
+#bucks-market .funds .market-icon{width:17px}
+.funds:has(#balance-label:empty)>:is(svg,a){display:none!important}
+.funds:has(#balance-label:empty) #total{font:600 16px/1.4 system-ui;letter-spacing:-.015em;color:#254056}
+#bucks-market .actions{margin-top:18px;display:flex;gap:12px;flex-wrap:wrap}
+#bucks-market .actions button,#creator-shop #sell{border:2px solid var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 19px;box-shadow:0 3px 0 var(--ink);color:var(--ink);background:var(--gold);font-weight:800}
+#bucks-market #send{overflow-wrap:anywhere}
+#bucks-market #send:before{content:"";flex:none;width:19px;height:19px;background:currentColor;mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='M2 10 22 2l-8 20-3-9-9-3Zm9 3L22 2'/%3E%3C/svg%3E")}
+#bucks-market #earn-bucks{background:#fffdf5}
+#bucks-market :is(.actions button,#sell):active{translate:0 2px;box-shadow:0 1px var(--ink)}
+.daily-strip{display:flex;gap:12px;margin:18px 0 28px}
+#bucks-market #daily-drop{flex:1 1 auto;display:flex;align-items:center;gap:12px;background:linear-gradient(115deg,#fff1bd,#fff9e7);border:1px solid #e6c04e;color:var(--ink);border-radius:15px;text-align:left;padding:8px 16px 8px 11px}
+#daily-drop svg,#drop svg{width:41px;height:41px;flex:none;shape-rendering:crispEdges}
+#daily-drop span{display:flex;align-items:center;gap:14px;flex:1;flex-wrap:wrap}
+#daily-drop small{font-weight:550;color:#664615;font-size:14px}
+#daily-drop b{font-size:14px;font-weight:800;color:#173bb4;flex:none}
+#daily-drop:hover b{text-decoration:underline}
+#bucks-market #board{flex:1 1 52%;display:flex;align-items:center;gap:8px;background:#fffdf7;border:1px solid #e1ddd1;border-radius:15px;padding:6px 14px 6px 9px}
+.daily-strip:has(#board:not([hidden])) #daily-drop span{display:grid;gap:1px}
+#drop{box-sizing:border-box;background:linear-gradient(#fff2b6,#fffefa 56%);color:#141e39;font:16px/1.5 Inter,system-ui,sans-serif;width:min(424px,calc(100% - 28px));text-align:center;padding:23px;border-radius:22px;border:2px solid #141e39;box-shadow:0 5px #141e39;max-height:90dvh}
+#drop::backdrop{background:#121832aa;backdrop-filter:blur(3px)}
+#drop form{position:absolute;top:12px;right:12px}
+#drop button{font:750 16px system-ui;min-height:44px;padding:8px 18px;border:none;color:white;background:#193fca;border-radius:12px;cursor:pointer}
+#drop form button{background:#fff9;color:#141e39;font-size:23px;min-width:44px;padding:6px}
+#drop svg{width:77px;height:77px;display:block;margin:0 auto 12px}
+#drop h2{font:700 31px/1.12 Market,system-ui,sans-serif;letter-spacing:-.055em;margin:10px 0}
+#drop #drop-body{background:white;border:1px solid #e4d7b9;border-radius:13px;padding:16px;text-align:left;user-select:text}
+#drop small{display:block;font-size:13px;color:#4e5469}
+#drop small:first-of-type{font:800 12px monospace;color:#86500b;letter-spacing:.09em}
+#copy-note{font-size:14px;color:#155943;margin:10px auto}
+#bucks-market #bounty-link{display:flex;flex:1;align-items:center;gap:13px;min-height:48px;color:var(--ink);text-decoration:none}
+#board .prize{display:grid;place-items:center;background:#ffedac;color:#734600;width:39px;height:39px;border-radius:11px;flex:none}
+#board .job{display:block;flex:1;overflow-wrap:anywhere}
+#board strong{font-size:15px;font-weight:800;flex:none}
+#board-text{display:block;font-size:14px;color:#495876;font-weight:500}
+#board-go{font-size:14px;font-weight:800;color:#1b40b3}
+#bucks-market #board a>svg{color:#1b40b3}
+#bucks-market #next-bounty{padding:8px;min-width:42px;background:#f1efe7;color:var(--ink)}
+#creator-shop{margin:0 0 34px}
+#creator-shop>header,#creator-shop nav,#creator-shop footer,#shop-pages,.shop-bar,.shop-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#creator-shop>header,.shop-bar,#creator-shop footer{justify-content:space-between}
+#creator-shop>header{padding:0;background:transparent;position:static;min-height:auto}
+#creator-shop #sell{background:var(--ink);color:#fff;box-shadow:none;font-size:14px;padding:8px 14px}
+#creator-shop #sell svg{width:17px}
+.shop-bar{margin:9px 0 18px;border-bottom:1px solid #d5d5d2}
+#creator-shop nav{gap:clamp(14px,3.2cqw,34px)}
+#creator-shop nav button{position:relative;background:none;color:#546076;font-size:15px;min-height:52px;padding:6px 1px;border-radius:0}
+#creator-shop nav [aria-pressed=true]{color:var(--ink)}
+#creator-shop nav [aria-pressed=true]:after{content:"";position:absolute;border-radius:4px 4px 0 0;bottom:-1px;left:0;width:100%;height:4px;background:#f04937}
+#creator-shop .shop-tools{gap:6px}
+#creator-shop .sort{display:flex;gap:4px;align-items:center;min-height:40px}
+#creator-shop .sort select{font:650 14px/1.4 system-ui;background:transparent;border:none;min-height:40px;width:auto;color:var(--ink);cursor:pointer;field-sizing:content}
+#creator-shop #shop-reload{color:var(--ink);border:1px solid #dad9d2;min-height:38px;width:38px;display:grid;place-items:center;padding:0;background:white;border-radius:50%}
+#creator-shop #shop-reload svg{width:17px}
+#creator-shop p{font-size:14px;overflow-wrap:anywhere}
+#creator-shop #shop-note{margin:0 0 15px}
+#shelves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.65cqw,22px)}
+#shelves .shop-item{background:#fff;border:1.5px solid #19223a;border-radius:18px;box-shadow:0 3px #19223a;display:flex;flex-direction:column;gap:7px;overflow-wrap:anywhere;padding:0 16px 14px;--art:#ffe270;--shade:#ffa139}
+#shelves .guest{--art:#e6d6ff;--shade:#ad95fd}
+#shelves .launch{--art:#aff5fb;--shade:#6eceff}
+#shelves .sponsor{--art:#c1ffd7;--shade:#6dddb0}
+#shelves .service{--art:#ffd9b5;--shade:#ff8e81}
+.box-art{position:relative;display:grid;place-items:center;height:clamp(106px,11.5cqw,130px);overflow:hidden;margin:0 -16px 7px;border-radius:16px 16px 0 0;background:radial-gradient(ellipse at 50% 0%,var(--art) 28%,var(--shade) 135%);border-bottom:1.5px solid var(--ink)}
+.box-art:before{content:"";position:absolute;inset:0;background:radial-gradient(#14213a2d 1.1px,transparent 1.25px) 0 0/7px 7px;mask-image:linear-gradient(125deg,transparent 26%,black 100%)}
+.box-art svg{height:72%;width:78%;shape-rendering:crispEdges;filter:drop-shadow(0 4px 0 #18204336)}
+.box-art:after{content:'';position:absolute;inset:0;background:center center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 120'%3E%3Cpath fill='white' d='M52 42h4v6h6v4h-6v6h-4v-6h-6v-4h6zm129 25h4v5h5v4h-5v5h-4v-5h-5v-4h5zm16-45h4v4h-4zM38 77h5v5h-5zM67 28h3v3h-3z'/%3E%3C/svg%3E")}
+#shelves .kicker{font-size:11px;letter-spacing:.045em;color:#57647c}
+#shelves h4{font:700 21px/1.14 Market,system-ui,sans-serif;margin:0;letter-spacing:-.045em}
+#shelves footer{padding:10px 0 0;margin-top:auto;gap:4px;font-size:14px;border:0;color:var(--ink);background:none}
+#shelves footer b{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:800}
+#shelves footer svg{width:19px;height:19px;shape-rendering:crispEdges}
+#shelves footer button{font-size:13px;padding:8px 12px;min-height:40px;color:var(--ink);background:#ffdf53;border-radius:10px}
+#creator-shop button.quiet,#order .quiet,#order-close,#ways button{background:#edf0fa;color:#172341}
+#shelves footer small{font-size:13px}
+#shelves .empty-shelf{grid-column:1/-1;background:#fff;border:1px dashed #bebbb4;border-radius:14px;padding:30px;display:flex;gap:12px;flex-direction:column;align-items:center;font-weight:600;text-align:center}
+#shop-pages:not(:empty){margin-top:18px}
+#bucks-market #creator-shop details{background:none;border:0;padding:4px 0 0;margin-top:18px;font-size:14px}
 #bucks-market .offers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 #bucks-market :is(.offer,.feature){border:1px solid #cdd4e2;padding:22px;border-radius:19px;display:flex;gap:10px;align-items:flex-start;background:white;color:var(--ink)}
 #bucks-market .feature{grid-column:1/-1;gap:20px;scroll-margin-top:90px;background:linear-gradient(112deg,#f1ebff,#fff 70%)}
@@ -34,7 +124,7 @@ html[data-maxi-area=bucks],html[data-maxi-area=bucks] body{background:#faf8f1;co
 #bucks-market .feature h3{font-size:26px}
 #bucks-market .feature p{margin:7px 0 13px;max-width:55ch}
 #bucks-market .feature .art{background:#714add;transform:rotate(-8deg);color:white;display:grid;place-items:center;flex:none;border-radius:15px;width:62px;height:62px}
-#bucks-market .art .mi{width:32px;height:32px}
+#bucks-market .art svg{width:80%;height:80%;shape-rendering:crispEdges}
 #bucks-market .offer{flex-direction:column;text-decoration:none}
 #bucks-market .offer:hover{border-color:var(--ink)}
 #bucks-market .offer strong{margin-top:auto;font-size:14px;color:#153795}
@@ -58,47 +148,6 @@ html[data-maxi-area=bucks],html[data-maxi-area=bucks] body{background:#faf8f1;co
 #review label{display:grid;gap:6px;font-size:14px;font-weight:750}
 #review :is(input,select){width:100%;padding:12px;background:#fff;color:var(--ink);font:inherit;font-size:16px;border:1px solid #b5c0d7;border-radius:12px}
 #review #notice:not(:empty){margin-top:12px;color:#a12415}
-@media(max-width:620px){
- #bucks-market .purse{gap:14px}
- #bucks-market .purse img{grid-row:1}
- #bucks-market .actions{grid-column:1/-1;flex-wrap:nowrap}
- #bucks-market .actions :is(a,button){flex:1;padding:10px 5px;font-size:14px}
- #bucks-market .offers{grid-template-columns:1fr}
- #bucks-market .feature{gap:12px;padding:18px}
- #bucks-market .feature .art{width:37px;height:37px;border-radius:11px}
- #bucks-market .feature h3{font-size:22px}
- #bucks-market .art .mi{width:23px;height:23px}
- #bucks-market .offer{display:grid;grid-template-columns:34px 1fr;gap:6px 10px;padding:17px}
- #bucks-market .offer :is(p,strong){grid-column:2}
- #bucks-market .offer .mi{grid-row:1/3}
- #bucks-market .earn{gap:7px;font-size:13px}
-}
-@media(prefers-reduced-motion:no-preference){
- #bucks-market .purse img{animation:float-coin 4s ease-in-out infinite}
- @keyframes float-coin{50%{transform:translateY(-5px) rotate(2deg)}}
-}
-
-#creator-shop{scroll-margin-top:86px;background:#fff;border:1px solid var(--line);border-radius:21px;margin:0 0 28px;padding:clamp(14px,3vw,26px)}
-#creator-shop>header,#creator-shop nav,#creator-shop footer,#shop-pages{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#creator-shop>header,#creator-shop footer{justify-content:space-between}
-#creator-shop>header{padding:0;background:transparent;position:static}
-#creator-shop h3{font-size:clamp(20px,4vw,27px);letter-spacing:-.045em;line-height:1.16}
-#creator-shop .kicker{font-size:12px;letter-spacing:.055em;color:#475272}
-#creator-shop nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#f1f4f9;gap:4px;border-radius:14px;padding:4px;margin:18px 0 13px}
-#creator-shop nav button{padding:6px 2px;font-size:14px;background:transparent;color:#485572;min-height:44px}
-#creator-shop nav [aria-pressed=true]{background:#172341;color:white;border-radius:11px}
-#creator-shop details{border:0;border-top:1px solid var(--line);border-radius:0;margin:16px 0 0;padding:13px 0 0;font-size:14px}
-#creator-shop p{font-size:14px;overflow-wrap:anywhere}
-#shelves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
-#shelves .shop-item{padding:18px;background:#e5f8f1;border:1px solid #bddece;border-radius:16px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
-#shelves .service{background:#fff0e2;border-color:#f1d1bb}
-#shelves .pack{background:#fff6cf;border-color:#ebd682}
-#shelves .pack:nth-child(even){background:#e8ecff;border-color:#c9d4ff}
-#shelves h4{font-size:21px;margin:0;line-height:1.1;letter-spacing:-.035em}
-#shelves footer{margin-top:auto;padding:10px 0 0;text-align:left;color:#16213d;font-size:15px}
-#shelves footer small{font-size:14px}
-#creator-shop button.quiet,#order .quiet,#order-close{background:#edf0fa;color:#172341}
-#shop-pages:not(:empty){margin-top:16px}
 #order{box-sizing:border-box;width:min(calc(100% - 24px),490px);max-height:90dvh;border-radius:23px;border:1px solid #d2d7e4;background:white;color:#14203d;padding:21px;overscroll-behavior:contain;font:15px/1.45 system-ui;overflow-wrap:anywhere}
 #order::backdrop{background:#0d1833ab;backdrop-filter:blur(3px)}
 #order .heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
@@ -112,16 +161,112 @@ html[data-maxi-area=bucks],html[data-maxi-area=bucks] body{background:#faf8f1;co
 #order a{color:#153fc1;text-decoration:underline}
 #order .paid-copy{padding:14px;white-space:pre-wrap;background:#f3f5fc;border-radius:13px;max-height:46dvh;overflow:auto}
 #order-error:not(:empty){color:#a12721;margin-top:14px}
-#bucks-market #send{overflow-wrap:anywhere}
-@media(max-width:600px){
- #shelves{grid-template-columns:1fr}
- #creator-shop nav{grid-template-columns:repeat(2,minmax(0,1fr))}
- #creator-shop #sell{padding:9px;font-size:14px}
- #shelves h4{font-size:19px}
- #shelves .shop-item{padding:14px}
-}
-
 #review .gift-amount{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
 #review .gift-amount input{font-variant-numeric:tabular-nums}
 #review #gift-help{color:#475572;font-size:14px}
 #review #confirm,#review #all-bucks{overflow-wrap:anywhere}
+#bucks-market #refresh{font-size:14px;background:transparent;color:var(--blue);padding:8px 0}
+#order blockquote{margin:2px 0;padding:15px 17px;border-radius:12px;background:#fff3bd;line-height:1.4}
+#order blockquote b{display:block;margin-bottom:5px}
+#ways{width:min(420px,calc(100% - 28px));max-height:88dvh;padding:22px;background:#fffefa;border:2px solid var(--ink);border-radius:21px}
+#ways::backdrop{background:#12183299;backdrop-filter:blur(3px)}
+#ways button{font-size:24px;min-width:44px;padding:4px}
+#ways p{font-size:15px;margin-bottom:14px}
+#ways a{border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:14px 0}
+#ways a span{flex:1}
+#ways a small{display:block;color:#45536d;font-weight:500;font-size:14px}
+#ways a:last-child{padding-bottom:0;font-size:14px}
+@container (max-width:955px){
+ #shelves{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .daily-strip{display:grid;gap:8px}
+ #shelves .shop-item{padding-bottom:16px}
+}
+@container (max-width:690px){
+ #bucks-market .actions{gap:8px}
+ #bucks-market .actions button{font-size:14px;padding:9px 10px;gap:5px}
+ #bucks-market .funds{font-size:14px}
+ #bucks-market .funds a span,.funds a:before{display:none}
+ #bucks-market .funds a{padding:0 6px}
+ #bucks-market .offers{grid-template-columns:1fr}
+ #bucks-market .feature{gap:12px;padding:18px}
+ #bucks-market .feature .art{width:41px;height:41px;border-radius:11px}
+ #bucks-market .feature h3{font-size:22px}
+ #bucks-market .offer{display:grid;grid-template-columns:34px 1fr;gap:6px 10px;padding:17px}
+ #bucks-market .offer :is(p,strong){grid-column:2}
+ #bucks-market .offer .mi{grid-row:1/3}
+ #creator-shop .sort select{font-size:16px}
+}
+@container (max-width:595px){
+ #bucks-market .purse{align-items:stretch;background:linear-gradient(105deg,#cdf9f2 0%,#cdf8f0b8 28%,transparent 72%),linear-gradient(#7bd8ff,#baf1ff 47%,#fff0a8 88%);border-radius:19px}
+ #bucks-market .wallet-copy{padding:18px 15px 17px;width:100%}
+ #bucks-market h1{font-size:clamp(30px,8.35cqw,44px);margin:5px 0 9px}
+ #bucks-market .funds{width:55%;line-height:1.25;gap:3px}
+ #bucks-market .funds:has(#balance-label:empty) #total{font-size:14px}
+ #bucks-market .funds>svg{width:20px;height:20px}
+ #bucks-market .funds a{min-height:36px;min-width:30px;justify-content:center}
+ #bucks-market #balance-label{font-size:12px}
+ #bucks-market .actions{margin-top:15px;flex-wrap:nowrap}
+ #bucks-market .actions button{flex:1 1 0;padding-inline:3px;font-size:clamp(13px,3.8cqw,15px)}
+ #bucks-market .street{width:min(90%,368px);bottom:auto;top:calc(50% - 19px);transform:translateY(-50%);right:max(-15%,min(0px,25% - 164px));mask-image:linear-gradient(90deg,transparent 24%,#000 42%),linear-gradient(0deg,transparent 0%,#000 16%);mask-composite:intersect}
+ .daily-strip{margin:15px 0 22px}
+ #bucks-market #daily-drop{font-size:14px;gap:8px;padding:8px 10px}
+ #daily-drop svg{width:33px;height:33px}
+ #daily-drop span{display:grid;gap:1px}
+ #daily-drop small,#daily-drop b{font-size:13px}
+ #bucks-market #board{padding:7px 10px;gap:3px}
+ #bucks-market #bounty-link{gap:9px}
+ #board .prize{height:34px;width:34px}
+ #board-text{font-size:13px;line-height:1.3}
+ #board strong{font-size:14px}
+ #board-go{font-size:13px}
+ #bucks-market #bounty-link{display:grid;grid-template-columns:auto 1fr auto;gap:1px 10px}
+ #board .prize,#board a>svg{grid-row:1/3}
+ #board a>svg{grid-column:3}
+ #board-go{grid-column:2}
+ #board:has(#next-bounty:not([hidden])) a>svg{display:none}
+ #creator-shop #sell{padding:7px 10px;min-height:40px}
+ #creator-shop nav{justify-content:space-between;gap:3px;width:100%;border-bottom:1px solid #d5d5d2}
+ #creator-shop nav button{font-size:14px;min-height:44px}
+ .shop-bar{gap:4px;margin-bottom:9px;border:none}
+ #creator-shop .shop-tools{width:100%;justify-content:space-between}
+ #shelves{gap:14px 10px}
+ #shelves .shop-item{border-radius:14px;padding:0 11px 12px}
+ #shelves .box-art{border-radius:12px 12px 0 0;margin:0 -11px 4px;height:clamp(84px,27cqw,113px)}
+ #shelves .kicker{font-size:10px;letter-spacing:.015em}
+ #shelves h4{font-size:18px;line-height:1.1}
+ #shelves .shop-item p{font-size:13px;line-height:1.4}
+ #shelves footer{padding-top:4px;gap:8px}
+ #shelves footer button{width:100%;min-height:43px}
+}
+@container (max-width:350px){
+ #balance-label .available{display:none}
+ #bucks-market .actions .market-icon,#bucks-market #send:before{display:none}
+ #creator-shop nav button{font-size:13px}
+ #creator-shop #sell{font-size:13px;padding:7px}
+ #shelves .shop-item{padding-inline:9px}
+ #shelves .box-art{margin-inline:-9px}
+}
+@container (max-width:285px){
+ #shelves{grid-template-columns:1fr}
+ #creator-shop nav{display:grid;grid-template-columns:1fr 1fr}
+ #bucks-market h1{font-size:clamp(23px,9cqw,26px)}
+ #bucks-market .funds{width:60%}
+ #bucks-market #total{font-size:20px}
+ #bucks-market .wallet-copy{padding-inline:10px}
+ #bucks-market #sell svg{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ #daily-drop:hover svg,#drop[open] svg{animation:unwrap .5s ease-out}
+ @keyframes unwrap{0%,100%{transform:none}35%{transform:translateY(-4px) rotate(-11deg)}70%{transform:rotate(8deg)}}
+ .shopkeeper img{animation:idle-vendor 4.5s ease-in-out infinite}
+ .street i{animation:twinkle 3.2s ease-in-out infinite}
+ @keyframes idle-vendor{0%,100%,50%{translate:0 0}25%,75%{translate:0 1.4%}}
+ @keyframes twinkle{0%,100%{scale:.5;opacity:.2}45%{scale:1.05;opacity:1}}
+ #shelves .shop-item,.box-art svg,#bucks-market button{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease}
+ #shelves .shop-item:is(:hover,:focus-within){transform:translateY(-3px);box-shadow:0 6px var(--ink)}
+ #shelves .shop-item:is(:hover,:focus-within) .box-art svg{transform:rotate(-6deg) scale(1.1)}
+}
+@media(hover:hover){
+ #bucks-market button:not(:disabled):hover{filter:brightness(.94)}
+ #bucks-market #bounty-link:hover strong{text-decoration:underline}
+}

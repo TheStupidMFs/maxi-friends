@@ -174,3 +174,23 @@ test('listing keys are validated and Windows text is stored with normalized line
  await buy(guide)
  assert.equal((await read(2,guide.item)).content,secret+'\nClip credits')
 })
+
+test('stream clip and sponsor kits show their prices and unlock only for the buyer',async t=>{
+ const {browse,buy,read,balances}=await setup(t,65)
+ const {list}=await browse()
+ for(const [item,title,price,section] of [
+  ['clips','Stream clip kit',15,'Timestamp log'],
+  ['sponsor','Sponsor pitch kit',50,'Pitch email']
+ ]){
+  const kit=list.find(g=>g.id===item)
+  assert.ok(kit)
+  assert.deepEqual([kit.kind,kit.seller,kit.title,kit.price],['pack',0,title,price])
+  assert.ok(!('content' in kit))
+  await assert.rejects(read(2,item),{status:404})
+  await buy({item,price,seller:0})
+  assert.ok((await read(2,item)).content.includes(section))
+  await assert.rejects(read(3,item),{status:404})
+ }
+ assert.deepEqual((await browse(2,'library')).list.map(g=>g.id).sort(),['clips','sponsor'])
+ assert.deepEqual(balances(),[0,0,0])
+})

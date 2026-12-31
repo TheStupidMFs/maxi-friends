@@ -5,18 +5,36 @@
  const pages=$('shop-pages'),shelves=$('shelves')
  const seller=Number(new URLSearchParams(location.search).get('seller'))||0
  const buttons=[...document.querySelectorAll('[data-shelf]')]
+ const tools=$('shop-tools'),sort=$('sort-items')
  let data,tab='discover',offset=0,seq=0,writing=false
  const check=()=>{if(session!==token()){location.reload();throw Error('The account changed.')}} 
  let wallet,revision=0
  addEventListener('mf-wallet-balance',event=>{
   wallet=event.detail
   revision++
-  if(data&&data.day===wallet.day)data.balance=wallet.balance
+  if(data&&data.day===wallet.day){
+   data.balance=wallet.balance
+   if(tab==='discover'&&sort.value==='affordable')paint()
+  }
  })
  const demo=[
-  {kind:'pack',title:'Guest booking kit',price:25,description:'Outreach, a recording checklist, five interview prompts and a follow-up note.'},
-  {kind:'pack',title:'Launch week playbook',price:35,description:'A seven-day campaign with post prompts, a launch script and a scorecard.'}
+  {id:'clips',kind:'pack',title:'Stream clip kit',price:15,description:'A timestamp log, three clip openings, a 30-second edit plan and a pre-post checklist.'},
+  {id:'guest',kind:'pack',title:'Guest booking kit',price:25,description:'Outreach, a recording checklist, five interview prompts and a follow-up note.'},
+  {id:'launch',kind:'pack',title:'Launch week playbook',price:35,description:'A seven-day campaign with post prompts, a launch script and a scorecard.'},
+  {id:'sponsor',kind:'pack',title:'Sponsor pitch kit',price:50,description:'A sponsor fit check, pitch email, follow-up and campaign recap you can adapt.'}
  ]
+ const samples={
+  clips:'Mistake · “I lost [round or opportunity] here. Can you spot why?”',
+  guest:'11:00 · Can you show us exactly how you do it?',
+  launch:'Day 2 · Record a 15-second before and after. Open with the obstacle. End on the result.',
+  sponsor:'Subject · A [show] segment for [brand] about [audience question]'
+ }
+ const sample=g=>g.kind==='pack'&&Object.hasOwn(samples,g.id)?
+  '<blockquote><b>Inside the kit</b>'+e(samples[g.id])+'</blockquote>':''
+ function preview(g){
+  show(g.title,'<p>'+e(g.description)+'</p>'+sample(g)+'<p>Unlock the full text in your Library for '+g.price+' MAXI Bucks.</p>')
+  body.append(button('Sign in',login))
+ }
  const guest=()=>{if(session)return false;login();return true}
  const button=(label,fn,secondary=false)=>{
   const el=document.createElement('button')
@@ -63,9 +81,9 @@
  function buy(g){
   if(guest())return
   const cost=g.price
-  if(data.balance<cost)return show('More Bucks needed','<p>You have '+data.balance+' Bucks. This costs '+cost+'.</p><a href="/shift/#missions">See missions</a>')
+  if(data.balance<cost)return show('More Bucks needed',sample(g)+'<p>You have '+data.balance+' Bucks. This costs '+cost+'.</p><a href="/shift/#missions">See missions</a>')
   const custom=g.kind==='service'
-  review('Review purchase','<p><strong>'+e(g.title)+'</strong> · '+(g.handle?'@'+e(g.handle):'MAXI')+'</p><p>'+e(custom?g.preview:g.description)+'</p><p>Unlock this text in Library. Purchases are final. You’ll have '+(data.balance-cost)+' MAXI Bucks left.</p>',
+  review('Review purchase','<p><strong>'+e(g.title)+'</strong> · '+(g.handle?'@'+e(g.handle):'MAXI')+'</p><p>'+e(custom?g.preview:g.description)+'</p>'+sample(g)+'<p>Unlock this text in Library. Purchases are final. You’ll have '+(data.balance-cost)+' MAXI Bucks left.</p>',
    'Spend '+cost+' Bucks',()=>write('buy',{...details(g),preview:g.preview||''},'Unlocked. Open your purchase below.','library'))
  }
  async function read(g){
@@ -125,11 +143,14 @@
  function card(g){
   const node=document.createElement('article'),mine=!!session&&data.viewer===g.seller
   const request=tab==='requests',text=request?g.brief:g.description
-  node.className='shop-item '+g.kind
+  const art=g.kind==='pack'&&Object.hasOwn(samples,g.id)?g.id:g.kind==='service'?'service':'guide'
+  node.className='shop-item '+art
   const by=g.handle?' · @'+e(g.handle):g.kind==='pack'?' · MAXI':''
-  node.innerHTML='<div class="kicker">'+({guide:'Guide',pack:'Creator kit',service:'Custom work'})[g.kind]+by+'</div><h4>'+e(g.title)+'</h4><p>'+e(text)+'</p>'+
+  const byline=({guide:'Guide',pack:'Creator kit',service:'Custom work'})[g.kind]+by
+  node.innerHTML='<div class="box-art" aria-hidden="true"><svg><use href="goods.svg#'+art+'"/></svg></div>'+
+   '<div class="kicker">'+byline+'</div><h4>'+e(g.title)+'</h4><p>'+e(text)+'</p>'+
    (request&&g.preview?'<p><b>Preview</b> · '+e(g.preview)+'</p>':'')+
-   '<footer><b>'+g.price+' Bucks</b></footer>'
+   '<footer><b><svg aria-hidden="true"><use href="goods.svg#coin"/></svg>'+g.price+' Bucks</b></footer>'
   const foot=node.querySelector('footer')
   function action(label,fn,quiet=false){foot.append(button(label,fn,quiet))}
   const status=text=>{const s=document.createElement('small');s.textContent=text;foot.append(s)}
@@ -154,13 +175,42 @@
   else if(g.state==='closed')status('Closed')
   else if(g.state)action('See request',()=>load('requests'))
   else if(g.kind==='service')action('Request',()=>requestWork(g))
-  else action(session?'Review':'Sign in',()=>buy(g))
+  else if(!session)action('Preview',()=>preview(g))
+  else action('Review',()=>buy(g))
   return node
  }
+ function paint(){
+  let list=data.list.slice()
+  if(tab==='discover'){
+   if(sort.value==='low')list.sort((a,b)=>a.price-b.price)
+   if(sort.value==='high')list.sort((a,b)=>b.price-a.price)
+   if(sort.value==='affordable')list=list.filter(g=>!g.owned&&g.seller!==data.viewer&&g.price<=data.balance&&g.state!=='closed')
+  }
+  shelves.replaceChildren(...list.map(card))
+  if(!list.length){
+   const empty=document.createElement('div')
+   empty.className='empty-shelf'
+   const filtered=data.list.length>0
+   empty.textContent=filtered?'No items in your budget on this page.':({
+    discover:seller?'This creator has no active listings.':'Nothing listed yet.',
+    requests:'No requests yet. Check back here for previews and deliveries.',
+    library:'Your purchases will appear here.',
+    selling:'Put a guide, template or custom service up for sale.'
+   })[tab]
+   if(filtered)empty.append(button('Show all',()=>{sort.value='latest';paint()},true))
+   else if(tab==='selling')empty.append(button('List an item',()=>sell()))
+   else if(tab!=='discover')empty.append(button('Explore the shop',()=>load(),true))
+   shelves.append(empty)
+  }
+ }
+ sort.onchange=()=>{if(data)paint()}
+ $('budget-option').hidden=!session
+ $('shop-reload').onclick=()=>load('discover',offset,'Listings refreshed.')
  async function load(next='discover',start=0,message=''){
   if(!session&&next!=='discover')return login()
   const n=++seq,startRevision=revision
-  tab=next;offset=start
+  if(tab!==next)sort.value='latest'
+  tab=next;offset=start;data=null;tools.hidden=true
   const scoped=tab==='discover'&&seller
   buttons.forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.shelf===tab)))
   note.textContent='Opening shop…'
@@ -172,11 +222,13 @@
    if(n!==seq)return
    data=result
    if(revision!==startRevision&&wallet.day===data.day)data.balance=wallet.balance
-   const hints={discover:'Original guides, templates and custom work for MAXI Bucks.',requests:'Review custom work here. Refresh to see new requests and deliveries.',selling:'List your own guides or custom written work. Check Requests for buyers.',library:'Open your purchased text here or download a copy.'}
-   note.textContent=message||(!session?'Sign in to see creator listings and unlock these kits.':scoped?'Viewing one creator’s listings.':hints[tab])
+   const hints={discover:'',requests:'Review and deliver custom work here.',selling:'Sell guides, templates or custom work for MAXI Bucks.',library:'Read or download your purchases.'}
+   note.textContent=message||(!session?'Sign in to see member listings and unlock kits.':scoped?'Viewing one creator’s listings.':hints[tab])
    if(scoped)note.insertAdjacentHTML('beforeend',' <a href="/bucks/#creator-shop">Explore all</a>')
-   shelves.replaceChildren(...data.list.map(card))
-   if(!data.list.length)note.append(' '+(scoped?'No active listings.':tab==='requests'?'No requests yet.':tab==='library'?'No purchases yet.':'Nothing listed yet.'))
+   if(tab==='discover'&&(data.more||offset))note.append(' Sorting and budget apply to this page.')
+   tools.hidden=tab!=='discover'
+   $('shop-reload').hidden=!session
+   paint()
    if(offset)pages.append(button('Previous',()=>load(tab,offset-12),true))
    if(data.more)pages.append(button('Next',()=>load(tab,offset+12),true))
    if(tab==='requests')pages.append(button('Refresh',()=>load(tab,offset),true))

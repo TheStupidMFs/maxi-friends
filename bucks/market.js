@@ -28,8 +28,8 @@
   const {balance,history,available,spot,price,canShare}=state
   dispatchEvent(new CustomEvent('mf-wallet-balance',{detail:{balance,day:state.day}}))
   $('total').textContent=balance.toLocaleString()
-  $('balance-label').textContent='Available MAXI Bucks'
-  $('feedback').textContent=canShare?available.toLocaleString()+' available to send. No daily or per-person limit.':'Sending and promoting require an active public profile with a username.'
+  $('balance-label').innerHTML=(balance===1?'Buck':'Bucks')+'<span class="available"> available</span>'
+  $('feedback').textContent=canShare?(available?'':'You need 1 Buck to send a gift.'):'Sending and promoting require an active public profile with a username.'
   if(!canShare){
    const profile=document.createElement('a')
    profile.href='/profile'
@@ -100,7 +100,7 @@
     <label for="gift-amount">MAXI Bucks</label>
     <div class="gift-amount"><input id="gift-amount" type="text" inputmode="numeric" required autocomplete="off" name="amount" pattern="[0-9]+" aria-describedby="gift-help" placeholder="Enter amount">
     <button type="button" class="secondary" id="all-bucks">Use all</button></div>
-    <p id="gift-help">${available.toLocaleString()} available. Enter a whole amount.</p>
+    <p id="gift-help">${available.toLocaleString()} available. Enter a whole amount. No daily or per-person limit.</p>
     <button>Review gift</button></form>`)
   const input=$('gift-amount')
   $('all-bucks').onclick=()=>{input.value=String(available);$('notice').textContent='';input.focus()}
@@ -154,9 +154,9 @@
  $('refresh').onclick=()=>refresh()
  if(session)refresh()
  else{
-  $('balance-label').textContent='Your rewards'
-  $('total').textContent='Earn & spend'
-  $('feedback').textContent='Sign in to see your balance and send a gift.'
+  $('balance-label').textContent=''
+  $('total').textContent='Shop creator kits and custom work.'
+  $('feedback').textContent=''
   send.disabled=boost.disabled=false
   send.textContent='Sign in'
   $('live-status').hidden=false

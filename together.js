@@ -6,6 +6,7 @@ const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;r
 const route=()=>location.pathname.replace(/\/$/,'')||'/'
 const account=()=>window.MF?.token?.()
 const icons={
+ Arcade:'M7 5h10q3 0 4 5l1 6q0 5-4 2l-3-3H9l-3 3q-4 3-4-2l1-6q1-5 4-5ZM6 10h4M8 8v4m7-1h.2m2-2h.2',
  Maximalist:'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6M12 15v6m-5 0h10',
  Calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',
  Wallet:'M20 8V5H4v15h16v-4M4 8h17v8h-6a4 4 0 0 1 0-8M16 12h1',
@@ -20,7 +21,13 @@ const icons={
  Messages:'M3 4h18v14H8l-5 4zM7 9h10M7 13h6',Notifications:'M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 21h4',Rewards:'M12 3l3 6 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',
  Account:'M12 3a5 5 0 1 0 .01 0M3 21a9 7 0 0 1 18 0',Create:'M12 4v16M4 12h16'
 }
-const pages=[['Home','/','The Floor'],['Markets','/markets/'],['Live','/live/'],['Network','/district/'],['Podcast','/studio/record/'],['Brand','/studio/','My Brand'],['Messages','/inbox'],['Notifications','/alerts'],['Rewards','/bucks/','MAXI Bucks'],['Account'],['Calendar','/calendar']]
+const home=['Home','/','The Floor'],markets=['Markets','/markets/'],network=['Network','/district/'],mePage=['Account']
+const sidebarGroups=[
+ ['Explore',[home,markets,['Live','/live/'],network,['Arcade','/maximalist/']]],
+ ['Create',[['Podcast','/studio/record/'],['Brand','/studio/','My Brand']]],
+ ['Personal',[['Messages','/inbox'],['Notifications','/alerts'],['Rewards','/bucks/','MAXI Bucks'],mePage,['Calendar','/calendar']]]
+]
+const mobilePages=[home,markets,['Create'],network,mePage]
 function action([key,url,name],small=false){
  const label=small&&key==='Home'?'Home':small&&key==='Account'?'Me':name||key
  const a=url?link('',url):btn('',key==='Create'?create:()=>one('.mf-menu')?one('.tf-account-trigger,[data-more]')?.click():location.assign('/profile'))
@@ -118,10 +125,10 @@ function mount(){
  for(const parent of document.querySelectorAll('.sidebar,.mx-side')){
   if(one('.tf-nav',parent))continue
   const n=make('nav','','tf-nav');n.setAttribute('aria-label','Explore Maxi Friends')
-  pages.forEach((v,i)=>{
-   if([0,4,6].includes(i))n.append(make('small',({0:'Explore',4:'Create',6:'Personal'})[i]))
-   n.append(action(v))
-  })
+  for(const [name,items] of sidebarGroups){
+   n.append(make('small',name))
+   for(const page of items)n.append(action(page))
+  }
   const anchor=one('.primary-nav,.mx-links',parent)
   if(anchor)anchor.after(n)
  }
@@ -131,7 +138,7 @@ function mount(){
  if(me)me.classList.toggle('tf-unread',!!notice)
  if(dock&&!one('.tf-item',dock)){
   dock.classList.add('tf-dock')
-  dock.append(...[pages[0],pages[1],['Create'],pages[3],pages[9]].map(v=>action(v,true)))
+  dock.append(...mobilePages.map(v=>action(v,true)))
  }
  const bell=one('.bell')
  if(bell?.dataset.memberKey&&account()&&!one('.tf-start')){

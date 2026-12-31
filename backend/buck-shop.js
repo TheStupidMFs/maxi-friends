@@ -4,6 +4,54 @@ import {memberAccess} from './member-access.js'
 import {visible} from './floor-policy.js'
 const initialized=new WeakSet()
 const packs=[
+ ['clips','Stream clip kit',15,'A timestamp log, three clip openings, a 30-second edit plan and a pre-post checklist.',
+`Timestamp log
+Copy this line into your show notes. Mark the clock when chat reacts, a prediction fails or someone explains a tricky move.
+Time ___  What just happened ___  Why it mattered ___  Best quote ___
+Example · 18:42 / guest muted the music / we could finally hear the footsteps / “That was the entire trick.”
+
+Three openings
+Surprise · “Listen to what changes when I turn off [sound].”
+Question · “Chat asked how I [result]. Watch [detail] in the corner.”
+Mistake · “I lost [round or opportunity] here. Can you spot why?”
+
+30-second edit
+0–3s · Play the strongest line over the moment it describes.
+3–8s · Rewind to the choice. Add one sentence explaining the stakes.
+8–22s · Show the move and its result. Cut dead air but keep the order intact.
+22–27s · Replay the key detail with a tight crop or caption.
+27–30s · Ask “What would you try next?” and credit your guest.
+
+Before posting
+Watch once muted. Check names, numbers, captions and the vertical crop. Listen once on a phone speaker. Remove private chats and notifications. Confirm permission for guest footage and music.
+
+Compare two cuts
+Keep the moment and length the same. Change the opening. After the same time online, compare average watch time and replies per 100 views. Save the better opening in your notes for the next stream.`],
+ ['sponsor','Sponsor pitch kit',50,'A sponsor fit check, pitch email, follow-up and campaign recap you can adapt.',
+`Sponsor fit check
+Write one question your audience asks, one product feature you can demonstrate and one result viewers can judge for themselves.
+Example · “How do I stop my mic picking up the keyboard?” Record the same sentence with a noise filter off and on. Let listeners compare the two takes.
+
+Pitch email
+Subject · A [show] segment for [brand] about [audience question]
+
+Hi [name],
+My audience of [specific group] keeps asking [question]. I’d like to show how [product] handles it by [short demo]. My last [number] comparable episodes reached a median of [views] views within [time window] on [platform].
+
+For [fee], I can produce [length] of sponsored coverage on [show] and [number] captioned clips for [channels] by [date]. I’ll label the sponsorship and share [chosen metrics] after [time window]. Would this fit your [campaign] plans? I can send a one-page outline by [day].
+
+[Your name and show]
+
+Before agreeing
+Use numbers you can document. If you’re just starting, replace the view count with a sample segment. Agree on the fee, payment date, review deadline, revision count, exclusivity and how long the brand may reuse your footage. Quote paid ad use separately.
+
+Follow-up after five business days
+“Hi [name], I sketched a second angle for [campaign] based on [audience question]. Would you prefer [demo A] or [demo B]? If timing is off, I’m happy to close this out.”
+
+Campaign recap
+Dates ___  Deliverables ___  Views ___  Average watch time ___
+Tracked clicks ___  Most common audience question ___
+“Viewers stayed longest during [moment]. Next time I’d test [one change] and compare [metric] over the same window.”`],
  ['launch','Launch week playbook',35,'A seven-day campaign with post prompts, a launch script and a scorecard.',
 `Day 1 · Who is this for?
 Write “I built [thing] because [people] kept running into [problem].” Ask for one real example from your audience.
