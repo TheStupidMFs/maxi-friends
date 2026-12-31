@@ -10,9 +10,11 @@ const maxSize = 512 * 1024
 // No client-selected time, path, resolution, recording ID or upstream headers.
 async function currentFrame(env, video) {
   const key = await signed(env, video, null)
+  // Manual mode works on this Worker's compatibility date. Reject redirects
+  // below without following Location or returning the provider's headers.
   const res = await fetch(customer + '/' + key + '/thumbnails/thumbnail.jpg?width=768&height=432&fit=crop', {
     headers: {Accept:'image/jpeg', Origin:site, Referer:site + '/'},
-    signal: AbortSignal.timeout(4500), redirect:'error'
+    signal: AbortSignal.timeout(4500), redirect:'manual'
   })
   if (res.status !== 200 || !/^image\/jpeg(?:;|$)/i.test(res.headers.get('Content-Type') || '') ||
       Number(res.headers.get('Content-Length')) > maxSize) {

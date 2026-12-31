@@ -85,7 +85,7 @@ test('poster caches only stills by active recording without spending viewer tick
   assert.equal(url.searchParams.has('time'),false)
   assert.equal(url.searchParams.get('width'),'768')
   assert.equal(url.searchParams.get('height'),'432')
-  assert.equal(requests[0].redirect,'error')
+  assert.equal(requests[0].redirect,'manual')
   assert.equal(cache.size,1)
   for (const [k,v] of cache) {
     assert.ok(!k.includes(token))
@@ -131,6 +131,14 @@ test('exhausted poster capacity does not request upstream credentials or frames'
   await unavailable(poster())
   assert.deepEqual(signed,[])
   assert.equal(requests.length,0)
+})
+
+test('signed preview requests reject redirects without following or exposing Location', async t => {
+  const {poster,remote,requests} = await setup(t)
+  remote.status = 302
+  await unavailable(poster())
+  assert.equal(requests.length,1)
+  assert.equal(requests[0].redirect,'manual')
 })
 
 test('provider errors and non-image data never reach the timeline as thumbnails', async t => {
