@@ -233,8 +233,13 @@ if(root){
     list.replaceChildren()
     for(const t of rows){
      const id=Number(t.id||t.conversationId),name=t.otherName||t.displayName||t.name||'Member'
-     if(!Number.isSafeInteger(id)||!String(name+' '+(t.contextTitle||'')).toLowerCase().includes(find.value.trim().toLowerCase()))continue
+     if(!Number.isSafeInteger(id)||![name,'@'+(t.otherUsername||''),t.contextTitle,t.lastBody].join(' ').toLowerCase().includes(find.value.trim().toLowerCase()))continue
      const a=result(name,t.contextTitle||t.contextType||'Direct conversation','/inbox/'+id)
+     const picture=el('img',''),src=t.otherAvatarUrl||t.avatarUrl
+     picture.alt='';picture.loading='lazy';picture.referrerPolicy='no-referrer'
+     picture.src=/^(https:\/\/|data:image\/|\/(?!\/))/.test(src)?src:'/assets/maxi.svg'
+     picture.onerror=()=>{picture.onerror=null;picture.src='/assets/maxi.svg'}
+     a.prepend(picture)
      if(a.pathname===route)a.setAttribute('aria-current','page')
      a.onclick=ev=>{
       if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return
@@ -295,7 +300,9 @@ if(root){
      a.style.order=on?'-1':'0'
      b.setAttribute('aria-pressed',String(on))
      b.textContent=on?'Unpin':'Pin'
-     b.title='Pin this chat for this visit'
+     b.title=on?'Unpin this chat':'Pin this chat for this visit'
+     const name=a.querySelector('.dm-line strong')?.textContent
+     if(name)b.setAttribute('aria-label','Pin conversation with '+name)
     }
     if(a.nextElementSibling?.dataset.thread===route)continue
     const b=btn('Pin',()=>{if(pins.has(route))pins.delete(route);else pins.add(route);paint(b);b.style.order=a.style.order})

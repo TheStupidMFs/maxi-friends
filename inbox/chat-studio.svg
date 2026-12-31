@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 56" shape-rendering="crispEdges" fill="#14213d">
+  <style>
+    @media (prefers-reduced-motion:no-preference) {
+      #reply { animation: arrive .52s steps(5) both }
+      @keyframes arrive {
+        0% { transform:translateY(6px); opacity:0 }
+        65% { transform:translateY(-2px); opacity:1 }
+        100% { transform:translateY(0) }
+      }
+    }
+  </style>
+  <!-- Dusk over the rooftops -->
+  <path fill="#ffdf82" d="M27 12h9v1h3v2h2v3h2v9h-2v3h-2v2H25v-2h-3v-3h-2v-9h2v-3h2v-2h3z"/>
+  <path fill="#fffaf3" d="M5 22h6v-3h5v-3h8v3h5v3h7v2H5zM112 19h6v-3h5v-3h7v3h5v3h5v2h-28z"/>
+  <path fill="#f9e9ff" d="M0 27h15v1H0zM35 6h12v1H35zM115 24h11v1h-11z"/>
+  <path fill="#9b9ce2" d="M8 56V43h6v-7h7v5h4V30h3v-3h5v3h3v8h6v-6h9v20h45V35h8v4h4V29h8v8h5v-4h5v-5h3v-5h1v5h3v5h3v7h4v16z"/>
+  <path fill="#efe5ff" d="M16 38h2v2h-2zM27 32h2v2h-2zM32 32h2v2h-2zM27 36h2v2h-2zM32 36h2v2h-2zM110 31h4v1h-4zM110 34h4v1h-4zM128 31h3v2h-3zM124 35h2v2h-2zM128 35h2v2h-2zM132 35h2v2h-2z"/>
+  <path fill="#635eaf" d="M0 56v-2h9v-3h5v-3h7v-3h4v-2h8v2h4v-4h3v-3h5v2h4v6h55v-4h6v1h4v-4h7v4h5v-2h8v3h6v12z"/>
+  <path fill="#a89af4" d="M14 56v-2h6v-4h5v-3h6v3h6v-4h5v-3h6v8h62v-4h6v-3h4v4h7v-3h6v3h7v8z"/>
+  <path fill="#fffbe6" d="M14 6h2v3h3v2h-3v3h-2v-3h-3V9h3zM36 17h2v3h3v2h-3v3h-2v-3h-3v-2h3zM119 4h2v3h3v2h-3v3h-2V9h-3V7h3zM67 2h2v2h-2zM117 30h2v2h-2zM132 7h2v2h-2zM30 50h2v2h-2zM126 51h2v2h-2z"/>
+  <!-- Desk, feet and golden computer case -->
+  <path d="M34 53h82v3H34zM50 46h44v5H50zM44 11h2V9h2V7h47v2h3v2h2v34h-2v3H46v-2h-2z"/>
+  <path fill="#fff39c" d="M46 12h2V9h46v2h3v2h1v32H46z"/>
+  <path fill="#f38a22" d="M48 12h48v2h2v30h-2v2H46V14h2z"/>
+  <path fill="#ffce38" d="M46 13h2v-2h40v2h2v31H46z"/>
+  <path fill="#b54921" d="M92 27h2v10h-2zM96 27h2v10h-2zM91 42h7v2h-7z"/>
+  <path d="M49 15h2v-2h34v2h2v21h-2v2H51v-2h-2zM54 40h15v2H54zM78 39h6v4h-6z"/>
+  <path fill="#75fad9" d="M80 40h2v2h-2z"/>
+  <path fill="#244260" d="M52 17h2v-1h28v1h2v17h-2v1H54v-1h-2z"/>
+  <!-- Typing bubble on the phosphor screen -->
+  <path fill="#37bdad" d="M56 22h2v-2h20v2h2v8h-2v1H65v2h-2v2h-3v-4h-2v-1h-2z"/>
+  <path fill="#89ffdb" d="M56 21h2v-2h20v2h2v7h-2v1H65v2h-2v2h-3v-4h-2v-1h-2z"/>
+  <path d="M60 23h4v3h-4zM66 23h4v3h-4zM72 23h4v3h-4z"/>
+  <!-- Keys and mouse -->
+  <path d="M40 51h3v-3h42v3h3v4H40zM92 52h2v-3h3v-1h7v2h3v2h2v3H92z"/>
+  <path fill="#fff6d8" d="M43 52h2v-2h38v2h2v1H43zM95 52h2v-2h7v2h2v1H95z"/>
+  <path fill="#998fca" d="M47 50h2v2h-2zM51 50h2v2h-2zM55 50h2v2h-2zM59 50h2v2h-2zM63 50h2v2h-2zM67 50h2v2h-2zM71 50h2v2h-2zM75 50h2v2h-2zM79 50h2v2h-2zM99 50h2v2h-2z"/>
+  <!-- Heart reply -->
+  <g id="reply">
+    <path d="M84 7h2V5h2V3h21v2h2v2h2v13h-2v2h-2v2H97v2h-3v2h-5v-4h-1v-2h-2v-2h-2z"/>
+    <path fill="#c8d5fc" d="M86 8h2V6h2V5h18v2h2v2h1v10h-2v2h-2v1H96v2h-3v2h-2v-4h-2v-2h-3z"/>
+    <path fill="#fffef7" d="M86 8h2V6h2V5h18v2h2v10h-2v2h-2v1H95v2h-2v2h-2v-4h-3v-2h-2z"/>
+    <path fill="#ee322d" d="M92 10h2V8h4v2h2V8h4v2h2v4h-2v2h-2v2h-2v1h-2v-1h-2v-2h-2v-2h-2z"/>
+    <path fill="#ff9581" d="M94 10h2v2h-2z"/>
+  </g>
+</svg>

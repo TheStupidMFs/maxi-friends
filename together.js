@@ -98,7 +98,13 @@ function roomLinks(){
   if(lead)lead.textContent='Your network'
   row.append(link('Handshakes','/district/?panel=handshakes'),link('Messages','/inbox/'))
  }
- row.append(link('Team chats','/groups/'),link('+ Start a team chat','/groups/?new=1'))
+ if(path==='/inbox'){
+  for(const [key,title,url] of [['Network','Find people','/quick-find'],['Messages','Team chats','/groups/'],['Create','New team chat','/groups/?new=1']]){
+   const a=link(title,url)
+   a.prepend(glyph(key))
+   row.append(a)
+  }
+ }else row.append(link('Team chats','/groups/'),link('+ Start a team chat','/groups/?new=1'))
  if(path==='/teams'||path==='/district')row.append(link('Maximalist · Daily team high scores','/maximalist/#teams'))
  box.append(row,items)
  if(path==='/communities')anchor.prepend(box)

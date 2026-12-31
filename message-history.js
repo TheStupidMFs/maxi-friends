@@ -41,11 +41,12 @@ export function useMaxThread(React, read, id) {
   useLayoutEffect(()=>{
     const saved=anchor.current
     anchor.current=null
-    if(!container.current||loading||error)return
+    const log=container.current
+    if(!log||loading||error)return
     if(saved?.node.isConnected){
-      window.scrollBy({top:saved.node.getBoundingClientRect().top-saved.top,behavior:'instant'})
+      log.scrollTop+=saved.node.getBoundingClientRect().top-saved.top
     }else if(data.items.length){
-      container.current.closest('.thread-page')?.lastElementChild?.scrollIntoView({block:'end',behavior:'instant'})
+      log.scrollTop=log.scrollHeight
     }
   },[data,loading,error])
   const pager=data.nextBefore?h('button',{key:'older',type:'button',disabled:paging,

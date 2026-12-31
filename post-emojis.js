@@ -125,7 +125,7 @@ function openPicker(button,field){
    choice.onclick=()=>{
     if(!field.isConnected||field.disabled||field.readOnly)return panel.close()
     if(!insertEmoji(field,item.text)){
-     status.textContent='Not enough room. Shorten your post to add this emoji.'
+     status.textContent='Not enough room. Shorten your text to add this emoji.'
      return
     }
     const old=recent.indexOf(item)
@@ -221,6 +221,8 @@ function attach(field,row,email=false){
 }
 
 function mount(){
+ const dm=document.querySelector('.dm-compose')
+ if(dm)attach(dm.querySelector('textarea'),dm.querySelector('.dm-emoji'))
  const floor=document.querySelector('.floor-main .floor-composer')
  if(floor)attach(floor.querySelector('textarea'),floor.querySelector('footer>div:first-child'))
  const plan=document.querySelector('.floor-plan form')

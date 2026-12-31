@@ -4,6 +4,13 @@ import {PartnerPlan,communityAgenda} from './calendar/social.js?v=1'
 import { agenda, dayString, eventFile, notificationPath, stamp, rights } from './account-data.js?v=ticket2'
 
 const glyphs = {
+  search: 'M10 3a7 7 0 1 1-.01 0M15 15l6 6',
+  done: 'M2 13l4 4L17 6M10 15l3 3L23 8',
+  handshake: 'M1 6l5-3 5 1 5-1 7 3v8l-3 2M1 6v8l8 7q2 1 3-1l1 1q2 1 3-2 3 1 3-2 3 0 1-3l-7-5-4 3q-3 1-3-2l5-6m1 16-4-3m8 2-5-4m8 2-5-4M4 5v11M20 5v8',
+  radio: 'M12 10a2 2 0 1 0 .01 0M7 7q-5 5 0 10M17 7q5 5 0 10M4 4q-7 8 0 16M20 4q7 8 0 16',
+  heart: 'M12 21 4 13C-3 5 7 0 12 7 17 0 27 5 20 13Z',
+  work: 'M3 7h18v13H3zM8 7V4h8v3M3 11q9 6 18 0M12 12v3',
+  reply: 'M10 5 2 12l8 7v-5q8 0 12 5-1-11-12-11z',
   bell: 'M5 10a7 7 0 1 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 3 4 0',
   chat: 'M3 4h18v13H9l-6 4zM7 9h10M7 13h6',
   trophy: 'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6M18 5h4q0 6-5 6M12 15v6m-5 0h10',
@@ -36,11 +43,43 @@ const holder = (p) => !!(p?.verifiedHolder || p?.isHolder || p?.accountType === 
 const unread = (a) => !a.readAt && !a.read
 const short = (s) => s.slice(0, 6) + '…' + s.slice(-5)
 const group = (a) =>
-  /mention|reply|follow|floor|person_update/.test(a.type)
+  /mention|reply|follow|floor|person_update|gather|circle/.test(a.type)
     ? 'Social'
     : /message/.test(a.type)
       ? 'Messages'
       : 'Updates'
+
+// Keep destinations in notificationPath. Labels and glyphs only describe the activity.
+const noticeKinds = new Map([
+  ['floor_like', ['heart', 'Like']], ['floor_reply', ['reply', 'Reply']],
+  ['floor_repost', ['send', 'Repost']], ['person_update', ['people', 'Profile update']],
+  ['mention', ['chat', 'Mention']], ['message', ['chat', 'Message']],
+  ['stream_live', ['radio', 'Live stream']], ['voice_live', ['radio', 'Live room']],
+  ['voice_scheduled', ['date', 'Scheduled room']], ['calendar', ['date', 'Calendar']],
+  ['team_update', ['people', 'Team update']], ['team_request', ['people', 'Team request']],
+  ['job', ['work', 'Work']], ['opportunity', ['work', 'Opportunity']],
+  ['payment', ['wallet', 'Payment']], ['support', ['chat', 'Support']],
+  ['moderation', ['shield', 'Moderation']], ['gather', ['people', 'Community']],
+  ['circle', ['people', 'Circle']],
+])
+function noticeKind(x) {
+  if (x.type === 'team_update' && x.title === 'Stream Shield') return ['shield', 'Live controls']
+  if (x.type === 'gather' && ['New handshake', 'Handshake accepted', 'A friend says hi'].includes(x.title))
+    return ['handshake', 'Handshake']
+  if (x.type === 'mention' && /replied/i.test(x.title)) return ['reply', 'Reply']
+  return noticeKinds.get(x.type) || [{Messages:'chat', Social:'people'}[group(x)] || 'bell', human(x.type || 'Update')]
+}
+function noticeAction(path) {
+  if (path.startsWith('/?post=')) return 'View conversation'
+  if (path.startsWith('/people/')) return 'View profile'
+  if (path.startsWith('/inbox')) return 'Open messages'
+  if (path.startsWith('/calendar')) return 'View calendar'
+  if (path.startsWith('/teams/')) return path.endsWith('?tab=requests') ? 'Review requests' : 'View team'
+  if (path.startsWith('/support/')) return 'Open support'
+  if (path.startsWith('/work/')) return 'View work'
+  if (path === '/wallet') return 'Open wallet'
+  return 'Open'
+}
 
 export function accountPages({ React, useNavigate, get, post, useAuth, prepareImage, viewPhoto, avatar }) {
   const {
@@ -301,10 +340,11 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
       [settings, show] = state(false)
     const items = d.data?.items || [],
       count = d.data?.unreadCount ?? items.filter(unread).length
+    const needle = query.trim().toLowerCase()
     const visible = items.filter(
       (x) =>
         (tab === 'All' || (tab === 'Unread' ? unread(x) : group(x) === tab)) &&
-        (x.title + ' ' + x.body).toLowerCase().includes(query.trim().toLowerCase()),
+        (!needle || [x.title, x.body || x.message, noticeKind(x)[1]].join(' ').toLowerCase().includes(needle)),
     )
     function timeline() {
       const today = new Date(), previous = new Date()
@@ -318,7 +358,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
         buckets.get(heading).push(item)
       }
       return [...buckets].flatMap(([heading,list]) => [
-        h('h2', {className:'v-day',key:'day-'+heading},heading), ...list.map(notification)
+        h('h2', {className:'notice-day',key:'day-'+heading},heading), ...list.map(notification)
       ])
     }
     async function mark(id) {
@@ -328,14 +368,14 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
     }
     function notification(x) {
       const dest = notificationPath(x),
-        read = unread(x)
+        isNew = unread(x)
       const member = people.data?.items?.find(
-        (y) => y.employeeId === (x.actorEmployeeId || (x.targetType === 'profile' ? x.targetId : null)),
+        (y) => y.employeeId === (x.actorEmployeeId || (['person','profile'].includes(x.targetType) ? x.targetId : null)),
       )
       const follow = member && !member.following && /follow/i.test(x.type)
       const open = () =>
         a.run(async () => {
-          if (read) {
+          if (isNew) {
             try {
               await mark(x.id)
             } catch (e) {
@@ -345,25 +385,35 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
           if (dest === '/c/stuck/' || dest?.startsWith('/support/?')) location.assign(dest)
           else if (dest) navigate(dest)
         })
-      const label = x.type === 'mention' && /replied/i.test(x.title) ? 'Reply' : human(x.type || 'Update')
+      const [glyph, label] = noticeKind(x)
+      const time = stamp(x.createdAt)
+      const headline = x.title === 'Your Maxi Mart shift was paid' ? 'Payment received' : x.title
+      const contents = [
+        h('span', {className:'notice-art', key:'art', 'data-icon':glyph, 'aria-hidden':true},
+          member && face(member.avatarUrl, member.displayName),
+          h('span', null, icon(glyph, member ? 14 : 23)),
+        ),
+        h('span', {className:'notice-copy', key:'copy'},
+          h('span', {className:'notice-meta'},
+            h('span', null, label),
+            isNew && h('span', {className:'notice-dot'}, 'Unread'),
+            time && h('time', {dateTime:time.toISOString(),title:when(x.createdAt)},
+              time.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})),
+          ),
+          h('strong', null, headline),
+          (x.body || x.message) && h('span', {className:'notice-body'}, x.body || x.message),
+          dest && h('span', {className:'notice-cta'}, noticeAction(dest), icon('next',13)),
+        ),
+      ]
       return h(
         'article',
-        { key: x.id, className: 'mx-alert' + (read ? ' mx-unread' : '') },
-        h(
-          'button',
-          { className: 'mx-alertLink', onClick: open, disabled: a.busy || (!dest && !read) },
-          member
-            ? face(member.avatarUrl, member.displayName)
-            : div('symbol', icon({ Messages: 'chat', Social: 'people' }[group(x)] || 'bell')),
-          div(
-            'grow',
-            div('meta', b(label), small(when(x.createdAt))),
-            b(x.title === 'Your Maxi Mart shift was paid' ? 'Payment received' : x.title),
-            p(x.body || x.message),
-            dest && small(['post', 'floor_post'].includes(x.targetType) ? 'View conversation' : 'Open'),
-          ),
-        ),
-        read && tool('check', 'Mark as read', () => a.run(() => mark(x.id)), a.busy),
+        { key:x.id, className:'notice-row', 'data-unread':isNew },
+        dest || isNew
+          ? h('button', {type:'button', className:'notice-main', onClick:open, disabled:a.busy}, ...contents)
+          : h('div', {className:'notice-main'}, ...contents),
+        isNew && btn(icon('check',17), () => a.run(() => mark(x.id)), 'notice-read', {
+          disabled:a.busy, 'aria-label':'Mark as read', 'aria-description':headline, title:'Mark as read',
+        }),
         follow &&
           btn(
             'Follow back',
@@ -384,19 +434,30 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
     }
     return page(
       'alerts',
-      head(
-        'bell',
-        'Notifications',
-        d.data ? (count ? count + ' unread' : 'You’re caught up') : '',
+      h('header', {className:'notice-head'},
+        h('div', {className:'notice-sky'},
+          h('h1', null, 'Notifications'),
+          h('div', {className:'notice-summary'},
+            h('span', {role:'status','data-new':!!count}, d.data ? (count ? num(count) + ' unread' : 'All caught up') : ''),
+            count > 0 && btn(h('span', null, icon('done',17), 'Mark all read'),
+              () => a.run(() => mark(null)), 'notice-all', {disabled:a.busy}),
+          ),
+        ),
+        h('nav', {className:'v-paths notice-links', 'aria-label':'Related pages'},
+          h('a', {href:'/inbox'}, icon('chat',18), 'Messages'),
+          h('a', {href:'/district/?panel=handshakes'}, icon('handshake',20), 'Handshakes'),
+          h('a', {href:'/calendar'}, icon('date',18), 'Calendar'),
+        ),
+      ),
+      h('div', {className:'notice-tools'},
+        h('label', null, icon('search',19), search(query, type, 'Search notifications')),
         tool('refresh', 'Refresh notifications', d.reload, d.loading),
         d.data?.preferences && tool('tune', 'Notification settings', () => show(true)),
       ),
-      div(
-        'tools',
-        search(query, type, 'Search notifications'),
-        btn('Mark all read', () => a.run(() => mark(null)), 'mx-soft', { disabled: !count || a.busy }),
+      h('div', {className:'notice-tabs', role:'group', 'aria-label':'Filter notifications'},
+        ['All','Unread','Social','Messages','Updates'].map(name =>
+          btn(name, () => pick(name), '', {key:name, 'aria-pressed':name === tab})),
       ),
-      tabs('Filter notifications', ['All', 'Unread', 'Social', 'Messages', 'Updates'], tab, pick),
       count > items.filter(unread).length && p(tab === 'Unread' ? 'Showing the latest 100 unread alerts. Mark all read includes older alerts.' : 'Use Unread to find older alerts. Mark all read includes older alerts.'),
       a.feedback,
       feedback(d),
@@ -413,7 +474,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
                   })
                 : link('Browse the Floor', '/'),
             )),
-      settings &&
+      settings && d.data?.preferences &&
         h(Preferences, {
           initial: d.data.preferences,
           close: () => show(false),
