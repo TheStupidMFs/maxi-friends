@@ -34,7 +34,7 @@ import {attachPreview} from './live/timeline.js?v=inline1';
       <div class="maxi-live-meta">
         <a class="maxi-live-profile" href="${profileUrl}" aria-label="${name} profile" title="${name}"><img width="24" height="24" src="${escapeHtml(channel.avatarUrl || FALLBACK_AVATAR)}" alt=""></a>
         <a class="maxi-live-watch" href="${watchUrl}" title="${title}"><strong>${title}</strong><span>${name}</span></a>
-        <a class="maxi-live-chat" href="${watchUrl}">Join chat <span aria-hidden="true">↗</span></a>
+        <a class="maxi-live-chat" href="${watchUrl}">Join chat <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
         <a class="maxi-live-browse" href="/live/">${channels.length > 1 ? 'All ' + channels.length + ' live' : 'Browse Live'}</a>
       </div>
     </section>`;

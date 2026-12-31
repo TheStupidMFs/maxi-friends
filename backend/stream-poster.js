@@ -19,8 +19,27 @@ async function currentFrame(env, video) {
     await res.body?.cancel()
     return null
   }
-  const bytes = new Uint8Array(await res.arrayBuffer())
-  if (bytes.length > maxSize || bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255 ||
+  // Enforce the same bound when the upstream omits Content-Length.
+  const reader = res.body.getReader()
+  const chunks = []
+  let length = 0
+  for (;;) {
+    const {value, done} = await reader.read()
+    if (done) break
+    length += value.byteLength
+    if (length > maxSize) {
+      await reader.cancel()
+      return null
+    }
+    chunks.push(value)
+  }
+  const bytes = new Uint8Array(length)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  if (bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255 ||
       bytes.at(-2) !== 255 || bytes.at(-1) !== 217) return null
   return bytes
 }

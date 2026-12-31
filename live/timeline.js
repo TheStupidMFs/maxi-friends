@@ -80,7 +80,7 @@ export function attachPreview(stage, channel, api, loadPlayer = () => import('./
       if (run !== attempt || !active()) return
       const link = document.createElement('a')
       link.href = '/live/?channel=' + encodeURIComponent(channel.uid)
-      link.textContent = 'Open stream on Live ↗'
+      link.textContent = 'Open stream on Live'
       slot.replaceChildren(link)
     }
   }
