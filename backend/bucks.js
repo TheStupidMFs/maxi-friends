@@ -155,8 +155,8 @@ export async function bucks({db,q,id,day,get,body,params,h,env,session,now=Date.
    fail(409,'No new transfer. Check your current balance and recent gifts.')
   }
   if(chat&&h?.notifyEmployees){
-   // Delivery of a push is best effort. Keep private notes and amounts off the lock screen.
-   const notify=h.notifyEmployees(env,[person.id],'message','@'+me.handle+' sent MAXI Bucks',
+   // Delivery of a push is best effort. Keep identities, notes and amounts off the lock screen.
+   const notify=h.notifyEmployees(env,[person.id],'message','You received MAXI Bucks',
     'Open Messages to view your gift.','message',conversationId).catch(()=>{})
    if(h.ctx?.waitUntil)h.ctx.waitUntil(notify)
    else await notify

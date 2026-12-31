@@ -92,7 +92,7 @@ test('the chat balance is private and minimal, and only the first successful gif
  assert.equal(notices.length,1)
  assert.deepEqual(notices[0].recipients,[2])
  assert.equal(notices[0].kind,'message')
- assert.doesNotMatch(notices[0].title+notices[0].text,/Private note|87/)
+ assert.doesNotMatch(notices[0].title+notices[0].text,/Private note|87|user1|user2/)
  assert.deepEqual(balances(),[13,87,0])
  assert.deepEqual(await summary(),{success:true,day,canShare:true,balance:13})
  DB.db.exec('UPDATE employees SET is_public=0 WHERE id=1')
