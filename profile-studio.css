@@ -189,3 +189,123 @@ body .ps-ready .ps-intro-form :is(input,textarea){
  body .ps-ready .ps-intro .ps-next:hover svg{transform:rotate(45deg)}
 }
 @keyframes ps-hello{50%{transform:translateY(-4px)}}
+
+/* Keep the member's artwork intact. The compact district scene is only
+   present when a public profile has no custom banner. */
+body .ps-ready:not(.own-profile) .profile-banner:has(.default-profile-banner){
+  height:clamp(92px,15vw,132px);
+}
+.ps-ready .default-profile-banner .ps-banner{
+  background:
+    url('/design/people-district.svg') right 7% bottom / auto 94% no-repeat,
+    radial-gradient(circle,#ffffff20 1px,transparent 1.3px) 0 0/7px 7px,
+    linear-gradient(117deg,transparent 46%,#ffffff0d 46% 50%,transparent 50% 54%,#ffffff16 54% 58%,transparent 58%),
+    linear-gradient(120deg,#0b1a3a,var(--ps-color) 115%);
+}
+body .profile-page .profile-nav>a{display:inline-flex;align-items:center;min-height:44px}
+body .profile-page .ps-top button[data-ps=share],
+body .profile-page .ps-dialog header button,
+body .ps-ready:not(.own-profile) .profile-actions button,
+body .ps-ready .ps-intro-actions button{min-height:44px;min-width:44px}
+body .ps-ready .profile-identity h1,body .ps-ready :is(.ps-top,.ps-tools,.ps-hub,.ps-dialog){
+  font-family:Inter,Arial,sans-serif;
+}
+body .profile-page .profile-identity>p,.profile-page .visitor-post>p{
+  font-size:16px;line-height:1.45;overflow-wrap:anywhere;
+}
+body .profile-page .profile-nav div:first-of-type>b{
+  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+body .profile-page .follow-counts b{font-variant-numeric:tabular-nums}
+body .ps-ready .profile-identity .profile-skills span{font-family:inherit}
+body .ps-ready .ps-tabs button{min-height:44px}
+body .profile-page .profile-stream .stream-row div{min-width:0}
+body .profile-page .profile-stream .stream-row b span{color:#5a6374}
+body .profile-page .visitor-post .ft-actions{flex-wrap:wrap}
+body .profile-page .visitor-post .ft-actions button{min-height:44px;min-width:44px}
+@media(max-width:520px){
+  body .ps-ready:not(.own-profile) .profile-identity{padding-top:57px}
+  body .ps-ready:not(.own-profile) .profile-identity .profile-meta{margin-top:6px}
+  body .ps-ready .ps-intro .ps-pixel{width:54px}
+}
+@media(max-width:359px){
+  body .ps-ready:not(.own-profile) .profile-identity .profile-actions{gap:3px}
+  body .ps-ready:not(.own-profile) .profile-identity .profile-actions .follow{padding-inline:8px}
+}
+@media screen {
+  html[data-maxi-theme=dark] .profile-page{
+    --ps-ink:var(--mf-title);
+    --ps-rule:var(--mf-stroke);
+  }
+  html[data-maxi-theme=dark] body .profile-page .profile-nav>a,
+  html[data-maxi-theme=dark] body .profile-page .profile-identity .headline,
+  html[data-maxi-theme=dark] body .ps-ready .ps-shortcuts svg,
+  html[data-maxi-theme=dark] body .ps-ready .ps-panel .ps-heading a,
+  html[data-maxi-theme=dark] body .ps-ready .ps-dialog :is(.ps-recipient,a){color:var(--mf-action)}
+  html[data-maxi-theme=dark] body .ps-ready .ps-top button[data-ps=share] svg{color:var(--mf-on-yellow)}
+  html[data-maxi-theme=dark] body .profile-page .profile-identity :is(.handle,.profile-meta,.follow-counts),
+  html[data-maxi-theme=dark] body .profile-page .profile-nav small,
+  html[data-maxi-theme=dark] body .profile-page .profile-stream .stream-row b span,
+  html[data-maxi-theme=dark] body .ps-ready :is(.ps-details,.ps-dialog .ps-form p,.ps-panel>h3){color:var(--mf-caption)}
+  html[data-maxi-theme=dark] body .profile-page .profile-identity .profile-meta .available{color:var(--mf-rise)}
+  html[data-maxi-theme=dark] body .profile-page .profile-identity .profile-avatar{
+    background:var(--mf-surface);border-color:var(--mf-surface)
+  }
+  html[data-maxi-theme=dark] body .profile-page .profile-identity .profile-skills span{
+    background:var(--mf-raised);color:var(--mf-action)
+  }
+  html[data-maxi-theme=dark] body .profile-page .follow-counts b,
+  html[data-maxi-theme=dark] body .ps-ready .ps-shortcuts :is(a,button),
+  html[data-maxi-theme=dark] body .profile-page .profile-stream .stream-row :is(b,.visitor-post>p){
+    color:var(--mf-title)
+  }
+  html[data-maxi-theme=dark] body .profile-page :is(.profile-identity .follow-counts,.follow-counts>span+span,.stream-row){
+    border-color:var(--mf-stroke)
+  }
+  html[data-maxi-theme=dark] body .ps-ready .ps-intro{
+    border:1px solid #326961;background:radial-gradient(#88e6da0c 1px,transparent 1.4px) 0 0/7px 7px,linear-gradient(116deg,#122d34,#10463c);
+    color:var(--mf-title);box-shadow:none;
+  }
+  html[data-maxi-theme=dark] body .ps-ready .ps-intro p{color:#d6f7ee}
+  html[data-maxi-theme=dark] body .ps-ready .ps-intro .ps-next{color:#9ae8d4}
+  html[data-maxi-theme=dark] body .ps-ready .ps-intro .ps-next:hover{background:#102c31}
+  html[data-maxi-theme=dark] body .ps-ready :is(.ps-shortcuts a:hover,.ps-shortcuts button:hover,.ps-tabs,.ps-dialog header button,.ps-stats),
+  html[data-maxi-theme=dark] body .profile-page .profile-actions .follow.following{
+    background:var(--mf-raised);color:var(--mf-title)
+  }
+  html[data-maxi-theme=dark][data-maxi-area=floor] body .ps-ready .ps-tabs{background:var(--mf-page)}
+  html[data-maxi-theme=dark][data-maxi-area=floor] body .ps-ready .ps-tabs button:not([aria-pressed=true]){color:var(--mf-caption)}
+  html[data-maxi-theme=dark] body .ps-ready .ps-tabs button[aria-pressed=true]{
+    background:var(--mf-action);color:var(--mf-on-yellow);
+  }
+  html[data-maxi-theme=dark] body .ps-ready .ps-dialog,
+  html[data-maxi-theme=dark] body .ps-ready .ps-dialog header,
+  html[data-maxi-theme=dark] body .ps-ready .ps-panel .ps-card:not(.ps-deck .ps-card:first-child){
+    background:var(--mf-surface);border-color:var(--ps-rule);color:var(--mf-title)
+  }
+  html[data-maxi-theme=dark] body .ps-ready .ps-dialog .ps-form .ps-recipient{color:var(--mf-action)}
+  html[data-maxi-theme=dark] body .ps-ready .ps-dialog output{color:var(--mf-fall)}
+  html[data-maxi-theme=dark] body .ps-ready .ps-common{color:var(--mf-on-yellow)}
+}
+@media(max-width:365px){
+  body .profile-page.own-profile:not(.ps-ready) .profile-identity .profile-avatar{width:78px;height:78px;top:-34px}
+}
+@media screen {
+  html[data-maxi-theme=dark] body .profile-page #tf-rooms .tf-line a,
+  html[data-maxi-theme=dark] body .ps-ready :is(.ps-top,.ps-tools,.ps-details) a{color:var(--mf-action)}
+  html[data-maxi-theme=dark] body .profile-page :is(.profile-stream .stream-row small,.shift-cv small,.mf-profile .collectibles p,.collectibles p){color:var(--mf-caption)}
+}
+/* The team shortcuts are utility links, not a second profile header. */
+body .profile-page.own-profile #tf-rooms {
+  margin:0;padding:0 16px;border-width:0 0 1px;border-radius:0;
+}
+body .profile-page.own-profile #tf-rooms .tf-line{margin:0;gap:4px}
+body .profile-page.own-profile #tf-rooms .tf-line a{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
+body .profile-page.own-profile #tf-rooms .tf-wrap:empty{display:none}
+body .ps-ready.own-profile .profile-actions .ps-tools :is(button,a){min-height:44px;display:inline-flex;align-items:center}
+body .ps-ready.own-profile .profile-identity{padding-top:64px}
+@media(max-width:384px){
+  body .ps-ready.own-profile .profile-identity{padding-top:52px}
+  body .ps-ready.own-profile .profile-identity .profile-actions{position:static;justify-content:flex-start;margin:0 0 10px}
+  body .ps-ready.own-profile .profile-actions .ps-tools{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between}
+}

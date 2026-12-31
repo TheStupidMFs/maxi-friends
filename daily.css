@@ -36,7 +36,12 @@ body .dy-row,body .dy-chips,body .dy-targets{display:flex;align-items:center;gap
 body .day-form button,body .dy-today button{background:#eff3ff;color:#173eb4;border:0;font:750 13px/1.2 system-ui;min-height:40px;cursor:pointer;padding:9px 11px;border-radius:12px;margin:0;width:auto}
 body .dy-kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#eaeef6;padding:4px;border-radius:14px}
 body .dy-kinds button,body .mx-page .dy-kinds button.mx-btn{padding:4px 0;min-width:0;font:750 12px system-ui;min-height:42px}
-body .day-form button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #15234320;color:#111f40}
+body .day-form .dy-kinds{background:var(--mf-raised,#edf1f8)}
+/* Switch ink and fill together. Cross-fading the two makes mid-frame labels disappear. */
+body .day-form :is(.dy-kinds,.dy-chips) button{min-height:44px;color:var(--mf-action,#1746cb);background:transparent;transition-property:transform,box-shadow}
+body .day-form .dy-chips button{flex:1;background:var(--mf-raised,#edf1f8)}
+body .day-form :is(.dy-kinds,.dy-chips) button[aria-pressed=true]{background:var(--mf-yellow,#ffdc50);color:var(--mf-on-yellow,#13213b);box-shadow:inset 0 0 0 1px #756315}
+body .day-form :is(.dy-kinds,.dy-chips) button:focus-visible{outline:2px solid var(--mf-focus,#124bd6);outline-offset:1px}
 body .day-form button.dy-primary{background:#1943cc;color:white;font-size:15px;min-height:48px}
 body .day-form #planClose{font-size:22px;width:40px;padding:0}
 body .day-form #planDelete,body .day-form [role=alert]{color:#ae3121}

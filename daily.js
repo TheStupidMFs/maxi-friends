@@ -1,4 +1,4 @@
-import {plans,edit,check,when} from './daily-plans.js?v=plan2'
+import {plans,edit,check,when} from './daily-plans.js?v=ux2'
 import {coins} from './daily-art.js?v=1'
 
 const $=s=>document.querySelector(s)
@@ -7,7 +7,13 @@ function celebrate(message){
  const el=document.createElement('div')
  el.className='dy-toast dy-win'
  el.setAttribute('role','status')
- el.textContent='Great work!  '+message
+ // Only celebrate confirmed changes in the activity response.
+ const fooly=document.createElement('img')
+ fooly.src='/rooftop/fooly.png'
+ fooly.alt=''
+ fooly.width=28
+ fooly.height=36
+ el.append(fooly,document.createTextNode('Great work!  '+message))
  document.body.append(el)
  setTimeout(()=>el.remove(),4800)
 }
@@ -23,8 +29,16 @@ export function start(){
  function draw(){
   if(!current()||!data||!owner)return
   const next=plans(owner).find(p=>p.at>Date.now())
+  const balance=$('.bell[data-member-key^="'+owner+'/"] .roof-bucks b')
+  if(balance){
+   const from=balance.dataset.previous
+   if(from&&Number(from)!==data.balance&&balance.getBoundingClientRect().bottom>0&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    balance.animate?.([{color:'#ffdc50'},{color:'#fff'}],{duration:320})
+   balance.dataset.previous=String(data.balance)
+  }
   const amount=data.balance.toLocaleString()+' Bucks'
   text('.dy-Rewards',amount)
+  text('.bell[data-member-key^="'+owner+'/"] .roof-bucks b',data.balance.toLocaleString())
   text('.dy-Calendar',next?when(next):'Plan an event')
   const bell=$('.bell[data-member-key] .bell-face')
   if(bell&&!$('.dy-today')){

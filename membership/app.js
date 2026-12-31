@@ -24,6 +24,10 @@ function render(member,balance,award,clockedIn){
  const rates=[member?.plus?50:0,50,65,80,100]
  const active=member?.level
  const current=tiers[active]
+ // An unconfirmed checkout or an unavailable plan says nothing about the
+ // member's actual tier. Keep previews separate from an issued card.
+ const unresolved=member?.billingState==='unknown'||member?.billingState==='pending'
+ const billingTitle=member?.billingState==='pending'?'Confirmation pending':'Plan not verified'
  let selected
  const status=$('#status')
  if(member){
@@ -36,8 +40,8 @@ function render(member,balance,award,clockedIn){
  }
  const buttons=tiers.map((tier,i)=>{
   const btn=document.createElement('button')
-  btn.textContent=tier.label
-  btn.setAttribute('aria-label',tier.label+(active===i?' · Your tier':''))
+  btn.textContent=unresolved&&active===i?'Status':tier.label
+  btn.setAttribute('aria-label',btn.textContent+(active===i&&!unresolved?' · Your tier':''))
   btn.onclick=()=>show(i)
   $('.tiers').append(btn)
   return btn
@@ -47,14 +51,20 @@ function render(member,balance,award,clockedIn){
   $('.top').classList.toggle('is-preview',i!==active)
   const tier=tiers[i],preview=i!==active,count=preview?tier.min:member.count
   const freePreview=!member&&i===0
+  const waiting=unresolved&&!preview
+  $('.top .stage').hidden=waiting
+  $('.top .panel').style.gridColumn=waiting?'1 / -1':''
   $('.summary .metrics').hidden=freePreview
-  paint(tier,i,preview,count)
+  if(!waiting)paint(tier,i,preview,count)
   buttons.forEach((btn,n)=>btn.setAttribute('aria-pressed',n===i))
   $('#mode').textContent=freePreview?'FREE PLAN':preview?'CARD PREVIEW':'YOUR MEMBERSHIP'
-  $('#title').textContent=tier.title
+  $('#title').textContent=waiting?billingTitle:tier.title
   $('#intro').textContent=freePreview?'Post on the Floor, follow people and build a watchlist for free. No wallet required.':preview?
    'Preview · '+tier.range+' · '+tier.finish+'. '+(member?'Your membership stays the same.':'Sign in to load your card and balance.'):
    count?count+' verified Stupid MF'+(count===1?'':'s')+' on this account.':
+   member.billingState==='pending'?'We’re waiting for a billing update. Refresh to check your membership before starting another checkout.':
+   member.billingState==='unknown'?'We couldn’t verify your plan. Refresh or check billing below.':
+   member.billingState==='inactive'?'Your MAXI+ subscription is inactive. Check billing to review your payment and renewal options.':
    member.privatePass?'Your daily rate is 50 MAXI Bucks. Earlier rewards stay the same.':
    member.preview?'Test card only. Your real account and MAXI Bucks balance are unchanged.':
    member.plus?'Your MAXI+ subscription is active.':
@@ -71,20 +81,20 @@ function render(member,balance,award,clockedIn){
    member.privatePass?'One reward per Pacific day.':
    member.preview?'Test billing is available below.':
    member.plus?'':
-   'Hold a Stupid MF? Sign in with the wallet that holds it to see your holder card.')
+   member.billingState?'':'Hold a Stupid MF? Sign in with the wallet that holds it to see your holder card.')
   const next=document.createElement('a')
   if(!preview&&!member.preview){
    next.className='member-next'
    next.href=rate?(clockedIn||award?'/shift/#bank':'/'):'#plus'
-   next.textContent=rate?(clockedIn||award?'Bucks history':'Go to clock-in'):'View MAXI+'
+   next.textContent=rate?(clockedIn||award?'Bucks history':'Go to clock-in'):member.billingState?'Check billing':'View MAXI+'
    if(rate||!$('#plus').hidden)$('#perk').append(next)
   }
-  $('#manage').textContent=!member?'Sign in':preview?'Show my card':'Manage membership'
+  $('#manage').textContent=!member?'Sign in':preview?(unresolved?'Show my status':'Show my card'):'Manage membership'
   $('#manage').onclick=!member?signIn:preview?()=>show(active):manage
  }
  function manage(){
   modal('Manage membership',
-   '<p>'+current.title+(member.count?' · '+member.count+' verified Stupid MF'+(member.count===1?'':'s'):'')+'</p>'+
+   '<p>'+(unresolved?billingTitle:current.title)+(member.count?' · '+member.count+' verified Stupid MF'+(member.count===1?'':'s'):'')+'</p>'+
    '<a class="plan" href="/profile">Edit name and profile image</a>'+
    '<a class="plan" href="/wallet">Wallet &amp; access</a>'+
    (member.count?'<a class="plan" href="/shift/#membership">Manage Brand Slots</a><a class="plan" href="/markets/#community-watch">Community Watch</a><a class="plan" href="/collection/">The 2,222</a><a class="plan" href="/holder-chat">Holder chat</a>':'')+
@@ -178,7 +188,15 @@ async function start(){
     Object.assign(tiers[0],{title:'MAXI+ test member',stamp:'TEST',label:'MAXI+',range:'Sandbox',finish:'Cobalt plus'})
    }
   }else if(verified.plus){
-   if(verified.plus.unavailable&&!member.count)member.dailyBucks=null
+   if(!member.count){
+    if(verified.plus.unavailable){
+     member.billingState='unknown'
+     member.dailyBucks=null
+    }else if(!verified.plus.active){
+     if(verified.plus.manage)member.billingState='inactive'
+     else if(verified.plus.open&&new URLSearchParams(location.search).get('checkout')==='complete')member.billingState='pending'
+    }
+   }
    billingPanel(verified.plus,member.count)
    if(verified.plus.active&&!member.count){
     Object.assign(tiers[0],{title:'MAXI+ subscriber',stamp:'MAXI+',label:'MAXI+',range:'Subscription',finish:'Cobalt plus'})

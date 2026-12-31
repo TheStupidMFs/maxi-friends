@@ -300,7 +300,7 @@
     if(img.src===img.dataset.mark)recover(img)
     else img.style.removeProperty('background-image')},true)
   const controls=document.createElement('script')
-  controls.src='/mobile.js?v=quiz1'
+  controls.src='/mobile.js?v=typing2'
   controls.defer=true
   document.head.append(controls)
   const viewError=err=>err instanceof TypeError||err instanceof SyntaxError||err instanceof ReferenceError||err?.name==='AbortError'
@@ -528,8 +528,16 @@
     sidebarIdle=setTimeout(()=>target.classList.remove('sidebar-scrolling'),650)
   },{capture:true,passive:true})
   const railSessions=new WeakMap()
-  let pending=false
-  new MutationObserver(()=>{if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;mount()})}}).observe(document.body,{childList:true,subtree:true})
+  let pending=false,firstFloor=location.pathname==='/'
+  new MutationObserver(()=>{
+    if(firstFloor&&$('.floor-page')&&$('.discovery-rail')){
+      firstFloor=false
+      mount()
+    }else if(!pending){
+      pending=true
+      requestAnimationFrame(()=>{pending=false;mount()})
+    }
+  }).observe(document.body,{childList:true,subtree:true})
   mount()
 })()
 

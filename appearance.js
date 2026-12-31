@@ -14,10 +14,12 @@ function setup(){
   const preferred=matchMedia('(prefers-color-scheme: dark)')
   const browserColor=document.querySelector('meta[name="theme-color"]')
   const originalColor=browserColor?.content
+  if (!document.querySelector('link[data-mf-palette]')) {
   const css=document.createElement('link')
   css.rel='stylesheet'
-  css.href='/appearance.css?v=1'
+  css.href='/appearance.css?v=2'
   document.head.append(css)
+  }
 
   const icon=path=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'
   const glyph={
@@ -79,7 +81,8 @@ function setup(){
       if(search)search.after(quick)
       else if(document.querySelector('.mx-top'))document.querySelector('.mx-top').append(quick)
       else if(document.querySelector('body>header>strong'))document.querySelector('body>header>strong').after(quick)
-      else document.querySelector('.mx-side .mx-logo,.sidebar .tf-nav')?.after(quick)
+      else if (document.querySelector('.mx-side .mx-logo,.sidebar .tf-nav')) document.querySelector('.mx-side .mx-logo,.sidebar .tf-nav').after(quick)
+      else document.querySelector('body > header nav,body > header.mast > div')?.append(quick)
     }
     if(!row.isConnected){
       const menu=document.querySelector('dialog.mf-menu,dialog.mx-drawer')

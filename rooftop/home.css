@@ -52,9 +52,9 @@
 .bell .roof-home .roof-shuffle{width:40px;flex:none;border-radius:11px}
 .bell .roof-home .roof-shuffle:hover{background:#fff6}
 .bell .roof-home .roof-shuffle svg{width:20px;height:20px;stroke-width:2.2}
-.bell:has(.roof-home):not(:has(.roof-member)) .lf-now:not(:has(.lf-badges :not([hidden]))){display:none}
+.bell:has(.roof-home) .lf-now:not(:has(.lf-badges :not([hidden]))){display:none}
 .bell:has(.roof-home) #maxi-intro a{display:inline;min-height:0;font:inherit}
-.floor-main:has(.roof-home) .maxi-live-stage--empty{display:none!important}
+.floor-page .floor-main .maxi-live-stage--empty{display:none!important}
 body .floor-main .bell:has(.roof-home) .floor-extras>summary{min-height:42px;padding-inline:16px}
 @media(max-width:540px){
   body.maxi-guest:has(.roof-home) .topbar .global-search:has(.v-open) form.search{visibility:hidden}
@@ -80,7 +80,7 @@ body .floor-main .bell:has(.roof-home) .floor-extras>summary{min-height:42px;pad
 .bell .roof-home .roof-scene .roof-hello{position:relative;z-index:1}
 .bell .roof-home .roof-daytime button:focus-visible{outline-color:#ffda48}
 .floor-main:has(.roof-home) .feed .floor-post[data-roof-skip]{display:none!important}
-body.maxi-guest:has(.floor-main .roof-home) .maxi-market-tape{display:none!important}
+body.maxi-guest:has(.floor-page .floor-main) .maxi-market-tape{display:none!important}
 .bell:has(.roof-home)>.floor-extras{padding-top:0}
 @container (max-width:375px){
  .bell .roof-home .roof-match{gap:4px;padding-inline:8px}
@@ -194,3 +194,107 @@ html[data-maxi-area] body .bell .roof-member .dy-row button{font-size:.8rem;padd
  html[data-maxi-area="floor"] body .floor-main .bell .roof-member .bell-face.roof-shift .bell-actions :is(a,button){font-size:.75rem;padding-inline:4px}
  html[data-maxi-area="floor"] body .floor-main .bell .roof-member .roof-shift .punch-meta{font-size:.625rem;gap:5px}
 }
+
+/* Dark ink belongs on the illustration. The creator rail sits on the theme surface. */
+.bell .roof-home .roof-crew {color:var(--mf-title,#15203b);--blue:var(--mf-action,#2344c4)}
+.bell .roof-home .roof-faces a {color:inherit}
+.bell .roof-home .roof-faces b {color:var(--ink);border-color:var(--mf-stroke,#d6ddea)}
+.bell .roof-home .roof-faces a:hover span {text-decoration:underline;text-underline-offset:3px}
+.bell .roof-home .roof-row h2 {font-weight:780}
+.bell .roof-home .roof-row button {min-height:44px}
+.bell .roof-home .roof-crew {padding-block:0 6px}
+.bell .roof-home .roof-crew .roof-faces {padding-block:0 4px}
+.bell .roof-home .roof-faces b {width:clamp(44px,12cqw,52px)}
+.bell .roof-home .roof-shuffle {min-width:44px;min-height:44px}
+.bell .roof-home .roof-pick {border-color:transparent;box-shadow:0 2px #101d3829}
+.floor-main .bell .roof-member[hidden] {display:none}
+.floor-main .bell .roof-daily {
+ display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1.03fr) minmax(0,1fr);
+ padding:5px 3.7cqw;gap:6px;align-items:stretch;font:var(--mf-label);
+}
+.floor-main .bell .roof-daily :is(button,a) {
+ border:1px solid var(--mf-stroke);background:var(--mf-surface);color:var(--mf-title);
+ border-radius:13px;display:flex;gap:2px;align-items:flex-start;justify-content:center;flex-direction:column;
+ min-height:54px;padding:6px clamp(7px,2.6cqw,14px);min-width:0;text-decoration:none;position:relative;
+ font:inherit;line-height:1.25;overflow-wrap:anywhere;cursor:pointer;text-align:left
+}
+.floor-main .bell .roof-daily :is(button,a):hover {border-color:var(--mf-action)}
+.floor-main .bell .roof-daily span {font-size:.75rem;color:var(--mf-caption)}
+.floor-main .bell .roof-daily b {font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.floor-main .bell .roof-expand i {display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mf-rise);margin-right:4px}
+.floor-main .bell .roof-daily .roof-expand {padding-right:22px}
+.floor-main .bell .roof-expand:after {content:'';position:absolute;right:10px;top:40%;width:7px;height:7px;transform:rotate(45deg);border:solid currentColor;border-width:0 2px 2px 0}
+.floor-main .bell .roof-expand[aria-expanded=true]:after {transform:rotate(225deg)}
+.floor-main .bell .roof-daily .roof-bucks {color:white;background:#084f46;border-color:transparent}
+.floor-main .bell .roof-bucks span {color:#ffe779}
+.floor-main .bell .roof-bucks b {font-size:1.05rem}
+.floor-main .bell .roof-daily .roof-calendar {align-items:center;flex-direction:row;gap:7px}
+@container timecard (max-width:540px) {
+ .floor-main .bell .roof-daily .roof-calendar {flex-direction:column;gap:2px;font-size:.8rem}
+ .bell .roof-home .roof-scene {min-height:clamp(160px,44cqw,204px)}
+ .bell .roof-home .roof-hello {padding-block:8px 12px;gap:9px}
+ .bell .roof-home .roof-hello h1 {font-size:clamp(1.875rem,9.4cqw,2.6rem)}
+ .bell .roof-home .roof-feature {min-height:44px}
+}
+.bell .roof-home .roof-recap {
+ display:flex;align-items:center;gap:6px;margin:0 3.7cqw 5px;border-radius:16px;
+ background:linear-gradient(107deg,#baf5df,#dfecff);color:#121e38;padding:7px 6px 7px 14px;
+}
+.bell .roof-home .roof-recap a {flex:1;text-align:left;gap:12px;justify-content:space-between;min-height:46px}
+.bell .roof-home .roof-recap span {min-width:0}
+.bell .roof-home .roof-recap small {font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;color:#155744}
+.bell .roof-home .roof-recap strong {display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;font-size:1rem;line-height:1.25}
+.bell .roof-home .roof-recap b {padding:8px 12px;border-radius:11px;background:#141b38;color:white;font-size:.9rem}
+.bell .roof-home .roof-recap button {width:44px;min-height:44px;border-radius:12px}
+.bell .roof-home .roof-recap button:hover {background:#fff8}
+@media(prefers-reduced-motion:no-preference){
+ .bell .roof-home .roof-recap,.bell .roof-member:not([hidden]){animation:mf-day-in 180ms ease-out}
+ .bell .roof-home .roof-faces b{transition:transform 150ms}
+ .bell .roof-home .roof-faces a:hover b{transform:translateY(-2px)}
+ @keyframes mf-day-in {from{opacity:.5;transform:translateY(3px)}}
+}
+.bell .roof-home .roof-pick[hidden]{display:none}
+.bell .roof-home .roof-recap a {display:flex;align-items:center;min-width:0;color:inherit;text-decoration:none}
+.bell .roof-home .roof-recap button {flex:0 0 44px;display:grid;place-items:center;color:inherit}
+.bell .roof-home .roof-scene .roof-motion {
+ position:absolute;top:5px;right:5px;z-index:1;min-width:44px;min-height:44px;color:white;
+}
+.bell .roof-scene .roof-motion svg {width:29px;height:29px;border-radius:50%;background:#17142dd9;padding:4px}
+.bell .roof-scene .roof-motion:focus-visible svg {outline:3px solid var(--mf-yellow)}
+/* Keep the public introduction below the shell until Explore the Floor adopts it.
+   No placeholder text, controls or invented activity during hydration. */
+html[data-maxi-theme] #root:has(+ #maxi-intro) {min-height:100svh}
+html[data-maxi-theme] #root:empty:has(+ #maxi-intro) {
+ background:var(--mf-page) url('/assets/maxi-wordmark.svg') no-repeat center 35% / 116px auto;
+}
+/* The scene, crew, activity and disclosure use the same geometry before data
+   arrives. The member control row is absent for a guest. */
+.floor-page .floor-main {
+ --roof-pending:calc(262px + 129px + 73px + 43px);
+ --roof-tools:64px;
+}
+body.maxi-guest .floor-page .floor-main {--roof-tools:0px}
+@media(max-width:540px){
+ .floor-page .floor-main {
+  --roof-pending:calc(clamp(160px,44vw,204px) + 77px + clamp(44px,12vw,52px) + 65px + 43px);
+ }
+}
+.floor-page .floor-main:not(:has(> .bell))::before,
+.floor-page .floor-main .bell:empty {
+ content:"";display:block;order:-10;min-height:calc(var(--roof-pending) + var(--roof-tools));
+ background:linear-gradient(110deg,var(--mf-raised),var(--mf-surface)) center top / 100% 47% no-repeat,
+   radial-gradient(circle,var(--mf-raised) 48%,transparent 51%) 2px 66% / 70px 70px repeat-x,
+   linear-gradient(var(--mf-raised),var(--mf-raised)) center 88% / 92% 42px no-repeat;
+}
+.bell .roof-home .roof-loading {
+ margin-inline:4%;height:calc(77px + clamp(44px,12cqw,52px));
+ background:linear-gradient(var(--mf-raised),var(--mf-raised)) 0 12px/115px 16px no-repeat,
+ radial-gradient(circle,var(--mf-raised) 52%,transparent 54%) -3px 40px/72px 72px repeat-x;
+}
+.bell .roof-home .roof-loading:has(+.roof-crew:not([hidden])) {display:none}
+.bell .roof-home .roof-loading + .roof-crew[hidden] + .roof-pick {margin-top:0}
+/* Reserve the market section until its price rows replace the loading label. */
+.parity-shell:has(.floor-page) .discovery-rail .maxi-market-rail:has(> .market-state:not(.market-state--error)) {min-height:258px}
+.parity-shell:has(.floor-page) .discovery-rail .market-state:not(.market-state--error) {min-height:214px}
+.parity-shell:has(.floor-page) .discovery-rail .mf-news:not(:empty) {min-height:95px}
+.parity-shell:has(.floor-page) .discovery-rail .maxi-market-rail {order:-1}

@@ -27,6 +27,9 @@
   sessionStorage.removeItem('maxi.guest.signin')
   const next=sessionStorage.getItem('maxi.auth.return')||'/'
   sessionStorage.removeItem('maxi.auth.return')
+  // The 600ms account poll must not interrupt the sign-in return navigation.
+  // Keep the normal session-change check if navigating away fails.
+  returningUntil=performance.now()+3500
   location.replace(next.startsWith('/')&&new URL(next,location.origin).origin===location.origin?next:'/')
  }
  let pendingMail
@@ -74,7 +77,7 @@
    })
   }
  }
- let signingIn=false
+ let signingIn=false,returningUntil=0
  panel.addEventListener('close',()=>{
   if(signingIn&&!token()&&!sessionStorage.getItem('maxi.guest.signin'))sessionStorage.removeItem('maxi.auth.return')
   signingIn=false
@@ -569,7 +572,31 @@
   }
  }
  const adjust=()=>document.body.classList.toggle('v6typing',!!window.visualViewport&&visualViewport.height<innerHeight*.76&&document.activeElement?.matches('textarea,input,[contenteditable]'))
- window.visualViewport?.addEventListener('resize',adjust)
+ // Some keyboards shrink the layout, others only the visual viewport.
+ // Give the browser time to pan first. Do not move the page on keystrokes.
+ const visibleHeight=()=>window.visualViewport?.height??innerHeight
+ let lastHeight=visibleHeight(),revealTimer
+ const resizeComposer=()=>{
+  adjust()
+  const field=document.activeElement,height=visibleHeight(),previousHeight=lastHeight
+  lastHeight=height
+  if(height>=previousHeight||!field?.matches('.floor-composer textarea'))return
+  const previousBottom=(window.visualViewport?.offsetTop??0)+previousHeight
+  if(field.getBoundingClientRect().top>=previousBottom)return
+  clearTimeout(revealTimer)
+  revealTimer=setTimeout(()=>{
+   const view=window.visualViewport
+   if(document.activeElement!==field||(view&&view.scale!==1)||document.querySelector('dialog[open]'))return
+   const bottom=(view?.offsetTop??0)+visibleHeight()
+   const dock=$('.tf-dock')?.getBoundingClientRect()
+   const edge=dock?.height?Math.min(bottom,dock.top):bottom
+   const rect=field.getBoundingClientRect()
+   if(rect.bottom<=edge)return
+   window.scrollBy({top:Math.ceil(rect.bottom-edge+12),behavior:'instant'})
+  },100)
+ }
+ window.visualViewport?.addEventListener('resize',resizeComposer)
+ window.addEventListener('resize',resizeComposer)
  window.addEventListener('mf:alerts-read',refresh)
  if(account){getHub(true).catch(()=>{}).finally(refresh);setInterval(refresh,15000);document.addEventListener('visibilitychange',refresh)}
  else if(location.pathname==='/'&&sessionStorage.getItem('mf.chooseLogin')){
@@ -579,7 +606,7 @@
  let last=''
  setInterval(()=>{
   if(document.hidden)return
-  if(token()!==account){location.reload();return}
+  if(token()!==account){if(performance.now()>=returningUntil)location.reload();return}
   if(last!==location.pathname&&$('.mf-bottom')){last=location.pathname;active()}
  },600)
  active()

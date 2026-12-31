@@ -30,7 +30,12 @@
     }).format(number)
   }
 
+  function staleQuote(){
+    const updated=Date.parse(market?.updatedAt)
+    return !market || !!market.stale || !Number.isFinite(updated) || updated>Date.now()+60000 || Date.now()-updated>15*60000
+  }
   function percent(value) {
+    if(value==null||value==='')return '—'
     const number = Number(value)
     if (!Number.isFinite(number)) return '—'
     return `${number > 0 ? '+' : ''}${number.toFixed(2)}%`
@@ -84,7 +89,7 @@
       return `<div class="market-state market-state--error"><b>Market data is taking a breather.</b><span>The Floor is still open.</span><button type="button" data-market-retry>Try again</button></div>`
     }
     const global = market.global || {}
-    const stale = Boolean(market.stale || Date.now() - Date.parse(market.updatedAt) > 15 * 60_000)
+    const stale = staleQuote()
     return `<div class="market-overview${full ? ' market-overview--full' : ''}">
       <header>
         <div><small>MARKET PULSE</small><h2>The market right now.</h2></div>
@@ -108,9 +113,9 @@
   }
 
   function tapeMarkup() {
-    return `<section class="maxi-market-tape" aria-label="Live cryptocurrency market">
-      <button class="market-tape-label" type="button" data-market-open><i></i><span>MARKET</span></button>
-      <div class="market-tape-quotes">${market ? marketItemsMarkup() : '<span class="market-tape-loading">Checking BTC, ETH and SOL…</span>'}</div>
+    return `<section class="maxi-market-tape" aria-label="Cryptocurrency market">
+      <button class="market-tape-label" type="button" data-market-open aria-label="Open Market Pulse" data-delayed="${staleQuote()}"><i></i><span>${market&&staleQuote()?'STALE':'MARKET'}</span></button>
+      <div class="market-tape-quotes">${market ? marketItemsMarkup() : '<span class="market-tape-loading">' + (loading?'Checking BTC, ETH and SOL…':'Quotes unavailable') + '</span>'}</div>
       <button class="market-tape-more" type="button" data-market-open aria-label="Open Market Pulse">MARKETS <span><i class="mi mi-external" aria-hidden="true"></i></span></button>
     </section>`
   }
@@ -166,14 +171,32 @@
 
   function render() {
     const tape = document.querySelector('.maxi-market-tape')
-    if (tape) tape.outerHTML = tapeMarkup()
+    if (tape) {
+      const active=document.activeElement
+      const buttons=[...tape.querySelectorAll('button')]
+      const oldQuotes=[...tape.querySelectorAll('a')]
+      const index=buttons.indexOf(active)
+      const prior=new Map(oldQuotes.map(a=>[a.href,a.querySelector('span')?.textContent]))
+      tape.outerHTML=tapeMarkup()
+      const next=document.querySelector('.maxi-market-tape')
+      if(index>=0)next.querySelectorAll('button')[index]?.focus({preventScroll:true})
+      for(const quote of next.querySelectorAll('a')){
+        if(oldQuotes.includes(active)&&quote.href===active.href)quote.focus({preventScroll:true})
+        const amount=quote.querySelector('span')
+        const last=prior.get(quote.href)
+        if(last&&last!==amount.textContent&&!staleQuote()&&!document.hidden&&quote.getBoundingClientRect().bottom>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          amount.animate?.([{backgroundColor:'#ffaa0033'},{backgroundColor:'transparent'}],{duration:320})
+      }
+    }
     const rail = document.querySelector('.maxi-market-rail')
     if (rail) rail.innerHTML = overviewMarkup()
     const body = document.querySelector('.market-drawer-body')
     if (body) body.innerHTML = overviewMarkup(true)
   }
 
-  function openDrawer() {
+  let lastOpener
+  function openDrawer(opener) {
+    lastOpener=opener
     ensureDrawer()
     const drawer = document.querySelector('.maxi-market-drawer')
     drawer.hidden = false
@@ -189,7 +212,10 @@
 
   function closeDrawer() {
     const drawer = document.querySelector('.maxi-market-drawer')
-    if (drawer) drawer.hidden = true
+    if (!drawer||drawer.hidden)return
+    drawer.hidden=true
+    const trigger=lastOpener?.isConnected?lastOpener:document.querySelector('.market-tape-more')
+    trigger?.focus({preventScroll:true})
     document.body.classList.remove('market-drawer-open')
   }
 
@@ -197,7 +223,7 @@
     try {
       const response = await fetch(`${API}/market/overview`, { headers: { Accept: 'application/json' } })
       const data = await response.json()
-      if (!response.ok || !data?.success || !Array.isArray(data.assets)) throw new Error(data?.error || 'Market data unavailable')
+      if (!response.ok || !data?.success || !Array.isArray(data.assets) || !data.assets.length) throw new Error(data?.error || 'Market data unavailable')
       market = data
       error = ''
       saveMarket(data)
@@ -221,7 +247,7 @@
   }
 
   document.addEventListener('click', (event) => {
-    if (event.target.closest('[data-market-open]')) openDrawer()
+    if (event.target.closest('[data-market-open]')) openDrawer(event.target.closest('[data-market-open]'))
     if (event.target.closest('[data-market-close]')) closeDrawer()
     if (event.target.closest('[data-market-retry]')) {
       loading = true
@@ -231,7 +257,17 @@
     }
   })
   document.addEventListener('keydown', (event) => {
+    const panel=document.querySelector('.maxi-market-drawer:not([hidden]) [role=dialog]')
+    if(!panel||document.querySelector('dialog[open]'))return
     if (event.key === 'Escape') closeDrawer()
+    if(event.key==='Tab'){
+      const stops=[...panel.querySelectorAll('button:enabled,a[href],input:enabled')].filter(el=>el.getClientRects().length)
+      const first=stops[0],last=stops.at(-1)
+      if(!panel.contains(document.activeElement)||document.activeElement===(event.shiftKey?first:last)){
+        event.preventDefault()
+        ;(event.shiftKey?last:first)?.focus()
+      }
+    }
   })
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && market && Date.now() - Date.parse(market.updatedAt) > REFRESH_MS) refresh()

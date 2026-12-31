@@ -1,5 +1,5 @@
 import {pack,clip,refine,modelOptions,prompts,titles,suggestions,reminder} from './create.js'
-import {paint,cutFlat,animate} from './art.js?v=four'
+import {paint,cutFlat,animate} from './art.js?v=proof1'
 import {code,image} from '../media/design.js'
 import {publicURL,shareURL,checkedPreview} from '../media/links.js'
 const $=id=>document.getElementById(id),{api,token,login,esc}=window.MF
@@ -97,37 +97,96 @@ async function save(next=kit){
   $('erase').hidden=false;say('Brand and weekly drafts saved privately.')
  }finally{writing=false}
 }
-function brandTools(){
+// Use the export renderer without changing the current artwork or spending a pack.
+function brandProof(form){
+ const canvas=$('kitPreview'),accent=$('kitAccent')
+ const tones=[...form.querySelectorAll('[data-tone]')]
+ const fields=form.elements
+ let shape='Post',frame=0
+ function draw(){
+  frame=0
+  const name=fields.namedItem('name').value.trim()||'Your name'
+  const title=clip(fields.namedItem('bio').value.trim()||'Meet '+name,55)
+  const color=accent.value,font=fields.namedItem('font').value
+  const thumb=$('logoThumb')
+  const photo=!thumb.hidden&&thumb.complete&&thumb.naturalWidth?thumb:null
+  paint(canvas,{name,title,font,color,look:'Electric',shape,photo,qr,
+    x:.79,y:.43,zoom:.83,tag:'Spotlight',cta:state.profile.public?'View my profile':'Made with MAXI Friends'})
+  canvas.setAttribute('aria-label',shape+' preview for '+name+'. '+title)
+  $('kitFormat').textContent=canvas.width+' × '+canvas.height
+  $('kitTypeface').textContent=font
+  $('kitColor').textContent=color.toUpperCase()
+  $('kitColor').style.setProperty('--swatch',color)
+  for(const b of tones)b.setAttribute('aria-pressed',String(color===b.dataset.tone))
+ }
+ function queue(){if(!frame)frame=requestAnimationFrame(draw)}
+ for(const b of tones){
+  b.style.setProperty('--swatch',b.dataset.tone)
+  b.onclick=()=>{accent.value=b.dataset.tone;accent.dispatchEvent(new Event('input',{bubbles:true}))}
+ }
+ const views=document.querySelectorAll('#brand [data-proof]')
+ for(const button of views)button.onclick=()=>{
+  shape=button.dataset.proof
+  for(const b of views)b.setAttribute('aria-pressed',String(b===button))
+  queue()
+ }
+ $('logoThumb').addEventListener('load',queue)
+ $('logoThumb').addEventListener('error',()=>{$('logoThumb').hidden=true;queue()})
+ form.addEventListener('input',e=>{
+  if(e.target!==$('logo')){dirty();queue()}
+ })
+ function dirty(){
+  if(!$('kitState').textContent)$('kitState').textContent=state.premium?'Unsaved changes':'Preview only'
+ }
+ document.fonts.ready.then(queue)
+ queue()
+ return ()=>{dirty();queue()}
+}
+function brandTools(refreshTiles){
  const form=$('kit')
  for(const key in kit)if(key!=='logo'&&form.elements.namedItem(key))form.elements.namedItem(key).value=kit[key]
- let logo=kit.logo
+ const changed=brandProof(form)
+ let logo=kit.logo,logoRequest=0,uploading=false
  thumb(logo||state.portrait)
  $('saveNote').textContent=state.premium?'Saving stores your kit, small logo and weekly drafts on your account.':'Try your branding for this visit. MAXI+ saves it across devices.'
  $('saveKit').textContent=state.premium?'Save brand kit':'Use for this visit'
  $('logo').onchange=async()=>{
+  const request=++logoRequest
+  uploading=true
   try{
-   const img=await fileImage($('logo'));if(!img)return
+   const img=await fileImage($('logo'));if(!img||request!==logoRequest)return
    const c=document.createElement('canvas'),g=c.getContext('2d')
    c.width=c.height=160;g.fillStyle='white';g.fillRect(0,0,160,160)
    const scale=160/Math.max(img.width,img.height),w=img.width*scale,h=img.height*scale
    g.drawImage(img,(160-w)/2,(160-h)/2,w,h)
    const src=c.toDataURL('image/jpeg',.74)
    if(src.length>24000)throw Error('Try a smaller logo.')
-   thumb(logo=src)
-  }catch(e){say(e.message)}
+   thumb(logo=src);changed()
+  }catch(e){if(request===logoRequest)say(e.message)}
+  finally{if(request===logoRequest)uploading=false}
  }
- $('clearLogo').onclick=()=>{logo='';$('logo').value='';thumb(state.portrait)}
+ $('clearLogo').onclick=()=>{logoRequest++;uploading=false;logo='';$('logo').value='';thumb(state.portrait);changed()}
  form.onsubmit=async e=>{
   e.preventDefault()
+  if(uploading)return say('Your logo is still loading. Try again in a moment.')
+  if($('saveKit').disabled)return
   const next={...Object.fromEntries(new FormData(form)),logo}
   if(!next.name.trim()||next.link&&!/^https:\/\//i.test(next.link))return say('Add a name and use HTTPS for your website.')
   $('saveKit').disabled=true
+  form.inert=true
   try{
-   await save(next);kit=next;$('welcome').textContent='My Brand  /  '+kit.name;avatar=await image(logo||state.portrait)
+   const oldHeadline=clip(kit.bio||'Meet '+kit.name,55)
+   await save(next)
+   kit=next
+   $('kitState').textContent=''
+   $('welcome').textContent='My Brand  /  '+kit.name
+   avatar=await image(kit.logo||state.portrait)
+   if($('headline').value===oldHeadline)$('headline').value=clip(kit.bio||'Meet '+kit.name,55)
    $('accent').value=kit.color
    if(!upload)reset();else render()
+   refreshTiles()
    show('create')
-  }catch(e){say(e.message)}finally{$('saveKit').disabled=false}
+  }catch(e){say(e.message)}finally{form.inert=false;$('saveKit').disabled=false}
  }
  for(const id of ['erase','forget']){
   $(id).hidden=!state.hasSaved
@@ -301,6 +360,11 @@ async function boot(){
    $('loading').querySelector('p').textContent='Turn your transcript into clip ideas and editable captions. Your source stays in this tab.'
    $('login').textContent='Sign in to find moments'
   }
+  if(currentTab()==='brand'){
+   $('loading').querySelector('h1').textContent='Brand kit'
+   $('loading').querySelector('p').textContent='Choose a color, typeface and logo. See how they look on a post before saving.'
+   $('login').textContent='Sign in to try it'
+  }
   $('login').onclick=login;return
  }
  state=await call()
@@ -333,11 +397,11 @@ async function boot(){
  check()
  for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>show(b.dataset.go)
  if(state.premium)planner()
- brandTools();editor();creator();quota()
+ brandTools(tiles);editor();creator();quota()
  const gallery=document.createElement('div')
  gallery.className='tf-gallery';gallery.setAttribute('aria-label','Personalized templates')
  $('today').before(gallery)
- const choices=[
+ const choices=()=>[
   ['Spotlight',0,kit.bio||me?.headline||'Meet '+kit.name,'Electric','View my profile'],
   ['Contact card',1,me?.headline||me?.skills?.join(' · ')||kit.projects||kit.name,'Paper','Connect with '+kit.name],
   ['Podcast',4,'In conversation with '+kit.name,'After dark','Join the conversation'],
@@ -353,7 +417,7 @@ async function boot(){
  gallery.after(detail)
  function tiles(){
   gallery.replaceChildren();more.replaceChildren()
-  choices.forEach(([label,index,text,look,cta],i)=>{
+  choices().forEach(([label,index,text,look,cta],i)=>{
    const b=document.createElement('button'),thumb=document.createElement('canvas')
    thumb.setAttribute('aria-hidden','true');b.type='button'
    if(!state.premium&&!['Electric','Paper'].includes(look))look=i%2?'Paper':'Electric'

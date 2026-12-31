@@ -94,3 +94,21 @@ body:has(dialog.av-modal[open]){overflow:hidden}
   #swap-widget .av-swap-card{padding-inline:8px}
   #swap-widget .av-wallet-btn{font-size:12px;padding-inline:9px}
 }
+
+/* Keep the provider visible when the embedded form loads or fails. */
+.av-sheet .av-head h2 small {
+  display: block;
+  margin-top: 1px;
+  font: 600 12px/1.3 Inter,system-ui,sans-serif;
+  letter-spacing: normal;
+  color: var(--swap-muted);
+}
+.av-sheet .av-head :is(.av-risk,.av-exit), .av-help :is(summary,button) { min-height: 44px; }
+.av-sheet .av-help summary { font-size: 13px; padding: 12px 0; box-sizing: border-box; }
+.av-sheet .av-help :is(code,p) { color: var(--swap-ink); font-size: 13px; line-height: 1.5; margin: 0 0 10px; }
+.av-sheet .av-help code { background: var(--swap-fill); padding: 9px; border-radius: 8px; }
+
+.av-sheet .av-quote-note {
+  margin:0;padding:8px 12px 0;color:var(--swap-muted);font-size:13px;line-height:1.45;
+}
+.av-sheet .av-quote-note:has(+ #swap-widget[hidden]) {display:none}

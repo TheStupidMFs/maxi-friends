@@ -694,12 +694,13 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     const label=escapeHtml(String(asset.symbol).slice(0,24))
     const title=(pair.input===usdcMint?'USDC':'SOL')+' / '+label
     panel.innerHTML=`<div class="av-head">
-      <h2><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-5-5m5 13H4l5 5"/></svg>Swap</h2>
+      <h2><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-5-5m5 13H4l5 5"/></svg><span>Swap<small>AquaVaults</small></span></h2>
       <button class="av-risk" type="button" aria-haspopup="dialog" data-check-token="${mint}">Rug check</button>
       <button class="av-exit" type="button" aria-label="Close swap"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
     </div>
     <div class="av-pending" role="status"><div class="av-skeleton" aria-hidden="true"></div>Loading ${title}…</div>
-    <div id="swap-widget" inert hidden></div>
+    <p class="av-quote-note" id="av-quote-note">Estimates require a connected wallet.</p>
+    <div id="swap-widget" aria-describedby="av-quote-note" inert hidden></div>
     <div class="av-failure" hidden>
       <strong>${title}</strong><p role="status"></p>
       <details class="av-verification" hidden><summary>Verification details</summary><div></div></details>
@@ -707,7 +708,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       <a class="av-handoff" href="${escapeHtml(pair.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open pair on AquaVaults <i class="mi mi-external" aria-hidden="true"></i></a>
     </div>
     <div class="av-credit"><details class="av-help"><summary>Chart mint &amp; link</summary>
-      <div><code>${escapeHtml(mint)}</code><button type="button">Copy mint</button>
+      <div><p>Check the receive token, fees and slippage against your quote before signing.</p><code>${escapeHtml(mint)}</code><button type="button">Copy mint</button>
       <button type="button">Copy chart link</button><output aria-live="polite"></output></div></details></div>`
     host.append(panel)
     const root=panel.querySelector('#swap-widget'),status=panel.querySelector('.av-pending')
@@ -945,7 +946,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       heading.insertAdjacentHTML('afterend','<p class="empty-copy">Ticker discussion can include different tokens with the same symbol. Check the contract.</p>')
     }
     const stats=[['Market cap',money(asset.marketCapUsd,true)],['24h volume',money(asset.volume24hUsd,true)],['7 days',percent(asset.change7d)],[asset.chainId?'Pool liquidity':'Liquidity',money(asset.liquidityUsd,true)]].filter(x=>x[1]!=='—')
-    if(stats.length)$('#asset-detail .asset-detail-header').insertAdjacentHTML('afterend',
+    if(stats.length)$('#asset-detail .premium-chart-panel').insertAdjacentHTML('afterend',
       '<div class="desk-stats">'+stats.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>')
     if(community){
       const news=document.createElement('section')
@@ -990,7 +991,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     node.hidden = false
     const posts = community?.posts || []
     const live = community?.live || []
-    node.innerHTML = `<header class="asset-detail-header"><div><a href="/markets/" class="back-markets">Markets</a><div class="asset-title">${logo(asset)}<div><h1>${escapeHtml(asset.name)}</h1><p>$${escapeHtml(asset.symbol)}${finite(asset.rank) ? ` · Rank #${asset.rank}` : ''}</p></div></div></div><div class="asset-price"><b>${money(asset.priceUsd)}</b><span class="${direction(asset.change24h)}">${percent(asset.change24h)} · 24h</span></div></header><div class="asset-detail-grid"><div><section class="asset-panel premium-chart-panel"><div class="chart-heading"><div><h2>Price history</h2></div><div class="chart-ranges" role="group" aria-label="Chart timeframe">${['1d','7d','30d','1y'].map((range) => `<button type="button" data-chart-range="${range}" class="${range === state.activeRange ? 'active' : ''}">${range.toUpperCase()}</button>`).join('')}</div></div><div id="history-chart" class="history-chart" aria-live="polite"><div class="chart-loading">Loading ${state.activeRange.toUpperCase()} market history…</div></div></section><section class="asset-panel conversation"><span class="asset-eyebrow">MARKET CONVERSATION</span><h2>Maxis talking about $${escapeHtml(asset.symbol)}</h2>${posts.length ? posts.map((post) => `<article tabindex="-1" id="talk-${Number(post.id)}">${post.avatarUrl ? `<a href="${post.employeeId ? `/people/${Number(post.employeeId)}` : '/search'}"><img src="${escapeHtml(post.avatarUrl)}" alt="${escapeHtml(post.author)} profile"></a>` : '<span class="asset-mark">MF</span>'}<div><a href="${post.employeeId ? `/people/${Number(post.employeeId)}` : '/search'}"><b>${escapeHtml(post.author)}</b></a><time>${formatDate(post.createdAt)}</time><p>${linkTags(post.body)}</p><a href="/?post=${Number(post.id)}">Open on Floor</a></div></article>`).join('') : `<p class="empty-copy">No Maxis are talking about this asset yet. Start the conversation on the Floor with $${escapeHtml(asset.symbol)}.</p>`}</section></div><aside class="detail-side"><section class="asset-panel"><button type="button" class="watch-large ${state.watchlist.has(assetKey(asset)) ? 'active' : ''}" data-watch-large data-watch="${escapeHtml(assetKey(asset))}">${state.watchlist.has(assetKey(asset)) ? 'WATCHING' : 'ADD TO WATCHLIST'}</button><p class="empty-copy">Private by default. Maxi Friends never publishes your watchlist automatically.</p></section><section class="asset-panel"><span class="asset-eyebrow">MEET THE MAXIS</span><h2>${Number(community?.watchCount || 0)} watching</h2><div class="people-here"></div></section><section class="asset-panel"><span class="asset-eyebrow">LIVE MARKET CREATORS</span><h2>${live.length ? `${live.length} live now` : 'No one is live.'}</h2>${live.length ? live.map((channel) => `<a class="mover-row" href="/live/?channel=${encodeURIComponent(channel.uid)}"><b>${escapeHtml(channel.displayName)}<span> · ${escapeHtml(channel.title || channel.category)}</span></b><strong class="down">LIVE</strong></a>`).join('') : '<p class="empty-copy">No one is live on this market right now.</p>'}</section><section class="asset-panel"><span class="asset-eyebrow">DATA SOURCE</span><p class="empty-copy">${escapeHtml(asset.source || state.assetsSource || 'Market provider')} · ${relative(asset.updatedAt || state.assetsUpdatedAt)}. Values may be delayed.</p></section></aside></div>`
+    node.innerHTML = `<header class="asset-detail-header"><div><a href="/markets/" class="back-markets">Markets</a><div class="asset-title">${logo(asset)}<div><h1>${escapeHtml(asset.name)}</h1><p>$${escapeHtml(asset.symbol)}${finite(asset.rank) ? ` · Rank #${asset.rank}` : ''}</p></div></div></div><div class="asset-price"><b>${money(asset.priceUsd)}</b><span class="${direction(asset.change24h)}">${percent(asset.change24h)} · 24h</span></div></header><div class="asset-detail-grid"><div><section class="asset-panel premium-chart-panel"><div class="chart-heading"><div><h2>Price history</h2></div><div class="chart-ranges" role="group" aria-label="Chart timeframe">${['1d','7d','30d','1y'].map((range) => `<button type="button" data-chart-range="${range}" aria-pressed="${range === state.activeRange}" class="${range === state.activeRange ? 'active' : ''}">${range.toUpperCase()}</button>`).join('')}</div></div><div id="history-chart" class="history-chart" aria-live="polite"><div class="chart-loading">Loading ${state.activeRange.toUpperCase()} market history…</div></div></section><section class="asset-panel conversation"><span class="asset-eyebrow">MARKET CONVERSATION</span><h2>Maxis talking about $${escapeHtml(asset.symbol)}</h2>${posts.length ? posts.map((post) => `<article tabindex="-1" id="talk-${Number(post.id)}">${post.avatarUrl ? `<a href="${post.employeeId ? `/people/${Number(post.employeeId)}` : '/search'}"><img src="${escapeHtml(post.avatarUrl)}" alt="${escapeHtml(post.author)} profile"></a>` : '<span class="asset-mark">MF</span>'}<div><a href="${post.employeeId ? `/people/${Number(post.employeeId)}` : '/search'}"><b>${escapeHtml(post.author)}</b></a><time>${formatDate(post.createdAt)}</time><p>${linkTags(post.body)}</p><a href="/?post=${Number(post.id)}">Open on Floor</a></div></article>`).join('') : `<p class="empty-copy">No Maxis are talking about this asset yet. Start the conversation on the Floor with $${escapeHtml(asset.symbol)}.</p>`}</section></div><aside class="detail-side"><section class="asset-panel"><button type="button" class="watch-large ${state.watchlist.has(assetKey(asset)) ? 'active' : ''}" data-watch-large data-watch="${escapeHtml(assetKey(asset))}">${state.watchlist.has(assetKey(asset)) ? 'WATCHING' : 'ADD TO WATCHLIST'}</button><p class="empty-copy">Private by default. Maxi Friends never publishes your watchlist automatically.</p></section><section class="asset-panel"><span class="asset-eyebrow">MEET THE MAXIS</span><h2>${Number(community?.watchCount || 0)} watching</h2><div class="people-here"></div></section><section class="asset-panel"><span class="asset-eyebrow">LIVE MARKET CREATORS</span><h2>${live.length ? `${live.length} live now` : 'No one is live.'}</h2>${live.length ? live.map((channel) => `<a class="mover-row" href="/live/?channel=${encodeURIComponent(channel.uid)}"><b>${escapeHtml(channel.displayName)}<span> · ${escapeHtml(channel.title || channel.category)}</span></b><strong class="down">LIVE</strong></a>`).join('') : '<p class="empty-copy">No one is live on this market right now.</p>'}</section><section class="asset-panel"><span class="asset-eyebrow">DATA SOURCE</span><p class="empty-copy">${escapeHtml(asset.source || state.assetsSource || 'Market provider')} · ${relative(asset.updatedAt || state.assetsUpdatedAt)}. Values may be delayed.</p></section></aside></div>`
     if(asset.historyOnly){
       node.querySelector('.asset-price').textContent='Live quote unavailable'
       node.querySelector('.detail-side > section:last-child p').textContent='History is shown separately with its source and timestamp.'
@@ -1036,7 +1037,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       const entry=document.createElement('section')
       entry.className='asset-panel community-entry'
       entry.innerHTML=`<a href="${target}"><b>$${escapeHtml(asset.symbol)} community</b><span>Visit page</span></a><a class="claim-entry" href="${target}&amp;claim=1">Claim community</a>`
-      node.querySelector('.asset-detail-header').after(entry)
+      node.querySelector('.conversation').before(entry)
       if(community)MF.api('/token/community/profile?asset='+encodeURIComponent(assetKey(asset))).then(d=>{
         if(!entry.isConnected)return
         const link=entry.lastElementChild
@@ -1095,7 +1096,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     const mode=candles?'Candles':'Line'
     node.innerHTML=`<div class="mf-mode"><span>${caption}${data.partial?' · Gaps or partial coverage':''}</span>
       ${data.hasCandles?`<div role="group" aria-label="Chart style"><button data-mode="line" aria-pressed="${!candles}">Line</button><button data-mode="candles" aria-pressed="${candles}">Candles</button></div>`:''}</div>
-      <div class="chart-summary"><strong class="${direction(stats.changePercent)}">${percent(stats.changePercent)}</strong><span>${data.partial?'Available history':escapeHtml(data.range.toUpperCase())} change</span><small>${data.stale?"Delayed · ":""}${relative(data.updatedAt)} · ${escapeHtml(data.source)}</small></div>
+      <div class="chart-summary"><strong class="${direction(stats.changePercent)}">${percent(stats.changePercent)}</strong><span>${data.partial?'Available history':escapeHtml(data.range.toUpperCase())} change</span><small>${data.stale?'<mark class="delayed-quote">Delayed</mark> ':''}${relative(data.updatedAt)} · ${escapeHtml(data.source)}</small></div>
       <svg class="asset-chart premium-chart" viewBox="0 0 760 260" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(data.asset.name)} ${escapeHtml(data.range)} price history · ${mode}"><defs><linearGradient id="market-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1539d1" stop-opacity=".18"/><stop offset="1" stop-color="#1539d1" stop-opacity="0"/></linearGradient></defs>${mark}</svg>
       <div class="history-stats"><div><span>${data.hasCandles?'OPEN':'FIRST SAMPLE'}</span><b>${money(stats.openUsd)}</b></div><div><span>${data.hasCandles?'HIGH':'SAMPLED HIGH'}</span><b>${money(stats.highUsd)}</b></div><div><span>${data.hasCandles?'LOW':'SAMPLED LOW'}</span><b>${money(stats.lowUsd)}</b></div><div><span>LAST SAMPLE</span><b>${money(stats.currentUsd)}</b></div></div>`
     node.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
@@ -1113,7 +1114,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     node.querySelector('svg').after(dates)
     chartControls(node,data)
     const request=state.chartRequest
-    marketModule('spot-chart.js?v=night1').then(({mountSpot})=>{
+    marketModule('spot-chart.js?v=read2').then(({mountSpot})=>{
       if(!dates.isConnected||request!==state.chartRequest)return
       plot=mountSpot(node,data,state,assetKey(state.activeAsset))
     }).catch(()=>{}) // The accessible SVG remains usable if the chart module fails.
@@ -1190,7 +1191,11 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     const request=state.chartRequest=Symbol()
     plot?.destroy();plot=null;chartPending=true
     state.activeRange = range
-    document.querySelectorAll('[data-chart-range]').forEach((button) => button.classList.toggle('active', button.dataset.chartRange === range))
+    document.querySelectorAll('[data-chart-range]').forEach(button=>{
+      const selected=button.dataset.chartRange===range
+      button.classList.toggle('active', selected)
+      button.setAttribute('aria-pressed',String(selected))
+    })
     const key=historyKey(asset,range)
     const node = $('#history-chart')
     const previous=state.history.get(key)

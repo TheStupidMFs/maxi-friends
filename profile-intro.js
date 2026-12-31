@@ -39,23 +39,37 @@ const art=`<svg class="ps-pixel" aria-hidden="true" viewBox="0 0 44 32" shape-re
  <path fill="#fff" d="M3 0h1v2h2v1H4v2H3V3H1V2h2zM41 22h1v2h2v1h-2v2h-1v-2h-2v-1h2z"/>
 </svg>`
 
-function writeIntro({page,dialog,owner,valid,who,suggestion,card}){
+function writeIntro({page,dialog,owner,valid,who,suggestion,card,draft,podcast=false}){
  const {api,token}=window.MF
  if(!valid()||!token())return
- const el=dialog(page,'Introduce yourself',`<form class="ps-form ps-intro-form">
+ const el=dialog(page,podcast?'Podcast invitation':'Introduce yourself',`<form class="ps-form ps-intro-form">
   <p class="ps-recipient"></p>
   <label>Subject<input name="title" required maxlength="80"></label>
   <label>Introduction<textarea name="description" required rows="4" maxlength="350"></textarea></label>
-  <p>This goes to their Network requests. Chat opens if they accept. Both profiles must be public.</p>
+  <p>Chat opens if they accept your request. Both profiles must be public. Your draft stays here until you leave this profile.</p>
   <output role="alert"></output>
   <button type="submit">Send introduction</button>
+  <button type="button" class="ps-discard" style="color:inherit;min-height:44px;width:100%" hidden>Discard draft</button>
  </form>`)
  const form=el.querySelector('form'),{title,description}=form.elements
  const submit=form.querySelector('button'),status=form.querySelector('output')
  form.querySelector('.ps-recipient').textContent='To '+who
- title.value=suggestion.title
- description.value=suggestion.description
+ const discard=form.querySelector('.ps-discard')
+ const saved=draft.value
+ title.value=podcast&&!saved?.customTitle?'Podcast invitation':saved?.title??suggestion.title
+ description.value=saved?.description??suggestion.description
+ discard.hidden=!saved
  const active=()=>valid()&&el.open&&el.isConnected
+ form.oninput=()=>{
+  if(!active()||submit.disabled)return
+  draft.value={title:title.value,description:description.value,customTitle:title.value!==suggestion.title}
+  discard.hidden=false
+ }
+ discard.onclick=()=>{
+  if(!active()||submit.disabled||!confirm('Discard this unsent introduction?'))return
+  draft.value=null
+  el.close()
+ }
  form.onsubmit=async event=>{
   event.preventDefault()
   if(!active()||submit.disabled)return
@@ -67,6 +81,7 @@ function writeIntro({page,dialog,owner,valid,who,suggestion,card}){
   try{
    await api('/district/pitch',body)
    if(!valid())return
+   draft.value=null
    card.innerHTML='<div role="status"><strong>Introduction sent</strong><p>You can chat if they accept.</p></div><a href="/district/#projects">View requests</a>'
    if(active()){el.close();card.querySelector('a').focus({preventScroll:true})}
   }catch(err){
@@ -95,24 +110,37 @@ export function addIntroductions({page,details,dialog,data,valid,services}){
    <button type="button" class="ps-next"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>Try another</button>
   </div>`
  details.after(card)
+ // Scoped to this profile mount and its authenticated session. Never copy
+ // free text to storage or a URL. Both forms submit the same collaboration.
+ const draft={value:null}
  let index=0
  const show=()=>{card.querySelector('p').textContent=options[index].description}
- const edit=()=>{
+ const edit=(podcast=false)=>{
   if(!valid())return
   if(!token()){
    // Carry only the preset key through sign-in. Never put message text in a URL.
    sessionStorage.setItem('maxi.auth.return',location.pathname+location.search+'#intro-'+options[index].key)
    return login()
   }
-  writeIntro({page,dialog,owner,valid,who,suggestion:options[index],card})
+  writeIntro({page,dialog,owner,valid,who,suggestion:options[index],card,draft,podcast})
  }
- card.querySelector('.ps-next').onclick=()=>{index=(index+1)%options.length;show()}
- card.querySelector('.ps-write').onclick=edit
+ card.querySelector('.ps-next').onclick=()=>{
+  if(draft.value&&!confirm('Replace your unsent introduction with another suggestion?'))return
+  draft.value=null
+  index=(index+1)%options.length
+  show()
+ }
+ card.querySelector('.ps-write').onclick=()=>edit()
+ page.querySelector('.ps-shortcuts a[href*="purpose=podcast"]')?.addEventListener('click',event=>{
+  if(!draft.value||!valid()||!token()||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+  event.preventDefault()
+  edit(true)
+ })
  const resume=options.findIndex(item=>location.hash==='#intro-'+item.key)
  if(token()&&resume>=0){
   index=resume
   history.replaceState(history.state,'',location.pathname+location.search)
-  requestAnimationFrame(edit)
+  requestAnimationFrame(()=>edit())
  }
  show()
 }

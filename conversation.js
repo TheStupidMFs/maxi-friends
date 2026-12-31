@@ -221,9 +221,18 @@ export function Conversation({React,post,icons,close,profile,avatar,people,Menti
     ['bookmark','Save','bookmarked'],
     ['share','Share']
   ]
+  function signInForThread(){
+    close()
+    // Use an internal numeric post URL even when opened from a profile.
+    // Returning restores the thread, never the attempted action.
+    if(!token() && Number.isSafeInteger(post.id) && post.id>0){
+      try{sessionStorage.setItem('maxi.auth.return','/?post='+post.id+'&thread=1')}catch{}
+    }
+    login()
+  }
   async function engage([type,label,flag,counter]) {
     if (type==='share') return shareFloorPost(post,setNotice)
-    if (!session || session!==token()) {close();login();return}
+    if (!session || session!==token()) return signInForThread()
     if (acting) return
     setActing(type)
     setNotice('')
@@ -308,5 +317,5 @@ export function Conversation({React,post,icons,close,profile,avatar,people,Menti
         h('div',{className:'ft-entry'},field,
           h('button',{className:'ft-send','aria-label':'Send reply',disabled:busy||!draft.text.trim()||left<0,onClick:send},busy?'Posting…':'Reply')),
         h('div',{className:'ft-status',role:'status'},status,left<100&&h('span',null,left+' left')))
-        : h('button',{className:'ft-login',onClick:()=>{close();login()}},'Sign in to reply')))
+        : h('button',{className:'ft-login',onClick:signInForThread},'Sign in to reply')))
 }

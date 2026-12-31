@@ -1,4 +1,4 @@
-import {Conversation,shareFloorPost,showFloorNote,viewPhoto} from './conversation.js?v=credit2'
+import {Conversation,shareFloorPost,showFloorNote,viewPhoto} from './conversation.js?v=ux2'
 import {floorContent} from './floor-content.js'
 import {clipAttachment} from './live/share.js'
 

@@ -1,12 +1,15 @@
 <!doctype html>
 <html lang="en" data-maxi-area="studio"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<script>try{const m=localStorage.getItem('maxi.appearance.v1');document.documentElement.dataset.maxiTheme=(m==='dark'||m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch{}</script>
+<link rel="stylesheet" data-mf-palette href="/appearance.css?v=2">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>My Brand · Maxi Friends</title>
 <link rel="icon" href="/assets/maxi.svg"><link rel="stylesheet" href="studio.css?v=member5">
-<script src="/account-guard.js?v=6"></script><script defer src="/network.js?v=hello1"></script>
-<script type="module" src="app.js?v=clips1"></script><link rel="stylesheet" href="/network.css?v=hello1"><link rel="stylesheet" href="/mobile.css?v=coach1"><link rel="stylesheet" href="/wayfind.css?v=net1"><link rel="stylesheet" href="/experience.css?v=3"><script defer src="/wayfind.js?v=net1"></script><script defer src="/experience.js?v=tools2"></script><link rel="stylesheet" href="/together.css?v=4"><script defer src="/together.js?v=arcade1"></script>
+<script src="/account-guard.js?v=6"></script><script defer src="/network.js?v=ux2"></script>
+<script type="module" src="app.js?v=brand2"></script><link rel="stylesheet" href="/network.css?v=hello1"><link rel="stylesheet" href="/mobile.css?v=coach1"><link rel="stylesheet" href="/wayfind.css?v=net1"><link rel="stylesheet" href="/experience.css?v=3"><script defer src="/wayfind.js?v=night2"></script><script defer src="/experience.js?v=tools2"></script><link rel="stylesheet" href="/together.css?v=4"><script defer src="/together.js?v=ux2"></script>
 <link rel="stylesheet" href="/design/core.css?v=press1">
-<link rel="stylesheet" href="/design/creator.css?v=press2">
+<link rel="stylesheet" href="/design/creator.css?v=ux2">
 <link rel="stylesheet" href="clips.css?v=desk2">
 </head>
 <body>
@@ -89,18 +92,60 @@
   <small>Download your notes before leaving. Includes your edited hooks, captions and source excerpts.</small>
  </div>
 </section>
-<section id="brand" hidden><div class="eyebrow">Your identity</div><h1>Brand kit<span>.</span></h1>
-<form id="kit">
-<div class="pair"><label>Name<input name="name" required maxlength="48"></label><label>Audience<input name="audience" maxlength="70" placeholder="Independent creators"></label></div>
-<label>Short bio<textarea name="bio" maxlength="280" rows="3"></textarea></label>
-<div class="pair"><label>Voice<select name="voice"><option>Conversational</option><option>Direct</option><option>Playful</option></select></label><label>Typeface<select name="font"><option>Display</option><option>Classic</option><option>Mono</option></select></label></div>
-<div class="pair"><label>Brand color<input name="color" type="color"></label><label>Logo or avatar<input type="file" id="logo" accept="image/jpeg,image/png,image/webp"></label></div>
-<div class="row"><img id="logoThumb" alt="Brand mark" width="48" height="48" hidden><button type="button" id="clearLogo">Use profile photo</button></div>
-<label>Projects and collaborations<textarea name="projects" maxlength="250"></textarea></label>
-<label>Highlights<textarea name="wins" maxlength="250"></textarea></label>
-<label>Public contact<input name="contact" maxlength="120"></label><label>Website<input name="link" type="url" maxlength="250" placeholder="https://"></label>
-<small id="saveNote"></small><div class="row"><button class="primary" id="saveKit">Save brand kit</button><button type="button" id="erase">Clear saved data</button></div>
-</form></section>
+<section id="brand" hidden aria-labelledby="kitTitle">
+<div class="kit-heading"><h1 id="kitTitle">Brand kit</h1><span class="kit-status" id="kitState" role="status"></span></div>
+<div class="kit-workbench">
+  <form id="kit">
+    <h2>Look and feel</h2>
+    <div class="kit-controls">
+      <div>
+        <label for="kitAccent">Brand color</label>
+        <div class="kit-palette" role="group" aria-label="Brand color options">
+          <button type="button" data-tone="#183ec6" aria-label="Cobalt"></button>
+          <button type="button" data-tone="#006957" aria-label="Jade"></button>
+          <button type="button" data-tone="#6735ad" aria-label="Violet"></button>
+          <button type="button" data-tone="#c32441" aria-label="Cherry"></button>
+          <button type="button" data-tone="#16213c" aria-label="Midnight"></button>
+          <input id="kitAccent" name="color" type="color" aria-label="Custom brand color" title="Choose a custom color">
+        </div>
+      </div>
+      <label>Typeface<select name="font"><option>Display</option><option>Classic</option><option>Mono</option></select></label>
+    </div>
+    <label for="logo">Logo or avatar</label>
+    <div class="kit-logo">
+      <img id="logoThumb" alt="Brand mark" width="48" height="48" hidden>
+      <input type="file" id="logo" accept="image/jpeg,image/png,image/webp" aria-describedby="logoHelp">
+      <button type="button" id="clearLogo" class="plain">Use profile photo</button>
+    </div>
+    <small id="logoHelp">JPG, PNG or WebP up to 8 MB</small>
+    <h2>About you</h2>
+    <label>Name<input name="name" required maxlength="48"></label>
+    <label>Short bio<textarea name="bio" maxlength="280" rows="3" placeholder="What do you make, and who is it for?"></textarea></label>
+    <div class="pair"><label>Audience<input name="audience" maxlength="70" placeholder="Independent creators"></label><label>Voice<select name="voice"><option>Conversational</option><option>Direct</option><option>Playful</option></select></label></div>
+    <details id="kitExtra"><summary>Projects, highlights and contact</summary>
+      <label>Projects and collaborations<textarea name="projects" maxlength="250"></textarea></label>
+      <label>Highlights<textarea name="wins" maxlength="250"></textarea></label>
+      <label>Public contact<input name="contact" maxlength="120"></label><label>Website<input name="link" type="url" maxlength="250" placeholder="https://"></label>
+    </details>
+  </form>
+  <div class="kit-proof">
+    <div class="kit-sample">
+    <div class="kit-caption"><h2>Live preview</h2>
+      <div role="group" aria-label="Preview format">
+        <button type="button" data-proof="Post" aria-pressed="true">Post</button>
+        <button type="button" data-proof="Square" aria-pressed="false">Square</button>
+      </div>
+    </div>
+    <div class="kit-stage"><canvas id="kitPreview" width="1600" height="900" role="img" aria-label="Brand artwork preview"></canvas></div>
+    <div class="kit-meta"><span id="kitFormat">1600 × 900</span><span id="kitTypeface">Display</span><span id="kitColor"></span></div>
+    </div>
+    <div class="kit-end">
+    <small id="saveNote"></small>
+    <div class="row"><button form="kit" class="primary" id="saveKit" aria-describedby="saveNote">Save brand kit</button><button type="button" id="erase">Clear saved data</button></div>
+    </div>
+  </div>
+</div>
+</section>
 <section id="week" hidden><div class="eyebrow">Next seven days</div><h1>My week<span>.</span></h1><p id="suggest"></p><p><a href="/calendar#week">Plan a creator week in Calendar</a></p><div class="row"><button id="fill">Suggest a week</button><button id="saveWeek" class="primary">Save drafts</button></div><p id="policy"></p><div id="days"></div></section>
 <section id="insights" hidden><div class="eyebrow">Your Floor activity</div><h1>Insights<span>.</span></h1><div id="metrics"></div><p id="summary"></p><h2>Top conversations</h2><div id="best"></div><small>Visits and post link opens count signed-in activity only. They are estimates, not unique people. Likes and replies on up to 100 recent personal posts from the last 30 days. External platform views are unavailable.</small></section>
 <section id="press" hidden><div class="row" id="printBar"><b>Review before sharing</b><button id="print" class="primary">Print / Save PDF</button></div><article id="sheet"></article></section>

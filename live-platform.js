@@ -158,6 +158,24 @@ function viewerButtons(item,playing){
   if(item.employeeId)buttons.insertAdjacentHTML('beforeend','<button data-shake="'+Number(item.employeeId)+'"></button>')
   return buttons
 }
+// A viewer can save an upcoming show locally without becoming its host.
+async function saveShow(button,creator){
+  const session=MF.token()
+  if(!session)return MF.login()
+  button.disabled=true
+  try{
+    const [{person},{edit}]=await Promise.all([MF.api('/shift/state'),import('./daily-plans.js?v=ux2')])
+    if(!button.isConnected)return
+    if(!person?.id||session!==MF.token()||window.MFAccount?.current()===false)throw Error()
+    const starts=new Date(creator.nextShow)
+    if(+starts<=Date.now())throw Error()
+    const name=creator.displayName||'Creator'
+    edit(person.id,{starts,type:'Stream',channel:creator.uid,
+      title:('Watch '+name+(creator.title?' · '+creator.title:'')).slice(0,80)})
+  }catch{
+    if(button.isConnected)button.textContent='Couldn’t open Calendar · Retry'
+  }finally{button.disabled=false}
+}
 let spotlight=''
 // The service uses “Live” as a default category, even while a channel is offline.
 const categoryLabel=c=>!c.category||/^live$/i.test(c.category.trim())?'Community':c.category
@@ -184,6 +202,7 @@ function renderStage(){
           ${note?'<p>'+escapeHtml(note)+'</p>':''}
         </div>
         <div class="tune">
+          ${scheduled?'<button type="button" id="save-show" aria-haspopup="dialog">Add to calendar</button>':''}
           ${!requested&&ordered.length>1?'<button type="button" id="surf">Next creator</button>':''}
           <a class="standby-link" href="${requested?'/live/':creator?'#guide':'/creator-studio/'}">${live.length?'Watch live':requested?'Browse Live':creator?'Channel guide' :'Go live'}</a>
           ${!creator&&!requested?'<a href="#clips">Browse clips</a>':''}
@@ -191,6 +210,7 @@ function renderStage(){
       </div>
     </section>`
     if(creator)main.querySelector('.signal-copy').append(viewerButtons(creator,false))
+    if($('#save-show'))$('#save-show').onclick=event=>saveShow(event.currentTarget,creator)
     if($('#surf'))$('#surf').onclick=()=>{
       spotlight=ordered[(ordered.indexOf(creator)+1)%ordered.length].uid
       renderStage()

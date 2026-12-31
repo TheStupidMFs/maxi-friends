@@ -125,9 +125,7 @@ function roomLinks(){
 setInterval(()=>refreshRooms?.(),45000)
 addEventListener('focus',()=>refreshRooms?.())
 addEventListener('storage',roomLinks)
-function mount(){
- roomLinks()
- accountPanel()
+function mountNavigation(){
  for(const parent of document.querySelectorAll('.sidebar,.mx-side')){
   if(one('.tf-nav',parent))continue
   const n=make('nav','','tf-nav');n.setAttribute('aria-label','Explore Maxi Friends')
@@ -138,6 +136,24 @@ function mount(){
   const anchor=one('.primary-nav,.mx-links',parent)
   if(anchor)anchor.after(n)
  }
+}
+// The sidebar is created by the app after initial HTML. Insert the final
+// navigation in the first mutation batch, before the legacy links can paint.
+function firstNavigation(){
+ if(!one('.sidebar .primary-nav'))return
+ mountNavigation()
+ initialNav.disconnect()
+}
+const initialNav=new MutationObserver(firstNavigation)
+if(document.documentElement.dataset.maxiArea==='floor'){
+ initialNav.observe(document.body,{childList:true,subtree:true})
+ firstNavigation()
+ addEventListener('pagehide',()=>initialNav.disconnect(),{once:true})
+}
+function mount(){
+ roomLinks()
+ accountPanel()
+ mountNavigation()
  const dock=one('.mf-bottom')
  const notice=one('.mf-menu a[href="/alerts"][data-count],.mf-menu a[href="/district/#projects"][data-count]')
  const me=one('.tf-dock .tf-Account')
@@ -208,7 +224,9 @@ async function meet(bell){
  bar.append(...picks.map(c=>link(...c)),btn(picks.length?'Edit picks':'Pick shortcuts',()=>{panel.remove();welcome(bell,picks)}))
  row.before(bar)
  const session=account()
- bell.after(panel)
+ const extras=bell.querySelector('.floor-extras')
+ if(extras)extras.append(panel)
+ else bell.after(panel)
  panel.ontoggle=async()=>{
   if(!panel.open||row.children.length)return
   row.append(link('Browse Network','/district/'),link('Find a team','/communities/'))
@@ -338,9 +356,9 @@ async function missions(){
  finally{pending=false}
 }
 function init(){
- const css=make('link');css.rel='stylesheet';css.href='/daily.css?v=1';document.head.append(css)
+ const css=make('link');css.rel='stylesheet';css.href='/daily.css?v=plan3';document.head.append(css)
  accountPanel();mount();teams()
- import('/daily.js?v=plan2').then(m=>m.start()).catch(()=>{})
+ import('/daily.js?v=ux2').then(m=>m.start()).catch(()=>{})
  if(route()==='/shift'&&account()){
   const box=make('section','Checking daily missions…','tf-box');box.id='missions'
   one('#desk .sections')?.after(box)

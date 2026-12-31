@@ -101,7 +101,7 @@
   html[data-maxi-area="podcast"] #app .pod-tabs button {
     min-height: 46px;
     border-radius: 0;
-    color: #50596b;
+    color: var(--studio-sub,#50596b);
   }
   html[data-maxi-area="podcast"] #app .pod-tabs button[aria-pressed="true"] {
     background: transparent;
@@ -469,4 +469,191 @@
     box-shadow:0 4px var(--edition-ink);
     border-top:6px solid var(--edition-gold);
   }
+}
+
+/* The same tokens govern Studio and Podcast. Keep user artwork and print media isolated. */
+@media screen {
+  html:is([data-maxi-area=studio],[data-maxi-area=podcast]) {
+    --studio-ink:var(--mf-title,#15203b);
+    --studio-sub:var(--mf-caption,#47556c);
+    --studio-base:var(--mf-surface,#fff);
+    --studio-pop:var(--mf-raised,#eef2fa);
+    --studio-rule:var(--mf-stroke,#d4d9e2);
+    --studio-link:var(--mf-action,#1746cb);
+    --studio-marker:#9e341f;
+    --studio-dot:#e23828;
+  }
+  html:is([data-maxi-area=studio],[data-maxi-area=podcast])[data-maxi-theme=dark] {
+    --studio-marker:#ff9d82;
+    --studio-dot:#ffdc50;
+  }
+  :is(html[data-maxi-area=studio],html[data-maxi-area=podcast]) body>header>strong {
+    font:850 clamp(18px,2.4vw,23px)/1.15 system-ui,sans-serif;
+    letter-spacing:-.04em;
+  }
+  html:is([data-maxi-area=studio],[data-maxi-area=podcast]) :is(#workspace,#app)
+  :is(input:not([type=checkbox],[type=radio],[type=file],[type=range]),textarea,select):not(:focus) {
+    border-color:var(--mf-field,#718199) !important;
+  }
+  html[data-maxi-area=studio] #workspace {font:500 16px/1.5 system-ui,sans-serif}
+  html[data-maxi-area=studio] #workspace :is(h1,h2) {
+    font:850 clamp(30px,4vw,44px)/1.09 system-ui,sans-serif;
+    letter-spacing:-.045em;
+  }
+  html[data-maxi-area=studio] #workspace h2 {font-size:22px}
+  html[data-maxi-area=studio] #workspace .eyebrow {color:var(--studio-marker)}
+  html[data-maxi-area=studio] #workspace h1 span {color:var(--studio-dot)}
+  html[data-maxi-area=studio] body #workspace nav[aria-label=Studio] {
+    background:var(--studio-base);
+    border-color:var(--studio-rule);
+    margin:14px 0 20px;
+    overflow:visible;
+  }
+  html[data-maxi-area=studio] body #workspace nav[aria-label=Studio]>:is(a,button) {
+    min-height:44px;
+    white-space:normal;
+    line-height:1.2;
+  }
+  html[data-maxi-area=studio] body #workspace nav[aria-label=Studio]>:not([aria-current=page]) {color:var(--studio-sub)}
+  html[data-maxi-area=studio] body #workspace nav[aria-label=Studio]>:not([aria-current=page]):hover {background:var(--studio-pop);color:var(--studio-link)}
+  html[data-maxi-area=studio] :is(#workspace,#loading) :is(a:not(.primary),.plain),
+  html[data-maxi-area=podcast] #app :is(.pod-day a:not(.tf-wrap a,#challenge a),#app > a,p a:not(#challenge a)) {color:var(--studio-link)}
+  html[data-maxi-area=studio] :is(#week,#brand,#insights,#clips,#upgrade) :is(small,p),
+  html[data-maxi-area=podcast] #app :is(.pod-day>small,#pod1>p,.line small),
+  html[data-maxi-area=podcast] #app>p {color:var(--studio-sub)}
+  html[data-maxi-area=studio] #workspace #clips :is(#clip-input,.clip-edit) {
+    background:var(--studio-base);
+    color:var(--studio-ink);
+    border-color:var(--studio-rule);
+    box-shadow:0 2px var(--studio-rule);
+  }
+  html[data-maxi-area=studio] #workspace #clips #clip-reason {color:var(--studio-link)}
+  html[data-maxi-area=studio] #workspace #metrics b {font:850 clamp(27px,3.2vw,36px)/1.25 system-ui; font-variant-numeric:tabular-nums}
+  html[data-maxi-area=studio] #workspace #metrics div {min-width:0;overflow-wrap:anywhere;box-shadow:none}
+  html[data-maxi-area=studio] #workspace #brand {max-width:none}
+  #brand .kit-heading,#brand .kit-caption,#brand .kit-meta,#brand .kit-caption div,
+  #brand .kit-palette,#brand .kit-logo {display:flex;align-items:center;gap:8px}
+  #brand .kit-heading,#brand .kit-caption {justify-content:space-between;flex-wrap:wrap}
+  #brand .kit-heading {margin:18px 0}
+  #brand .kit-heading h1 {margin:0}
+  #brand .kit-heading h1::after {
+    content:"";display:inline-block;vertical-align:.14em;width:.81em;height:.31em;
+    background:var(--edition-race);margin-left:12px;
+  }
+  #brand .kit-status {font:650 13px/1.4 system-ui;color:var(--studio-sub)}
+  #brand .kit-status:not(:empty)::before {
+    content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--studio-marker);margin-right:7px;
+  }
+  #brand .kit-workbench {
+    display:grid;
+    grid-template-columns:minmax(0,1.04fr) minmax(330px,1fr);
+    align-items:start;
+    gap:clamp(18px,3vw,42px);
+  }
+  #brand .kit-proof {grid-column:2;grid-row:1;position:sticky;top:88px;min-width:0}
+  #brand #kit {grid-column:1;grid-row:1;min-width:0;margin:0;padding:clamp(16px,2vw,24px);border-radius:18px}
+  html[data-maxi-area=studio] #workspace #brand h2 {font-size:20px;margin:0;letter-spacing:-.03em}
+  html[data-maxi-area=studio] #workspace #kit h2:nth-of-type(2) {border-top:1px solid var(--studio-rule);padding-top:20px;margin-top:20px}
+  #brand .kit-caption {margin-bottom:12px}
+  #brand .kit-end {border-top:1px solid var(--studio-rule);padding-top:16px}
+  #brand .kit-end #saveNote {font:500 14px/1.45 system-ui}
+  #brand .kit-sample {min-width:0}
+  #brand .kit-caption div {gap:3px}
+  #brand .kit-caption button {background:transparent;color:var(--studio-sub);padding:8px 12px;font:700 14px system-ui}
+  #brand .kit-caption button[aria-pressed=true] {background:var(--studio-pop);box-shadow:inset 0 0 0 1px var(--studio-rule);color:var(--studio-ink)}
+  #brand .kit-stage {
+    display:grid;
+    place-items:center;
+    border:1px solid var(--studio-rule);
+    border-radius:18px;
+    padding:clamp(12px,1.9vw,26px);
+    background:radial-gradient(#687ba64d 1px,transparent 1.2px) 0 0/10px 10px,var(--studio-pop);
+  }
+  #brand #kitPreview {
+    display:block;
+    width:100%;height:auto;
+    max-height:50vh;max-height:50svh;
+    object-fit:contain;
+    border-radius:9px;
+    cursor:auto;touch-action:auto;
+    box-shadow:none;filter:drop-shadow(0 6px 6px #03153626);
+  }
+  #brand .kit-meta {
+    color:var(--studio-sub);
+    font:650 13px/1.4 var(--edition-mono);
+    gap:18px;
+    padding:12px 2px;
+    flex-wrap:wrap;
+  }
+  #brand #kitColor {margin-left:auto;display:flex;align-items:center;gap:7px}
+  #brand #kitColor::before {content:"";display:block;width:14px;height:14px;border-radius:4px;border:1px solid var(--studio-rule);background:var(--swatch)}
+  #kit .kit-controls {display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,35%);gap:12px}
+  #kit .kit-palette {margin-top:5px;gap:0;flex-wrap:wrap}
+  #kit .kit-palette button {
+    padding:0;border:0;min-height:44px;width:44px;background:none;position:relative;
+  }
+  #kit .kit-palette button::before {
+    content:"";width:31px;height:31px;border:1px solid #ffffff66;border-radius:50%;background:var(--swatch);
+  }
+  #kit .kit-palette button[aria-pressed=true]::after {
+    content:"";position:absolute;width:5px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg);
+  }
+  #kit .kit-palette input {width:44px;min-height:44px;height:44px;margin:0 0 0 6px;padding:3px 5px;cursor:pointer}
+  #kit .kit-logo {flex-wrap:wrap;margin:6px 0;gap:10px}
+  #kit .kit-logo img {object-fit:contain;border-radius:12px;background:var(--studio-base)}
+  #kit .kit-logo input {
+    min-width:140px;flex:1;margin:0;padding:0;background:none;border:0;
+    color:var(--studio-sub);font:500 14px/1.4 system-ui;
+  }
+  #kit .kit-logo input::file-selector-button {
+    min-height:44px;cursor:pointer;border-radius:10px;border:0;padding:8px 12px;font:700 14px system-ui;
+    background:var(--studio-pop);color:var(--studio-link);margin-right:10px;
+  }
+  #kit #kitExtra {margin:16px 0;border-block:1px solid var(--studio-rule);padding-block:5px}
+  #kit #kitExtra summary {padding-block:12px;color:var(--studio-link);font-size:15px}
+  #kit #kitExtra[open] {padding-bottom:16px}
+  #brand #saveKit {background:var(--cr-gold);color:var(--cr-ink);font:800 16px system-ui;flex:1 1 180px;min-height:48px}
+  #brand #erase {color:var(--studio-marker);background:transparent}
+  #brand .kit-end .row {margin:12px 0 0}
+  html[data-maxi-area=podcast] #app>.pod-day {color:var(--studio-ink)}
+  html[data-maxi-area=podcast] #app .pod-tools nav {background:var(--studio-base);border:1px solid var(--studio-rule)}
+  html[data-maxi-area=podcast] #app .pod-tools nav a {min-height:44px}
+  html[data-maxi-area=podcast] #app .pod-tools nav a[aria-current] {background:var(--studio-pop);border-radius:8px;color:var(--studio-ink)}
+  html[data-maxi-area=podcast] #app .pod-day>.dy-row {font-size:14px;font-variant-numeric:tabular-nums}
+  html[data-maxi-area=podcast] #app .pod-tabs button {font-size:14px}
+  html[data-maxi-area=podcast] #app .pod-day>small {font-size:13px;line-height:1.45}
+  html[data-maxi-area=podcast] #app .pod-day .tf-wrap a {background:var(--studio-pop);color:var(--studio-link);min-height:44px;display:inline-flex;align-items:center}
+  html[data-maxi-area=podcast] #app .pod-day article {box-shadow:none;border-radius:12px;line-height:1.45}
+  html[data-maxi-area=podcast] #app .pod-day .pod-card>p {line-height:1.48;font-size:15px}
+  html[data-maxi-area=podcast] #app .pod-day .pod-card :is(button,a) {min-height:46px}
+  html[data-maxi-area=podcast] #app .pod-day .pod-buttons p {color:var(--cr-ink)}
+}
+@media screen and (max-width:1240px) {
+  #kit .kit-controls {grid-template-columns:1fr;gap:0}
+}
+@media screen and (max-width:800px) {
+  #brand .kit-workbench {display:flex;flex-direction:column;align-items:stretch;gap:0}
+  #brand .kit-proof {display:contents}
+  #brand .kit-sample {order:-1}
+  #kit .kit-palette button {flex:0 1 44px;min-width:34px}
+  #kit .kit-palette {flex-wrap:nowrap}
+  #brand .kit-end {margin-top:14px;border:0;padding-top:0}
+  #brand .kit-heading {margin:0 0 10px}
+  #brand .kit-caption {margin:0 0 6px}
+  html[data-maxi-area=studio] #workspace #brand .kit-caption h2 {font-size:16px}
+  #brand .kit-stage {border-radius:14px;padding:12px}
+  #brand .kit-meta {padding-block:10px 14px;font-size:12px;gap:12px}
+  html[data-maxi-area=studio] body #workspace nav[aria-label=Studio] {margin:10px 0 14px;padding:4px}
+  html[data-maxi-area=studio] body #workspace nav[aria-label=Studio]>:is(button,a) {font-size:13px;padding-inline:2px}
+  html[data-maxi-area=podcast] #app .pod-day .pod-card>p {font-size:14px}
+}
+@media screen and (max-width:360px) {
+  #kit .kit-palette button {width:36px}
+  html[data-maxi-area=podcast] #app .pod-day .pod-tabs button {font-size:12px}
+  html[data-maxi-area=studio] body #workspace nav[aria-label=Studio]>:is(button,a) {font-size:12px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #brand .kit-palette button::before {transition:transform .15s ease}
+  #brand .kit-palette button:is(:hover,:focus-visible)::before {transform:translateY(-2px)}
+  #brand .kit-caption button {transition:color .15s ease,background-color .15s ease}
 }

@@ -6,8 +6,16 @@
  */
 @layer maxiAppearance {
   :root {
-    --mf-page: #f2f5fa;
-    --mf-surface: #fff;
+    --mf-page: #f6f7fb;
+    --mf-focus: #124bd6;
+    --mf-rise: #086847;
+    --mf-fall: #ac2335;
+    --mf-warning: #824300;
+    --mf-field: #718199;
+    --mf-reading: 400 1rem/1.5 Inter, system-ui, sans-serif;
+    --mf-label: 650 .875rem/1.35 Inter, system-ui, sans-serif;
+    --mf-display: 800 clamp(1.55rem, 3.4vw, 2.2rem)/1.1 Inter, system-ui, sans-serif;
+    --mf-surface: #ffffff;
     --mf-raised: #edf1f8;
     --mf-stroke: #d6ddea;
     --mf-title: #15203b;
@@ -86,6 +94,9 @@
     html[data-maxi-theme=dark] {
       color-scheme: dark;
       --mf-page: #0b1321;
+      --mf-focus: #ffdc50;
+      --mf-field: #798eac;
+      --mf-warning: #ffd684;
       --mf-surface: #111c30;
       --mf-raised: #1e2c43;
       --mf-stroke: #34465e;
@@ -112,7 +123,7 @@
       border-color: var(--mf-stroke) !important;
     }
     html[data-maxi-theme=dark] :is(
-      .sidebar, .mx-side, .mx-top, .mx-headerbar, .topbar, .market-topbar, .live-topbar, .social-header,
+      .top-icon, .v-mobile, .sidebar, .mx-side, .mx-top, .mx-headerbar, .topbar, .market-topbar, .live-topbar, .social-header,
       body>header, .mobile-dock, .mf-bottom, .tf-dock, .mx-dock, .market-tape, .maxi-market-tape,
       .market-global, .market-quote, .market-tape-label, .market-tape-more, .market-rail-link, .mf-menu,
       .mx-drawer, .mf-pane6, .tf-panel, .tf-box, .gs-sheet, .mx-dialog, .day-form, .v6tools, .mf-menu header,
@@ -253,6 +264,22 @@
       #bucks-market details a,.notice-cta,.mx-page .mx-jump,.mx-page .mx-alertLink,#creator-shop nav button
     ) {color:var(--mf-action) !important}
     html[data-maxi-theme=dark] :is(#creator-shop nav [aria-pressed=true],#net-tabs a[aria-current],#membership .hello h1 span) {color:var(--mf-yellow) !important}
+    /* The two calendar shortcuts keep a light icon tile even at night. */
+    html[data-maxi-theme=dark] .mx-calendar .mx-plan-actions .mx-btn > span:first-child {
+      background:#a5e7d4; color:#11213b !important;
+    }
+    html[data-maxi-theme=dark] .mx-calendar .mx-plan-actions .mx-btn:nth-child(2) > span:first-child {background:#ffe07e}
+    /* Selection must stay readable throughout a staff tab change. */
+    html[data-maxi-theme] .mx-tabs[aria-label="Manager section"] button {transition-property:transform !important}
+    /* Account-specific controls appear asynchronously, after the guest shell. */
+    html[data-maxi-theme=dark] :is(#membership #status button,#membership #perk .member-next,
+      #bucks-market #receipts #refresh,#bucks-market #feedback a) {color:var(--mf-action) !important}
+    html[data-maxi-theme=dark] #bucks-market #feedback:not(:empty) {color:var(--mf-title) !important}
+    html[data-maxi-theme=dark] #bucks-market .gift-row small {color:var(--mf-caption) !important}
+    html[data-maxi-theme=dark] #bucks-market .gift-row .incoming {color:var(--mf-rise) !important}
+    html[data-maxi-theme] .mx-dialog .mx-btn.mx-danger:disabled {
+      opacity:1 !important;color:#87382b !important;background:#f0d6d0 !important;cursor:not-allowed;
+    }
     html[data-maxi-theme=dark] :is(#bucks-market .purse,#compare-plans article,.standby.loading span) {color:var(--mf-on-yellow) !important}
     html[data-maxi-theme=dark]:is([data-maxi-area=studio],[data-maxi-area=podcast]) main :is(
       .editor,form,article:not(.pod-card),#days details,#metrics div,#best p
@@ -260,8 +287,40 @@
       background:var(--mf-surface) !important;color:var(--mf-title) !important;border-color:var(--mf-stroke) !important;
     }
     html[data-maxi-theme=dark]:is([data-maxi-area=studio],[data-maxi-area=podcast]) main :is(
-      .editor p,.editor small,.layout p,.layout small,article>p,article>small,#workspace>nav button,.pod-tabs button
+      .editor p,.editor small,.layout p,.layout small,article>p,article>small
     ):not(.hero *,.pod-card *,.console *,.warn,[data-print] *) {color:var(--mf-caption) !important}
+    /* Foregrounds on the social app and standalone header share a theme.
+       Keep the full-color illustrated panels independent of the page. */
+    html[data-maxi-theme=dark] :is(.mx-dialog>header,.day-form>form,.mf-pane6>header,
+      .mf-menu>form, .topbar .top-icon,.mx-top .v-mobile, .topbar .search,
+      .sidebar .profile-chip) {
+      background:var(--mf-surface) !important;
+      color:var(--mf-title) !important;
+      border-color:var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] :is(.mx-top .v-mobile, .topbar .top-icon, .topbar .search, .mx-punches span,
+      .day-form .dy-types, .mx-page .mx-icon, .mx-calendar .mx-days .mx-btn) {
+      background:var(--mf-raised) !important;
+      color:var(--mf-title) !important;
+    }
+    html[data-maxi-theme=dark] :is(.topbar .search input,.mx-top .mx-search input) {
+      background:transparent !important;
+    }
+    html[data-maxi-theme=dark] :is(.market-live-dot, .sidebar-account .signout, .post-meta span,
+      .day-form .dy-note, .mf-pane6 p, .roof-activity section>p, .dy-row a span,
+      .mx-dialog .mx-note,.mx-punches span,.mx-empty .mx-note, .sidebar-account small) {
+      color:var(--mf-caption) !important;
+    }
+    html[data-maxi-theme=dark] :is(.dy-today .dy-row a b,.mx-dialog>header b,.state-card strong,
+      .mf-bottom .mf-item span, .mx-dialog>section>h2,.mx-dialog>section>h3) {color:var(--mf-title) !important}
+    html[data-maxi-theme=dark] :is(.mf-pane6 #v6browse, .mf-pane6 a, .mx-page .mx-btn:not(.mx-week-launch,.mx-yellow,.mx-danger,.mx-tabs *,.mx-days *,[aria-pressed=true]),.dy-today .dy-row a) {color:var(--mf-action) !important}
+    html[data-maxi-theme=dark] :is(.day-form [role=alert],.day-form #planDelete) {color:var(--mf-fall) !important;background:var(--mf-raised) !important}
+    html[data-maxi-theme=dark] :is(.mx-days .mx-btn[aria-pressed=true],.mx-days .mx-today,.mx-punches .today,.mf-bottom .mf-item.selected) {
+      color:var(--mf-on-yellow) !important;background:var(--mf-yellow) !important;
+    }
+    html[data-maxi-theme=dark] .mf-bottom .mf-item.selected span {color:inherit !important}
+    html[data-maxi-theme=dark] :is(.mx-dialog .lf-row strong){color:var(--mf-title) !important}
+    html[data-maxi-theme=dark] .tf-Create svg {color:var(--mf-on-yellow) !important}
     /* Markets and token details. */
     html[data-maxi-theme=dark] :is(.markets-shell,.hub) {--mk-line:var(--mf-stroke) !important}
     html[data-maxi-theme=dark] :is(.markets-hero,#research,.market-footer,.market-layout,.asset-detail-grid,.market-desk,.cp,.cp-main) {
@@ -368,3 +427,233 @@
     html[data-maxi-theme=dark] :is(.rc-row summary>span,.rc-row>div,.rc-shell .rc-note,.rc-shell .rc-foot) {color:var(--mf-caption) !important}
   }
 }
+
+/* Accessible interactive states shared by the three website shells.
+   Keep high-priority legacy fixes in the existing cascade layer. */
+@layer maxiAppearance {
+  @media screen {
+    html[data-maxi-theme] :focus-visible {
+      outline:3px solid var(--mf-focus) !important;
+      outline-offset:3px !important;
+    }
+    html[data-maxi-theme] :is(input,textarea):not(.av-sheet *,#swap-widget *,[data-av-id] *)::placeholder {
+      color:var(--mf-caption) !important; opacity:1;
+    }
+    html[data-maxi-theme] :is(.top-alert-badge,.nav-alert-badge) {
+      color:white !important; background:#bf2231 !important;
+      font-variant-numeric:tabular-nums;
+    }
+    html[data-maxi-theme] .scene-copy p {color:#625e58 !important}
+    html[data-maxi-theme] .standby>span:first-child {color:#126051 !important}
+    html[data-maxi-theme=light] .studio-gate>section>span {color:#bd2619 !important}
+    html[data-maxi-area=drive] #save:disabled {background:#566580;opacity:1;color:white}
+    html[data-maxi-area=coffee] :is(.size,.origin) span {color:currentColor}
+    html[data-maxi-theme] :is(.mx-top .mx-search,.topbar .global-search,.topbar .search,.topbar .global-search .v-open) {border-radius:26px !important}
+    html[data-maxi-theme] :is(.mx-top,.topbar) :is(.mx-search,.search):focus-within {box-shadow:0 0 0 2px var(--mf-focus) !important}
+    html[data-maxi-theme] :is(.mx-search,.global-search) input:focus-visible {outline:none !important}
+    html[data-maxi-theme] :is(.market-quote,.mx-stat,.mx-days,.dy-wallet b) {font-variant-numeric:tabular-nums}
+    html[data-maxi-theme] :is(.tf-item,.mx-link,.mf-theme-row,.mf-theme-quick) {transition:color 150ms,background-color 150ms}
+    html[data-maxi-theme=dark] ::selection {background:#ffdc50;color:#13213b}
+    html[data-maxi-theme=dark] :is(input,textarea,select):focus-visible {outline-color:var(--mf-focus) !important}
+    html[data-maxi-theme=dark] :is(input,textarea):autofill {
+      -webkit-text-fill-color:var(--mf-title);
+      box-shadow:inset 0 0 0 40px var(--mf-raised);
+    }
+    html[data-maxi-theme=dark] :is(.mf-pane6,.day-form,.mx-dialog,.v6tools,.mx-top,.topbar,.mf-menu) :is(input,select,textarea) {
+      caret-color:var(--mf-title); border-color:var(--mf-field) !important;
+    }
+    html[data-maxi-theme=dark] :is(.mx-top,.topbar,.mx-side,.sidebar) :is(.mx-back,.mx-fold,.top-icon,.v-mobile):hover {
+      background:#304361 !important;color:#fff !important;
+    }
+    html[data-maxi-theme=dark] :is(.tf-item,.mx-link)[aria-current=page] span {color:var(--mf-yellow) !important}
+    html[data-maxi-theme=dark] .topbar .top-icon svg {color:var(--mf-title) !important}
+    html[data-maxi-theme=dark] .tf-nav .tf-Calendar:not([aria-current]) svg {color:var(--mf-fall) !important}
+    html[data-maxi-theme=dark] :is(.mx-dialog,.day-form) {box-shadow:0 16px 70px #02071470}
+    html[data-maxi-theme=dark] :is(.mx-dialog>header,.mx-dialog>section,.mf-menu .tf-links details) {border-color:var(--mf-stroke) !important}
+    html[data-maxi-theme=dark] :is(.dy-row a span,.day-form .dy-note,.mx-dialog>section>p,.roof-list,.roof-empty-status,.mf-pane6 p) {color:var(--mf-caption) !important}
+    html[data-maxi-theme=dark] :is(.day-form .dy-switch,.dy-row button:not(.dy-primary)) {color:var(--mf-on-yellow) !important}
+    html[data-maxi-theme=dark] .mx-dialog .roof-list a {color:var(--mf-title) !important;background:var(--mf-raised) !important}
+    html[data-maxi-theme=dark] :is(.mx-dialog .roof-list a:hover,.mx-dialog .roof-list a:focus-visible) {background:#304561 !important}
+    html[data-maxi-theme=dark] .mx-dialog .lf-row {background:var(--mf-raised) !important;color:var(--mf-title) !important}
+    html[data-maxi-theme=dark] .mx-dialog .lf-row :is(small,span) {color:var(--mf-caption) !important}
+    html[data-maxi-theme=dark] :is(.mx-dialog .roof-interests button,.mx-dialog .roof-reset) {color:var(--mf-on-yellow) !important}
+    html[data-maxi-theme=dark] .mx-dialog .roof-interests button[aria-pressed=true] {outline:3px solid var(--mf-focus);outline-offset:2px}
+  }
+  @media screen and (max-width:920px) {
+    html[data-maxi-theme] :is(.topbar,.mx-top,.mx-dialog,.mf-menu,.day-form,.mf-pane6,.mx-page,.floor-composer) :is(input,textarea,select) {font-size:16px !important}
+    html[data-maxi-theme] :is(.topbar .top-icon,.mx-top .v-mobile,.mx-top .mx-back) {min-height:44px !important;min-width:44px !important}
+    html[data-maxi-theme] :is(.mf-menu,.mx-drawer,.mx-dialog,.day-form) {max-height:calc(100dvh - env(safe-area-inset-top) - 12px) !important;overscroll-behavior:contain}
+    html[data-maxi-theme] :is(.mf-bottom,.mx-dock) {padding-bottom:max(6px,env(safe-area-inset-bottom)) !important}
+    html[data-maxi-theme] {scroll-padding-block:74px calc(90px + env(safe-area-inset-bottom))}
+  }
+  @media (prefers-reduced-motion:reduce) {
+    html[data-maxi-theme] :is(.tf-item,.mx-link,.mf-theme-row,.mf-theme-quick,.lf-now,.lf-win,.dy-wallet,.market-live-dot,.mx-dialog,.top-alert-badge,.mf-menu,.mx-drawer) {
+      animation:none !important;transition:none !important;
+    }
+  }
+}
+
+/* Pages rendered outside the social feed. Resolve local paper and ink
+   independently so a branded, light panel keeps its original dark copy. */
+@media screen {
+  html[data-maxi-theme=dark][data-maxi-area=docs] {
+    --ink:var(--mf-title); --blue:var(--mf-action); --sub:var(--mf-caption); --tint:var(--mf-raised);
+  }
+  html[data-maxi-theme=dark][data-maxi-area=docs] #workspace .kicker {color:var(--mf-warning)}
+  html[data-maxi-theme=dark][data-maxi-area=docs] main aside nav a:is([aria-current],:hover) {background:var(--mf-raised);color:var(--mf-title)}
+  html[data-maxi-theme=dark][data-maxi-area=docs] .tip {border-color:var(--mf-stroke)}
+  html[data-maxi-theme=dark][data-maxi-area=docs] .paper {box-shadow:none}
+  html[data-maxi-theme=dark][data-maxi-area=docs] a:hover {text-decoration:underline}
+  html[data-maxi-theme=dark][data-maxi-area=docs] :is(.paper p,.paper li) {line-height:1.65}
+  html[data-maxi-theme=dark] :is(.studio-gate>section,.br-card,.room .empty,.v-board>div,#membership .tiles>a,
+    #bot,.pane,#cash,#desk .intro-rail .person,#desk .feed .empty,.mx-punches span) {
+    background:var(--mf-surface);color:var(--mf-title);border-color:var(--mf-stroke);box-shadow:none;
+  }
+  html[data-maxi-theme=dark] :is(.studio-gate>section>p,#membership .summary :is(#intro,#perk),.v-board p,.room .empty p,
+    #desk #results>p,#desk #date,#desk .sections a,#desk .feed .empty, #desk .profile-card span:not(.portrait),
+    #desk #bot p,#membership .tiles p,.br-filters a,.br-card p,#cm>div>p,
+    #community .byline,#community .claim-message p,#tf-teams p) {color:var(--mf-caption)}
+  html[data-maxi-theme=dark] :is(.studio-gate>section>a,#membership .heading a,#desk .sections .on,#desk h1 span,.br-filters .on,
+    #tf-list a,#tf-rooms a,.tf-switch a,#cm .v-more,#community .trail a,#community .claim-message a) {color:var(--mf-action)}
+  html[data-maxi-theme=dark] :is(#tf-teams h1,#membership .tiles h3,#desk .pane h2) {color:var(--mf-title)}
+  html[data-maxi-theme=dark] :is(#membership #mode,.br-card small,.studio-gate>section>span) {color:var(--mf-warning)}
+  html[data-maxi-theme=dark] .br-filters .on {border-color:var(--mf-yellow)}
+  html[data-maxi-theme=dark][data-maxi-area=drive] main section {background:var(--mf-surface);border-color:var(--mf-stroke);border-top-color:var(--mf-yellow)}
+  html[data-maxi-theme=dark][data-maxi-area=drive] main :is(p,small) {color:var(--mf-caption)}
+  html[data-maxi-theme=dark][data-maxi-area=drive] main :is(a,b) {color:var(--mf-action)}
+  html[data-maxi-theme=dark][data-maxi-area=coffee] :is(.pitch .intro,.notify .note,.note a) {color:var(--mf-caption)}
+  html[data-maxi-theme=dark][data-maxi-area=coffee] :is(.pitch .eyebrow,.pitch .origin) {color:var(--mf-warning)}
+  html[data-maxi-theme=dark][data-maxi-area=coffee] #open-viewer {color:var(--mf-on-yellow)}
+  html[data-maxi-theme=dark][data-maxi-area=coffee] header .wide {color:var(--mf-action)}
+  html[data-maxi-theme=dark][data-maxi-area=groups] :is(.scroll,.row,.who,dialog,aside,article .bubble) {background:var(--mf-surface);color:var(--mf-title)}
+  html[data-maxi-theme=dark][data-maxi-area=groups] :is(.self .bubble,.quote,.tools button,.reply) {background:var(--mf-raised);color:var(--mf-title)}
+  html[data-maxi-theme=dark][data-maxi-area=groups] :is(h1,h2,h3){color:var(--mf-title)}
+  html[data-maxi-theme=dark][data-maxi-area=groups] :is(a,p,small,time) {color:var(--mf-caption)}
+  html[data-maxi-theme=dark][data-maxi-area=groups] header a {color:var(--mf-action)}
+  html[data-maxi-theme=dark]:is([data-maxi-area=shop],[data-maxi-area=collection]) :is(article,.empty,dialog,.note) {background:var(--mf-surface);color:var(--mf-title);border-color:var(--mf-stroke);box-shadow:none}
+  html[data-maxi-theme=dark][data-maxi-area=collection] :is(a:not(.gold),footer) {color:var(--mf-action)}
+  html[data-maxi-theme=dark][data-maxi-area=shop] :is(.cover,.hero,.yellow,#notice) {color:var(--mf-on-yellow)}
+  html[data-maxi-theme=dark][data-maxi-area=shop] :is(button,.button):not(.yellow,.primary,#account,.active) {background:var(--mf-raised);color:var(--mf-title);border-color:var(--mf-field)}
+  html[data-maxi-theme=dark][data-maxi-area=shop] #tabs .active {background:var(--mf-yellow);color:var(--mf-on-yellow)}
+}
+@media screen {
+  html[data-maxi-theme=dark][data-maxi-area=network] #desk :is(.text-link,.intro-nav button,.blank a) {color:var(--mf-action)}
+  html[data-maxi-theme=dark][data-maxi-area=network] #desk :is(.blank,.intro-nav button) {background:var(--mf-surface);color:var(--mf-title);border-color:var(--mf-stroke)}
+  html[data-maxi-theme=dark][data-maxi-area=network] #desk .side-block .fine-print {color:var(--mf-caption)}
+  html[data-maxi-theme=dark][data-maxi-area=network] #desk .profile-card .portrait {color:var(--mf-on-yellow)}
+  html[data-maxi-theme=dark][data-maxi-area=docs] .paper .cta {background:#1845c0;color:white}
+  html[data-maxi-theme=dark][data-maxi-area=collection] :is(footer p,#status) {color:var(--mf-caption)}
+  html[data-maxi-theme=dark][data-maxi-area=shop] :is(.listing p,footer,footer a) {color:var(--mf-caption)}
+  html[data-maxi-theme=dark][data-maxi-area=shop] .listing small {color:var(--mf-action)}
+  html[data-maxi-theme=dark][data-maxi-area=boiler] .room aside div {color:var(--mf-on-yellow)}
+  html[data-maxi-theme=dark][data-maxi-area=membership] #membership #benefits .tiles a {background:var(--mf-surface);border-color:var(--mf-stroke);box-shadow:none}
+  html[data-maxi-theme=dark][data-maxi-area=shift] #desk :is(.sections a,.pane,#cash) {background:var(--mf-surface);color:var(--mf-title);border-color:var(--mf-stroke)}
+  html[data-maxi-theme=dark][data-maxi-area=shift] #desk .sections a.on {background:var(--mf-yellow);color:var(--mf-on-yellow)}
+  html[data-maxi-theme=dark][data-maxi-area=shift] #desk .pane p {color:var(--mf-caption)}
+}
+@media screen {
+  html[data-maxi-theme=dark] #cm .intro p {color:var(--mf-caption)}
+  html[data-maxi-theme=dark] #desk a.tf-show {color:var(--mf-action)}
+  html[data-maxi-theme=dark][data-maxi-area=docs] :is(.help-head .quiet,#quick button) {background:var(--mf-raised);color:var(--mf-title);border-color:var(--mf-field)}
+  html[data-maxi-theme=dark][data-maxi-area=docs] :is(.help-head .quiet,#quick button):hover {border-color:var(--mf-yellow)}
+  html[data-maxi-area=drive] main button:disabled {color:var(--mf-caption);background:var(--mf-raised);opacity:1;cursor:not-allowed}
+  html[data-maxi-area=coffee] :is(.origin,.size) span {color:var(--mf-warning)}
+  html[data-maxi-theme=light] .topbar .route-title small {color:#c2251f}
+  html[data-maxi-theme] .paper :is(p,li) {font:var(--mf-reading);line-height:1.65}
+  html[data-maxi-theme] #benefits h2 {font:var(--mf-display);letter-spacing:-.035em}
+  html[data-maxi-theme=dark] .day-form textarea[name=notes] {background:var(--mf-raised) !important;color:var(--mf-title) !important}
+}
+/* Populated Live guides and mission results inherit independent light palettes. */
+@layer maxiAppearance {
+ @media screen {
+  html[data-maxi-theme=dark][data-maxi-area=live] #guide :is(#channel-results,.channel-row,#guide-empty) {
+    background:var(--mf-surface) !important;color:var(--mf-title) !important;border-color:var(--mf-stroke) !important
+  }
+  html[data-maxi-theme=dark][data-maxi-area=live] #channel-results:not(:empty) {box-shadow:0 0 0 1px var(--mf-stroke)}
+  html[data-maxi-theme=dark][data-maxi-area=live] #guide .channel-row:is(:hover,:focus-within) {background:var(--mf-raised) !important}
+  html[data-maxi-theme=dark][data-maxi-area=live] #guide :is(.channel-link,.channel-link b,.guide-switch button) {color:var(--mf-title) !important}
+  html[data-maxi-theme=dark][data-maxi-area=live] #guide :is(.channel-link small,.show-desc,.channel-row:not(.on-air) .channel-status) {color:var(--mf-caption) !important}
+  html[data-maxi-theme=dark][data-maxi-area=live] #guide .guide-switch button[aria-pressed=true] {color:var(--mf-on-yellow) !important;background:var(--mf-yellow) !important}
+  html[data-maxi-area=live] #guide .guide-switch button {min-height:44px}
+  html[data-maxi-theme=dark] #desk #missions :is(p,.dy-rewards>small,#missions>small) {color:var(--mf-caption) !important}
+  html[data-maxi-theme=dark] #desk #missions a:not(.dy-wallet,.dy-pass) {color:var(--mf-action) !important}
+  html[data-maxi-theme=dark] #desk #missions .dy-task {border-color:var(--mf-stroke) !important}
+  html[data-maxi-theme=dark] #desk #missions .dy-done strong {color:var(--mf-rise) !important}
+ }
+}
+@layer maxiAppearance {
+ @media screen {
+  html[data-maxi-theme=dark] .mx-calendar .mx-row .mx-dateBox {background:var(--mf-yellow) !important}
+  html[data-maxi-theme=dark] .mx-calendar .mx-row .mx-dateBox :is(b,small) {color:var(--mf-on-yellow) !important}
+ }
+}
+@layer maxiAppearance {
+  @media screen {
+    /* Keep the composer one row tall only while it is empty and idle. */
+    html[data-maxi-theme] .floor-main .floor-composer:not(:focus-within):has(textarea:placeholder-shown):not(:has(.floor-studio:not([hidden]),[data-media],img[src^="blob:"],img[src^="data:"])) {
+      padding-block:8px !important;min-height:0 !important;
+      & textarea {min-height:44px !important;height:44px !important;resize:none;padding:10px 12px !important;border-radius:12px}
+      & footer {display:none !important}
+    }
+    html[data-maxi-theme=dark] .floor-composer footer :is(.composer-cancel,.composer-tool) {color:var(--mf-action) !important}
+    html[data-maxi-theme=dark] .floor-composer footer .composer-tool:is(:hover,[aria-pressed=true]) {background:var(--mf-raised) !important}
+    html[data-maxi-theme] .floor-composer .primary:disabled {opacity:1 !important;background:var(--mf-raised) !important;color:var(--mf-caption) !important;cursor:default}
+    html[data-maxi-theme] .floor-composer .primary:enabled {background:var(--mf-yellow) !important;color:var(--mf-on-yellow) !important}
+  }
+}
+@layer maxiAppearance {
+  @media screen {
+    html[data-maxi-theme=dark] .floor-composer footer>div>span {color:var(--mf-caption) !important;font-size:.8rem}
+    html[data-maxi-theme=dark] .ft-wrap .ft-login {background:var(--mf-yellow) !important;color:var(--mf-on-yellow) !important}
+  }
+}
+@layer maxiAppearance {
+  @media screen {
+    html[data-maxi-theme=dark] .floor-thread :is(.ft-head button,.ft-target button,.ft-item.ft-original,.ft-tabs select) {
+      background:var(--mf-raised) !important;color:var(--mf-title) !important;border-color:var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] .floor-thread .ft-item {border-color:var(--mf-stroke)}
+    html[data-maxi-theme=dark] .floor-thread .ft-item :is(.ft-by a,p) {color:var(--mf-title) !important}
+    html[data-maxi-theme=dark] .floor-thread :is(.ft-by div,.ft-by time,.ft-count,.ft-status) {color:var(--mf-caption) !important}
+    html[data-maxi-theme=dark] .floor-thread :is(.ft-item p a,.ft-tools button,.ft-message button) {color:var(--mf-action) !important}
+    html[data-maxi-theme=dark] .floor-thread :is(.ft-by small,.ft-send:enabled) {color:var(--mf-on-yellow) !important;background:var(--mf-yellow) !important}
+    html[data-maxi-theme] .floor-thread .ft-send:disabled {opacity:1 !important;color:var(--mf-caption) !important;background:var(--mf-raised) !important}
+    html[data-maxi-theme] .floor-thread :is(.ft-head button,.ft-tabs button) {min-width:44px;min-height:44px}
+    html[data-maxi-theme] .floor-thread :is(.ft-head h2,.ft-by,.ft-by div,.ft-item p,.ft-tabs h3) {font-family:Inter,system-ui,sans-serif}
+  }
+}
+@media screen {
+  .maxi-market-tape .market-quote span {font-variant-numeric:tabular-nums}
+  .maxi-market-tape [data-delayed=true] i {background:var(--mf-warning);box-shadow:none}
+  .maxi-market-tape [data-delayed=true] span {display:inline;color:var(--mf-warning)}
+  body .dy-toast.dy-win {display:flex;align-items:center;gap:12px;animation-duration:300ms}
+  body .dy-win img {object-fit:contain}
+  @media (prefers-reduced-motion:no-preference) {
+    body .dy-toast.dy-win img {animation:mf-nod 300ms ease-out}
+    #stage .watch-shell .live-player-badge {animation:mf-on-air 220ms ease-out}
+    @keyframes mf-nod {50%{transform:translateY(-3px) rotate(-6deg)}}
+    @keyframes mf-on-air {from{opacity:.5;transform:translateY(4px)}}
+  }
+}
+/* The Market Pulse drawer lives beside the app root. */
+  @media screen {
+    html[data-maxi-theme] .maxi-market-drawer>section {
+      --market-ink:var(--mf-title);--market-line:var(--mf-stroke);
+      background:var(--mf-surface);color:var(--mf-title);overscroll-behavior:contain;
+    }
+    html[data-maxi-theme] .maxi-market-drawer .market-drawer-head button {color:var(--mf-title);background:var(--mf-raised);width:44px;height:44px}
+    html[data-maxi-theme] .maxi-market-drawer .market-drawer-head small {color:var(--mf-action);font-size:11px}
+    html[data-maxi-theme] .maxi-market-drawer .market-overview header {align-items:center;gap:8px;flex-wrap:wrap}
+    html[data-maxi-theme] .maxi-market-drawer .market-overview header small {display:none}
+    html[data-maxi-theme] .maxi-market-drawer .market-overview header h2 {color:var(--mf-title) !important;font:750 18px/1.25 Inter,system-ui,sans-serif}
+    html[data-maxi-theme] .maxi-market-drawer :is(.market-overview footer,.market-overview footer span,.market-disclaimer,.market-global dt) {color:var(--mf-caption) !important;font-size:12px !important;line-height:1.45}
+    html[data-maxi-theme] .maxi-market-drawer .market-overview footer {gap:12px;flex-wrap:wrap}
+    html[data-maxi-theme] .maxi-market-drawer .market-overview footer a {color:var(--mf-action) !important;font-size:12px}
+    html[data-maxi-theme] .maxi-market-drawer :is(.market-quote b,.market-quote span,.market-quote em,.market-global dd,.market-state) {font-size:14px}
+    html[data-maxi-theme] .maxi-market-drawer .market-stale {color:var(--mf-warning) !important;font-size:12px}
+    html[data-maxi-theme] .maxi-market-drawer .market-quote:hover {background:var(--mf-raised) !important}
+    html[data-maxi-theme] .maxi-market-drawer .market-quote .up {color:var(--mf-rise) !important}
+    html[data-maxi-theme] .maxi-market-drawer .market-quote .down {color:var(--mf-fall) !important}
+    html[data-maxi-theme=dark] .maxi-market-drawer .market-global div {background:var(--mf-raised);color:var(--mf-title)}
+    html[data-maxi-theme=dark] .maxi-market-drawer .market-state {color:var(--mf-caption)}
+  }

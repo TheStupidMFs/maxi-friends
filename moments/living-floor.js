@@ -1,4 +1,5 @@
 import {clock,picks,quiet,categories,socialCounts} from './living.js'
+import {showRecap} from './catch-up.js?v=visibility1'
 import {presence} from './floor.js?v=living1'
 import {modal} from './dialog.js'
 const {api,token,login,esc:e}=window.MF
@@ -27,11 +28,11 @@ export function living(el,state,showCreators){
  const key='mf.floor.updates.'+id
  let selected=[],revision=0
  try{if(id)selected=Object.keys(categories).filter(k=>(localStorage.getItem(key)||'').split(',').includes(k))}catch{}
- let posts=[],loaded=false,first=null,busy=false,active,unread=0,last=0,online=[],total
+ let verifyRecap,posts=[],loaded=false,first=null,busy=false,active,unread=0,last=0,online=[],total
  panel.innerHTML='<button type="button" class="lf-question"><small></small><strong></strong></button><div class="lf-badges"><button hidden class="lf-new"></button><a hidden href="/alerts/" class="lf-alert"></a></div>'
  extras.before(panel)
  const question=panel.querySelector('.lf-question'),fresh=panel.querySelector('.lf-new'),alert=panel.querySelector('.lf-alert')
- if(!identity)extras.querySelector('summary').after(question)
+ extras.querySelector('summary').after(question)
  function paint(){
   const c=clock()
   el.dataset.sky=c.zone
@@ -91,9 +92,11 @@ export function living(el,state,showCreators){
   notifications()
   try{
    const data=await api('/floor/posts?living=1')
-   if(!valid())return
+   if(!valid()){dispose();return}
    posts=data.items.filter(p=>Number.isSafeInteger(p.id)&&p.id>0)
+   verifyRecap?.(posts)
    if(!loaded){
+    if(identity)verifyRecap=showRecap(el,posts,id)
     const showing=Array.from(document.querySelectorAll('.floor-main .feed .floor-post[data-post]'),p=>Number(p.dataset.post))
     first=Math.max(0,...posts.map(p=>p.id),...showing);loaded=true
    }
@@ -105,7 +108,7 @@ export function living(el,state,showCreators){
    if(face)face.dataset.yesterday=highlight?.item.id||''
    if(showCreators)showCreators(posts)
    document.dispatchEvent(new Event('maxi:refresh-reactions'))
-  }catch{fresh.hidden=true;posts=[]}
+  }catch{verifyRecap?.();fresh.hidden=true;posts=[]}
   finally{busy=false}
  }
  function pulse(ev){
@@ -127,7 +130,7 @@ export function living(el,state,showCreators){
  }
  function clear(){if(!valid())dispose()}
  const timer=setInterval(refresh,60000)
- const dispose=()=>{clearInterval(timer);document.removeEventListener('maxi:floor-presence',pulse);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('storage',clear);active?.close();panel.remove()}
+ const dispose=()=>{verifyRecap?.();clearInterval(timer);document.removeEventListener('maxi:floor-presence',pulse);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('storage',clear);active?.close();panel.remove()}
  cleanup=dispose
  document.addEventListener('maxi:floor-presence',pulse)
  pulse({detail:presence()})

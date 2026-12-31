@@ -4,8 +4,8 @@ const darkTheme=()=>document.documentElement.dataset.maxiTheme==='dark'
 function seriesColors(candles){
   const dark=darkTheme()
   if(!candles)return {color:dark?'#92b2ff':'#1847d5'}
-  const upColor=dark?'#49dda9':'#008564',downColor=dark?'#ff8494':'#ce3850'
-  return {upColor,downColor,wickUpColor:upColor,wickDownColor:downColor}
+  const upColor=dark?'#49dda9':'#006d52',downColor=dark?'#ff8494':'#bd2a44'
+  return {upColor,downColor,wickUpColor:upColor,wickDownColor:downColor,priceLineColor:dark?'#2352b5':'#1847b8'}
 }
 const date=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'UTC',hour12:false})
 const number=p=>Number(p.toPrecision(6)).toLocaleString('en-US',{maximumFractionDigits:16})
@@ -15,7 +15,7 @@ export function mountChart(root){
   const layer=area.querySelector('.tv-layer'),note=area.querySelector('.tv-note')
   const detail=area.querySelector('.tv-detail')
   const chart=createChart(host,{
-    autoSize:true,layout:{fontSize:11,attributionLogo:true},
+    autoSize:true,layout:{fontSize:12,attributionLogo:true},
     crosshair:{mode:CrosshairMode.Normal},
     rightPriceScale:{borderColor:'#e6eaf0',scaleMargins:{top:.14,bottom:.26}},
     timeScale:{timeVisible:true,secondsVisible:false,borderColor:'#e6eaf0',minBarSpacing:.4,rightOffset:2},

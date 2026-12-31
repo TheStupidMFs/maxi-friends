@@ -1,4 +1,4 @@
-import {guestWelcome as rooftopWelcome,setupRooftop} from './guest-floor.js?v=arcade1'
+import {guestWelcome as rooftopWelcome,setupRooftop} from './guest-floor.js?v=pause1'
 import {clock as floorClock} from './moments/living.js'
 import {mission} from './moments/discovery.js'
 import {offerShift, markClockedIn} from './opening-shift.js?v=1'
@@ -92,6 +92,11 @@ async function loadPanel(el,mode){
  for(const btn of el.querySelectorAll('[data-bell][aria-expanded]'))btn.setAttribute('aria-expanded',String(!hide&&btn.dataset.bell===mode))
  host.hidden=hide
  if(hide){host.replaceChildren();return}
+ const wrapper=host.closest('#roof-shift-panel')
+ if(wrapper?.hidden){
+  wrapper.hidden=false
+  el.querySelector('.roof-expand')?.setAttribute('aria-expanded','true')
+ }
  host.innerHTML='<p role="status">Opening your '+(mode==='close'?'notes':'briefing')+'…</p>'
  try{
   const [brief,data]=await Promise.all([api('/shift/brief'),mode==='close'?api('/ideas/close'):api('/market/assets').catch(()=>null)])
@@ -173,7 +178,14 @@ function render(el){
  el.dataset.view=''
  el.classList.remove('bell-rung')
  // Keep the same scene and creator controls before and after sign-in.
- const tools=identity?`<section class="roof-member" aria-label="My shift">
+ const compact=active&&state?.person?.id
+ const bar=compact?`<div class="roof-daily">
+ <button type="button" aria-expanded="false" aria-controls="roof-shift-panel" class="roof-expand">
+ <span><i></i>Clocked in</span><b>${e(title)}</b></button>
+ <a href="/bucks/" class="roof-bucks"><span>MAXI Bucks</span><b>${Number.isFinite(state.balance)?state.balance.toLocaleString():'Marketplace'}</b></a>
+ <a href="/calendar" class="roof-calendar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4M9 15h6m-3-3v6"/></svg>Calendar</a>
+ </div>`:''
+ const tools=identity?`${bar}<section id="roof-shift-panel" class="roof-member" aria-label="My shift" ${compact?'hidden':''}>
  <div class="bell-face roof-shift ${milestone?'lf-win ':''}${active?'on-shift':''}">
  <div class="punch-meta">${active?'<strong role="status"><i></i> '+(milestone?'Streak milestone':'Clocked in')+'</strong>':'<strong>MAXI time clock</strong>'}<time datetime="${day()}">${e(date)}</time><span class="roof-pt">${e(pacificTime())} PT</span></div>
  <h2>${e(title)}</h2><p>${e(caption)}</p>
@@ -188,6 +200,12 @@ function render(el){
  ${role?'<a class="bell-short" href="'+role[1]+'">'+role[0]+'</a>':''}
  ${identity?'<button title="Personalize the Floor" aria-label="Personalize the Floor" data-bell="prefs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>':''}</div></details>`
  const extras=el.querySelector('.floor-extras')
+ const toggle=el.querySelector('.roof-expand')
+ if(toggle)toggle.onclick=()=>{
+  const panel=el.querySelector('#roof-shift-panel')
+  panel.hidden=!panel.hidden
+  toggle.setAttribute('aria-expanded',String(!panel.hidden))
+ }
  const roof=setupRooftop(el,identity,state?.person?.id)
  closeRooftop=roof.dispose
  const creators=roof.update
@@ -195,7 +213,7 @@ function render(el){
  try{extras.open=sessionStorage.getItem('mf.floor.extras')==='open'}catch{}
  extras.ontoggle=()=>{try{sessionStorage.setItem('mf.floor.extras',extras.open?'open':'closed')}catch{}}
  mountPulse(extras)
- import('./moments/living-floor.js?v=roof1').then(m=>{if(el.isConnected&&extras.isConnected&&token()===identity)m.living(el,state,creators)}).catch(()=>{})
+ import('./moments/living-floor.js?v=recap2').then(m=>{if(el.isConnected&&extras.isConnected&&token()===identity)m.living(el,state,creators)}).catch(()=>{})
  trail(el)
 }
 function trail(el){

@@ -1,5 +1,5 @@
-import {plans,edit,exportURL,setDone} from './daily-plans.js?v=plan2'
-import {PartnerPlan,communityAgenda} from './calendar/social.js?v=1'
+import {plans,edit,exportURL,setDone,threadRef,threadPath,file as planFile} from './daily-plans.js?v=ux2'
+import {PartnerPlan,communityAgenda} from './calendar/social.js?v=ux2'
 // My Account runs in the same session and React tree as the Floor.
 import { agenda, dayString, eventFile, notificationPath, stamp, rights } from './account-data.js?v=ticket2'
 
@@ -1008,6 +1008,26 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
     )
   }
 
+  function PlanChat({owner,session,plan,focus}){
+    const navigate=useNavigate()
+    const action=useAction(),button=ref(null)
+    effect(()=>{
+      if(focus&&button.current){
+        button.current.focus({preventScroll:true})
+        button.current.closest('.mx-row')?.scrollIntoView({block:'center'})
+      }
+    },[focus])
+    return h(React.Fragment,null,
+      btn(action.busy?'Checking…':'Open chat',()=>action.run(async()=>{
+        const path=await threadPath(owner,session,plan,get).catch(()=>null)
+        if(!button.current?.isConnected)return
+        if(!path)throw Error('Chat unavailable. Refresh Calendar or try again.')
+        document.querySelector('a.dy-toast[href="/calendar"]')?.remove()
+        navigate(path)
+        window.scrollTo({top:0,behavior:'instant'})
+      }),'mx-yellow',{ref:button,disabled:action.busy,style:{minHeight:44}}),
+      action.feedback)
+  }
   function Calendar() {
     const [mode,setMode]=state('Month')
     const [pivot, move] = state(() => new Date()),
@@ -1024,6 +1044,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
     const identity=useData('/shift/state', 300000)
     const session=window.MF?.token()
     const owner=session&&window.MFAccount?.current()!==false?identity.data?.person?.id:null
+    const [focusPlan,focus]=state('')
     const [partner,setPartner]=state(null)
     const mark=useAction()
     const openPartner=(extra={})=>{
@@ -1035,7 +1056,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
     const openWeek=()=>planner.run(async()=>{
       if(!owner||!session)throw Error('Sign in to plan your week.')
       const {active}=await get('/desk/access')
-      const view=active?(await import('./calendar/creator-week.js?v=plan2')).CreatorWeek:null
+      const view=active?(await import('./calendar/creator-week.js?v=ux2')).CreatorWeek:null
       if(session!==window.MF?.token())throw Error('Account changed. Reopen Calendar.')
       setWeek({view,session,owner})
     })
@@ -1051,6 +1072,16 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
       window.addEventListener('mf-plans',update)
       window.addEventListener('storage',update)
       const add=()=>{
+       if(owner&&session&&location.hash==='#saved'){
+        history.replaceState(history.state,'',location.pathname+location.search)
+        try{
+          const target=sessionStorage.getItem('mf.plan.focus')
+          sessionStorage.removeItem('mf.plan.focus')
+          const item=plans(owner).find(x=>x.uid===target&&threadRef(owner,x))
+          if(item){update({detail:item.at});focus(item.uid)}
+        }catch{}
+        return
+       }
        if(owner&&session&&location.hash.startsWith('#checkin=')){
         const invite=location.hash
         history.replaceState(history.state,'',location.pathname+location.search)
@@ -1096,6 +1127,7 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
     }
     function event(x) {
       const date = new Date(x.key + 'T12:00:00')
+      const linked=x.source==='Mine'&&threadRef(owner,x)
       return row(
         x.uid,
         div('dateBox', small(date.toLocaleDateString([], { weekday: 'short' })), b(date.getDate())),
@@ -1118,10 +1150,18 @@ export function accountPages({ React, useNavigate, get, post, useAuth, prepareIm
             x.checkin&&!x.done&&x.at>Date.now()&&btn('Invite link',()=>openPartner({existing:x}),'mx-soft',{'aria-haspopup':'dialog'}),
             x.communityURL&&link(x.start>Date.now()?'RSVP & details':'Event details',x.communityURL,'mx-yellow'),
             x.communityURL&&owner&&x.start>Date.now()&&btn('Set reminder',()=>edit(owner,{starts:x.start,title:x.title.slice(0,80),type:x.type==='Livestream'?'Stream':'Meetup'})),
+            linked&&h(PlanChat,{owner,session,plan:x,focus:x.uid===focusPlan}),
             x.source==='Mine' && btn('Edit',()=>edit(owner,{original:x})),
             x.source==='Mine' && x.type==='Podcast' && link('Studio','/studio/record/'),
-            x.source==='Mine' && x.type==='Stream' && link('Studio','/creator-studio/'),
-            !x.unsure &&
+            x.source==='Mine' && x.type==='Stream' && (typeof x.channel==='string' && x.channel ? link('View channel','/live/?channel='+encodeURIComponent(x.channel),'mx-yellow') : link('Studio','/creator-studio/')),
+            linked ? btn('Export .ics',()=>{
+              const url=URL.createObjectURL(new Blob([planFile(x)],{type:'text/calendar;charset=utf-8'}))
+              const a=document.createElement('a')
+              a.href=url
+              a.download=x.uid+'.ics'
+              a.click()
+              setTimeout(()=>URL.revokeObjectURL(url),10000)
+            },'mx-soft') : !x.unsure &&
               h(
                 'a',
                 {

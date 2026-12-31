@@ -208,11 +208,24 @@ export function rooftop(root){
    f.box(x-47,102-(t%14),1,3,mint);f.box(x-29,88+t%14,1,3,gold)
   }
  }
+ const control=root.querySelector('.roof-motion')
+ let paused=false
+ try{paused=localStorage.getItem('mf.roof.paused')==='1'}catch{}
+ if(control)control.onclick=()=>{
+  paused=!paused
+  try{localStorage.setItem('mf.roof.paused',paused?'1':'0')}catch{}
+  update()
+ }
  function update(){
   clearInterval(timer)
+  if(control){
+   control.hidden=reduced.matches
+   control.setAttribute('aria-label',paused?'Play rooftop animation':'Pause rooftop animation')
+   control.querySelector('path').setAttribute('d',paused?'M6 4L15 10L6 16Z':'M7 5v10M13 5v10')
+  }
   if(onscreen&&!document.hidden){
    frame()
-   if(!reduced.matches)timer=setInterval(frame,140)
+   if(!paused&&!reduced.matches)timer=setInterval(frame,140)
   }
  }
  function paint(m){

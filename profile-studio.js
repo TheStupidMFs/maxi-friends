@@ -1,5 +1,5 @@
 import {presets,sections,accents,layout,safeLink} from './profile-layout.js?v=living1'
-import {addIntroductions} from './profile-intro.js?v=hello1'
+import {addIntroductions} from './profile-intro.js?v=ux2'
 const {api,esc:e,token}=window.MF
 const btn=(key,label,attrs='')=>`<button type="button" data-ps="${key}" ${attrs}>${label}</button>`
 const link=(href,label)=>`<a href="${e(href)}">${e(label)}</a>`

@@ -1,5 +1,5 @@
 import {modal} from './moments/dialog.js'
-import {period,rooftop} from './rooftop/panorama.js?v=1'
+import {period,rooftop} from './rooftop/panorama.js?v=pause1'
 
 export const guestWelcome=`
 <div class="roof-home">
@@ -7,6 +7,9 @@ export const guestWelcome=`
   <canvas aria-hidden="true" class="sky"></canvas>
   <img class="roof-fooly" src="/rooftop/fooly.png" alt="Fooly wearing a black MAXI shirt at his rooftop desk" width="1101" height="1428" fetchpriority="high">
   <canvas aria-hidden="true" class="glass"></canvas>
+  <button type="button" class="roof-motion" aria-label="Pause rooftop animation" hidden>
+   <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M7 5v10M13 5v10"/></svg>
+  </button>
   <div class="roof-hello">
    <div class="roof-daytime" role="group" aria-label="Change the rooftop scene">
     <button type="button" data-sky="0" aria-label="Morning" title="Morning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h20M6 21h12M5 17a7 7 0 0 1 14 0M12 3v3M3 8l2 2m16-2-2 2"/></svg></button>
@@ -17,6 +20,7 @@ export const guestWelcome=`
    <button class="roof-match" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4"/><path d="M1 21v-1a7 7 0 0 1 14 0v1m1-17a4 4 0 0 1 0 8m2 3q5 0 5 6"/></svg>Find my people</button>
   </div>
  </section>
+ <div class="roof-loading" aria-hidden="true"></div>
  <section class="roof-crew" aria-label="Creators" hidden>
   <div class="roof-row"><h2 class="roof-crew-label">Meet the crew</h2><button class="roof-all" type="button">See all</button></div>
   <nav class="roof-faces" aria-label="Creator profiles"></nav>
@@ -88,7 +92,7 @@ export function setupActivities(root,pickKey,active){
 export function setupRooftop(host,identity,memberId){
  const root=host.querySelector('.roof-home'),scene=root.querySelector('.roof-scene')
  const skyButtons=root.querySelectorAll('[data-sky]')
- let mode,manual=false,art,creators,latest=[],disposed=false
+ let mode,manual=false,art,creators,latest=[],settled=false,disposed=false
  const active=()=>!disposed&&root.isConnected&&location.pathname==='/'&&window.MF.token()===identity
  const pickKey=!identity?'maxi.rooftop.pick':Number.isSafeInteger(memberId)?'maxi.rooftop.pick.'+memberId:null
  setupActivities(root,pickKey,active)
@@ -112,10 +116,16 @@ export function setupRooftop(host,identity,memberId){
   if(disposed)return
   disposed=true
   clearInterval(timer)
+  clearTimeout(fallback)
   document.removeEventListener('visibilitychange',timeCheck)
   art?.dispose()
   creators?.dispose?.()
  }
+ // Reserve space without claiming anyone is active. Never leave an empty
+ // loading strip on a quiet day or if one of the modules fails.
+ const pending=root.querySelector('.roof-loading')
+ const endLoading=()=>pending.remove()
+ const fallback=setTimeout(endLoading,3500)
  const find=root.querySelector('.roof-match')
  find.onclick=()=>location.assign('/district/#people')
  import('./rooftop-people.js?v=2').then(({setupPeople})=>{
@@ -123,8 +133,9 @@ export function setupRooftop(host,identity,memberId){
   find.onclick=null
   creators=setupPeople(host,identity,memberId)
   creators(latest)
- }).catch(()=>{find.onclick=()=>location.assign('/district/#people')})
+  if(settled)endLoading()
+ }).catch(()=>{endLoading();find.onclick=()=>location.assign('/district/#people')})
  changeSky(period(new Date().getHours()))
  try{art=rooftop(scene);art.paint(mode)}catch{scene.classList.add('roof-still')}
- return {update(posts){latest=posts;if(active())creators?.(posts)},dispose}
+ return {update(posts){latest=posts;settled=true;if(active()&&creators){creators(posts);endLoading()}},dispose}
 }

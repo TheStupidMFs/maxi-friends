@@ -16,6 +16,18 @@ export function paint(canvas,o,t=1){
   g.fillStyle=street?color:ink;g.globalAlpha=.11;g.fillRect(-w*.19,i*unit*.082,w*.65,unit*.038)
  }
  g.restore()
+ // A pale custom accent can hide the cream lettering on Electric layouts.
+ // Shade only the copy area, leaving the chosen color visible on the right.
+ if(o.look==='Electric'){
+  const channels=color.slice(1).match(/../g).map(h=>parseInt(h,16)/255)
+  const light=channels.reduce((l,c,i)=>l+[.2126,.7152,.0722][i]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4),0)
+  if(light>.16){
+   const shade=g.createLinearGradient(w*.61,0,w*.88,0)
+   const opacity=Math.min(.66,(light-.16)*1.65)
+   shade.addColorStop(0,'rgba(6,19,55,'+opacity+')');shade.addColorStop(1,'rgba(6,19,55,0)')
+   g.fillStyle=shade;g.fillRect(0,0,w,h)
+  }
+ }
  const x=o.x*w,y=o.y*h,r=unit*.224*o.zoom*(.92+.08*t)
  g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=paper?color:accent;g.fill()
  if(o.photo){
@@ -30,12 +42,12 @@ export function paint(canvas,o,t=1){
  }
  g.fillStyle=ink;g.font='bold '+unit*.032+'px monospace'
  g.fillText(o.tag.toUpperCase(),pad,pad+unit*.025,w*.7)
- const width=o.shape==='Post'?w*.55:w*.51
+ const width=o.shape==='Post'?w*.55:w*.51,words=o.title.trim().split(/\s+/)
  let size=unit*.113*(o.typeSize||1),lines
  do{
   g.font='900 '+size+'px '+font
   lines=wrap(o.title,s=>g.measureText(s).width,width,6)
-  if(lines.length*size<h*.48&&lines.join('').replace(/\s/g,'')===o.title.replace(/\s/g,''))break
+  if(lines.length*size<h*.48&&lines.join(' ')===words.join(' '))break
   size-=3
  }while(size>unit*.045)
  g.save();g.shadowColor=paper?'transparent':'#0006';g.shadowBlur=12

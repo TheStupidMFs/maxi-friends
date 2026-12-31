@@ -274,7 +274,7 @@ body .mx-page.mx-alerts .notice-links {
   .mx-alerts .notice-copy strong {font-size:15px}
 }
 @container (max-width:360px) {
-  .mx-alerts .notice-sky::after {left:155px}
+  .mx-alerts .notice-sky::after {left:178px}
   .mx-alerts .notice-summary {max-width:162px}
   .mx-alerts .notice-tools input::placeholder {font-size:13px}
   .mx-alerts .notice-tools label svg {left:9px}
@@ -288,4 +288,38 @@ body .mx-page.mx-alerts .notice-links {
   .mx-page.mx-alerts .notice-tabs button.mx-btn:first-child {min-width:25px}
   .mx-alerts .notice-tools label svg {display:none}
   .mx-page.mx-alerts .notice-tools input {padding-left:9px}
+}
+
+/* Keep the time, unread state and destination distinct at phone widths. */
+.mx-alerts .notice-row .notice-meta{flex-wrap:wrap}
+.mx-alerts .notice-meta>span:first-child{overflow-wrap:normal}
+.mx-alerts .notice-row time{font-variant-numeric:tabular-nums}
+.mx-alerts .notice-row .notice-copy time,.mx-alerts .notice-row .notice-meta{font-size:12px}
+.mx-alerts .notice-row[data-unread=true] .notice-copy strong{font-weight:850}
+.mx-alerts .notice-row .notice-copy .notice-body{font-size:15px}
+.mx-alerts .notice-row .notice-main{width:100%}
+.mx-alerts .notice-day::after{background:var(--rule)}
+.mx-alerts .notice-tabs{overflow-x:auto;scrollbar-width:thin}
+.mx-alerts .notice-tabs button{flex-shrink:0;white-space:nowrap}
+@media screen {
+  html[data-maxi-theme=dark] .mx-alerts .notice-sky{
+    background:linear-gradient(104deg,#122c50,#19557c);color:var(--mf-title)
+  }
+  html[data-maxi-theme=dark] .mx-alerts .notice-summary .notice-all{color:#bddcff}
+  html[data-maxi-theme=dark] .mx-alerts .notice-summary [data-new=true]::before{background:var(--mf-yellow)}
+  html[data-maxi-theme=dark] .mx-alerts .notice-summary .notice-all span::before{background:#86a7c6}
+  html[data-maxi-theme=dark] .mx-alerts .notice-summary svg{color:inherit}
+  html[data-maxi-theme=dark] .mx-alerts .notice-links a>svg{color:var(--mf-action)}
+  html[data-maxi-theme=dark] .mx-alerts .notice-links a:nth-child(2)>svg{color:var(--mf-rise)}
+  html[data-maxi-theme=dark] .mx-alerts .notice-links a:last-child>svg{color:var(--mf-fall)}
+  html[data-maxi-theme=dark] .mx-alerts .notice-tools .mx-icon,
+  html[data-maxi-theme=dark] .mx-alerts button.notice-read::before{background:var(--mf-raised);border-color:#617896}
+  html[data-maxi-theme=dark] .mx-alerts .notice-row button.notice-read,
+  html[data-maxi-theme=dark] .mx-alerts .notice-tools :is(.mx-icon,label svg){color:var(--mf-title)}
+  html[data-maxi-theme=dark] .mx-alerts .notice-tools .mx-icon:hover,
+  html[data-maxi-theme=dark] .mx-alerts .notice-row button.notice-read:hover::before{background:#355394}
+  html[data-maxi-theme=dark] .mx-alerts .notice-row[data-unread=true]{box-shadow:inset 3px 0 var(--mf-yellow)}
+  html[data-maxi-theme=dark] .mx-alerts .notice-dot,
+  html[data-maxi-theme=dark] .mx-alerts .notice-tabs button[aria-pressed=true]::after{background:var(--mf-yellow)}
+  html[data-maxi-theme=dark] .mx-alerts .notice-row:focus-within{outline:2px solid var(--mf-action)}
 }

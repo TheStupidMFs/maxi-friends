@@ -328,3 +328,147 @@ html[data-maxi-area="token"] #community .cw-sample .cw-alert {
     padding: 20px 48% 20px 20px;
   }
 }
+
+/* Readable disclosure surfaces and data on both sides of the appearance switch. */
+html[data-maxi-area=markets] {
+  --mk-gain: #006848;
+  --mk-loss: #ae293b;
+  --mk-metadata: #4a5870;
+}
+html[data-maxi-area=markets][data-maxi-theme=dark] {
+  --mk-gain: var(--mf-rise);
+  --mk-loss: var(--mf-fall);
+  --mk-metadata: var(--mf-caption);
+}
+#market-tape, #asset-detail .asset-price, .markets-shell .asset-table {
+  --green: var(--mk-gain);
+  --down: var(--mk-loss);
+}
+.markets-shell :is(.asset-eyebrow, .section-head small, .market-rail > section > header small) {
+  color: #a32a1c;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .065em;
+}
+#pulse b { color: #ffdf63; }
+#heatmap :is(#heat-summary, footer) { color: var(--mk-metadata); }
+#sol-desk details:is(.sd-brief, .sd-method, [data-activity]) { color: var(--mk-metadata); }
+#sol-desk .sd-brief p, html[data-maxi-area=markets] #sol-desk .sd-brief summary {
+  color: var(--mf-title, #15203b);
+  font-size: 15px;
+}
+#sol-desk .sd-brief p { line-height: 1.6; }
+#sol-desk .sd-brief button { background: #1746cb; color: white; }
+#sol-desk :is(.sd-method, [data-activity]) summary {
+  color: var(--mf-action, #1746b0);
+  min-height: 44px;
+  padding-block: 12px;
+  font-size: 14px;
+}
+#sol-desk .sd-brief summary { min-height: 44px; }
+#sol-desk .sd-list article { border-color: var(--mf-stroke, #dce2ed); }
+#sol-desk .sd-list article button.sd-mint { color: var(--mk-metadata); min-height: 36px; }
+#sol-desk .sd-list article a:first-child { color: var(--mf-action, #1746cb); }
+#sol-desk .sd-list [data-activity] output { color: var(--mf-title, #15203b); }
+#sol-desk .sd-brief summary::marker, #sol-desk :is(.sd-method, [data-activity]) summary::marker {
+  color: var(--mf-action, #1746cb);
+}
+#sol-desk .sd-period,
+#sol-desk .sd-trade,
+#sol-desk .sd-changes > div:nth-child(3) { border-color: var(--mf-stroke, #dce2ed); }
+
+html[data-maxi-theme=dark] #sol-desk .sd-list article:hover { background: var(--mf-raised); }
+html[data-maxi-theme=dark] #sol-desk .sd-list article :is(a:not(:first-child),button[data-watch]:not([aria-pressed=true])),
+html[data-maxi-theme=dark] #sol-desk .sd-list article [data-activity] a,
+html[data-maxi-theme=dark] #sol-desk button[data-dex],
+html[data-maxi-theme=dark] #sol-desk button[data-next] {
+  background: var(--mf-raised);
+  color: var(--mf-action);
+  border: 1px solid var(--mf-stroke);
+}
+html[data-maxi-theme=dark] #sol-desk .sd-brief { box-shadow: inset 3px 0 0 var(--mf-yellow); }
+html[data-maxi-theme=dark] #sol-desk .sd-brief button { color: var(--mf-on-yellow); background: var(--mf-yellow); }
+
+/* Preserve the light illustrated bay and the legible ink that belongs with it. */
+@layer maxiAppearance {
+  html[data-maxi-theme=dark] #community-watch .cw-head h2,
+  html[data-maxi-theme=dark] #community-watch .cw-manage summary {
+    color: var(--mf-on-yellow) !important;
+  }
+  html[data-maxi-theme=dark] #community-watch .cw-manage,
+  html[data-maxi-theme=dark] #community-watch .cw-note { color: var(--mf-on-yellow); }
+  html[data-maxi-theme=dark] #asset-detail :is(.asset-detail-header,.desk-stats) { background: transparent !important; }
+}
+html[data-maxi-theme=dark] #community-watch .cw-late { color: var(--mf-yellow); }
+html[data-maxi-theme=dark] #community-watch :is(.cw-feed,.cw-pools) :is(a,summary) { color: var(--mf-action); }
+html[data-maxi-theme=dark] #community-watch .cw-pools article { color: var(--mf-title); }
+
+/* The Perps, Wallets and Pulse views use independent chart and table styles. */
+html[data-maxi-theme=dark] #positions {
+  --positive: var(--mf-rise);
+  --negative: var(--mf-fall);
+  --blue: var(--mf-action);
+  color: var(--mf-title);
+}
+html[data-maxi-theme=dark] #positions article {
+  background: var(--mf-surface);
+  border-color: var(--mf-stroke);
+}
+html[data-maxi-theme=dark] #positions article + article { box-shadow: inset 0 4px #92b2ff; }
+html[data-maxi-theme=dark] #positions button.pulse-row:is(:hover,[aria-pressed=true]) { background: var(--mf-raised); }
+html[data-maxi-theme=dark] #positions :is(small,.pulse-caption,.pulse-loading,.labels,.pulse-verdict span,details),
+html[data-maxi-theme=dark] .terminal :is(label,details,p,small:not(.gain,.loss)) { color: var(--mf-caption); }
+html[data-maxi-theme=dark] #positions summary,
+html[data-maxi-theme=dark] .terminal summary { color: var(--mf-action); }
+html[data-maxi-theme=dark] .terminal :is(input,select) { color-scheme: dark; }
+html[data-maxi-theme=dark] .terminal :is(#pressure div,.composition) b:first-child { color: var(--mf-rise); }
+html[data-maxi-theme=dark] .terminal :is(#pressure div,.composition) b:last-child,
+html[data-maxi-theme=dark] .terminal #level-error { color: var(--mf-fall); }
+html[data-maxi-theme=dark] .terminal :is(#metrics>div:first-child,#readout) b:first-child,
+html[data-maxi-theme=dark] .terminal #graph .share-chart { color: var(--mf-action); }
+html[data-maxi-theme=dark] .terminal #metrics>div:last-child b,
+html[data-maxi-theme=dark] .terminal #readout b:nth-child(2) { color: #ffd196; }
+html[data-maxi-theme=dark] .terminal .levels-map>div { color: var(--mf-on-yellow); }
+html[data-maxi-theme=dark] .markets-shell .asset-table tr:hover td { background: var(--mf-raised); }
+html[data-maxi-theme=dark] .markets-shell .asset-table td { border-color: var(--mf-stroke); }
+html[data-maxi-theme=dark] .markets-shell .people-here :is(small,time) { color: var(--mf-caption); }
+html[data-maxi-theme=dark] .markets-shell .people-here a span { color: var(--mf-on-yellow); }
+html[data-maxi-theme=dark] .markets-shell :is(.profile-option,.people-here a:hover b) { color: var(--mf-action); }
+html[data-maxi-theme=dark] .markets-shell .market-more[open] a.cm-short { background: var(--mf-raised); }
+
+#research .terminal { padding: clamp(12px, 2vw, 24px); border-radius: 16px; }
+#research #tool-nav > button:nth-child(n) { font-size: clamp(13px,1.3vw,15px); }
+#markets-home #research .perprow > * { min-width: 0; overflow-wrap: anywhere; }
+#markets-home #research :is(input,select) { font-size: 16px; }
+#markets-home #research button[data-major] { min-width: 0; }
+#markets-home .asset-table :is(.asset-name b,td) { font-size: 13px; }
+#markets-home .asset-table small { font-size: 12px; }
+#markets-home .asset-table .watch-button { min-height: 44px; min-width: 44px; }
+#markets-home .asset-table :is(button,a,summary):focus-visible,
+#research :is(summary,a,button,input,select):focus-visible,
+.markets-shell #asset-detail :is(button,a,.tv-host):focus-visible {
+  outline: 3px solid var(--mf-action, #1746cb);
+  outline-offset: 2px;
+  scroll-margin-block: 90px;
+}
+@media(max-width:680px) {
+  #markets-home .asset-table :is(th,td):nth-child(2) { width: 40%; }
+  #markets-home .asset-table :is(th,td):nth-child(3) { width: 26%; }
+  #markets-home .asset-table :is(th,td):nth-child(5) { width: 18%; }
+  #markets-home .asset-table :is(th,td):nth-child(11) { width: 16%; }
+  #markets-home .asset-table .asset-name b { display: block; overflow-wrap: anywhere; }
+  #markets-home .asset-table .asset-name span { overflow: visible; }
+  #markets-home #research .terminal .pair, #markets-home #research .terminal #create-level { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #markets-home #research .terminal .pair-actions > * { min-width: 0; overflow-wrap: anywhere; }
+}
+.cp .cp-foot button:disabled { color: var(--mk-metadata); opacity: 1; cursor: wait; }
+#markets-home .cp-spot .cp-advanced {
+  color: #fff;
+  background: #103897;
+  border-color: #c3d6ff;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#markets-home .cp-spot .cp-advanced:is(:hover,:focus-visible) { background: #082671; }

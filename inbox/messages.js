@@ -1,7 +1,9 @@
 import {balanceBadge,giftButton,giftPanel,giftReceipt,useChatGift} from './gifts.js?v=1'
 import {stamp,dayString} from '../account-data.js?v=ticket2'
+import {edit as planEvent,threadRef} from '../daily-plans.js?v=ux2'
 
 const paths={
+  plan:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5',
   direct:'M4 4h16v13H9l-5 4zM8 9h8M8 13h5',
   team:'M3 20a6 6 0 0 1 12 0M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M16 4q7 3 0 7m1 3q4 1 4 6',
   service:'M5 10v11h14V10M4 4h16l2 6q-3 5-7 0-3 5-6 0-4 5-7 0zM10 21v-5h4v5',
@@ -17,7 +19,7 @@ function icon(h,key){
   return h('svg',{viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor',strokeWidth:2,
     strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:paths[key]}))
 }
-const styles=h=>h('link',{rel:'stylesheet',href:'/inbox/messages.css?v=gift1',precedence:'maxi-inbox'})
+const styles=h=>h('link',{rel:'stylesheet',href:'/inbox/messages.css?v=ux2',precedence:'maxi-inbox'})
 const rows=data=>data?.items||data?.threads||data?.conversations||[]
 const idOf=t=>t.id||t.conversationId
 const nameOf=t=>t.otherName||t.displayName||t.name||'MAXI member'
@@ -114,6 +116,8 @@ export function ThreadView({React,Link,avatar,post,id,inbox,history,category,cli
   const {createElement:h,useState,useRef}=React
   const [draft,edit]=useState(''),[busy,setBusy]=useState(false),[warning,warn]=useState('')
   const input=useRef(null),lock=useRef(false)
+  const session=useRef(client?.token()),guard=useRef(null)
+  const [planning,setPlanning]=useState(false)
   const summary=rows(inbox.data).find(t=>String(idOf(t))===String(id))
   const t=summary||{},name=nameOf(t),kind=typeOf(t)
   const {loading,error,data,container,pager}=history
@@ -165,6 +169,27 @@ export function ThreadView({React,Link,avatar,post,id,inbox,history,category,cli
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
     if(busy||gift.working||((draft.trim()||gift.open)&&!window.confirm('Leave this conversation and discard your draft?')))e.preventDefault()
   }
+  guard.current=leave
+  async function plan(event){
+    const button=event.currentTarget
+    const current=()=>button.isConnected&&session.current&&session.current===client?.token()&&
+      session.current===window.MF?.token()&&window.MFAccount?.current()!==false
+    if(!ready||gift.open||planning||!current())return
+    setPlanning(true)
+    warn('')
+    try{
+      const {person}=await client.read('/shift/state')
+      if(!current())return
+      const owner=person?.id
+      const conversation=threadRef(owner,{dmOwner:owner,dmPeer:data.otherId,dmThread:Number(id)})
+      if(!conversation)throw Error()
+      planEvent(owner,{conversation,onView:e=>guard.current(e)})
+    }catch{
+      if(current())warn('Couldn’t open the calendar. Refresh this chat and try again.')
+    }finally{
+      if(button.isConnected)setPlanning(false)
+    }
+  }
   return h('div',{className:'dm-studio'},styles(h),
     h(Conversations,{React,Link,avatar,inbox,id,category,leave}),
     h('main',{className:'thread-page dm-thread','data-context':kind},
@@ -175,9 +200,13 @@ export function ThreadView({React,Link,avatar,post,id,inbox,history,category,cli
       balanceBadge(h,gift),
       h('button',{type:'button',disabled:busy||loading||gift.working||gift.open,title:'Refresh conversation','aria-label':'Refresh conversation',
         onClick:()=>{history.reload();inbox.reload();if(gift.enabled)gift.refresh()}},icon(h,'refresh'))),
-    summary&&(t.contextDescription||note?h('details',{className:'dm-brief'},
-      h('summary',null,context),t.contextDescription&&h('p',null,t.contextDescription),note&&h('p',null,note)):
-      h('div',{className:'dm-brief'},context)),
+    summary&&h('div',{className:'dm-brief'},
+      t.contextDescription||note?h('details',null,
+        h('summary',null,context),t.contextDescription&&h('p',null,t.contextDescription),note&&h('p',null,note)):
+        context,
+      !loading&&!error&&data.canSend===true&&Number.isSafeInteger(data.otherId)&&data.otherId>0&&
+        h('button',{className:'dm-plan',type:'button','aria-haspopup':'dialog',disabled:!ready||planning||gift.open,
+          onClick:plan},icon(h,'plan'),planning?'Opening…':'Plan a time')),
     h('div',{className:'dm-log',ref:container,onScroll:event=>{
       const log=event.currentTarget
       follow.current=log.scrollHeight-log.scrollTop-log.clientHeight<36
