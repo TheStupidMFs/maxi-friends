@@ -73,6 +73,39 @@ function takeaway(d,first){
   if(!d.poolCount||d.liquidity==null)return 'Pool coverage is incomplete. There is no reliable read on how much liquidity is available.'
   return 'RugCheck listed no flags in this snapshot. Liquidity and holder activity can change after the check.'
 }
+export function riskLabel(d,now=Date.now()){
+  const age=now-Date.parse(d.fetchedAt)
+  if(!Number.isFinite(age)||age<0||age>=60000)return 'Rug check'
+  const tag={good:'Lower risk',warning:'Warning',danger:'High risk'}[grade(d)]
+  return tag?tag+' · '+d.score+'/100':'Rug check'
+}
+const restoreLabels=new WeakMap()
+function clearGrade(mint){
+  document.querySelectorAll('button[data-check-token]').forEach(b=>{
+    if(b.dataset.checkToken===mint)restoreLabels.get(b)?.()
+  })
+}
+function markChecked(d){
+  clearGrade(d.mint)
+  const label=riskLabel(d)
+  if(label==='Rug check')return
+  const remaining=Math.max(0,60000-(Date.now()-Date.parse(d.fetchedAt)))
+  document.querySelectorAll('button[data-check-token]').forEach(b=>{
+    if(b.dataset.checkToken!==d.mint||!b.isConnected)return
+    const text=b.textContent,aria=b.getAttribute('aria-label')
+    const restore=()=>{
+      clearTimeout(timer)
+      restoreLabels.delete(b)
+      b.textContent=text
+      if(aria===null)b.removeAttribute('aria-label')
+      else b.setAttribute('aria-label',aria)
+    }
+    const timer=setTimeout(restore,remaining)
+    restoreLabels.set(b,restore)
+    b.textContent=b.classList.contains('rc-quick')?label.split(' · ')[0]:label
+    b.setAttribute('aria-label',label+' — '+(aria||text))
+  })
+}
 export function reportHTML(d,previous){
   const flags=d.risks
   const graded=grade(d)
@@ -103,8 +136,8 @@ export function reportHTML(d,previous){
     <div class="rc-data">
       ${row('shield','Risk flags',d.riskCount==null?'Unknown':d.riskCount?fmt(d.riskCount)+' flagged':'None listed',
        summary?`<ul>${summary}</ul>${d.riskCount>flags.length?'More flags are listed in the full report.':''}`:d.riskCount==null?'No reliable list of flags was returned.':'RugCheck reported no flagged risks. This cannot guarantee safety.')}
-      ${row('pool','Liquidity & locks',usd(d.liquidity),
-       (locks?`<ul>${locks}</ul>`:'No pool details available. ')+(total>d.pools.length?'More pools appear in the full report. ':'')+'Liquidity includes both sides of each pool. RugCheck excludes pools under $1,000. Even a fully locked pool can be too small to absorb a large trade.')}
+      ${row('pool','Liquidity & locks',total>0?fmt(total)+(total===1?' pool':' pools'):'Unknown',
+       `<p>RugCheck total across pools · ${esc(usd(d.liquidity))}. The chart shows one pool. Reported values can be inaccurate and do not indicate how much you can trade.</p>`+(locks?`<ul>${locks}</ul>`:'No pool details available. ')+(total>d.pools.length?'More pools appear in the full report. ':'')+'Liquidity includes both sides of each pool. Locks do not guarantee an exit.')}
       ${row('group',concentration?'Top '+esc(d.topHolderCount)+(separated?' excluding known pools':' accounts'):'Holder concentration',concentration?percent(separated?d.topExPoolPct:d.topHolderPct):'Unknown',
        ownership+known+(d.holders!=null?esc(fmt(d.holders))+' total holder accounts. ':'')+'One person can own several accounts. Some pools may be unidentified.')}
       ${row('network','Linked accounts',d.networks==null?'Unknown':fmt(d.networks)+(d.networks===1?' network':' networks'),
@@ -146,6 +179,7 @@ export function openChecker({api,validMint,mint,receive,button}){
       message(receive?'Could not confirm the receive token. Check the pair in AquaVaults.':'Enter a valid Solana mint address. A ticker or pool name won’t work.')
       return
     }
+    clearGrade(address)
     const controller=active=new AbortController()
     const timer=setTimeout(()=>controller.abort(),10500)
     message('Checking '+short(address)+' with RugCheck…')
@@ -166,6 +200,7 @@ export function openChecker({api,validMint,mint,receive,button}){
         catch{copy.textContent='Select mint below'}
       }
       remember(data)
+      markChecked(data)
     }catch(error){
       if(!dialog.open||active!==controller)return
       message(error.status===429?'Too many requests. Try again in a minute.':'Report unavailable for '+short(address)+'. Risk is unknown.')

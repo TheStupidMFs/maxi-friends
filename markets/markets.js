@@ -1,3 +1,54 @@
+// Resolve only by exact DEX identity or a curated spot ID, never by ticker.
+const solMint='So11111111111111111111111111111111111111112'
+const usdcMint='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+export function swapTarget(asset){
+  const {chainId,tokenAddress:address,id}=asset
+  if(chainId){
+    if(chainId==='solana' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address||'')){
+      const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+      let value=0n
+      for(const c of address)value=value*58n+BigInt(alphabet.indexOf(c))
+      const size=address.match(/^1*/)[0].length+Math.ceil((value?value.toString(2).length:0)/8)
+      if(size===32&&value)return {network:'Solana',address}
+    }
+    return
+  }
+  if(address)return
+  if(id==='solana')return {network:'Solana',address:solMint}
+  if(id==='usd-coin')return {network:'Solana',address:usdcMint}
+  if(id==='tether')return {network:'Solana',address:'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'}
+}
+const avCommunity='maxifriends'
+export function swapPair(asset){
+  const target=swapTarget(asset)
+  if(!target)return null
+  const output=target.address,input=output===solMint?usdcMint:solMint
+  const url=new URL('https://aquavaults.com/launch/swap/')
+  url.search=new URLSearchParams({community:avCommunity,input,output})
+  return {input,output,url:url.href}
+}
+
+export function widgetMatches(config,from,to,pair){
+  return !!pair && config?.lockCommunity===true && config.community===avCommunity &&
+    from===pair.input && to===pair.output
+}
+
+// Extend the existing token link to the surrounding data and whitespace.
+// Leave the native link in the tab order and keep the row's controls independent.
+export function activateMarketRow(event){
+  if(event.defaultPrevented||event.altKey||(event.button!==0&&event.button!==1))return
+  const row=event.target.closest('#asset-list > tr, #dex-results > article, .sd-list > article, .cw-list > article, .cw-feed > article')
+  if(!row||event.target.closest('a, button, input, label, select, textarea, details, [contenteditable], [role="button"], [role="link"]'))return
+  const link=row.querySelector('a[href^="/markets/?asset="], a[href^="/markets/?dex="]')
+  if(!link)return
+  const selection=row.ownerDocument.getSelection()
+  if(selection?.rangeCount&&!selection.isCollapsed&&selection.getRangeAt(0).intersectsNode(row))return
+  if(event.button===1||event.metaKey||event.ctrlKey||event.shiftKey){
+    event.preventDefault()
+    window.open(link.href,'_blank','noopener')
+  }else link.click()
+}
+
 export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{poolURL,poolHistory,sameAddress},marketModule){
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
   const TOKEN_KEY = 'maxi.employee.session.v1'
@@ -507,32 +558,12 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       return {assets:[...list.values()].sort((a,b)=>rank(a)-rank(b)||b.liquidityUsd-a.liquidityUsd).slice(0,20),source:'DEX Screener',updatedAt:new Date().toISOString()}
     }
   }
-  // Resolve only by exact DEX identity or a curated spot ID, never by ticker.
-  const solMint='So11111111111111111111111111111111111111112'
-  const usdcMint='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
-  function swapTarget(asset){
-    const {chainId,tokenAddress:address,id}=asset
-    if(chainId){
-      if(chainId==='solana' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address||'')){
-        const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-        let value=0n
-        for(const c of address)value=value*58n+BigInt(alphabet.indexOf(c))
-        const size=address.match(/^1*/)[0].length+Math.ceil((value?value.toString(2).length:0)/8)
-        if(size===32&&value)return {network:'Solana',address}
-      }
-      return
-    }
-    if(address)return
-    if(id==='solana')return {network:'Solana',address:solMint}
-    if(id==='usd-coin')return {network:'Solana',address:usdcMint}
-    if(id==='tether')return {network:'Solana',address:'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'}
-  }
   function swapButton(asset,compact=false){
     const target=swapTarget(asset)
     if(!target)return ''
     const label=escapeHtml(String(asset.symbol).slice(0,32))
     const swap=`<button type="button" class="av-open${compact?' av-small':''}" data-av="${target.network}" data-mint="${target.address}" data-symbol="${label}" aria-label="Swap ${label} on ${target.network} via AquaVaults">Swap${compact?'':' via AquaVaults'}</button>`
-    if(compact)return swap+`<button type="button" class="rc-quick" data-check-token="${target.address}" aria-haspopup="dialog" aria-label="Check ${label} token risk">Risk</button>`
+    if(compact)return swap+`<button type="button" class="rc-quick" data-check-token="${target.address}" aria-haspopup="dialog" aria-label="Rug check for ${label}">Rug check</button>`
     return `<span class="rc-actions"><button class="rc-open" type="button" data-check-token="${target.address}" aria-haspopup="dialog" aria-label="Check ${label} token risk">Rug check</button>${swap}</span>`
   }
   const validMint=address=>!!swapTarget({chainId:'solana',tokenAddress:address})
@@ -540,13 +571,14 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     const sheet=button.closest('.av-sheet')
     // The user may have reversed the pair or changed it in the SDK. Read
     // the actual receive selector, never the chart mint or a ticker.
-    const receive=sheet?()=>sheet.open&&sheet.querySelector('#swap-widget:not([hidden]):not([inert]) [data-av-id="toSelect"]')?.value:null
+    const sheetVisible=()=>sheet?.isConnected&&(!sheet.matches('dialog')||sheet.open)
+    const receive=sheet?()=>sheetVisible()&&sheet.querySelector('#swap-widget:not([hidden]):not([inert]) [data-av-id="toSelect"]')?.value:null
     const input=$('#market-search')?.value.trim()
     const mint=button.dataset.checkToken||(validMint(input)?input:'')
     button.disabled=true
     try{
-      const {openChecker}=await marketModule('token-risk.js?v=1')
-      if(button.isConnected&&(!sheet||sheet.open)){
+      const {openChecker}=await marketModule('token-risk.js?v=pair2')
+      if(button.isConnected&&(!sheet||sheetVisible())){
         button.disabled=false
         openChecker({api:API,mint,validMint,receive,button})
       }
@@ -557,6 +589,18 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
   }
   // Load the community build only on demand. Pin both scripts as they execute
   // in the Markets origin alongside the user's wallet provider.
+  const communityScript='https://aquavaults.com/sdk/aquavaults-sdk-community.js',communityHash='57BU+9U+fYwy5uXmRwvMZmYZ+2dG/VsmZVMtsdDcKAPCH6fecEtMGeax/r46q5qe'
+  // Check the pinned build without running third-party code, sharing a
+  // token address or opening a wallet. The hosted pair stays usable even
+  // if this check is blocked. The script tag enforces SRI again on click.
+  let canEmbed
+  function approvedBuild(){
+    if(!('integrity' in Request.prototype))return Promise.resolve(false)
+    return canEmbed??=fetch(communityScript,{
+      credentials:'omit',referrerPolicy:'no-referrer',integrity:'sha384-'+communityHash,
+      signal:AbortSignal.timeout(8000)
+    }).then(response=>response.ok).catch(()=>false)
+  }
   const scripts=new Map()
   function library(src,hash){
     if(!scripts.has(src)){
@@ -573,17 +617,80 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     }
     return scripts.get(src)
   }
-  async function showSwap(button){
-    if(document.querySelector('.av-sheet'))return
-    const {mint}=button.dataset
-    const dialog=document.createElement('dialog')
+  // Always give the user an exact-mint handoff, including when the approved
+  // SDK cannot load. The public widget is not a substitute for this listing.
+  function pairCard(asset){
+    const pair=swapPair(asset)
+    if(!pair)return ''
+    const pay=pair.input===usdcMint?'USDC':'SOL'
+    const label=escapeHtml(String(asset.symbol).slice(0,24))
+    const short=m=>m.slice(0,5)+'…'+m.slice(-5)
+    return `<div class="av-pair">
+      <div class="av-route"><div><span>From</span><strong>${pay}</strong><code>${short(pair.input)}</code></div>
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      <div><span>To</span><strong>${label}</strong><code>${short(pair.output)}</code></div></div>
+      <a class="av-handoff" href="${escapeHtml(pair.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open AquaVaults <span aria-hidden="true">↗</span></a>
+      <p>Check the mint, quote and fees on AquaVaults before signing.</p>
+    </div>`
+  }
+  function addSwapPanel(node,asset){
+    const rail=node.querySelector('.detail-side,.cp-rail')
+    const pair=swapPair(asset)
+    if(!rail||!pair)return
+    // A late community response redraws the side column. Reuse the panel
+    // so an in-progress edit is never replaced by the initial pair.
+    if(state.swapPanel?.dataset.mint===pair.output){
+      rail.prepend(state.swapPanel)
+      return
+    }
+    const card=document.createElement('section')
+    card.className='av-dock'
+    card.dataset.mint=pair.output
+    card.setAttribute('aria-label','AquaVaults swap panel')
+    card.innerHTML=`<div class="av-front">
+      <div class="av-banner"><span>SOLANA · MAXI FRIENDS</span><h2>Swap</h2><small>Powered by <b>AquaVaults</b></small>
+      <svg aria-hidden="true" width="66" height="56" viewBox="0 0 66 56" fill="none" stroke="#141b38" stroke-linejoin="round" stroke-width="2.5">
+      <circle cx="42" cy="23" r="19" fill="#75dfcb"/><circle cx="24" cy="34" r="19" fill="#ffdb3e"/>
+      <path d="M13 30h22l-6-6m6 14H13l6 6" stroke-width="3"/><path d="M10 3v10M5 8h10m42 32v10m-5-5h10"/></svg>
+      </div>${pairCard(asset)}
+      <div class="av-local"><button type="button" data-inline hidden>Swap here</button><button type="button" data-check-token="${pair.output}" aria-haspopup="dialog">Rug check</button></div>
+    </div>`
+    const start=card.querySelector('[data-inline]')
+    start.dataset.mint=pair.output
+    start.dataset.symbol=asset.symbol
+    start.onclick=()=>showSwap(start,card)
+    state.swapPanel=card
+    rail.prepend(card)
+    // A narrow screen uses the chart's Swap button and bottom sheet.
+    const wide=matchMedia('(min-width: 1151px)')
+    const verify=()=>{
+      if(!wide.matches)return
+      wide.removeEventListener('change',verify)
+      approvedBuild().then(ok=>{if(ok&&card.isConnected)start.hidden=false})
+    }
+    if(wide.matches)verify()
+    else wide.addEventListener('change',verify)
+  }
+  async function showSwap(button,host=null){
+    const existing=document.querySelector('.av-sheet')
+    if(existing){
+      if(existing.matches('dialog'))return
+      existing.querySelector('.av-top button').click()
+    }
+    const {mint,symbol}=button.dataset
+    const asset={chainId:'solana',tokenAddress:mint,symbol}
+    const pair=swapPair(asset)
+    if(!pair)return
+    const dialog=document.createElement(host?'section':'dialog')
     dialog.className='av-sheet'
     dialog.setAttribute('aria-label','Swap via AquaVaults')
-    dialog.innerHTML=`<header class="av-top"><div><small>SOLANA · THE STUPID MFS</small><h2>Swap via AquaVaults</h2></div>
+    const visible=()=>dialog.isConnected&&(host?!host.hidden:dialog.open)
+    dialog.innerHTML=`<header class="av-top"><div><small>SOLANA · MAXI FRIENDS</small><h2>Swap via AquaVaults</h2></div>
       <button type="button" aria-label="Close swap" autofocus>×</button></header>
       <button type="button" class="rc-open" data-check-token aria-haspopup="dialog" hidden>Check the token you receive</button>
       <div class="av-note" role="status">Loading swap form…</div>
       <div id="swap-widget" inert hidden></div>
+      <div class="av-alternative">${pairCard(asset)}</div>
       <details class="av-help"><summary>Chart token & mobile wallet help</summary>
       <p>This is the original chart token. Check the selected pair, quote and fees before approving in your wallet.</p>
       <code>${escapeHtml(mint)}</code><button type="button">Copy chart mint</button>
@@ -604,10 +711,12 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     })
     let sdk,timeout,closed=false,checked=false
     function cleanup(){
+      if(closed)return
       closed=true
       clearTimeout(timeout)
       observer.disconnect()
-      sdk?.destroy()
+      try{sdk?.destroy()}catch{}
+      root.replaceChildren()
     }
     function fail(message){
       if(closed)return
@@ -616,18 +725,20 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       note.textContent=message+' '
       const retry=document.createElement('button')
       retry.textContent='Try again'
-      retry.onclick=()=>{if(!closed)cleanup();dialog.close();dialog.remove();showSwap(button)}
+      retry.onclick=()=>{closeSheet(false);showSwap(button,host)}
       note.append(retry)
     }
     // The SDK resolves custom mints asynchronously. Do not show its initial
     // fallback pair, or allow URL overrides to replace the chart token.
-    const from=mint===solMint?usdcMint:solMint
+    const from=pair.input
     function ready(){
       if(closed||!sdk||!checked)return
       const field=key=>root.querySelector('[data-av-id="'+key+'"]')
-      if(field('fromSelect')?.value!==from||field('toSelect')?.value!==mint)return
-      const config=sdk.getConfig()
-      if(!config.lockCommunity||config.community!=='stupidmfs')return
+      if(!visible())return
+      let config
+      try{config=sdk.getConfig()}catch{return fail('Could not verify the swap configuration.')}
+      if(!widgetMatches(config,field('fromSelect')?.value,field('toSelect')?.value,pair))return
+      dialog.querySelector('.av-alternative').hidden=true
       clearTimeout(timeout)
       observer.disconnect()
       root.hidden=false
@@ -640,21 +751,43 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       }
     }
     const observer=new MutationObserver(ready)
-    dialog.querySelector('.av-top button').onclick=()=>dialog.close()
-    dialog.onclose=()=>{if(!closed)cleanup();dialog.remove();if(!document.querySelector('.av-sheet'))button.focus({preventScroll:true})}
-    document.body.append(dialog)
-    dialog.showModal()
+    function closeSheet(restore=true){
+      cleanup()
+      if(!host&&dialog.open)dialog.close()
+      dialog.remove()
+      if(host)host.querySelector('.av-front').hidden=false
+      if(restore&&button.isConnected)(host&&button.hidden?host.querySelector('.av-handoff'):button).focus({preventScroll:true})
+    }
+    const exit=dialog.querySelector('.av-top button')
+    exit.onclick=()=>closeSheet()
+    if(host){
+      host.querySelector('.av-front').hidden=true
+      host.append(dialog)
+      exit.focus({preventScroll:true})
+    }else{
+      dialog.onclose=()=>{if(dialog.isConnected)closeSheet()}
+      document.body.append(dialog)
+      dialog.showModal()
+    }
     const clean=new URL(location.href)
     for(const key of ['av_buy','av_sell','input','output','inputMint','outputMint'])clean.searchParams.delete(key)
     if(clean.href!==location.href)history.replaceState(history.state,'',clean)
     timeout=setTimeout(()=>fail('Could not confirm this token pair. No swap was started.'),20000)
     try{
+      if(!await approvedBuild()){
+        cleanup()
+        note.hidden=true
+        if(host)button.hidden=true
+        return
+      }
+      if(closed||!visible())return
       await library('https://cdn.jsdelivr.net/npm/@solana/web3.js@1.95.8/lib/index.iife.min.js','ujeTtvHxhu2g5lnu14Roii2ajvVKJ74KQ6eo6GGfAi0IrKZ1YkF8N68Iw5VmIJO0')
-      await library('https://aquavaults.com/sdk/aquavaults-sdk-community.js','57BU+9U+fYwy5uXmRwvMZmYZ+2dG/VsmZVMtsdDcKAPCH6fecEtMGeax/r46q5qe')
-      if(closed||!dialog.open)return
+      if(closed||!visible())return
+      await library(communityScript,communityHash)
+      if(closed||!visible())return
       observer.observe(root,{childList:true,subtree:true,attributes:true})
       sdk=window.AquaVaultsSDK.mount('#swap-widget',{
-        apiBase:'https://aquavaults.com/',community:'stupidmfs',lockCommunity:true,
+        apiBase:'https://aquavaults.com/',community:avCommunity,lockCommunity:true,
         defaultFrom:from,defaultTo:mint,wallet:{autoConnect:false},
         settings:{fee:{default:1.0,locked:false},slippage:{default:1.0}},
         onReady:()=>queueMicrotask(ready)
@@ -672,23 +805,9 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         ready()
       }catch{
         if(closed)return
-        // Only display the form if the SDK has the exact requested pair.
-        // Leave wallet and transaction controls inactive until access works.
-        const field=key=>root.querySelector('[data-av-id="'+key+'"]')
-        if(field('fromSelect')?.value===from&&field('toSelect')?.value===mint&&sdk.getConfig().lockCommunity&&sdk.getConfig().community==='stupidmfs'){
-          clearTimeout(timeout)
-          observer.disconnect()
-          root.hidden=false
-          root.inert=true
-          root.setAttribute('aria-disabled','true')
-          note.textContent='AquaVaults is unavailable on MAXI Friends. Wallet connection and swaps are disabled.'
-          const retry=document.createElement('button')
-          retry.textContent='Retry'
-          retry.onclick=()=>{if(!closed)cleanup();dialog.close();dialog.remove();showSwap(button)}
-          note.append(retry)
-        }else fail('AquaVaults could not load this token on MAXI Friends.')
+        fail('In-page swaps are unavailable. You can open this pair on AquaVaults.')
       }
-    }catch{fail('Swap form unavailable.')}
+    }catch{fail('In-page swap unavailable. Open this pair on AquaVaults instead.')}
   }
   document.addEventListener('click',event=>{
     const check=event.target.closest('button[data-check-token]')
@@ -789,7 +908,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       $('.asset-title p').insertAdjacentHTML('afterend',contract(asset))
       heading.insertAdjacentHTML('afterend','<p class="empty-copy">Ticker discussion can include different tokens with the same symbol. Check the contract.</p>')
     }
-    const stats=[['Market cap',money(asset.marketCapUsd,true)],['24h volume',money(asset.volume24hUsd,true)],['7 days',percent(asset.change7d)],['Liquidity',money(asset.liquidityUsd,true)]].filter(x=>x[1]!=='—')
+    const stats=[['Market cap',money(asset.marketCapUsd,true)],['24h volume',money(asset.volume24hUsd,true)],['7 days',percent(asset.change7d)],[asset.chainId?'Pool liquidity':'Liquidity',money(asset.liquidityUsd,true)]].filter(x=>x[1]!=='—')
     if(stats.length)$('#asset-detail .asset-detail-header').insertAdjacentHTML('afterend',
       '<div class="desk-stats">'+stats.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>')
     if(community){
@@ -875,6 +994,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     node.querySelector('.chart-heading').insertAdjacentHTML('beforeend',swapButton(asset))
     node.dataset.symbol=asset.symbol
     room(asset,community)
+    addSwapPanel(node,asset)
     if(asset.chainId&&asset.tokenAddress){
       const target='/c/token/?asset='+encodeURIComponent(assetKey(asset))
       const entry=document.createElement('section')
@@ -957,7 +1077,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     node.querySelector('svg').after(dates)
     chartControls(node,data)
     const request=state.chartRequest
-    marketModule('spot-chart.js?v=1').then(({mountSpot})=>{
+    marketModule('spot-chart.js?v=night1').then(({mountSpot})=>{
       if(!dates.isConnected||request!==state.chartRequest)return
       plot=mountSpot(node,data,state,assetKey(state.activeAsset))
     }).catch(()=>{}) // The accessible SVG remains usable if the chart module fails.
@@ -1157,6 +1277,9 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
 
   let tools
   function bind() {
+    const home=$('#markets-home')
+    home.addEventListener('click',activateMarketRow)
+    home.addEventListener('auxclick',activateMarketRow)
     $('#market-search')?.addEventListener('input', (event) => { state.query = event.target.value; state.sort='rank'; $('#asset-sort').value='rank'; searchDex(state.query) })
     $('#asset-sort')?.addEventListener('change', (event) => { state.sort = event.target.value; renderAssets() })
     $('#watchlist-filter')?.addEventListener('click', (event) => { if (!token()) return signIn('/markets/?watchlist=1'); if(location.search.includes('watchlist=1'))return location.assign('/markets/'); state.watchOnly = !state.watchOnly; renderDexResults(); event.currentTarget.setAttribute('aria-pressed', String(state.watchOnly)); renderAssets() })
@@ -1218,7 +1341,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     if (token()) $('#account-action').textContent = 'My profile'
     const dex=new URLSearchParams(location.search).get('dex')
     const mint=isPilot(slug(),dex)?stuck.tokenAddress:dex?.split(':')[0]==='solana'?dex.split(':')[1]:null
-    if(mint)marketModule('tks.js?v=desk8').then(m=>m.connect($('#asset-detail'),mint)).catch(()=>{})
+    if(mint)marketModule('tks.js?v=desk9').then(m=>m.connect($('#asset-detail'),mint)).catch(()=>{})
     if(mint){
       const detail=$('#asset-detail')
       const attach=()=>{
@@ -1236,8 +1359,9 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       const node=$('#asset-detail')
       node.hidden=false
       node.textContent='Opening $STUCK…'
-      opening=marketModule('coin.js?v=av1').then(({mountCoin})=>{
+      opening=marketModule('coin.js?v=pair2').then(({mountCoin})=>{
         mountCoin({node,asset:state.activeAsset,state,watches,api,escapeHtml,money,percent,toast,contract,introduce})
+        addSwapPanel(node,stuck)
         node.querySelector('.cp-chart-title')?.insertAdjacentHTML('beforeend',swapButton(stuck))
       }).catch(()=>{
         node.innerHTML='<p>Could not open this market. <a href="/markets/">Back to Markets</a></p>'

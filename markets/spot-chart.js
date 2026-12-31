@@ -1,4 +1,4 @@
-import {mountChart} from './trading.js?v=2'
+import {mountChart} from './trading.js?v=night1'
 
 // Only price history and public posts belong here. Trade access stays in tks.js.
 export function mountSpot(node,data,state,key){

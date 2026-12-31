@@ -1,0 +1,38 @@
+/* The desktop dock and the phone sheet share the same exact-mint fallback. */
+.av-dock,.av-sheet .av-pair{--av-ink:#15213b;--av-base:#fff;--av-field:#f1f6f8;--av-soft:#4f6074;color:var(--av-ink);font:14px/1.45 Inter,system-ui,sans-serif;min-width:0;box-sizing:border-box}
+.av-dock{width:100%;border-radius:18px;border:2px solid #15213b;background:var(--av-base);box-shadow:0 3px 0 #15213b;margin:0 0 16px;overflow:hidden}
+.cp-rail .av-dock{margin-bottom:3px}
+.av-dock [hidden],.av-sheet .av-alternative[hidden]{display:none!important}
+.av-dock .av-banner{padding:14px 86px 14px 16px;position:relative;color:#13213b;background:radial-gradient(#13625b16 1px,transparent 1.5px) 0 0/8px 8px,linear-gradient(110deg,#e3fbeb,#99e4df);border-bottom:1px solid #13213b33}
+.av-dock .av-banner svg{position:absolute;top:calc(50% - 28px);right:14px}
+.av-dock .av-banner span{font:700 11px/1.5 ui-monospace,monospace;letter-spacing:.065em}
+.av-dock .av-banner h2{font:800 26px/1.15 Inter,system-ui,sans-serif;color:#13213b;margin:2px 0;letter-spacing:-.04em}
+.av-dock .av-banner small{font-size:13px;color:#13213b}
+.av-front .av-pair,.av-sheet .av-pair{padding:15px 14px 10px}
+.av-pair .av-route{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:center;gap:6px}
+.av-route>div{min-width:0;padding:10px;background:var(--av-field);border-radius:12px;overflow-wrap:anywhere}
+.av-route :is(span,strong,code){display:block;color:var(--av-soft);font-size:12px}
+.av-route code{font:12px/1.5 ui-monospace,monospace}
+.av-route strong{font-size:17px;line-height:1.5;color:var(--av-ink)}
+.av-pair a.av-handoff,.av-pair a.av-handoff:hover{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;border-radius:12px;background:#ffdd48;color:#121d36;min-height:46px;box-sizing:border-box;font-weight:800;font-size:15px;border:1.5px solid #121d36;text-decoration:none;margin:12px 0 0}
+.av-pair a.av-handoff:hover{background:#ffe97a;text-decoration:underline}
+.av-pair a.av-handoff span{font-size:18px;line-height:1}
+.av-pair p{color:var(--av-soft);margin:10px 0 0;font:13px/1.45 Inter,system-ui,sans-serif}
+.av-dock .av-local{display:flex;gap:8px;padding:0 14px 14px}
+.av-dock .av-local button{flex:1;min-height:44px;border:1px solid #7790a661;background:var(--av-field);color:var(--av-ink);font:700 14px Inter,system-ui,sans-serif;border-radius:11px;padding:8px;cursor:pointer}
+.av-dock .av-local button:hover{text-decoration:underline}
+.av-dock .av-local button:only-child{width:100%}
+.av-dock .av-sheet{width:100%;max-width:100%;max-height:none;margin:0;box-sizing:border-box;border-radius:15px}
+.av-sheet .av-pair,html[data-maxi-theme=dark] .av-dock{--av-ink:#f1f7ff;--av-base:#132339;--av-field:#203651;--av-soft:#c5d4e4}
+html[data-maxi-theme=dark] .av-dock{border-color:#425b75;box-shadow:0 3px 0 #050c19}
+.av-sheet .av-note button{display:block;margin-top:8px}
+.av-sheet .av-note:has(+ #swap-widget[hidden]){font-size:13px}
+.av-dock .av-top h2{font-size:17px;color:white}
+.av-sheet .av-help{font-size:13px}
+.av-dock :is(button,a):focus-visible,.av-sheet :is(button,a):focus-visible{outline:3px solid #2384ec;outline-offset:2px}
+@media(max-width:1150px){.av-dock:not(:has(.av-sheet)){display:none}}
+@media(min-width:1151px){
+  #asset-detail:has(.av-dock) .premium-chart-panel .rc-actions{display:none}
+  #asset-detail.cp-wide:has(.av-dock) .premium-chart-panel .rc-actions{display:flex}
+  #asset-detail.cp-wide .av-dock:not(:has(.av-sheet)){display:none}
+}

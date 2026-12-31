@@ -179,7 +179,8 @@ export function connect(node,mint){
       nav.after(panel)
     }
     const choice=new URLSearchParams(location.search).get('view')||requested
-    activate(available?active:choice==='tks'||(!choice&&!node.dataset.exploring&&!node.classList.contains('advanced')))
+    // Late coverage updates must not replace the standard chart.
+    activate(available?active:choice==='tks')
     available=true
   }
   new MutationObserver(attach).observe(node,{childList:true})

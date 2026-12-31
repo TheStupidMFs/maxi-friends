@@ -1,5 +1,8 @@
 // Keep native Floor navigation and route-specific tools intact.
-(()=>{
+// Shared by both the Floor shell and standalone pages. Theme is independent
+// of the Morning, Afternoon and Night artwork on the rooftop.
+import('/appearance.js?v=1').catch(()=>{})
+;(()=>{
  const el=(tag,cls,html='')=>{const n=document.createElement(tag);n.className=cls;n.innerHTML=html;return n}
  const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
  const toggle=()=>el('button','mx-fold',icon('M3 4h18v16H3zM10 4v16'))

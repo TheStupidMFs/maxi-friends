@@ -1,0 +1,370 @@
+/*
+ * The older standalone pages and the social app use different UI kits and
+ * both include route-level !important overrides. Isolate the handful of
+ * properties shared by their themes here. Keep artwork, charts, video and
+ * third-party panels out of the palette.
+ */
+@layer maxiAppearance {
+  :root {
+    --mf-page: #f2f5fa;
+    --mf-surface: #fff;
+    --mf-raised: #edf1f8;
+    --mf-stroke: #d6ddea;
+    --mf-title: #15203b;
+    --mf-caption: #516077;
+    --mf-action: #1746cb;
+    --mf-yellow: #ffdc50;
+    --mf-on-yellow: #13213b;
+  }
+  :is(.mf-theme-quick,.mf-theme-row,:where(#maxi-appearance) button) {
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: var(--mf-raised) !important;
+    color: var(--mf-title) !important;
+    border: 1px solid var(--mf-stroke) !important;
+    border-radius: 13px !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    font: 700 15px/1.25 system-ui,sans-serif !important;
+    touch-action: manipulation;
+  }
+  :is(.mf-theme-quick,.mf-theme-row,:where(#maxi-appearance) button):hover {
+    border-color: var(--mf-action) !important;
+  }
+  :is(.mf-theme-quick,.mf-theme-row,:where(#maxi-appearance) button):focus-visible {
+    outline: 3px solid var(--mf-action) !important;
+    outline-offset: 2px !important;
+  }
+  .mf-theme-quick,#maxi-appearance [aria-label="Close appearance"] {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+  }
+  .mf-theme-row {
+    width: 100% !important;
+    margin: 10px 0 !important;
+    padding: 8px 12px !important;
+    gap: 10px !important;
+    justify-content: flex-start !important;
+    background: var(--mf-surface) !important;
+  }
+  .mf-theme-row span {margin-left:auto !important;color:var(--mf-action) !important}
+  .mf-menu.has-search .mf-theme-row {display:none !important}
+  #maxi-appearance {
+    box-sizing: border-box !important;
+    width: min(390px,94vw) !important;
+    margin: auto !important;
+    padding: 16px 18px 20px !important;
+    border: 1px solid var(--mf-stroke) !important;
+    border-radius: 22px !important;
+    background: var(--mf-surface) !important;
+    color: var(--mf-title) !important;
+    font: 500 15px/1.5 system-ui,sans-serif !important;
+    box-shadow: 0 18px 70px #050e2250;
+  }
+  #maxi-appearance::backdrop {background:#040b1c99;backdrop-filter:blur(3px)}
+  #maxi-appearance > div:first-child {display:flex;align-items:center;justify-content:space-between}
+  #maxi-appearance-title {font-size:22px;letter-spacing:-.04em;font-weight:850}
+  #maxi-appearance p {color:var(--mf-caption) !important;margin:8px 0 18px}
+  #maxi-appearance [role=group] {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  #maxi-appearance [data-pick] {flex-direction:column;gap:8px;min-height:80px !important}
+  #maxi-appearance [aria-pressed=true] {
+    background: var(--mf-yellow) !important;
+    color: var(--mf-on-yellow) !important;
+    border-color: #d8af21 !important;
+    box-shadow: 0 2px 0 #cc950b !important;
+  }
+  @media(max-width:920px) {
+    body:has(dialog.mf-menu,dialog.mx-drawer) .mf-theme-quick {display:none !important}
+  }
+  @media print {.mf-theme-row,.mf-theme-quick,#maxi-appearance {display:none !important}}
+  @media screen {
+    html[data-maxi-theme=dark] {
+      color-scheme: dark;
+      --mf-page: #0b1321;
+      --mf-surface: #111c30;
+      --mf-raised: #1e2c43;
+      --mf-stroke: #34465e;
+      --mf-title: #eef4ff;
+      --mf-caption: #b7c5dc;
+      --mf-action: #a6c6ff;
+      --mf-rise: #55e0b4;
+      --mf-fall: #ff939b;
+      --mf-line: var(--mf-stroke) !important;
+      --mf-muted: var(--mf-caption) !important;
+      --mf-cloud: var(--mf-raised) !important;
+      --edition-rule: var(--mf-stroke) !important;
+      --edition-paper: var(--mf-surface) !important;
+      --line: var(--mf-stroke) !important;
+      --muted: var(--mf-caption) !important;
+      --paper: var(--mf-surface) !important;
+      background: var(--mf-page) !important;
+      color: var(--mf-title) !important;
+    }
+    /* Navigation, inputs, and sheets shared across the site. */
+    html[data-maxi-theme=dark] :is(body,body>main,#root,.parity-shell,.app-shell,.main-column,.desktop-page,.floor-main,.feed,.floor-page,.discovery-rail,.right-rail,.markets-shell,#markets-home,#asset-detail,.profile-page,.thread-page) {
+      background: var(--mf-page) !important;
+      color: var(--mf-title) !important;
+      border-color: var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] :is(
+      .sidebar, .mx-side, .mx-top, .mx-headerbar, .topbar, .market-topbar, .live-topbar, .social-header,
+      body>header, .mobile-dock, .mf-bottom, .tf-dock, .mx-dock, .market-tape, .maxi-market-tape,
+      .market-global, .market-quote, .market-tape-label, .market-tape-more, .market-rail-link, .mf-menu,
+      .mx-drawer, .mf-pane6, .tf-panel, .tf-box, .gs-sheet, .mx-dialog, .day-form, .v6tools, .mf-menu header,
+      .tf-links details, .mf-menu form, .search-suggestions, .mention-suggestions, .mx-page-nav .mx-title
+    ) {
+      background: var(--mf-surface) !important;
+      color: var(--mf-title) !important;
+      border-color: var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] :is(
+      .tf-item, .mx-link, .mx-back, .mx-fold, .top-icon, .v-mobile, .tf-links details a, .tf-links details
+      summary, .mf-menu h2, .mx-drawer h2, .tf-box h2, .topbar h1, .market-quote strong, .market-quote b,
+      .market-tape a, .sidebar .utility-nav a, .sidebar .primary-nav a, .sidebar .utility-nav button, .sidebar
+      .primary-nav button
+    ) {
+      color: var(--mf-title) !important;
+      border-color: var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] .mx-search input,
+    html[data-maxi-theme=dark] .global-search input {background:transparent !important}
+    html[data-maxi-theme=dark] :is(
+      .sidebar small, .mx-label, .tf-nav small, .sidebar .utility-label, .market-quote small, .sidebar
+      .nav-section, .market-tape>span, .market-tape>small, .market-tape .market-stale, #sol-desk small,
+      #sol-desk details
+    ) {color:var(--mf-caption) !important}
+    html[data-maxi-theme=dark] :is(.tf-item,.mx-link,.mx-back,.mx-fold,.tf-links details a):hover {
+      background: var(--mf-raised) !important;
+      color: var(--mf-action) !important;
+    }
+    html[data-maxi-theme=dark] :is(.tf-item,.mx-link)[aria-current] {
+      background: #3d3625 !important;
+      box-shadow: inset 0 0 0 1px #9e8039 !important;
+      color: var(--mf-yellow) !important;
+    }
+    html[data-maxi-theme=dark] .tf-Create svg {color:var(--mf-on-yellow) !important}
+    html[data-maxi-theme=dark] :is(.tf-links>a:nth-child(n+3),.tf-links details svg,.mx-search,.global-search,.global-search .search,.global-search .v-open,.mx-close,.mf-menu .mf-close,.mf-menu .mf-item,.search-tabs) {
+      background: var(--mf-raised) !important;
+      color: var(--mf-title) !important;
+      border-color: var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=number],[type=password],[type=url],[type=datetime-local],[type=date],[type=time]),textarea,select):not(.av-sheet *,#swap-widget *,[data-av-id] *) {
+      background: var(--mf-raised) !important;
+      color: var(--mf-title) !important;
+      border-color: var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] :is(input,textarea):not(.av-sheet *,#swap-widget *,[data-av-id] *)::placeholder {color:var(--mf-caption) !important;opacity:1}
+    /* Floor, community, work and studio panels. Art and branded feature cards
+       retain their own foreground colours. */
+    html[data-maxi-theme=dark] :is(
+      .floor-post, .floor-tabs, .floor-composer, .composer, .floor-plan, .post-menu, .ft-tabs, .ft-compose,
+      .ft-head, .ft-scroll, .ft-wrap, .floor-preview, .floor-schedule, .floor-thread, .floor-filters,
+      .floor-extras, .tf-meet, .rail-card, .rail-section, .rail-person, .maxi-market-rail, .mf-discovery,
+      .mf-news, .mf-saved, .mf-interest, .market-overview, .profile-hero, .profile-nav, .profile-editor,
+      .profile-peek, .comments-panel, .thread-head, .message-box, .bubble, .panel, .job-card, .team-card,
+      .state-card, .alert-main, .person-row, .mx-page, .mx-header, .mx-tabs, .mx-message, .mx-alert, .mx-log,
+      .mx-stats, .mx-month, .live-rail, .live-heading, .live-directory, .live-panel, .live-tabs, .live-chat,
+      .guest-auth-modal, .ps-hub, .ps-extras, .ps-offer, .ps-passports
+    ) {
+      color: var(--mf-title) !important;
+      background: var(--mf-surface) !important;
+      border-color: var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] :is(
+      .floor-post, .post-body, .post-author, .post-copy, .post-content, .ft-message, .ft-by, .profile-identity
+      h1, .profile-identity h2, .profile-nav button, .rail-section h2, .rail-section h3, .rail-person strong,
+      .floor-extras summary, .floor-tabs button, .tf-meet summary, .ft-tabs button, .live-tabs button,
+      .floor-plan h2, .floor-main>h1, .panel>h2, .day-form label, .profile-hero h1, .mx-header h1
+    ) {color:var(--mf-title) !important}
+    html[data-maxi-theme=dark] :is(
+      .post-meta, .post-meta time, .post-actions button, .rail-section p, .rail-section time, .floor-post
+      small, .profile-identity small, .ft-by time, .ft-status, .floor-composer small, .profile-hero p,
+      .rail-person small, .ft-login
+    ) {color:var(--mf-caption) !important}
+    html[data-maxi-theme=dark] :is(
+      .floor-post a, .tf-meet a, .ft-actions button, .composer-tool, .floor-tool, .ft-message a, .rail-more,
+      .rail-section a, .profile-identity a, .profile-hero a, .post-actions .bookmarked, .post-actions
+      .reposted
+    ) {color:var(--mf-action) !important}
+    html[data-maxi-theme=dark] .post-actions .liked {color:var(--mf-fall) !important}
+    html[data-maxi-theme=dark] :is(.profile-chip,.bubble.mine,.floor-filter,.ft-tools,.profile-nav button:hover,.floor-tabs button:hover) {background:var(--mf-raised) !important;color:var(--mf-title) !important}
+    html[data-maxi-theme=dark] :is(.profile-nav,.floor-tabs,.live-tabs,.ft-tabs) :is([aria-selected=true],[aria-current],.active) {color:var(--mf-yellow) !important;background:#3d3625 !important}
+    html[data-maxi-theme=dark] :is(
+      .discovery-rail footer, .market-state span, .mf-news p, .floor-filters button[aria-pressed=false],
+      .mf-service-links a, .market-refresh-note, .market-tape-loading, .market-overview small,
+      .market-overview p
+    ) {color:var(--mf-caption) !important}
+    html[data-maxi-theme=dark] :is(.market-state b,.mf-news strong,.mf-interest strong,.market-overview b,.market-assets b,.mf-news h2) {color:var(--mf-title) !important}
+    html[data-maxi-theme=dark] :is(.discovery-rail .mf-official-x,.v-paths .v-link,.bell-line .boiler-link,.bell-trail a,.mf-news a) {color:var(--mf-action) !important}
+    html[data-maxi-theme=dark] :is(.rail-more,.market-rail-link) {background:var(--mf-raised) !important}
+    html[data-maxi-theme=dark] .route-title small {color:#ff9482 !important}
+    html[data-maxi-theme=dark] .global-search {background:transparent !important}
+    html[data-maxi-theme=dark] :is(.bell-line,.bell-line button) {background:var(--mf-surface) !important;color:var(--mf-title) !important}
+    /* Account, notifications and creator tools. Keep palettes on the
+       illustrated membership, marketplace and creator banners. */
+    html[data-maxi-theme=dark] :is(.mx-page,.mx-dialog) {
+      --line:var(--mf-stroke) !important;
+      --muted:var(--mf-caption) !important;
+      --fog:var(--mf-raised) !important;
+      --rule:var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] :is(
+      .mx-panel,.mx-calendar,.mx-composer,.mx-empty,.mx-stat,.mx-page .mx-row,.mx-page .mx-room,
+      .notice-head,.notice-links,.notice-links a,.notice-tools,.notice-tabs,.notice-row,
+      #desk .profile-card,#desk .person,#desk .side-block,#desk .listing,#desk .member-box,
+      #desk .opportunity,#desk .net-summary,#desk .net-list,.studio-card,#workspace .paper,
+      #compare-plans,#holder-options,#shelves .shop-item,#bucks-market>details,#creator-shop details,
+      .channel-card,.directory-card,.chat-log,.chat-composer,.stream-info,.clip-card,.live-directory-grid
+    ) {
+      background:var(--mf-surface) !important;
+      color:var(--mf-title) !important;
+      border-color:var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] :is(
+      .mx-tabs button,.mx-days button,.mx-week,.mx-week-step,.mx-bubble,.notice-row[data-new=true],
+      .mx-soft,.notice-tabs button,.tf-switch,.v-launch,#desk #net-search,.pod-tools summary,.pod-tabs
+    ) {background:var(--mf-raised) !important;color:var(--mf-title) !important;border-color:var(--mf-stroke) !important}
+    html[data-maxi-theme=dark] :is(.mx-tabs,.notice-tabs,.mx-days,.pod-tabs) :is([aria-selected=true],[aria-current],[aria-pressed=true]) {
+      background:var(--mf-yellow) !important;color:var(--mf-on-yellow) !important;
+    }
+    html[data-maxi-theme=dark] :is(
+      .mx-page .mx-row strong,.mx-page .mx-heading,.mx-calendar h2,.mx-page .mx-room b,
+      .notice-day,.notice-main,.notice-copy strong,.notice-copy b,.mx-page .mx-stat b,
+      #desk .person b,#desk .profile-card h2,#desk .listing h2,.stream-info h2,
+      .channel-card strong,.studio-card h2,#compare-plans caption,#compare-plans tbody td,
+      #shelves .shop-item h4,#shelves .shop-item footer b,#creator-shop summary
+    ) {color:var(--mf-title) !important}
+    html[data-maxi-theme=dark] :is(
+      .mx-meta,.mx-page .mx-note,.mx-row time,.mx-empty p,.notice-meta,.notice-body,
+      .notice-copy time,.notice-copy p,.mx-page .mx-stat small,#desk .person p,#desk .listing p,
+      #desk .profile-card p,#desk .side-block p,#membership #status,#membership footer,
+      #compare-plans>p,#compare-plans th,#compare-plans thead,#holder-options p,#loading p,
+      #creator-shop #shop-note,#shelves .shop-item p,#shelves .shop-item small,#shelves .shop-item .kicker,
+      #bucks-market details p,#air-count,#clips p,.studio-card p,.channel-card small,.stream-info p,
+      .chat-message time,.chat-status,.chat-state,.watch-content .category
+    ) {color:var(--mf-caption) !important}
+    html[data-maxi-theme=dark] :is(
+      .studio-desk,#net-tabs a,#compare-plans>a,#membership footer a,#holder-options summary,#holder-options a,
+      #bucks-market details a,.notice-cta,.mx-page .mx-jump,.mx-page .mx-alertLink,#creator-shop nav button
+    ) {color:var(--mf-action) !important}
+    html[data-maxi-theme=dark] :is(#creator-shop nav [aria-pressed=true],#net-tabs a[aria-current],#membership .hello h1 span) {color:var(--mf-yellow) !important}
+    html[data-maxi-theme=dark] :is(#bucks-market .purse,#compare-plans article,.standby.loading span) {color:var(--mf-on-yellow) !important}
+    html[data-maxi-theme=dark]:is([data-maxi-area=studio],[data-maxi-area=podcast]) main :is(
+      .editor,form,article:not(.pod-card),#days details,#metrics div,#best p
+    ):not(.hero *,.console *,[data-print] *) {
+      background:var(--mf-surface) !important;color:var(--mf-title) !important;border-color:var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark]:is([data-maxi-area=studio],[data-maxi-area=podcast]) main :is(
+      .editor p,.editor small,.layout p,.layout small,article>p,article>small,#workspace>nav button,.pod-tabs button
+    ):not(.hero *,.pod-card *,.console *,.warn,[data-print] *) {color:var(--mf-caption) !important}
+    /* Markets and token details. */
+    html[data-maxi-theme=dark] :is(.markets-shell,.hub) {--mk-line:var(--mf-stroke) !important}
+    html[data-maxi-theme=dark] :is(.markets-hero,#research,.market-footer,.market-layout,.asset-detail-grid,.market-desk,.cp,.cp-main) {
+      color: var(--mf-title) !important;
+      background: var(--mf-page) !important;
+      border-color: var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] :is(
+      .market-search-wrap, .dex-results, .dex-results button, .dex-results a, #tool-nav, #other-tools,
+      .terminal, #sol-desk>section, .cw-main, .cw-pools, .asset-panel, .asset-section, .overview-panel,
+      .exchange-graph, .asset-detail-header, .chart-heading, .chart-summary, .desk-full, .desk-stats,
+      .tv-tools, .tv-note, .tv-credit, .tv-detail, .cp-card, .cp-head, .cp-chart-title, .cp-stats, .cp-plot
+      output, .tk-panel, .tk-tools, .tk-selection, .tk-bar, .tk-records, .tk-holders, .tk-directory,
+      .tk-empty, .tk-expand, .token-news, .premium-chart-panel, .asset-table, .asset-table tr, .asset-metrics,
+      .news-hold, .radar-grid, .watch-row, .mover-row, .scanner, .perprow, .exposures, .tk-list, #heatmap,
+      .sd-changes, .sd-list
+    ) {
+      color: var(--mf-title) !important;
+      background: var(--mf-surface) !important;
+      border-color: var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] #sol-desk .sd-hero {
+      background: linear-gradient(#b4c9ff09 1px,transparent 1px) 0 0/18px 18px,
+        linear-gradient(90deg,#b4c9ff09 1px,transparent 1px) 0 0/18px 18px,
+        linear-gradient(115deg,#1f324a,#322b47) !important;
+      border-color: #455877 !important;
+      box-shadow: 0 3px #070e1a !important;
+    }
+    html[data-maxi-theme=dark] :is(.markets-hero>div>small,.market-search-wrap label,.asset-eyebrow,.sd-hero small) {color:var(--mf-yellow) !important}
+    html[data-maxi-theme=dark] :is(.market-title h1,.markets-shell .section-head,.markets-shell h2:not(.av-banner *),.markets-shell h3:not(.av-banner *),#sol-desk,.sol-prices b,.sd-stats b,.sd-stats strong,.sd-hero h2,.sd-between h3,.sd-between h2,.sd-list b,.sd-changes b,.mk-source summary,.asset-table strong,.asset-name,.asset-title,.asset-title h1,.asset-price,.chart-heading strong,.cp-price,.cp-token,.tk-records b,.dex-results strong,.overview-stat b,.overview-stat strong,.overview-lead strong,.desk-stats b,.tv-note b,.tv-detail b,.cw-main h2,.cw-main h3,.cw-pools h3,.terminal>header,.terminal>header b,.market-search-wrap strong) {color:var(--mf-title) !important}
+    html[data-maxi-theme=dark] :is(
+      .markets-hero p, .market-search-wrap span, #freshness, .markets-shell .section-head p, .market-footer,
+      .asset-metrics small, .asset-metrics span, .asset-title small, .asset-price small, .chart-dates,
+      .chart-summary span, .chart-summary small, .history-stats, .tv-note, .tv-credit, .asset-table th,
+      .asset-table small, .sd-list span, .sd-stats, .sd-stats small, .sd-between p, .sd-brief, .sd-hero p,
+      .sol-prices small, .overview-stat span, .overview-lead p, .empty-state, .empty-copy, .loading-line,
+      .dex-results small, .terminal>header small, .cp-contract, .tk-empty, .desk-stats small, .cw-pools small
+    ) {color:var(--mf-caption) !important}
+    html[data-maxi-theme=dark] :is(
+      .market-footer a, .market-more summary, .market-more a, .section-head a, .asset-link,
+      .asset-detail-header a, .cp-contract a, .cw-link, .tv-credit a, .chart-link, .back-markets, .pair-source
+      a, .premium-chart-panel a, .cp-plot a, .tk-panel a, .token-news a, .sd-between a, .asset-table a,
+      .asset-panel a, .dex-results a
+    ) {color:var(--mf-action) !important}
+    html[data-maxi-theme=dark] :is(#tool-nav button,.sd-period button,.cw-tabs button,.watch-button,.chart-ranges button,.mf-mode button,.desk-expand,.tv-tools button,.tv-units button,.cp-switch button,.tk-tools button,.tk-selection button,.timeframe button,.board-tools button,.sol-prices button,.sd-actions button,.sd-actions a,.sd-brief,.mk-source>p,.cw-open,.watch-large,.cp-nav a,.watch-row button,.asset-table th,.asset-metrics>div,.cp-stats>div,.tk-records>div,.sd-list>div,.dex-results :is(button,a):hover,.asset-table tr:hover) {
+      background: var(--mf-raised) !important;
+      border-color: var(--mf-stroke) !important;
+      color: var(--mf-title) !important;
+    }
+    html[data-maxi-theme=dark] :is(#tool-nav,.chart-ranges,.tv-tools,.tv-units,.cp-switch,.mf-mode,.timeframe,.cw-tabs,.sd-period,.tk-tools,.board-tools) :is([aria-pressed=true],[aria-selected=true],.active),
+    html[data-maxi-theme=dark] :is(.watch-large,.watch-button).active {
+      background: var(--mf-yellow) !important;
+      color: var(--mf-on-yellow) !important;
+      border-color: #e7b820 !important;
+    }
+    html[data-maxi-theme=dark] #sol-desk .sol-prices button[aria-pressed=true] {border-color:var(--mf-yellow) !important;box-shadow:inset 0 0 0 1px var(--mf-yellow) !important}
+    html[data-maxi-theme=dark] :is(.market-quote,.market-tape,.markets-shell,.market-pulse) :is(.gain,.up,.sd-green) {color:var(--mf-rise) !important;background-color:#143a36 !important}
+    html[data-maxi-theme=dark] :is(.market-quote,.market-tape,.markets-shell,.market-pulse) :is(.loss,.down,.sd-red) {color:var(--mf-fall) !important;background-color:#452734 !important}
+    html[data-maxi-theme=dark] #sol-desk .sol-prices :is(.sd-green,.sd-red) {background:transparent !important}
+    html[data-maxi-theme=dark] :is(.market-rail>section,.history-stats,.history-stats>div,.chart-ranges,.cp-switch,.cp-controls,.tv-units,.cp-empty,.cp-plot,.cp-row,.cp-back) {
+      background:var(--mf-surface) !important;
+      color:var(--mf-title) !important;
+      border-color:var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] :is(
+      .asset-title p, .desk-stats>div, .mf-mode>span, .market-rail p, .cp-empty, .cp-card p, .tk-directory p,
+      .tk-directory small, .heat-key, .cw-stamp, .cw-favorites small, .cw-credit, .cw-rules, .terminal #screen
+      p, .terminal #levels p, #read-again, .history-stats span, .desk-plot .tv-detail, .chart-loading
+    ) {color:var(--mf-caption) !important}
+    html[data-maxi-theme=dark] :is(.desk-stats b,.cp-stats b,.history-stats b,.asset-title h1,.cp-card h2,.cp-token strong,.cp-price strong) {color:var(--mf-title) !important}
+    html[data-maxi-theme=dark] :is(.cp-back a,.cp-back button,.cp-controls button[data-wide],.cp-chart-title button[data-wide],.mf-copy,.cp-social button:not(.cp-switch *),.cp-social a,.cw-rules summary,.cw-credit a,.terminal #reload,#pulse button,#pulse button strong,#research p button[data-tool=spot]) {color:var(--mf-action) !important}
+    html[data-maxi-theme=dark] :is(.asset-section .section-head small,.pulse-caption b,.market-rail>section>header small) {color:var(--mf-yellow) !important}
+    html[data-maxi-theme=dark] .markets-shell :is(.av-banner h2,.community-entry a.claim-entry) {color:var(--mf-on-yellow) !important}
+    html[data-maxi-theme=dark] .asset-table td:is(.up,.down) {background-color:transparent !important}
+    html[data-maxi-theme=dark] :is(.markets-shell .gs-btn.gs-subtle,#asset-detail footer a,.cp-foot button) {color:var(--mf-action) !important}
+    html[data-maxi-theme=dark] :is(#asset-detail footer,.cp-foot .cp-source) {color:var(--mf-caption) !important}
+    html[data-maxi-theme=dark] .token-about a {background:var(--mf-raised) !important;color:var(--mf-action) !important}
+    html[data-maxi-theme=dark] #results-note {background:#373321 !important;color:#ffe798 !important}
+    html[data-maxi-theme=dark] .cp-nav button:not([aria-pressed=true]) {background:var(--mf-raised) !important;color:var(--mf-title) !important;border-color:var(--mf-stroke) !important}
+    html[data-maxi-theme=dark] .cp-nav button[aria-pressed=true] {background:var(--mf-yellow) !important;color:var(--mf-on-yellow) !important;border-color:var(--mf-yellow) !important}
+    html[data-maxi-theme=dark] :is(.asset-detail-header,.desk-stats,.cp-back) {background:var(--mf-page) !important}
+    /* Rug checker. Retain the gold title strip and the risk spectrum. */
+    html[data-maxi-theme=dark] .rc-shell {
+      color-scheme: dark !important;
+      color: var(--mf-title) !important;
+      background: var(--mf-surface) !important;
+      border-color: var(--mf-stroke) !important;
+      --r-ink: var(--mf-title) !important;
+      --r-dim: var(--mf-caption) !important;
+      --r-blue: var(--mf-action) !important;
+      --r-line: var(--mf-stroke) !important;
+    }
+    html[data-maxi-theme=dark] .rc-header {--r-ink:var(--mf-on-yellow) !important;color:var(--mf-on-yellow) !important}
+    html[data-maxi-theme=dark] .rc-shell form button {background:#1746cb !important}
+    html[data-maxi-theme=dark] .rc-grade {
+      background: var(--mf-raised) !important;
+      border-color: var(--mf-stroke) !important;
+      --r-accent: var(--mf-title) !important;
+      --r-wash: #293953 !important;
+    }
+    html[data-maxi-theme=dark] .rc-grade[data-tone=good] {--r-accent:var(--mf-rise) !important;--r-wash:#143a36 !important}
+    html[data-maxi-theme=dark] .rc-grade[data-tone=warning] {--r-accent:var(--mf-yellow) !important;--r-wash:#403321 !important}
+    html[data-maxi-theme=dark] .rc-grade[data-tone=danger] {--r-accent:var(--mf-fall) !important;--r-wash:#452734 !important}
+    html[data-maxi-theme=dark] :is(.rc-row summary>span,.rc-row>div,.rc-shell .rc-note,.rc-shell .rc-foot) {color:var(--mf-caption) !important}
+  }
+}

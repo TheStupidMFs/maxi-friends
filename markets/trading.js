@@ -1,6 +1,12 @@
 import {createChart,CandlestickSeries,LineSeries,HistogramSeries,CrosshairMode} from './vendor/lightweight-charts-5.4.0.mjs'
 import {buckets,timeline} from './chart-data.js'
-const buy='#008564',sell='#ce3850',blue='#1847d5'
+const darkTheme=()=>document.documentElement.dataset.maxiTheme==='dark'
+function seriesColors(candles){
+  const dark=darkTheme()
+  if(!candles)return {color:dark?'#92b2ff':'#1847d5'}
+  const upColor=dark?'#49dda9':'#008564',downColor=dark?'#ff8494':'#ce3850'
+  return {upColor,downColor,wickUpColor:upColor,wickDownColor:downColor}
+}
 const date=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'UTC',hour12:false})
 const number=p=>Number(p.toPrecision(6)).toLocaleString('en-US',{maximumFractionDigits:16})
 export function mountChart(root){
@@ -9,8 +15,7 @@ export function mountChart(root){
   const layer=area.querySelector('.tv-layer'),note=area.querySelector('.tv-note')
   const detail=area.querySelector('.tv-detail')
   const chart=createChart(host,{
-    autoSize:true,layout:{textColor:'#53627a',fontSize:11,attributionLogo:true},
-    grid:{vertLines:{color:'#f3f4f8'},horzLines:{color:'#ebeff4'}},
+    autoSize:true,layout:{fontSize:11,attributionLogo:true},
     crosshair:{mode:CrosshairMode.Normal},
     rightPriceScale:{borderColor:'#e6eaf0',scaleMargins:{top:.14,bottom:.26}},
     timeScale:{timeVisible:true,secondsVisible:false,borderColor:'#e6eaf0',minBarSpacing:.4,rightOffset:2},
@@ -20,6 +25,17 @@ export function mountChart(root){
   const volume=chart.addSeries(HistogramSeries,{priceScaleId:'volume',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false})
   volume.priceScale().applyOptions({scaleMargins:{top:.84,bottom:0}})
   let series,model,style,session,ticks=[],cursor,compact=true,posts=true,mode='',anchor,frame,lines=[],key
+  function applyTheme(){
+    const dark=darkTheme(),borderColor=dark?'#34465d':'#e6eaf0'
+    chart.applyOptions({
+      layout:{textColor:dark?'#b6c4d9':'#53627a',background:{type:'solid',color:dark?'#111c30':'#fff'}},
+      grid:{vertLines:{color:dark?'#223146':'#f3f4f8'},horzLines:{color:dark?'#27374e':'#ebeff4'}},
+      rightPriceScale:{borderColor},timeScale:{borderColor}
+    })
+    series?.applyOptions(seriesColors(style))
+  }
+  applyTheme()
+  window.addEventListener('maxi:theme',applyTheme)
   const action=id=>tools.querySelector('[data-tv="'+id+'"]')
   function read(t){
     const p=model.byTime.get(t)
@@ -116,7 +132,7 @@ export function mountChart(root){
       if(series)chart.removeSeries(series)
       style=candles
       series=chart.addSeries(candles?CandlestickSeries:LineSeries,{
-        color:blue,lineWidth:2,upColor:buy,downColor:sell,borderVisible:false,wickUpColor:buy,wickDownColor:sell,
+        ...seriesColors(candles),lineWidth:2,borderVisible:false,
         priceFormat:{type:'custom',minMove:1e-14,formatter:number}
       })
     }
@@ -202,6 +218,7 @@ export function mountChart(root){
     }
   }
   update.destroy=()=>{
+    window.removeEventListener('maxi:theme',applyTheme)
     observer.disconnect()
     for(const ev of ['pointermove','wheel','pointerup','dblclick'])host.removeEventListener(ev,schedule)
     scale.unsubscribeVisibleLogicalRangeChange(schedule)

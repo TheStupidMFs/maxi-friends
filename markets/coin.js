@@ -1,7 +1,7 @@
 import {aggregate,postTime} from './chart-tools.js?v=3'
 import {poolURL,poolHistory} from './pools.js?v=r1'
 import {publicData,getQuote,getSwaps,byWallet,tradeSummary,chartOptions,chartLink,ranges,day} from './stuck.js?v=3'
-import {mountChart} from './trading.js?v=1'
+import {mountChart} from './trading.js?v=night1'
 import {bars} from './tks-data.js?v=1'
 
 const short=address=>address.slice(0,5)+'…'+address.slice(-5)
@@ -94,7 +94,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
       </section>
       </div>
     </div>
-    <footer>Quotes from <a ${out} href="https://dexscreener.com/solana/${asset.pairAddress}">DEX Screener</a> · USD prices from <a ${out} href="https://www.geckoterminal.com/solana/pools/${asset.pairAddress}">GeckoTerminal</a>. Solana swaps powered by <a href="https://aquavaults.com/" ${out}>AquaVaults</a>. Data may be delayed.</footer>`
+    <footer>Quotes from <a ${out} href="https://dexscreener.com/solana/${asset.pairAddress}">DEX Screener</a> · USD prices from <a ${out} href="https://www.geckoterminal.com/solana/pools/${asset.pairAddress}">GeckoTerminal</a>. Solana swaps powered by <a href="https://aquavaults.com/swap?community=maxifriends" ${out}>AquaVaults</a>. Data may be delayed.</footer>`
 
   const updateChart=mountChart(node)
   node.updateTape=data=>{
@@ -197,7 +197,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     draw()
   }
   function stats(){
-    $('.cp-stats').innerHTML=[['Market cap',asset.marketCapUsd],['Liquidity',asset.liquidityUsd],['24h volume',asset.volume24hUsd]].map(([k,v])=>
+    $('.cp-stats').innerHTML=[['Market cap',asset.marketCapUsd],['Pool liquidity',asset.liquidityUsd],['24h volume',asset.volume24hUsd]].map(([k,v])=>
       `<div>${k}<b>${money(v,true)}</b></div>`).join('')
   }
   async function refreshQuote(){

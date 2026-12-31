@@ -1,0 +1,28 @@
+/* Keep buttons, native links and expandable pool details separate from the row target. */
+#markets-home :is(#asset-list > tr, #dex-results > article, .sd-list > article, .cw-list > article, .cw-feed > article):has(a[href^="/markets/?"]){
+  cursor:pointer;
+}
+#markets-home .sd-list details{cursor:auto}
+#markets-home .sd-list summary{cursor:pointer}
+#markets-home :is(#asset-list, #dex-results, .sd-list, .cw-list, .cw-feed) a[href^="/markets/?"]:focus-visible{
+  outline:3px solid var(--blue, #2344c4);
+  outline-offset:2px;
+  border-radius:4px;
+}
+@media (hover:hover){
+  #markets-home :is(#asset-list > tr, #dex-results > article, .sd-list > article, .cw-list > article, .cw-feed > article):hover a[href^="/markets/?"]:first-of-type{
+    text-decoration:underline;
+    text-underline-offset:3px;
+  }
+}
+/* A phone-sized quote column has room for a single action on each line. */
+@media (max-width:680px){
+  #markets-home :is(#asset-list, #dex-results) :is(button.rc-quick,button.av-small){
+    margin:3px 0;
+    padding-inline:5px;
+    width:100%;
+    max-width:136px;
+    min-height:44px;
+    white-space:normal;
+  }
+}
