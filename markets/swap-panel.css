@@ -16,7 +16,8 @@
 .av-route strong{font-size:17px;line-height:1.5;color:var(--av-ink)}
 .av-pair a.av-handoff,.av-pair a.av-handoff:hover{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;border-radius:12px;background:#ffdd48;color:#121d36;min-height:46px;box-sizing:border-box;font-weight:800;font-size:15px;border:1.5px solid #121d36;text-decoration:none;margin:12px 0 0}
 .av-pair a.av-handoff:hover{background:#ffe97a;text-decoration:underline}
-.av-pair a.av-handoff span{font-size:18px;line-height:1}
+.av-pair a.av-handoff .mi{width:17px;height:17px}
+.asset-panel a.mf-discuss{display:inline-flex;align-items:center;background:#151310;color:#fff}
 .av-pair p{color:var(--av-soft);margin:10px 0 0;font:13px/1.45 Inter,system-ui,sans-serif}
 .av-dock .av-local{display:flex;gap:8px;padding:0 14px 14px}
 .av-dock .av-local button{flex:1;min-height:44px;border:1px solid #7790a661;background:var(--av-field);color:var(--av-ink);font:700 14px Inter,system-ui,sans-serif;border-radius:11px;padding:8px;cursor:pointer}

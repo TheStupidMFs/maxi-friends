@@ -629,7 +629,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       <div class="av-route"><div><span>From</span><strong>${pay}</strong><code>${short(pair.input)}</code></div>
       <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
       <div><span>To</span><strong>${label}</strong><code>${short(pair.output)}</code></div></div>
-      <a class="av-handoff" href="${escapeHtml(pair.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open AquaVaults <span aria-hidden="true">↗</span></a>
+      <a class="av-handoff" href="${escapeHtml(pair.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open AquaVaults <i class="mi mi-external" aria-hidden="true"></i></a>
       <p>Check the mint, quote and fees on AquaVaults before signing.</p>
     </div>`
   }
