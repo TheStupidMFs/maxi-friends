@@ -35,7 +35,7 @@ test('rejects duplicate, malformed, wrong byte length and non-GET requests befor
 test('coalesces public reads by exact mint and strips upstream/private details',async t=>{
   const stub=t.mock.method(globalThis,'fetch',async(url,options)=>{
     assert.equal(url,'https://api.rugcheck.xyz/v1/tokens/'+mint+'/report')
-    assert.equal(options.redirect,'error')
+    assert.equal(options.redirect,'manual')
     assert.equal(options.credentials,'omit')
     assert.deepEqual(options.headers,{Accept:'application/json'})
     assert.ok(options.signal)
@@ -100,6 +100,17 @@ test('wrong mint, upstream errors, oversized body, and incomplete reports fail c
     assert.equal(result.status,503)
     assert.doesNotMatch(await result.text(),/sensitive|score/)
   }
+})
+
+test('Worker rejects a redirect even when its body looks like a valid report',async t=>{
+  const stub=t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(options.redirect,'manual')
+    return Response.json(report,{status:302,headers:{Location:'https://example.org/untrusted'}})
+  })
+  const result=await scan()
+  assert.equal(result.status,503)
+  assert.equal(stub.mock.callCount(),1)
+  assert.doesNotMatch(await result.text(),/untrusted|score/)
 })
 
 test('60-second cache never serves expired reports after an upstream failure',async t=>{

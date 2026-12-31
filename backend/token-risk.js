@@ -114,8 +114,10 @@ async function report(mint) {
   const age=Date.now()-Date.parse(saved?.fetchedAt)
   if(saved?.success===true&&saved.mint===mint&&age>=0&&age<60000)return saved
   if(Date.now()<retryAt)throw limited()
+  // This Worker predates support for redirect: 'error'. Never follow a
+  // redirect. Manual mode returns the 3xx to the non-OK check below.
   const res=await fetch('https://api.rugcheck.xyz/v1/tokens/'+mint+'/report',{
-    headers:{Accept:'application/json'},redirect:'error',credentials:'omit',signal:AbortSignal.timeout(5500)
+    headers:{Accept:'application/json'},redirect:'manual',credentials:'omit',signal:AbortSignal.timeout(5500)
   })
   if(!res.ok) {
     if(res.status===429) {
