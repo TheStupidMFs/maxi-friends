@@ -531,7 +531,29 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     const target=swapTarget(asset)
     if(!target)return ''
     const label=escapeHtml(String(asset.symbol).slice(0,32))
-    return `<button type="button" class="av-open${compact?' av-small':''}" data-av="${target.network}" data-mint="${target.address}" data-symbol="${label}" aria-label="Swap ${label} on ${target.network} via AquaVaults">Swap${compact?'':' via AquaVaults'}</button>`
+    const swap=`<button type="button" class="av-open${compact?' av-small':''}" data-av="${target.network}" data-mint="${target.address}" data-symbol="${label}" aria-label="Swap ${label} on ${target.network} via AquaVaults">Swap${compact?'':' via AquaVaults'}</button>`
+    if(compact)return swap+`<button type="button" class="rc-quick" data-check-token="${target.address}" aria-haspopup="dialog" aria-label="Check ${label} token risk">Risk</button>`
+    return `<span class="rc-actions"><button class="rc-open" type="button" data-check-token="${target.address}" aria-haspopup="dialog" aria-label="Check ${label} token risk">Rug check</button>${swap}</span>`
+  }
+  const validMint=address=>!!swapTarget({chainId:'solana',tokenAddress:address})
+  async function checkToken(button){
+    const sheet=button.closest('.av-sheet')
+    // The user may have reversed the pair or changed it in the SDK. Read
+    // the actual receive selector, never the chart mint or a ticker.
+    const receive=sheet?()=>sheet.open&&sheet.querySelector('#swap-widget:not([hidden]):not([inert]) [data-av-id="toSelect"]')?.value:null
+    const input=$('#market-search')?.value.trim()
+    const mint=button.dataset.checkToken||(validMint(input)?input:'')
+    button.disabled=true
+    try{
+      const {openChecker}=await marketModule('token-risk.js?v=1')
+      if(button.isConnected&&(!sheet||sheet.open)){
+        button.disabled=false
+        openChecker({api:API,mint,validMint,receive,button})
+      }
+    }catch{
+      if(sheet)button.textContent='Check unavailable. Retry'
+      else toast('Token checker unavailable. Try again.')
+    }finally{button.disabled=false}
   }
   // Load the community build only on demand. Pin both scripts as they execute
   // in the Markets origin alongside the user's wallet provider.
@@ -553,17 +575,18 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
   }
   async function showSwap(button){
     if(document.querySelector('.av-sheet'))return
-    const {mint,symbol}=button.dataset
+    const {mint}=button.dataset
     const dialog=document.createElement('dialog')
     dialog.className='av-sheet'
     dialog.setAttribute('aria-label','Swap via AquaVaults')
-    dialog.innerHTML=`<header class="av-top"><div><small>SOLANA · THE STUPID MFS</small><h2>Swap ${escapeHtml(symbol)}</h2></div>
+    dialog.innerHTML=`<header class="av-top"><div><small>SOLANA · THE STUPID MFS</small><h2>Swap via AquaVaults</h2></div>
       <button type="button" aria-label="Close swap" autofocus>×</button></header>
+      <button type="button" class="rc-open" data-check-token aria-haspopup="dialog" hidden>Check the token you receive</button>
       <div class="av-note" role="status">Loading swap form…</div>
       <div id="swap-widget" inert hidden></div>
-      <details class="av-help"><summary>Token address & mobile wallet help</summary>
-      <p>Check the mint, quote and fees before approving in your wallet.</p>
-      <code>${escapeHtml(mint)}</code><button type="button">Copy mint</button>
+      <details class="av-help"><summary>Chart token & mobile wallet help</summary>
+      <p>This is the original chart token. Check the selected pair, quote and fees before approving in your wallet.</p>
+      <code>${escapeHtml(mint)}</code><button type="button">Copy chart mint</button>
       <p>If your wallet isn't detected, open this MAXI Friends chart in your wallet's browser and tap Swap.</p>
       <button type="button">Copy chart link</button><output aria-live="polite"></output></details>`
     const root=dialog.querySelector('#swap-widget'),note=dialog.querySelector('.av-note')
@@ -609,6 +632,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       observer.disconnect()
       root.hidden=false
       root.inert=false
+      dialog.querySelector('[data-check-token]').hidden=false
       note.hidden=true
       if(field('walletLabel')?.textContent.includes('No wallet detected')){
         note.hidden=false
@@ -667,6 +691,8 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     }catch{fail('Swap form unavailable.')}
   }
   document.addEventListener('click',event=>{
+    const check=event.target.closest('button[data-check-token]')
+    if(check){event.stopPropagation();checkToken(check);return}
     const button=event.target.closest('button.av-open')
     if(button){event.stopPropagation();showSwap(button)}
   },true)
@@ -1068,17 +1094,36 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     if (!wanted&&!dex) return
     let asset = state.assets.find((item) => item.id === wanted || item.symbol.toLowerCase() === wanted)
     if(dex){
+      asset=undefined
       $('#markets-home').hidden=true
       $('#asset-detail').hidden=false
       $('#asset-detail').textContent='Checking the contract…'
       try{
         const data=await findCoins(dex.split(':')[1]||'')
-        asset=data.assets.find(x=>assetKey(x)===dex)
-        if(!asset)asset=data.assets.find(x=>x.chainId===dex.split(':')[0]&&sameAddress(x.tokenAddress,dex.split(':')[1]))
+        const [chain,address]=dex.split(':')
+        if(chain==='solana'){
+          // Solana addresses are case sensitive. An ambiguous URL must never select another mint.
+          if(dex==='solana:'+address&&validMint(address)){
+            asset=data.assets.find(x=>x.chainId==='solana'&&x.tokenAddress===address)
+          }
+        }else{
+          asset=data.assets.find(x=>assetKey(x)===dex)||
+            data.assets.find(x=>x.chainId===chain&&sameAddress(x.tokenAddress,address))
+        }
         if(asset)asset.updatedAt=data.updatedAt
       }catch{}
       if(!asset){
         $('#asset-detail').innerHTML='<section class="asset-panel"><h2>Pool data unavailable</h2><p>We could not confirm this contract in a liquid pool.</p><a href="/markets/">Back to Markets</a></section>'
+        const mint=dex.slice('solana:'.length)
+        if(dex==='solana:'+mint&&validMint(mint)){
+          const check=document.createElement('button')
+          check.type='button'
+          check.className='rc-open'
+          check.dataset.checkToken=mint
+          check.setAttribute('aria-haspopup','dialog')
+          check.textContent='Check token risk'
+          $('#asset-detail .asset-panel a').before(check,' ')
+        }
         return
       }
     }

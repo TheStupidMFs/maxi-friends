@@ -1,4 +1,5 @@
 import {radar} from './radar.js'
+import {tokenRisk} from './token-risk.js'
 import {observe,provider,shared,publicSnapshot} from './health.js'
 import {poolURL,poolHistory,seriesPayload,candles} from '../markets/pools.js'
 const COINGECKO_API = 'https://api.coingecko.com/api/v3'
@@ -28,6 +29,7 @@ const CURATED_ASSETS = [
 ]
 
 export async function handleMarketDataRoute(request, url, env, cors, helpers) {
+  if(url.pathname==='/market/risk')return tokenRisk(request,url,cors,helpers.json)
   if(url.pathname==='/market/radar' && request.method==='GET'){
     try{return helpers.json(await radar(env.DB),200,cors)}catch{return helpers.json({success:false,error:'Position sample unavailable.'},503,cors)}
   }

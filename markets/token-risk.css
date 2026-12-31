@@ -1,0 +1,129 @@
+/* MAXI Markets: match chart controls without inheriting third-party swap styles. */
+#markets-home .market-title{flex-wrap:wrap;gap:10px}
+body .rc-actions{display:inline-flex;align-items:stretch;flex-wrap:wrap;gap:7px;max-width:100%}
+body button.rc-open:not([hidden]){
+  display:inline-flex;justify-content:center;align-items:center;gap:7px;
+  border:1.5px solid #17213b;border-radius:12px;min-height:44px;
+  background:#ffdf61;color:#15203b;box-shadow:0 2px #15203b;
+  padding:8px 12px;font:750 14px/1.25 system-ui;cursor:pointer;max-width:100%
+}
+body button.rc-open::before{content:"";width:17px;height:19px;flex:none;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%2315203b' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l8 3v7q0 6-8 10-8-4-8-10V5z M12 8v4m0 4h.01'/%3E%3C/svg%3E")}
+body .av-sheet button.rc-open{width:calc(100% - 36px);margin:0 18px 12px}
+body button.rc-open[hidden]{display:none}
+body button.rc-open:hover{background:#ffcf29}
+body button.rc-open:disabled{cursor:progress;opacity:.75}
+body:has(dialog.rc-shell[open]){overflow:hidden}
+.rc-shell,.rc-shell *{box-sizing:border-box}
+body .rc-shell{
+  --r-ink:#15203b;--r-dim:#536076;--r-line:#dfdfdc;--r-blue:#1944c5;
+  --r-space:24px;
+  margin:auto;width:min(620px,96vw);max-width:100%;max-height:93vh;max-height:93dvh;
+  color:var(--r-ink);background:#fffefa;border:2px solid var(--r-ink);border-radius:22px;
+  padding:0;box-shadow:0 4px 0 var(--r-ink),0 20px 70px #15203b24;
+  overflow:auto;overscroll-behavior:contain;text-align:left;overflow-wrap:anywhere;
+  font:500 15px/1.45 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",Arial,sans-serif;
+  color-scheme:light
+}
+.rc-shell::backdrop{background:#10193396;backdrop-filter:blur(3px)}
+.rc-shell svg{display:block;flex:none}
+.rc-shell button,.rc-shell input{font:inherit;color:inherit}
+.rc-shell button,.rc-shell summary,.rc-shell a{cursor:pointer;touch-action:manipulation}
+.rc-shell button,.rc-shell a{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;border:0;color:var(--r-blue);background:none;padding:0;min-height:44px;font-size:14px;font-weight:750}
+.rc-shell :is(button,summary,a,input):focus-visible{outline:3px solid #265aed;outline-offset:1px}
+.rc-shell .rc-header,.rc-header>div,.rc-shell .rc-foot,.rc-shell .rc-id{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.rc-shell .rc-header{
+  position:sticky;top:0;z-index:1;padding:11px var(--r-space);
+  background:radial-gradient(#ab752b26 1px,transparent 1.2px) 0 0/7px 7px,linear-gradient(110deg,#ffed9c,#ffd639);
+  border-bottom:2px solid var(--r-ink)
+}
+.rc-header>div{justify-content:start;gap:10px}
+.rc-header>div svg{width:27px;height:27px}
+.rc-shell .rc-header h2{font:900 25px/1.15 system-ui;letter-spacing:-.05em;margin:0;color:var(--r-ink)}
+.rc-header>div>span,.rc-kicker,.rc-id>b{font:800 11px/1.3 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+.rc-header>div>span{background:#15203b;color:#fff;border-radius:6px;padding:4px 7px}
+.rc-shell .rc-close{width:44px;min-height:44px;color:var(--r-ink);border:1px solid #15203b4a;background:#fff9;border-radius:50%}
+.rc-shell .rc-body{padding:12px var(--r-space) 20px}
+.rc-shell form label{font-size:13px;font-weight:750;display:block;margin:4px 0 7px}
+.rc-shell form>div{display:flex;gap:6px}
+.rc-shell form input{border-radius:12px;border:1px solid #b6bdcb;min-width:0;flex:1;background:#fff;padding:10px 12px;font-size:16px}
+.rc-shell form button{background:var(--r-blue);color:white;padding:10px 16px;border-radius:12px}
+.rc-shell .rc-notice{margin:16px 0 0;color:var(--r-dim)}
+.rc-shell .rc-id{min-height:44px;gap:0 10px}
+.rc-id strong{font:850 21px/1.3 system-ui;letter-spacing:-.035em}
+.rc-id span{font-size:14px;color:var(--r-dim);margin-left:2px}
+.rc-id>b{color:var(--r-dim)}
+.rc-shell .rc-id button{font:650 13px/1.3 ui-monospace,monospace}
+.rc-id button svg,.rc-foot a svg{width:16px;height:16px}
+.rc-shell .rc-mint{display:block;user-select:all;font:500 13px/1.5 ui-monospace,monospace;color:var(--r-dim);margin:0 0 10px}
+.rc-shell .rc-grade{display:grid;grid-template-columns:36% 1fr;border:1px solid #d7d9e3;border-radius:16px;overflow:hidden;margin:5px 0 13px;background:#fff;
+  --r-accent:#424d61;--r-wash:#ebeff6}
+.rc-grade[data-tone=good]{--r-accent:#08654d;--r-wash:#cdf4df}
+.rc-grade[data-tone=warning]{--r-accent:#884300;--r-wash:#ffedbf}
+.rc-grade[data-tone=danger]{--r-accent:#a6251b;--r-wash:#ffded3}
+.rc-scale,.rc-reason{display:flex;flex-direction:column;justify-content:center;padding:18px}
+.rc-scale{background:var(--r-wash)}
+.rc-kicker{color:var(--r-accent)}
+.rc-number{font:900 46px/1.22 system-ui;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.rc-number span{font-size:16px;letter-spacing:0;font-weight:650;color:var(--r-dim)}
+.rc-track{position:relative;border-radius:4px;height:8px;margin:9px 0 10px;
+  background:linear-gradient(90deg,#18a878 0%,#e8ad18 30%,#e24d37 60%,#ab2526)}
+.rc-track i{display:block;position:absolute;top:50%;transform:translate(-50%,-50%);background:white;border:3px solid #15203b;height:17px;width:11px;border-radius:4px}
+.rc-grade[data-tone=unknown] .rc-track{background:#c2cad8}
+.rc-scale small{font-size:12px;font-weight:600}
+.rc-reason strong{color:var(--r-accent);font:850 21px/1.25 system-ui;letter-spacing:-.03em}
+.rc-shell .rc-reason p{margin:6px 0 0;font-size:15px;line-height:1.45}
+.rc-change{background:#edf2ff;padding:12px 14px;font-size:14px;border-radius:10px;margin:0 0 13px}
+.rc-change b{display:block;color:var(--r-blue)}
+.rc-data{border-block:1px solid var(--r-line)}
+.rc-data>.rc-row{margin:0;padding:0;border:0}
+.rc-row+.rc-row{border-top:1px solid var(--r-line)}
+.rc-shell .rc-row summary{list-style:none;display:grid;grid-template-columns:20px 1fr auto 18px;gap:11px;align-items:center;padding:12px 1px;min-height:51px}
+.rc-row summary::-webkit-details-marker{display:none}
+.rc-row summary>svg:first-child,.rc-row summary:hover b{color:var(--r-blue)}
+.rc-row summary>svg:last-child{width:18px;color:var(--r-dim)}
+.rc-row[open] summary>svg:last-child{transform:rotate(180deg)}
+.rc-row summary>span{font-weight:650;font-size:14px;text-align:right;color:#394962;font-variant-numeric:tabular-nums}
+.rc-row>div{font-size:14px;line-height:1.5;color:#42506a;padding:0 10px 14px 32px}
+.rc-row ul{padding:0;list-style:none;margin:0}
+.rc-row li,.rc-row p{margin:0 0 5px}
+.rc-shell .rc-foot{margin-top:12px;font-size:13px;color:var(--r-dim)}
+.rc-foot p{margin:0}
+.rc-shell .rc-note{display:block;font-size:12px;color:var(--r-dim);margin-top:5px}
+@media(max-width:560px){
+  body .rc-shell{--r-space:16px;border-radius:18px;max-height:95dvh}
+  body dialog.rc-shell{width:100%;margin:auto auto 0;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);border-bottom:0}
+  .rc-shell .rc-header h2{font-size:21px}
+  .rc-header>div{gap:6px}
+  .rc-shell .rc-header{padding:8px 12px}
+  .rc-header>div svg{width:22px;height:22px}
+  .rc-id strong{font-size:18px}
+  .rc-shell .rc-mint{font-size:clamp(11px,3vw,12px)}
+  .rc-shell .rc-grade{grid-template-columns:1fr}
+  .rc-scale{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 20px;align-items:center;padding:12px 15px}
+  .rc-number{grid-column:1;grid-row:2;font-size:35px;line-height:1}
+  .rc-track{grid-column:2;grid-row:2}
+  .rc-scale small{font-size:11px;grid-column:2;grid-row:1}
+  .rc-reason{padding:12px 15px}
+  .rc-reason strong{font-size:19px}
+  .rc-shell .rc-reason p{font-size:14px;margin-top:4px}
+  .rc-shell .rc-row summary{font-size:14px;gap:7px;min-height:48px}
+  .rc-row summary>span{font-size:13px;max-width:125px}
+  .rc-row>div{padding-left:1px}
+  .rc-shell .rc-foot{gap:0}
+  .rc-shell .rc-id button{font-size:12px}
+  .rc-actions{flex:1 1 100%}
+  body .rc-actions :is(button.rc-open,button.av-open){flex:1 1 auto;padding-inline:8px;font-size:13px}
+}
+@media(max-width:360px){
+  .rc-header>div>span{display:none}
+  body .rc-shell{--r-space:12px}
+  .rc-shell .rc-row summary{font-size:13px;gap:5px}
+  .rc-scale{gap:6px 10px}
+}
+body button.rc-quick{
+  background:#fff2ba;color:#15203b;border:1px solid #dbc04f;
+  font:750 12px/1.3 system-ui;min-height:32px;margin:3px 0 3px 5px;
+  padding:5px 10px;cursor:pointer;border-radius:12px;vertical-align:middle
+}
+body button.rc-quick:hover{background:#ffdf61}
+@media(pointer:coarse){body button.rc-quick{min-height:44px}}
