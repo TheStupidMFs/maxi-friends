@@ -38,7 +38,7 @@ const shareView=!ref && new URLSearchParams(location.search).get('view')==='invi
 function openReferrals(){
  document.title='Share & earn · MAXI Friends'
  $('#desk').classList.add('ref-mode')
- $('#desk .topline').innerHTML='<a class="ref-back" href="/desk/">← MAXI Desk</a>'
+ $('#desk .topline').innerHTML='<a class="ref-back" href="/desk/"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>MAXI Desk</a>'
 }
 function renderReferrals(){
  const unavailable=d?.unavailable || (d?.active && (!/^[a-f0-9]{12}$/i.test(d.code||'') || !d.refs))
