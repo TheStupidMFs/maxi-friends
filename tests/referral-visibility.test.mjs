@@ -36,7 +36,7 @@ test('Share & earn opens with a hidden Desk panel and shares only on request',as
  await page.click('copy')
  await page.click('code')
  await page.click('share')
- const url='https://maxifriends.com/desk/?ref=ABCDEF123456'
+ const url='https://maxifriends.com/desk/?ref=ABCDEF123456&card=1'
  assert.deepEqual(page.copied,[url,'ABCDEF123456'])
  assert.deepEqual(page.shares.map(share=>share.url),[url])
  assert.match(page.shares[0].text,/1,000 MAXI Bucks.*first qualifying MAXI\+ payment/)
@@ -60,10 +60,12 @@ test('A new member can enter a code before upgrading and a recipient link takes 
  assert.match(manual.invite,/1,000 MAXI Bucks/)
  assert.match(manual.invite,/before starting MAXI\+/)
  assert.deepEqual(manual.calls,[['/desk/home']])
- const prefill=await load(account,route+'&ref=ABCDEF123456')
- assert.equal(prefill.code,'ABCDEF123456')
- assert.doesNotMatch(prefill.board,/ref-card/)
- assert.deepEqual(prefill.calls,[['/desk/home']])
+ for(const url of ['/desk/?ref=ABCDEF123456','/desk/?ref=ABCDEF123456&card=1',route+'&ref=ABCDEF123456']){
+  const prefill=await load(account,url)
+  assert.equal(prefill.code,'ABCDEF123456')
+  assert.doesNotMatch(prefill.board,/ref-card/)
+  assert.deepEqual(prefill.calls,[['/desk/home']])
+ }
 })
 
 test('The referral card displays the actual ledger total across reward changes',async()=>{
@@ -79,4 +81,24 @@ test('Menu, Desk and Marketplace shortcuts use the sender view',()=>{
   assert.ok(read(file).includes('1,000 MAXI Bucks'),file)
  }
  assert.equal(read('bucks/index.html').split(route).length-1,2)
+})
+
+test('Invite previews are available without scripts and keep the original referral URL',()=>{
+ const head=read('desk/index.html').split('</head>')[0]
+ const tags=new Map(Array.from(head.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]+)"/g),m=>[m[1],m[2]]))
+ assert.equal(tags.get('twitter:card'),'summary_large_image')
+ assert.equal(tags.get('og:image:type'),'image/jpeg')
+ assert.equal(tags.get('og:image:width'),'1200')
+ assert.equal(tags.get('og:image:height'),'600')
+ for(const field of ['title','description','image','image:alt']){
+  assert.ok(tags.get('og:'+field))
+  assert.equal(tags.get('twitter:'+field),tags.get('og:'+field))
+ }
+ assert.doesNotMatch(head,/og:url|rel="canonical"/i)
+ const asset=new URL(tags.get('og:image'))
+ assert.equal(asset.origin,'https://maxifriends.com')
+ assert.match(asset.pathname,/^\/assets\/[\w-]+\.jpg$/)
+ const data=readFileSync(new URL('..'+asset.pathname,import.meta.url))
+ assert.equal(data.readUInt16BE(0),0xffd8)
+ assert.ok(data.length<5_000_000)
 })

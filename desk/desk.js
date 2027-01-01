@@ -1,11 +1,18 @@
 const {api,esc:e,coin,coinImage,token,login}=window.MF
 const $=s=>document.querySelector(s)
 const session=token(),same=()=>session===token()
+const ref=new URLSearchParams(location.search).get('ref')||''
+const validInvite=/^[a-f0-9]{12}$/i.test(ref)
+function deskLogin(){
+ // A newly opened invite takes priority over an abandoned sign-in elsewhere.
+ if(!session&&validInvite)sessionStorage.setItem('maxi.auth.return',location.pathname+location.search+location.hash)
+ return login()
+}
 if(!session){
  const account=$('#account')
  account.textContent='Sign in'
  account.href='/'
- account.onclick=event=>{event.preventDefault();login()}
+ account.onclick=event=>{event.preventDefault();deskLogin()}
 }
 const money=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:8})
 const titles={brief:'Daily brief',markets:'Watchlist',alerts:'Price alerts',wallets:'Wallet activity',network:'My network',studio:'Creator tools',news:'Market news',season:'My season',invites:'Refer a friend',communities:'Community tools'}
@@ -17,7 +24,6 @@ const numbers=obj=>'<div class="numbers">'+Object.entries(obj).map(([k,v])=>`<di
 const fold=(label,body)=>`<details><summary>${label}</summary>${body}</details>`
 const form=(name,body,label)=>`<form data-form="${name}">${body}<button class="primary">${label}</button></form>`
 const input=(name,hint,len=28)=>`<input required name="${name}" aria-label="${hint}" placeholder="${hint}" maxlength="${len}" autocomplete="off">`
-const ref=new URLSearchParams(location.search).get('ref')||''
 const set=(id,html)=>{const el=$('#d-'+id);if(el&&same())el.innerHTML=html}
 let d,p,prices,watch,schedule,wallets,selected=-1,busy=false,lastSignature='',timer
 function notice(msg){
@@ -65,7 +71,8 @@ function renderReferrals(){
 }
 async function shareReferral(action){
  if(!d?.active||d.unavailable||!/^[a-f0-9]{12}$/i.test(d.code||''))return
- const url=location.origin+'/desk/?ref='+d.code
+ // Version the preview URL once for links previously shared without card metadata.
+ const url=location.origin+'/desk/?ref='+d.code+'&card=1'
  const feedback=$('.ref-status')
  if(feedback)feedback.textContent=''
  const status=msg=>{
@@ -90,10 +97,9 @@ async function shareReferral(action){
 
 function invitation(){
  if(!ref&&!d?.eligible)return
- const valid=/^[a-f0-9]{12}$/i.test(ref)
  $('#invite').innerHTML='<h2>Have an invite code?</h2><p>Accept within 24 hours of joining, before starting MAXI+. Your inviter sees totals only. They earn 1,000 MAXI Bucks if their MAXI+ access is active when you make your first qualifying payment.</p>'+
  (!session?button('login','Sign in to review'):d.eligible?form('accept',input('code','Invite code',12),'Accept invitation'):'<small>This account has already accepted an invite, started MAXI+ or passed the 24-hour window.</small>')
- if(valid&&$('#invite input'))$('#invite input').value=ref
+ if(validInvite&&$('#invite input'))$('#invite input').value=ref
 }
 const collapsed=new Set(['communities','invites','season'])
 function setPanel(key,hide){
@@ -272,7 +278,7 @@ async function action(a,i){
   box.scrollIntoView({block:'center'})
   return
  }
- if(a==='login')return login()
+ if(a==='login')return deskLogin()
  if(a==='custom'){layout();return $('#edit').showModal()}
  if(a==='up'||a==='down')return change(x=>{
   const [k]=x.order.splice(n,1);x.order.splice(n+(a==='up'?-1:1),0,k)
