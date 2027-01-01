@@ -46,8 +46,8 @@ export function mount(panel,{money,escapeHtml:e}){
  panel.innerHTML=`
   <div class="cw-head">
    <div>
-    <div class="cw-kicker">SOLANA · WHALE ALERTS</div>
-    <h2>Community Watch</h2>
+    <div class="cw-kicker">SOLANA · COMMUNITY WATCH</div>
+    <h2>Whale alerts</h2>
     <p>Follow large swaps and pool changes on tokens nominated by Stupid MFs holders.</p>
     <button class="cw-primary" data-cw="manage">+ Nominate a token</button>
    </div>

@@ -46,13 +46,6 @@ html[data-maxi-area="markets"][data-maxi-theme="dark"] {
  #markets-home #tool-nav >button::before {display:none!important}
  #markets-home #tool-nav >button:hover,#markets-home #tool-nav >button[aria-expanded=true] {color:var(--mx-accent)!important}
  #markets-home #tool-nav >button[aria-pressed=true] {color:var(--mx-accent)!important;box-shadow:inset 0 -3px var(--mx-accent)!important}
- #markets-home #other-tools:not([hidden]) {display:flex;gap:6px;flex-wrap:wrap;padding:10px 0;border-color:var(--mx-edge)}
- #markets-home #other-tools :is(a,button) {
-  display:inline-flex;align-items:center;justify-content:center;text-decoration:none;flex:auto!important;
-  font:600 14px/1.4 var(--mx-font)!important;background:var(--mx-paper)!important;color:var(--mx-dim)!important;
-  box-shadow:none!important;border:1px solid var(--mx-edge)!important;border-radius:8px!important;min-height:40px!important;padding:6px 10px!important;
- }
- #markets-home #other-tools :is(:hover,[aria-pressed=true]) {background:var(--mx-wash)!important;color:var(--mx-accent)!important}
  #sol-desk>section {
   background:var(--mx-paper)!important;color:var(--mx-ink)!important;border:1px solid var(--mx-edge)!important;
   border-radius:16px!important;box-shadow:0 2px 5px #131c3304!important;padding:20px!important;
@@ -300,7 +293,6 @@ html[data-maxi-area="markets"][data-maxi-theme="dark"] {
  #sol-desk .mx-chart-actions:not(:has(.av-open)) .mx-swap {display:none}
 }
 @media(max-width:390px){
- #markets-home #tool-nav>button:not(#more-tools) svg {display:none}
  #sol-desk .mx-bottom b {font-size:12px}
  @layer marketDesk {
   #sol-desk .mx-coins button {padding-inline:6px!important}
@@ -448,12 +440,12 @@ html[data-maxi-theme=dark] #markets-home .rc-open::before {filter:brightness(0) 
  #sol-desk .sd-list article>div:nth-child(5) {grid-column:5}
 }
 @media (min-width:981px) and (max-width:1290px){
- #sol-desk .sd-list article {grid-template-columns:1.65fr 1.35fr 1fr 1fr 40px;gap:6px}
- #sol-desk .sd-list article>div:nth-child(5) {grid-area:2/2/3/4;justify-self:start}
- #sol-desk .sd-list [data-watch] {grid-area:1/5}
- #sol-desk .sd-list .mx-community {grid-area:2/4/3/6}
- #sol-desk .sd-list details {grid-area:2/1/3/2}
- #sol-desk .sd-list details[open] {grid-area:3/1/4/-1}
+ #sol-desk:not(.mx-discovery) .sd-list article {grid-template-columns:1.65fr 1.35fr 1fr 1fr 40px;gap:6px}
+ #sol-desk:not(.mx-discovery) .sd-list article>div:nth-child(5) {grid-area:2/2/3/4;justify-self:start}
+ #sol-desk:not(.mx-discovery) .sd-list [data-watch] {grid-area:1/5}
+ #sol-desk:not(.mx-discovery) .sd-list .mx-community {grid-area:2/4/3/6}
+ #sol-desk:not(.mx-discovery) .sd-list details {grid-area:2/1/3/2}
+ #sol-desk:not(.mx-discovery) .sd-list details[open] {grid-area:3/1/4/-1}
 }
 @media(max-width:850px){
  @layer marketDesk {
@@ -464,9 +456,9 @@ html[data-maxi-theme=dark] #markets-home .rc-open::before {filter:brightness(0) 
 }
 @media(max-width:760px){
  @layer marketDesk {
-  #markets-home #tool-nav {grid-template-columns:1.25fr 1fr 1fr .92fr!important}
+  #markets-home #tool-nav {grid-template-columns:1.25fr .9fr 1fr 40px .88fr!important}
   #markets-home #tool-nav>button {min-height:44px!important}
-  #markets-home #tool-nav>button:not(#more-tools) svg {display:none!important}
+  #markets-home #tool-nav>button:not(#more-tools,#saved-coins) svg {display:none!important}
   #markets-home #other-tools svg {margin-right:6px}
   #sol-desk .mx-coins button {display:flex!important;align-items:center!important;justify-content:center!important;min-height:44px!important;padding:6px!important}
   #sol-desk .mx-coins span:last-child strong {display:none!important}
@@ -503,10 +495,61 @@ html[data-maxi-theme=dark] #markets-home .rc-open::before {filter:brightness(0) 
 }
 @media(max-width:760px) {
  @layer marketDesk {
-  #markets-home #tool-nav>:is([data-tool=radar],#saved-coins) {display:none!important}
+  #markets-home #tool-nav>button#saved-coins svg {display:block!important}
+  #markets-home #tool-nav #saved-coins[aria-pressed=true] svg {fill:currentColor}
+  #markets-home #tool-nav #saved-coins span {display:none}
+  #markets-home #tool-nav>button {font-size:clamp(11px,3.45vw,14px)!important;gap:2px!important}
  }
 }
 @media(max-width:540px) {
  #sol-desk .mx-bottom {order:6}
  #sol-desk .mx-chart-actions {margin:6px 0}
+}
+
+@layer marketDesk {
+ #markets-home .market-query{position:relative}
+ #markets-home #market-search{padding-inline-end:12px!important}
+ #markets-home #market-search:not(:placeholder-shown){padding-inline-end:42px!important}
+ #markets-home #market-search::-webkit-search-cancel-button{display:none}
+ #markets-home #clear-coin-search:not([hidden]){
+  position:absolute;inset:50% 2px auto auto;transform:translateY(-50%);display:grid;place-items:center;
+  height:40px;width:40px;background:transparent!important;border:none!important;box-shadow:none!important;
+  color:var(--mx-dim)!important;cursor:pointer;padding:0!important
+ }
+ #markets-home #clear-coin-search svg{position:static!important;transform:none!important}
+ #markets-home #tool-nav #more-tools.mx-selected {color:var(--mx-accent)!important;box-shadow:inset 0 -3px var(--mx-accent)!important}
+ #markets-home #other-tools:not([hidden]) {
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;padding:14px 0;
+  background:var(--mx-paper)!important;border:1px solid var(--mx-edge)!important;border-radius:14px;margin:8px 0 12px;
+ }
+ #markets-home #other-tools>div{display:flex;flex-direction:column;gap:2px;padding-inline:12px}
+ #markets-home #other-tools>div+div{border-inline-start:1px solid var(--mx-edge)}
+ #markets-home #other-tools strong{padding:4px 10px;text-transform:uppercase;letter-spacing:.09em;font:700 11px var(--mx-font);color:var(--mx-dim)}
+ #markets-home #other-tools :is(a,button){
+  display:flex!important;align-items:center;justify-content:flex-start!important;flex:none!important;
+  border:none!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;
+  min-height:44px!important;padding:7px 10px!important;text-align:left;white-space:normal;text-decoration:none;
+  font:600 14px/1.4 var(--mx-font)!important;color:var(--mx-ink)!important;
+ }
+ #markets-home #other-tools :is(a,button):is(:hover,:focus-visible,[aria-pressed=true]){background:var(--mx-wash)!important;color:var(--mx-accent)!important}
+ #markets-home #other-tools a::after{content:'';flex:none;margin-left:auto;width:6px;height:6px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg)}
+ #markets-home #other-tools svg{display:none!important}
+ #sol-desk.mx-discovery{display:block!important}
+ #sol-desk.mx-discovery>section:not(#sd-discover){display:none!important}
+ #markets-home #research:is([data-view=watchlist],[data-view=search])~#spot-sections :is(.market-rail,#watchlist-filter){display:none!important}
+ @media(max-width:650px){
+  #markets-home #other-tools:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px;padding:10px 3px 6px}
+  #markets-home #other-tools>div{padding-inline:2px}
+  #markets-home #other-tools .mx-related{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding-top:6px;border-inline-start:none;border-top:1px solid var(--mx-edge)}
+  #markets-home #other-tools .mx-related strong{grid-column:1/-1}
+  #markets-home #other-tools :is(a,button){font-size:13px!important;padding:6px 8px!important}
+ }
+}
+#markets-home #research:is([data-view=watchlist],[data-view=search])~#spot-sections .section-head{align-items:center;flex-direction:row;flex-wrap:wrap}
+#markets-home #research:is([data-view=watchlist],[data-view=search])~#spot-sections .board-tools{width:auto}
+@media(max-width:420px){
+ #markets-home #research:is([data-view=watchlist],[data-view=search])~#spot-sections .section-head{gap:8px;padding:12px}
+ #markets-home .asset-table :is(th,td):nth-child(2){width:35%}
+ #markets-home .asset-table :is(th,td):nth-child(5){width:23%}
+ #markets-home .asset-table :is(td.up,td.down){font-size:12px}
 }

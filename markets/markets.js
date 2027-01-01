@@ -438,7 +438,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     jobs.length=0
     const assets = filteredAssets()
     renderBreadth(assets)
-    tools?.filter(!!state.query.trim()||state.watchOnly)
+    tools?.update()
     const trendBySymbol = new Map(state.trends.map((trend) => [trend.symbol, trend]))
     $('#asset-empty').hidden = assets.length > 0
     $('#asset-empty').textContent=state.watchOnly&&!state.query?(state.watchError?'Your watchlist is temporarily unavailable.':'Star a coin to save it here. Your list starts private.'):(!state.assets.length&&!state.query?'Prices are temporarily unavailable.':'No established assets match.')
@@ -446,7 +446,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     if(searching){
       $('#asset-empty').textContent=state.searchText||'No matching pools with at least $5K in liquidity.'
     }
-    $('.asset-section h2').textContent=state.watchOnly?'My watchlist':searching?'Search results':'Market board'
+    $('.asset-section h2').textContent=state.watchOnly?'My watchlist':state.query.trim()?'Search results':'Market board'
     $('.asset-section .section-head small').textContent=state.watchOnly?'SAVED COINS':searching?'COINS & DEX POOLS':'ESTABLISHED ASSETS'
     // Results can arrive after someone has tabbed to a row. Follow the
     // exact chart URL and control across refreshes, never the row number.
@@ -1049,6 +1049,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       node.querySelector('.asset-price').textContent='Live quote unavailable'
       node.querySelector('.detail-side > section:last-child p').textContent='History is shown separately with its source and timestamp.'
     }
+    boardLink(node)
     node.classList.add('market-desk')
     node.removeAttribute('aria-live')
     node.dataset.assetKey=assetKey(asset)
@@ -1370,13 +1371,62 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
   }
 
   let tools
+  function setFilters(query,watchOnly) {
+    const field=$('#market-search')
+    $('#clear-coin-search').hidden=!query.trim()
+    $('#watchlist-filter').setAttribute('aria-pressed',String(watchOnly))
+    if(field.value.trim()!==query)field.value=query
+    if(state.query===query&&state.watchOnly===watchOnly)return
+    state.query=query
+    state.watchOnly=watchOnly
+    state.sort='rank'
+    $('#asset-sort').value='rank'
+    $('#dex-results').hidden=true
+    searchDex(query)
+  }
+  function findCoin(value){
+    if(tools)return tools.search(value)
+    const url=new URL(location.href)
+    url.searchParams.delete('watchlist')
+    if(value.trim())url.searchParams.set('search',value.trim())
+    else url.searchParams.delete('search')
+    history.replaceState(history.state,'',url)
+    setFilters(value.trim(),false)
+  }
+  function boardLink(node) {
+    // Only restore an immediately preceding Markets board in this tab.
+    // A shared link or a new tab keeps the ordinary Markets destination.
+    const back=node.querySelector('.back-markets,.cp-back a[href="/markets/"]')
+    if(!back||history.length<2)return
+    const n=window.navigation
+    const source=n?n.entries().find(entry=>entry.index===n.currentEntry?.index-1)?.url:document.referrer
+    if(!source)return
+    const previous=new URL(source)
+    if(previous.origin!==location.origin||previous.pathname!=='/markets/'||previous.searchParams.has('asset')||previous.searchParams.has('dex'))return
+    const p=previous.searchParams
+    const names={spot:'Spot prices',overview:'Heatmap & news',discover:'Discover',radar:'Wallets',compare:'Compare',alerts:'Alerts',solana:'Dashboard'}
+    const label=p.get('watchlist')==='1'?'Watchlist':p.get('search')?'Search results':
+      previous.hash==='#community-watch'?'Whales':Object.hasOwn(names,p.get('tool'))?names[p.get('tool')]:'Markets'
+    back.textContent=label
+    back.href=previous.href
+    back.onclick=event=>{
+      if(event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+      event.preventDefault()
+      history.back()
+    }
+  }
   function bind() {
     const home=$('#markets-home')
     home.addEventListener('click',activateMarketRow)
     home.addEventListener('auxclick',activateMarketRow)
-    $('#market-search')?.addEventListener('input', (event) => { state.query = event.target.value; state.sort='rank'; $('#asset-sort').value='rank'; searchDex(state.query) })
+    const field=$('#market-search')
+    field.addEventListener('input',event=>findCoin(event.target.value))
+    $('#clear-coin-search').addEventListener('click',()=>{findCoin('');field.focus()})
     $('#asset-sort')?.addEventListener('change', (event) => { state.sort = event.target.value; renderAssets() })
-    $('#watchlist-filter')?.addEventListener('click', (event) => { if (!token()) return signIn('/markets/?watchlist=1'); if(location.search.includes('watchlist=1'))return location.assign('/markets/'); state.watchOnly = !state.watchOnly; renderDexResults(); event.currentTarget.setAttribute('aria-pressed', String(state.watchOnly)); renderAssets() })
+    $('#watchlist-filter')?.addEventListener('click',()=>{
+      if(tools)tools.switchTo(state.watchOnly?'solana':'watchlist')
+      else location.assign(state.watchOnly?'/markets/':'/markets/?watchlist=1')
+    })
     document.addEventListener('click', (event) => { const visibility = event.target.closest('[data-visibility]'); if (visibility) { event.preventDefault(); toggleVisibility(visibility.dataset.visibility); return } const watch = event.target.closest('[data-watch]'); if (watch) { event.preventDefault(); toggleWatch(watch.dataset.watch) } const mover = event.target.closest('[data-mover]'); if (mover) { document.querySelectorAll('[data-mover]').forEach((button) => button.classList.toggle('active', button === mover)); state.mover = mover.dataset.mover; renderMovers() } const range = event.target.closest('[data-chart-range]'); if (range && state.activeAsset) {try{localStorage.setItem('maxi.chart.range',range.dataset.chartRange)}catch{}loadHistory(state.activeAsset, range.dataset.chartRange)} })
     $('#account-action').addEventListener('click', () => token() ? location.assign('/profile') : signIn(location.pathname+location.search))
   }
@@ -1393,11 +1443,11 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         if(tab){nav.dataset.pending=tab.dataset.tool;$('#level-notice').textContent='Opening market tools…'}
       }
       nav.addEventListener('click',pendingTab)
-      marketModule('terminal.js?v=chart1').then(({terminal})=>{
+      marketModule('terminal.js?v=paths2').then(({terminal})=>{
         nav.removeEventListener('click',pendingTab)
-        tools=terminal({swapButton,money,percent,escapeHtml,state,assetHref,priceHistory})
+        tools=terminal({swapButton,money,percent,escapeHtml,state,assetHref,priceHistory,setFilters,signIn,token})
         if(nav.dataset.pending)nav.querySelector('[data-tool="'+nav.dataset.pending+'"]')?.click()
-        tools.filter(!!state.query.trim()||state.watchOnly)
+        tools.update()
       }).catch(()=>{
         nav.removeEventListener('click',pendingTab)
         nav.hidden=true
@@ -1429,17 +1479,12 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         if(first?.getClientRects().length){e.preventDefault();first.focus()}
       }
     }
-    if(location.search.includes('watchlist=1')){
-      if(!token())return signIn('/markets/?watchlist=1')
-      state.watchOnly=true
-      $('#watchlist-filter').setAttribute('aria-pressed','true')
-      $('.markets-hero h1').textContent='My watchlist'
-      $('.markets-hero p').hidden=false
-      $('.markets-hero p').textContent='Stars save privately. Use the circle next to a star to share that coin on your profile.'
-      $('#overview-panel').hidden=true
+    if(home&&!tools){
+      const params=new URLSearchParams(location.search)
+      const saved=params.get('watchlist')==='1'
+      if(saved&&!token())return signIn('/markets/?watchlist=1')
+      setFilters(saved?'':params.get('search')||'',saved)
     }
-    const initialSearch = new URLSearchParams(location.search).get('search') || ''
-    if (initialSearch) { state.query = initialSearch; $('#market-search').value = initialSearch; searchDex(initialSearch) }
     if (token()) $('#account-action').textContent = 'My profile'
     const dex=new URLSearchParams(location.search).get('dex')
     const mint=isPilot(slug(),dex)?stuck.tokenAddress:dex?.split(':')[0]==='solana'?dex.split(':')[1]:null
@@ -1463,6 +1508,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       node.textContent='Opening $STUCK…'
       opening=marketModule('coin.js?v=pair2').then(({mountCoin})=>{
         mountCoin({node,asset:state.activeAsset,state,watches,api,escapeHtml,money,percent,toast,contract,introduce})
+        boardLink(node)
         addSwapPanel(node,stuck)
         node.querySelector('.cp-chart-title')?.insertAdjacentHTML('beforeend',swapButton(stuck))
       }).catch(()=>{

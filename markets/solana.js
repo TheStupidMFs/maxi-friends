@@ -158,7 +158,9 @@ export function solanaDesk({body,state,money,percent,escapeHtml:e,assetHref,pric
   if(!list)return
   const opened=new Set([...list.querySelectorAll('details[open]')].map(x=>x.dataset.activity))
   state.discovery=tokens
-  list.innerHTML=tokens.slice().sort((a,b)=>(b[sort]??-Infinity)-(a[sort]??-Infinity)).slice(0,limit).map(a=>{
+  const all=panel().classList.contains('mx-discovery')
+  const count=all?limit:3
+  list.innerHTML=tokens.slice().sort((a,b)=>(b[sort]??-Infinity)-(a[sort]??-Infinity)).slice(0,count).map(a=>{
    const key=a.assetKey,m=a.tokenAddress,watching=state.watchlist.has(key)
    return `<article><div class="mx-token-id">${window.MF.coinImage(a)}<a href="${assetHref(a)}"><b>$${e(a.symbol)}</b></a><button class="sd-mint" data-mint="${m}" title="Copy mint address" aria-label="Copy mint address for ${e(a.symbol)}">${m.slice(0,5)}…${m.slice(-5)} <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="7" y="7" width="11" height="11" rx="2"/><path d="M4 13H2V2H13V4"/></svg></button></div>
     <div>${money(a.priceUsd)}<small class="${a.change24h<0?'sd-red':'sd-green'}">${percent(a.change24h)} 24h</small></div>
@@ -172,7 +174,7 @@ export function solanaDesk({body,state,money,percent,escapeHtml:e,assetHref,pric
      <output aria-live="polite"></output>
      <a href="/c/token/?asset=${encodeURIComponent(key)}#Work">Community roles</a> <a href="/district/#jobs?group=Community+roles">All community roles</a> <a href="${assetHref(a)}">Chart &amp; discussion</a> <a target="_blank" rel="noopener noreferrer" href="https://dexscreener.com/solana/${a.pairAddress}">View pool</a>
     </details></article>`
-  }).join('')+(tokens.length>limit?'<button data-next>Show more</button>':'')
+  }).join('')+(tokens.length>count?(all?'<button data-next>Show more</button>':'<button data-tool="discover">View all tokens</button>'):'')
   panel().querySelector('.sd-status').textContent=[loading?'Refreshing…':offline?'Update failed':partial?'Latest profiles unavailable':'',checked?'Checked '+time(checked):'',!loading&&!tokens.length?'No matching pools. Search by mint above.':''].filter(Boolean).join(' · ')
  }
  let saved=''
@@ -197,7 +199,9 @@ export function solanaDesk({body,state,money,percent,escapeHtml:e,assetHref,pric
   }catch{offline=true}
   finally{loading=false;renderTokens();if(panel()&&saved!==savedMints())discover()}
  }
- function show(rows,old,last){
+ function show(rows,old,last,view,coin){
+  const discovery=view==='discover'
+  if(!discovery&&major.includes(coin))active=coin
   quotes=rows;delayed=old;asOf=last
   if(!panel()){
    body.innerHTML=`<section id="sol-desk">
@@ -233,15 +237,25 @@ export function solanaDesk({body,state,money,percent,escapeHtml:e,assetHref,pric
      windowKey=b.dataset.window;positions()
      el.querySelector('[data-window="'+windowKey+'"]').focus({preventScroll:true})
     }
-    if(b.dataset.major){active=b.dataset.major;update();el.querySelector('[data-major="'+active+'"]').focus({preventScroll:true})}
+    if(b.dataset.major){
+     active=b.dataset.major
+     const url=new URL(location.href)
+     if(active==='SOL')url.searchParams.delete('coin')
+     else url.searchParams.set('coin',active)
+     history.replaceState(history.state,'',url)
+     update();el.querySelector('[data-major="'+active+'"]').focus({preventScroll:true})}
     if(b.hasAttribute('data-dex'))discover()
     if(b.hasAttribute('data-next')){limit+=6;renderTokens()}
     if(b.hasAttribute('data-update'))load()
    }
+   el.querySelector('select').value=sort
    el.querySelector('select').onchange=ev=>{sort=ev.target.value;renderTokens()}
   }
-  update();renderTokens()
-  if(Date.now()-stamp>(failed?60000:300000))load()
+  panel().classList.toggle('mx-discovery',discovery)
+  panel().querySelector('#sd-discover h3').textContent=discovery?'Discover Solana tokens':'Solana tokens'
+  if(!discovery)update()
+  renderTokens()
+  if(!discovery&&Date.now()-stamp>(failed?60000:300000))load()
   if(Date.now()-checked>300000||(!loading&&saved!==savedMints()))discover()
  }
  function update(){
@@ -249,5 +263,5 @@ export function solanaDesk({body,state,money,percent,escapeHtml:e,assetHref,pric
   const el=panel()
   if(el&&!el.querySelector('.sd-actions [data-coin="'+active+'"]'))el.querySelector('.sd-actions').innerHTML=`<button data-tool="compare" data-coin="${active}">Compare</button><button data-tool="alerts" data-coin="${active}">Set alert</button>`
  }
- return {show,renderTokens(){if(!panel())return;spot.update();renderTokens();if(saved!==savedMints()&&!loading)discover()}}
+ return {show,selected:()=>active,renderTokens(){if(!panel())return;spot.update();renderTokens();if(saved!==savedMints()&&!loading)discover()}}
 }

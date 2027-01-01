@@ -26,7 +26,7 @@ const icons={
 const home=['Home','/','The Floor'],markets=['Markets','/markets/'],network=['Network','/district/'],mePage=['Account']
 const sidebarGroups=[
  ['Explore',[home,markets,['Live','/live/'],network,['Arcade','/maximalist/']]],
- ['Create',[['Podcast','/studio/record/'],['Brand','/studio/','My Brand']]],
+ ['Create',[['Brand','/studio/','My Brand']]],
  ['Personal',[['Messages','/inbox'],['Notifications','/alerts'],['Rewards','/bucks/','MAXI Bucks'],['Refer',referrals,'Share & earn'],mePage,['Calendar','/calendar']]]
 ]
 const mobilePages=[home,markets,['Create'],network,mePage]
@@ -37,7 +37,8 @@ function action([key,url,name],small=false){
  const svg=glyph(key)
  if(key==='Create')a.setAttribute('aria-haspopup','dialog')
  a.append(svg,make('span',label));a.className='tf-item tf-'+key
- if(url&&(key==='Refer'?route()==='/desk'&&new URLSearchParams(location.search).get('view')==='invites':route()===(a.pathname.replace(/\/$/,'')||'/')||key==='Network'&&/^\/(communities|groups|teams|c)(\/|$)/.test(route())))a.setAttribute('aria-current','page')
+ const inNetwork=key==='Network'&&/^\/(communities|groups|teams|c|studio\/record)(\/|$)/.test(route())
+ if(url&&(key==='Refer'?route()==='/desk'&&new URLSearchParams(location.search).get('view')==='invites':route()===(a.pathname.replace(/\/$/,'')||'/')||inNetwork))a.setAttribute('aria-current','page')
  return a
 }
 function glyph(key){

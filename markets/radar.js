@@ -65,7 +65,7 @@ function moves(rows){
  return large.length?'<h3>Unusual moves</h3><small>Top tenth by absolute 24h move among contracts trading $1M+ today. Up to four shown.</small><div class="surges">'+large.map(r=>'<button data-tool="compare" data-coin="'+r.name+'">'+r.name+' <b class="'+(r.change>0?'gain':'loss')+'">'+(r.change>0?'+':'')+r.change.toFixed(1)+'%</b></button>').join('')+'</div>':''
 }
 export function radar(el,rows,coin,info){
- el.innerHTML='<h2>Market radar</h2><div class="radar-grid"><div><label>Contract<select id="radar-coin">'+rows.map(r=>'<option '+(r.name===coin?'selected':'')+'>'+r.name+'</option>').join('')+'</select></label><div class="signal"></div></div><div><div class="moves"></div><section class="wallet-reader"></section></div></div>'
+ el.innerHTML='<h2>Wallets</h2><div class="radar-grid"><div><label>Contract<select id="radar-coin">'+rows.map(r=>'<option '+(r.name===coin?'selected':'')+'>'+r.name+'</option>').join('')+'</select></label><div class="signal"></div></div><div><div class="moves"></div><section class="wallet-reader"></section></div></div>'
  const box=el.querySelector('.signal'),select=el.querySelector('select')
  wallet(el.querySelector('.wallet-reader'),info)
  let snapshot,opinion,loading=true,failed=false,pending=false,last=0

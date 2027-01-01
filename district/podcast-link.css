@@ -1,0 +1,39 @@
+/* Size the actions to the space left beside the Network illustration. */
+#desk #welcome .net-quick {
+  container: net-actions / inline-size;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+#desk #welcome .net-quick > :is(a,button) {
+  grid-column: span 3;
+  min-width: 0;
+  min-height: 46px;
+  padding: 7px 8px;
+  line-height: 1.25;
+  text-align: center;
+}
+#desk #welcome .net-quick > button {grid-column: 1/-1}
+html[data-maxi-area="network"] #desk #welcome .net-quick > a.net-podcast {
+  gap: 6px;
+  color: white;
+  background: #5046d9;
+  border-color: var(--people-ink);
+  box-shadow: 0 2px var(--people-ink);
+}
+html[data-maxi-area="network"] #desk #welcome .net-quick > a.net-podcast:hover {background: #3730a3}
+#desk #welcome .net-podcast svg {flex: none}
+#desk #welcome .net-quick > :focus-visible {outline: 3px solid #2846bf; outline-offset: 3px}
+@container net-actions (min-width: 440px) {
+  #desk #welcome .net-quick > a:not(.net-podcast) {grid-column: span 2}
+  #desk #welcome .net-quick > button {grid-column: span 3}
+}
+@container net-actions (max-width: 342px) {
+  #desk #welcome .net-quick > a.net-podcast {font-size: 13px; padding-inline: 4px}
+}
+@container net-actions (max-width: 290px) {
+  #desk #welcome .net-podcast svg {display: none}
+}
+
+/* Keep section headings and their links inside the feed beside Your activity. */
+#desk .feed .primary > section {min-width: 0}

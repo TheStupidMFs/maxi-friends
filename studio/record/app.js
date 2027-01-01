@@ -1,4 +1,3 @@
-import {mic} from '/daily-art.js?v=1'
 import {edit,plans,when} from '/daily-plans.js?v=nav3'
 import {challenge} from '/pass-mic.js?v=1'
 import {crosspost} from '/crosspost.js'
@@ -11,8 +10,47 @@ const invite=hash.get('invite'),guest=Number(hash.get('host'))
 const link=location.origin+location.pathname
 const clock=s=>[Math.floor(s/60),Math.floor(s%60)].map(x=>('0'+x).slice(-2)).join(':')
 const btn=(id,text,style='')=>'<button id="'+id+'" class="'+style+'">'+text+'</button>'
-const back='<a href="/studio/record/">‹ Record</a>'
-const micArt=`<svg viewBox="0 0 180 230" aria-hidden="true"><defs><linearGradient id="gold"><stop stop-color="#ffae09"/><stop offset=".45" stop-color="#fff2a6"/><stop offset="1" stop-color="#ffb617"/></linearGradient></defs><g fill="url(#gold)" stroke="#121e49" stroke-width="4"><rect x="80" y="144" width="20" height="64"/><rect x="28" y="200" width="124" height="19" rx="9"/><rect x="37" y="9" width="106" height="136" rx="48"/></g><path d="M22 82v18a68 68 0 00136 0V82" fill="none" stroke="#ffdb4a" stroke-width="13"/><path d="M66 35h48M56 53h68M56 71h68M56 89h68M66 107h48" stroke="#111d47" stroke-width="10" stroke-linecap="round"/></svg>`
+const drawings={
+ mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6',
+ calendar:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M8 15h3m4 0h1',
+ people:'M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM2 21v-1a6 6 0 0 1 6-5h2a6 6 0 0 1 6 5v1m0-17a4 4 0 0 1 0 8m2 3a6 6 0 0 1 4 6',
+ art:'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 18l5-5 4 4 5-6 4 4M7 8h.5',
+ star:'m12 2 3.1 6.4 7 1-5 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5-5 7-1Z',
+ down:'m6 9 6 6 6-6',next:'m9 6 6 6-6 6',back:'m10 5-7 7 7 7M4 12h17',
+ clock:'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18ZM12 7v5l4 2',
+ lock:'M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM8 10V7a4 4 0 0 1 8 0v3m-4 5v2'
+}
+const icon=key=>`<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${drawings[key]}"/></svg>`
+const back=`<a class="pc-back" href="/studio/record/">${icon('back')} Podcast studio</a>`
+const wave=`<div class="pc-wave" aria-hidden="true">
+ ${[6,14,24,10,20,44,72,95,62,38,55,30,14,8,12,42,26,10,4,12,26,44,62,54,88,104,78,40,18,32,14,6].map(h=>'<i style="height:'+h+'%"></i>').join('')}
+ <span>${icon('mic')}</span></div>`
+function mast(tools=''){
+ return `<a class="pc-back" href="/district/">${icon('back')} Network</a>
+ <div class="pc-heading"><h1>Podcast studio</h1>${tools}</div>`
+}
+function room(actions,notice=''){
+ return `<section class="pc-card pc-room">${wave}
+ <span class="pc-label">${icon('lock')} Private room</span>
+ <h2>Record an episode</h2><p>Audio or video with up to 3 guests.</p>
+ ${notice?'<p class="pc-notice">'+notice+'</p>':''}
+ <div class="pc-actions">${actions}</div></section>`
+}
+function visitors(signedIn){
+ const join=signedIn?'<a class="pc-start" href="/membership/">View membership options</a>':
+   btn('login','Sign in','pc-start')+'<a class="pc-button" href="/membership/">View membership options</a>'
+ root.innerHTML=`<div class="pc-home">${mast()}
+ <div class="pc-grid">
+ ${room(join,'Host with MAXI+ or a verified Stupid MFs NFT.')}
+ <section class="pc-card pc-access"><h2>Hosting</h2><p>Record up to 60 minutes each month. Save to your device or Google Drive.</p>
+ <h2>Joining as a guest?</h2><p>Open the invitation link from your host. No account needed.</p></section>
+ <div class="pc-links">${shortcut('calendar','Plan an event','/calendar#add')}${shortcut('art','Design a post','/studio/')}</div>
+ </div></div>`
+ if(!signedIn)on('login',login)
+}
+function shortcut(key,label,url,detail=''){
+ return `<a href="${url}"><span>${icon(key)}</span><div>${label}${detail?'<small>'+detail+'</small>':''}</div>${icon('next')}</a>`
+}
 let user,media,ctx,ws,take,parts=[],active=false,recording=false,mixer,rec,started,dead,tick,ping,inviteUrl,saveDrive=false,storageFailed=false,queue=Promise.resolve(),busy=false
 let audio=false,title='',name='',objectURL,warning
 const peers=new Map()
@@ -45,32 +83,55 @@ async function home(){
   audio=r.audio;title=r.title
   return green(r.by)
  }
- if(!session){
-  root.innerHTML='<section class="pod-day"><h1>Podcast studio</h1><section class="pod-card">'+mic(true)+'<small>MAXI AUDIO</small><h2>Ready to roll?</h2><p>Private audio or video with up to 3 guests.</p></section></section><p>Host with MAXI+ or a verified Stupid MFs NFT. Invite guests, record up to 60 minutes and save to your device or Google Drive.</p>'+btn('login','Sign in','primary')+'<p><a href="/membership/">View membership options</a> · <a href="/studio/">Design a post</a></p>'
-  on('login',login);return
- }
+ if(!session)return visitors(false)
  user=await call('home')
  name=user.name||'Host'
  let local=[]
  try{local=await list(user.id)}catch{say('Browser recovery storage unavailable.')}
  const left=Math.ceil(user.left/60000)
- root.innerHTML=`<section class="pod-day">
- <div class="dy-row"><h1>Podcast studio</h1><details class="pod-tools"><summary>Tools</summary><nav><a href="/studio/">Create</a><a aria-current="page" href="/studio/record/">Record</a><a href="#recent">Library</a><a href="/studio/#brand">Brand kit</a><a href="/studio/#week">Planner</a><a href="/studio/#insights">Insights</a><a href="/studio/#press">Media kit</a></nav></details></div>
- <section class="pod-card">${mic(true)}<small>MAXI AUDIO</small><h2>Ready to roll?</h2><p>Private audio or video with up to 3 guests. Save locally or to Google Drive.</p>
- <div class="pod-buttons">${user.busy?'<p>Close your other room to begin.</p>':left?btn('new','New session','gold'):'<p>Time used. Resets on the first of the month (UTC).</p>'}
- ${btn('plan-pod','＋ Schedule')}</div></section>
- <div class="dy-row"><b>${left} of 60 min left this month</b><a href="/calendar">Calendar</a></div>
+ const tools=`<details class="pod-tools"><summary>Studio tools ${icon("down")}</summary><nav><a href="/studio/">Create</a><a aria-current="page" href="/studio/record/">Record</a><a href="#recent">Library</a><a href="/studio/#brand">Brand kit</a><a href="/studio/#week">Planner</a><a href="/studio/#insights">Insights</a><a href="/studio/#press">Media kit</a></nav></details>`
+ const notice=user.busy?'Close your other room to start a new session.':left?'':'No recording time left. Your minutes reset on the first of the month (UTC).'
+ const actions=(notice?'':btn('new',icon('mic')+'New session','pc-start'))+btn('plan-pod',icon('calendar')+'Schedule','pc-button')
+ root.innerHTML=`<div class="pc-home">${mast(tools)}
+ <div class="pc-grid">
+ ${room(actions,notice)}
+ <section class="pc-card pc-time">
+ <span class="pc-label">${icon('clock')} Recording time</span>
+ <strong>${left} <span>of 60 min left this month</span></strong>
  <progress aria-label="Recording time remaining" value="${user.left}" max="3600000"></progress>
- <small>Time starts when you open a room. Scheduling is free.</small>
- <div class="pod-tabs" id="recent" role="group" aria-label="Podcast library">${['Upcoming','Drafts','Published'].map((t,i)=>btn('podtab'+i,t)).join('')}</div>
+ <p>Time starts when you open a room. Scheduling is free.</p>
+ </section>
+ <section class="pc-card pc-library">
+ <div class="pc-heading"><h2>Episodes</h2><a href="/calendar">${icon('calendar')} Calendar</a></div>
+ <div class="pc-tabs" id="recent" role="group" aria-label="Podcast library">${['Upcoming','Drafts','Published'].map((t,i)=>btn('podtab'+i,t)).join('')}</div>
  <div id="pod0"></div><div id="pod1" hidden><p>Drafts stay on this device. Download a copy before clearing site data.</p>
  ${local.map((t,i)=>'<div class="line"><b>'+esc(t.title)+'<small>'+new Date(t.created).toLocaleString()+' · '+(t.done?'Local draft':'Interrupted · recovery may be incomplete')+'</small></b>'+btn('read'+i,'Open')+btn('del'+i,'Delete','danger')+'</div>').join('')}
  ${local.length?'':'<article>No local drafts yet.</article>'}</div>
  <div id="pod2" hidden>${btn('publish','Link an episode')}${user.episodes.map((e,i)=>'<div class="line"><b>'+esc(e.title)+'<small>Public episode</small></b><a href="?episode='+e.id+'">View</a>'+btn('hide'+i,'Unpublish')+'</div>').join('')}
  </div>
- <h3>Studio shortcuts</h3><div class="tf-wrap"><a href="/district/#talent?q=podcast">Find guests</a><a href="/studio/?design=podcast">Make a promo</a><a href="/shift/#missions">15 min · 50 XP once daily</a></div>
- <section id="challenge"></section></section>`
- const select=i=>{
+ </section>
+ <aside class="pc-card pc-connect">
+ <h2>Grow your show</h2>
+ <div class="pc-links">
+ ${shortcut('people','Find guests','/district/#talent?q=podcast','Explore creators in Network')}
+ ${shortcut('art','Make a promo','/studio/?design=podcast','Design a post for your episode')}
+ ${shortcut('star','Daily mission','/shift/#missions','Record 15 min for 50 XP')}
+ </div>
+ </aside>
+ </div>
+ <section class="pc-card" id="challenge"></section></div>`
+ const toggle=root.querySelector('.pod-tools')
+ toggle.onkeydown=event=>{
+  if(event.key==='Escape'){toggle.open=false;toggle.querySelector('summary').focus()}
+ }
+ toggle.onfocusout=ev=>{if(ev.relatedTarget&&!toggle.contains(ev.relatedTarget))toggle.open=false}
+ root.onclick=event=>{if(toggle.open&&!toggle.contains(event.target))toggle.open=false}
+ const select=(i,remember=true)=>{
+  if(remember){
+   const url=new URL(location.href)
+   url.hash=['','recent','published'][i]
+   history.replaceState(history.state,'',url)
+  }
   for(let k=0;k<3;k++){
    $('podtab'+k).setAttribute('aria-pressed',i===k)
    $('pod'+k).hidden=i!==k
@@ -87,8 +148,8 @@ async function home(){
   $('podtab1').focus({preventScroll:true})
   $('recent').scrollIntoView({block:'center'})
  })
- select(location.hash==='#recent'?1:0)
- if(location.hash==='#recent')$('recent').scrollIntoView({block:'center'})
+ select(location.hash==='#recent'?1:location.hash==='#published'?2:0,false)
+ if(['#recent','#published'].includes(location.hash))$('recent').scrollIntoView({block:'center'})
  if($('new'))on('new',setup)
  on('plan-pod',()=>edit(user.id,{type:'Podcast'}))
  upcoming()
@@ -104,7 +165,8 @@ function upcoming(){
  const host=$('pod0')
  if(!host||!user||session!==token())return
  const upcoming=plans(user.id).filter(x=>x.type==='Podcast'&&x.at>Date.now()-3600000)
- host.innerHTML=upcoming.map((x,i)=>'<article class="dy-row"><div><small>'+esc(when(x))+'</small><b>'+esc(x.title)+'</b></div>'+btn('editplan'+i,'Edit')+($('new')?btn('startplan'+i,'Set up','gold'):'')+'</article>').join('')||'<article>Nothing scheduled yet. <a href="/calendar">See all plans</a></article>'
+ host.innerHTML=upcoming.map((x,i)=>'<article class="dy-row"><div><small>'+esc(when(x))+'</small><b>'+esc(x.title)+'</b></div>'+btn('editplan'+i,'Edit')+($('new')?btn('startplan'+i,'Set up','gold'):'')+'</article>').join('')||`<div class="pc-empty">${icon('calendar')}<b>No episodes scheduled</b><button id="first-plan">Schedule an episode</button></div>`
+ if($('first-plan'))on('first-plan',()=>$('plan-pod').click())
  upcoming.forEach((x,i)=>{
   on('editplan'+i,()=>edit(user.id,{original:x}))
   if($('new'))on('startplan'+i,()=>{setup();$('title').value=x.title;$('title').oninput()})
@@ -114,17 +176,24 @@ addEventListener('mf-plans',()=>{if($('pod0')){upcoming();$('podtab0').click()}}
 addEventListener('storage',upcoming)
 function setup(){
  driveScript()
- root.innerHTML=back+`<h1>New session</h1><div class="grid"><article>
+ saveDrive=false
+ root.innerHTML=back+`<h1>New session</h1><div class="grid pc-setup"><article class="pc-card">
  <label>Episode title<input id="title" placeholder="Sunday Sessions" maxlength="80"></label>
  <label>Format<select id="mode"><option>Video</option><option>Audio only</option></select></label>
- <h3 style="margin-top:24px">Where will you save it?</h3><div class="row">${btn('local','✓ This device','primary')}${btn('drive','Connect Google Drive')}</div>
+ <h3>Save recording to</h3><div class="row">${btn('local','✓ This device')}${btn('drive','Connect Google Drive')}</div>
  <p id="target">This browser keeps a recovery copy. Save the original after recording.</p>
  <p>Up to 4 people · ${Math.ceil(user.left/60000)} min available. Time begins when you open the room and resets on the first of each month at 00:00 UTC.</p>
  ${btn('check','Check my setup','primary wide')}</article>
- <div class="hero">${micArt}<div class="tag">PODCAST</div><h2 id="cover">Sunday Sessions</h2><p>with ${esc(name)}</p></div></div>`
+ <div class="pc-cover">${wave}<span class="pc-label">Episode preview</span><h2 id="cover">Sunday Sessions</h2><p>with ${esc(name)}</p></div></div>`
+ const destination=drive=>{
+  saveDrive=drive
+  $('local').setAttribute('aria-pressed',!drive)
+  $('drive').setAttribute('aria-pressed',drive)
+ }
+ destination(false)
  $('title').oninput=()=>$('cover').textContent=$('title').value.trim()||'Sunday Sessions'
- on('local',()=>{saveDrive=false;$('drive').textContent='Connect Google Drive';$('local').textContent='✓ This device';$('target').textContent='Save the original after recording.'})
- on('drive',async()=>{await connect(user.client);saveDrive=true;$('local').textContent='This device';$('drive').textContent='✓ Google Drive';$('target').textContent='Confirm the Drive upload after recording. A local recovery copy stays in this browser.'})
+ on('local',()=>{destination(false);$('drive').textContent='Connect Google Drive';$('local').textContent='✓ This device';$('target').textContent='Save the original after recording.'})
+ on('drive',async()=>{await connect(user.client);destination(true);$('local').textContent='This device';$('drive').textContent='✓ Google Drive';$('target').textContent='Confirm the Drive upload after recording. A local recovery copy stays in this browser.'})
  on('check',()=>{title=$('title').value.trim();audio=$('mode').selectedIndex===1;if(!title)throw Error('Name your episode first.');green()})
 }
 function green(by){
@@ -394,9 +463,7 @@ async function episode(id){
 }
 home().catch(e=>{
  if(!invite&&!new URLSearchParams(location.search).has('episode')&&e.message==='Host with MAXI+ or a verified Stupid MFs NFT.'){
-  root.innerHTML='<section class="pod-day"><h1>Podcast studio</h1><section class="pod-card">'+mic(true)+'<small>MAXI AUDIO</small><h2>Ready to roll?</h2><p>Private audio or video with up to 3 guests.</p></section></section><p>Host up to four people for 60 minutes a month with MAXI+ or a verified Stupid MFs NFT. Save recordings to your device or Google Drive.</p><a class="primary" href="/membership/">View membership options</a><p>Joining as a guest? Open the invitation link from your host.</p><a href="/studio/">Back to Brand tools</a>'
-  root.insertAdjacentHTML('beforeend','<p><a href="/calendar#add">Plan an event</a></p>')
-  return
+  return visitors(true)
  }
  root.innerHTML=back+'<h1>Podcast</h1><p>'+esc(e instanceof TypeError?'We couldn’t load the studio. Check your connection and try again.':e.message)+'</p>'+btn('retry','Try again','primary')+' <a href="/membership/">My membership</a>'
  on('retry',()=>location.reload())
