@@ -198,7 +198,7 @@ function accountPanel(){
    invite.className='tf-refer'
    const text=make('span','Share & earn')
    text.append(make('small','When a friend pays for MAXI+'))
-   invite.append(glyph('Refer'),text,make('b','50 MAXI Bucks'))
+   invite.append(glyph('Refer'),text,make('b','1,000 MAXI Bucks'))
    panel.append(invite)
   }
   const parent=title?make('details'):panel

@@ -357,7 +357,7 @@
    '<h3>Profile &amp; privacy</h3>'+btn('v6edit','Name, username & visibility','soft')+
    link('/profile','Photo, bio & showcase')+link('/wallet','Wallet & sign-in')+
    '<h3>Membership</h3>'+link('/membership/','My membership & billing')+link('/bucks/','MAXI Bucks marketplace')+link('/shift/#bank','MAXI Bucks history')+
-   link('/desk/?view=invites','Share & earn','Refer a friend to MAXI+ for 50 MAXI Bucks')+
+   link('/desk/?view=invites','Share & earn','Refer a friend to MAXI+ for 1,000 MAXI Bucks')+
    '<h3>Preferences</h3>'+link('/alerts','Notifications')+btn('v6goal','MAXI Coach · My goals & daily brief','soft')+
    btn('v6copy','Community invite (no Bucks)','soft')+
    (hub.moderator?'<h3>Moderation</h3>'+btn('v6cases','Past reports','soft')+link('/boiler/?reports=1','Boiler Room reports')+link('/manager','Manager panel'):'')+
@@ -426,7 +426,7 @@
  for(const path of ['/profile','/inbox','/alerts','/desk/?view=invites'])quick.append(links.get(path))
  const tools=[
   ...shortcuts,
-  ['/desk/?view=invites','Share & earn','Refer a friend to MAXI+','referral referrals code invite friends link rewards 50 MAXI Bucks share and earn'],
+  ['/desk/?view=invites','Share & earn','Refer a friend to MAXI+','referral referrals code invite friends link rewards 1000 1,000 MAXI Bucks share and earn'],
   ['/maximalist/','Maximalist','Daily quiz & team high scores','arcade game play trivia leaderboard rankings challenge players teams highscores'],
   ['/studio/','Brand tools','Design a post','creator studio media kit brand graphics create content'],
   ['/creator-studio/','Go live','Set up OBS','creator studio stream key broadcast streaming simulcast'],

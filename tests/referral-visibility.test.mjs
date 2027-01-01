@@ -19,7 +19,7 @@ async function load(data,url=route){
  await runInNewContext(source,{
   window:{MF,addEventListener(){}},document:{querySelector:select},URLSearchParams,
   location:new URL(url,'https://maxifriends.com'),
-  navigator:{clipboard:{writeText:value=>copied.push(value)},share:payload=>shares.push(payload.url)}
+  navigator:{clipboard:{writeText:value=>copied.push(value)},share:payload=>shares.push({url:payload.url,text:payload.text})}
  })
  return {board:select('#board').innerHTML,invite:select('#invite').innerHTML,
   code:select('#invite input').value,calls,copied,shares,
@@ -29,7 +29,7 @@ async function load(data,url=route){
 test('Share & earn opens with a hidden Desk panel and shares only on request',async()=>{
  const page=await load(member)
  assert.match(page.board,/ABCDEF123456/)
- assert.match(page.board,/50 MAXI Bucks/)
+ assert.match(page.board,/1,000 MAXI Bucks/)
  assert.match(page.board,/150<\/b>Bucks earned/)
  assert.deepEqual(page.copied,[])
  assert.deepEqual(page.shares,[])
@@ -38,7 +38,8 @@ test('Share & earn opens with a hidden Desk panel and shares only on request',as
  await page.click('share')
  const url='https://maxifriends.com/desk/?ref=ABCDEF123456'
  assert.deepEqual(page.copied,[url,'ABCDEF123456'])
- assert.deepEqual(page.shares,[url])
+ assert.deepEqual(page.shares.map(share=>share.url),[url])
+ assert.match(page.shares[0].text,/1,000 MAXI Bucks.*first qualifying MAXI\+ payment/)
  assert.deepEqual(page.calls,[['/desk/home']])
 })
 
@@ -56,6 +57,7 @@ test('A new member can enter a code before upgrading and a recipient link takes 
  const account={active:false,eligible:true}
  const manual=await load(account)
  assert.match(manual.invite,/Accept invitation/)
+ assert.match(manual.invite,/1,000 MAXI Bucks/)
  assert.match(manual.invite,/before starting MAXI\+/)
  assert.deepEqual(manual.calls,[['/desk/home']])
  const prefill=await load(account,route+'&ref=ABCDEF123456')
@@ -64,9 +66,17 @@ test('A new member can enter a code before upgrading and a recipient link takes 
  assert.deepEqual(prefill.calls,[['/desk/home']])
 })
 
+test('The referral card displays the actual ledger total across reward changes',async()=>{
+ const page=await load({...member,refs:{joined:2,paid:2,bucks:1050}})
+ assert.match(page.board,/1,050<\/b>Bucks earned/)
+})
+
 test('Menu, Desk and Marketplace shortcuts use the sender view',()=>{
  for(const file of ['together.js','mobile.js','experience.js','desk/index.html','bucks/index.html']){
   assert.ok(read(file).includes(route),file)
+ }
+ for(const file of ['together.js','mobile.js','experience.js','bucks/index.html']){
+  assert.ok(read(file).includes('1,000 MAXI Bucks'),file)
  }
  assert.equal(read('bucks/index.html').split(route).length-1,2)
 })

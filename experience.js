@@ -14,7 +14,7 @@ const tools=[
  ['Clip desk','/studio/#clips','video clips captions hooks transcript timecode'],
  ['Community challenges','/seasons/#tasks','sponsor prize back bounty contribute'],
  ['The Floor','/','post timeline feed'],['Communities','/communities/','teams find join claimed tokens'],['Daily missions','/shift/#missions','XP ranks MAXI Bucks'],['Network','/district/','people skills quick find'],['Opportunities','/district/#jobs','work hiring talent bounties'],['Projects','/district/#build','ideas teams collaborators'],['My Network','/district/#projects','handshakes saved pitches connections'],['Markets','/markets/','charts prices compare tokens'],['Watchlist','/markets/?watchlist=1','coins'],['Broadcast live','/creator-studio/','OBS streaming'],['Live channels','/live/','shows'],['Clips','/live/#clips','highlights'],['Audio rooms','/seasons/#audio','live voice'],['My Brand','/studio/','brand tools templates content pack design graphic'],['Record a podcast','/studio/record/','video MAXI Studio'],['Recording library','/studio/record/#recent','episodes drafts'],['Brand kit','/studio/#brand','logo'],['Planner','/studio/#week','schedule'],['Dashboard','/desk/','analytics briefing'],['My membership','/membership/','maxi+ subscription plan'],['Rewards & businesses','/shift/','businesses rewards clock in'],['My progress','/career','bucks streak badges'],['Calendar','/calendar','events'],['Messages','/inbox','inbox chat'],['Notifications','/alerts','updates'],['Account & access','/wallet','wallet settings sign in'],['My profile','/profile','portfolio'],['Support','/support/','help tickets'],['Billing & refunds','/billing/','cancel'],['Boiler Room','/boiler/','pitch feedback'],['Radar','/community/','interests'],['Circles','/community/#circles','groups'],['Seasons','/seasons/','points leaderboard'],['MAXI Coffee','/coffee/','notify'],
- ['Share & earn','/desk/?view=invites','refer a friend · referral code · invite friends · invite link · 50 MAXI Bucks · share and earn']]
+ ['Share & earn','/desk/?view=invites','Refer a friend and earn 1,000 MAXI Bucks on their first qualifying MAXI+ payment.','referral code invite friends invite link 1000 share and earn']]
 const dlg=el('dialog','v-finder')
 dlg.setAttribute('aria-label','Search Maxi Friends')
 const form=el('form','v-query'),input=el('input','v-input'),tabs=el('div','v-tabs'),out=el('div','v-results')
@@ -45,7 +45,7 @@ function search(){
   else if(!all)out.prepend(el('p','','Type a keyword to search '+section.toLowerCase()+'.'))
   return
  }
- const pages=tools.filter(([t,u,m])=>matches(t,m)).map(([t,u,m])=>result(t,m,u))
+ const pages=tools.filter(([t,u,m,keywords=''])=>matches(t,m,keywords)).map(([t,u,m])=>result(t,m,u))
  if(show('Tools'))group('Tools',pages)
  if(show('Markets'))group('Markets',[result('Look up '+q,'Search tokens and contracts in Markets','/markets/?search='+encodeURIComponent(q))])
  const more='/district/#discover?q='+encodeURIComponent(q)

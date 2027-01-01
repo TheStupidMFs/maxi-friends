@@ -44,14 +44,14 @@ function renderReferrals(){
  const unavailable=d?.unavailable || (d?.active && (!/^[a-f0-9]{12}$/i.test(d.code||'') || !d.refs))
  const active=d?.active && !unavailable
  const head='<div class="ref-banner"><span>Share &amp; earn</span><h1>Refer a friend</h1></div>'
- const intro='<p class="ref-reward">Earn <strong>50 MAXI Bucks</strong> when your friend makes their first qualifying MAXI+ payment.</p>'
+ const intro='<p class="ref-reward">Earn <strong>1,000 MAXI Bucks</strong> when your friend makes their first qualifying MAXI+ payment.</p>'
  let controls=''
  if(active){
   controls='<div class="ref-code"><div><small>Your referral code</small><code>'+e(d.code)+'</code></div>'+button('code','Copy code')+'</div>'+
    '<div class="actions">'+button('copy','Copy invite link','','primary')+
     (typeof navigator.share==='function'?button('share','Share…'):'')+'</div>'+
    '<output class="ref-status" role="status"></output>'+
-   '<div class="ref-totals">'+numbers({'Accepted':d.refs.joined,'Paid':d.refs.paid,'Bucks earned':d.refs.bucks})+'</div>'
+   '<div class="ref-totals">'+numbers({'Accepted':d.refs.joined,'Paid':d.refs.paid,'Bucks earned':Number(d.refs.bucks).toLocaleString('en-US')})+'</div>'
  }else if(unavailable){
   controls='<p role="alert">We couldn’t check your membership.</p><a class="btn" href="/desk/?view=invites">Try again</a>'
  }else{
@@ -75,7 +75,7 @@ async function shareReferral(action){
  }
  if(action==='share'){
   try{
-   await navigator.share({title:'MAXI Friends',text:'Join me on MAXI Friends. Accept my invite within 24 hours of signing up, before starting MAXI+. I can earn 50 MAXI Bucks if you subscribe.',url})
+   await navigator.share({title:'MAXI Friends',text:'Join me on MAXI Friends. Accept my invite within 24 hours of signing up, before starting MAXI+. I can earn 1,000 MAXI Bucks on your first qualifying MAXI+ payment.',url})
   }catch(err){if(err.name!=='AbortError')status('Sharing is unavailable. Use Copy invite link.')}
   return
  }
@@ -91,7 +91,7 @@ async function shareReferral(action){
 function invitation(){
  if(!ref&&!d?.eligible)return
  const valid=/^[a-f0-9]{12}$/i.test(ref)
- $('#invite').innerHTML='<h2>Have an invite code?</h2><p>Accept within 24 hours of joining, before starting MAXI+. Your inviter sees totals only. They earn 50 MAXI Bucks if their MAXI+ access is active when you make your first qualifying payment.</p>'+
+ $('#invite').innerHTML='<h2>Have an invite code?</h2><p>Accept within 24 hours of joining, before starting MAXI+. Your inviter sees totals only. They earn 1,000 MAXI Bucks if their MAXI+ access is active when you make your first qualifying payment.</p>'+
  (!session?button('login','Sign in to review'):d.eligible?form('accept',input('code','Invite code',12),'Accept invitation'):'<small>This account has already accepted an invite, started MAXI+ or passed the 24-hour window.</small>')
  if(valid&&$('#invite input'))$('#invite input').value=ref
 }
@@ -226,7 +226,7 @@ function extras(){
 function render(){
  market();network();studio();walletPanel();extras()
  set('season','<p>'+e(d.season.name)+' · Day '+d.season.day+'</p><h3>'+(d.shifts>=7?'Seven shifts complete':'Clock in on seven days')+'</h3><p>'+d.shifts+' shifts this season</p><progress max="7" value="'+Math.min(d.shifts,7)+'"></progress><p>Seven clock-ins unlock a gold MAXI+ badge for this season.</p><label><input type="checkbox" id="badge" '+(p.badge?'checked':'')+'> Show MAXI+ badge on my profile</label><p>'+link('/seasons/#career','My MAXI ID')+' · '+link('/seasons/#store','Profile cosmetics')+'</p>')
- set('invites',numbers({'Joined':d.refs.joined,'Paid':d.refs.paid,'Bucks':d.refs.bucks})+'<p>Earn 50 MAXI Bucks when a friend makes their first qualifying MAXI+ payment. You need MAXI+ when they accept and when they pay, including through a verified Stupid MF. Monthly and annual plans both count.</p><code>'+d.code+'</code><div class="actions">'+button('copy','Copy invite link','','primary')+button('code','Copy code')+'</div><small>New accounts can accept within 24 hours. Trials and renewals don’t earn bonuses.</small>')
+ set('invites',numbers({'Joined':d.refs.joined,'Paid':d.refs.paid,'Bucks':Number(d.refs.bucks).toLocaleString('en-US')})+'<p>Earn 1,000 MAXI Bucks when a friend makes their first qualifying MAXI+ payment. You need MAXI+ when they accept and when they pay, including through a verified Stupid MF. Monthly and annual plans both count.</p><code>'+d.code+'</code><div class="actions">'+button('copy','Copy invite link','','primary')+button('code','Copy code')+'</div><small>New accounts can accept within 24 hours. Trials and renewals don’t earn bonuses.</small>')
  if($('#d-news'))window.MF.news($('#d-news'))
  if($('#claim'))api('/token/stuck/profile').then(r=>{
   const box=$('#claim')
