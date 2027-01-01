@@ -1,4 +1,4 @@
-import {shareButton} from './share-token.js?v=card1'
+import {shareButton} from './share-token.js?v=card2'
 // The directory and the chart are spot data. Never substitute a futures mark
 // when a quote or history series is missing.
 const coins=[

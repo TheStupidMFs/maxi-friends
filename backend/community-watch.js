@@ -63,14 +63,14 @@ function geckoPairs(result,mint){
   volume:{m5:Number(a.volume_usd?.m5),h1:Number(a.volume_usd?.h1),h24:Number(a.volume_usd?.h24)}
  }))
 }
-async function quote(mint,now){
+export async function quote(mint,now,timeout=2050){
  const dex='https://api.dexscreener.com/'
  const endpoints=[dex+'latest/dex/tokens/'+mint,dex+'tokens/v1/solana/'+mint,
   'https://api.geckoterminal.com/api/v2/networks/solana/tokens/'+mint+'/pools?include=base_token']
  const failures=[]
  for(const [i,url] of endpoints.entries()){
   try{
-   const r=await fetch(url,{headers:{Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(2050),cf:{cacheEverything:true,cacheTtl:30}})
+   const r=await fetch(url,{headers:{Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(timeout),cf:{cacheEverything:true,cacheTtl:30}})
    if(!r.ok){failures.push(r.status);continue}
    const data=await r.json()
    const pairs=i===2?geckoPairs(data,mint):Array.isArray(data)?data:data.pairs

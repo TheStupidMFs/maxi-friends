@@ -3,11 +3,11 @@ const {mkdir,writeFile}=require('node:fs/promises')
 const path=require('node:path')
 async function build(){
  const {spotAssets,tokenID,site}=await import('../markets/share-id.js')
- const {stuck}=await import('../markets/stuck.js')
+ const {communityCards}=await import('../markets/share-list.js')
  const {tokenPreview}=await import('../backend/token-preview.js')
  const {renderToken}=await import('../backend/post-card.js')
  const targets=spotAssets.map(([id])=>tokenID('spot',id))
- targets.push(tokenID('solana',stuck.tokenAddress))
+ for(const a of communityCards)targets.push(tokenID(a.chainId,a.tokenAddress))
  for(const t of targets){
   const dir=path.join(__dirname,'..',t.path)
   await mkdir(dir,{recursive:true})

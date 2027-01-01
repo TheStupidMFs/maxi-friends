@@ -1,5 +1,5 @@
 import {tokenID,site,gateway,shortAddress} from './share-id.js?v=card1'
-import {stuck} from './stuck.js?v=3'
+import {communityCard} from './share-list.js?v=card2'
 
 const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="'+path+'"/></svg>'
 const shareIcon=icon('M12 15V3m-5 5 5-5 5 5M5 11H3v9a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-9h-2')
@@ -18,7 +18,7 @@ function shareDialog(button,target){
  const label=symbol?'$'+symbol:'token'
  // Prebuilt cards have a short first-party URL. Addresses outside that catalog
  // use the same public card service as posts, with no session or referral data.
- const fixed=target.network==='spot'||target.key===stuck.assetKey
+ const fixed=target.network==='spot'||communityCard(target)
  const link=fixed?site+target.path+'/':gateway+target.path
  const image=link+(fixed?'':'/')+'card.png'
  const dialog=document.createElement('dialog')

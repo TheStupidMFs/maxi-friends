@@ -1,4 +1,4 @@
-import {shareButton} from './share-token.js?v=card1'
+import {shareButton} from './share-token.js?v=card2'
 import {aggregate,postTime} from './chart-tools.js?v=3'
 import {poolURL,poolHistory} from './pools.js?v=r1'
 import {publicData,getQuote,getSwaps,byWallet,tradeSummary,chartOptions,chartLink,ranges,day} from './stuck.js?v=3'

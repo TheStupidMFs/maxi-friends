@@ -110,9 +110,9 @@ export async function handleMarketDataRoute(request, url, env, cors, helpers) {
   }
 }
 
-export async function searchDexAssets(query, includeChannels=false) {
+export async function searchDexAssets(query, includeChannels=false, timeout=4500) {
   const get = async url => {
-    const res = await fetch(url, {headers:{Accept:'application/json'},cf:{cacheEverything:true,cacheTtl:90},signal:AbortSignal.timeout(4500)})
+    const res = await fetch(url, {headers:{Accept:'application/json'},cf:{cacheEverything:true,cacheTtl:90},signal:AbortSignal.timeout(timeout)})
     if (!res.ok) throw Error('Search provider unavailable')
     return res.json()
   }

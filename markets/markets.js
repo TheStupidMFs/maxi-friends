@@ -1,5 +1,5 @@
 import {spotAssets as historyAssets,isMint} from './share-id.js?v=card1'
-import {shareButton,installSharing} from './share-token.js?v=card1'
+import {shareButton,installSharing} from './share-token.js?v=card2'
 // Resolve only by exact DEX identity or a curated spot ID, never by ticker.
 const solMint='So11111111111111111111111111111111111111112'
 const usdcMint='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
@@ -1424,7 +1424,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         if(tab){nav.dataset.pending=tab.dataset.tool;$('#level-notice').textContent='Opening market tools…'}
       }
       nav.addEventListener('click',pendingTab)
-      marketModule('terminal.js?v=token1').then(({terminal})=>{
+      marketModule('terminal.js?v=token2').then(({terminal})=>{
         nav.removeEventListener('click',pendingTab)
         tools=terminal({swapButton,money,percent,escapeHtml,state,assetHref,priceHistory,setFilters,signIn,token})
         if(nav.dataset.pending)nav.querySelector('[data-tool="'+nav.dataset.pending+'"]')?.click()
@@ -1487,7 +1487,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       const node=$('#asset-detail')
       node.hidden=false
       node.textContent='Opening $STUCK…'
-      opening=marketModule('coin.js?v=token1').then(({mountCoin})=>{
+      opening=marketModule('coin.js?v=token2').then(({mountCoin})=>{
         mountCoin({node,asset:state.activeAsset,state,watches,api,escapeHtml,money,percent,toast,contract,introduce})
         boardLink(node)
         addSwapPanel(node,stuck)

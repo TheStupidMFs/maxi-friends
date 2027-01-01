@@ -2,7 +2,8 @@ import {searchDexAssets} from './market-data.js'
 import {landing} from './post-preview.js'
 import {renderToken} from './post-card.js'
 import {publicSnapshot} from './health.js'
-import {stuck} from '../markets/stuck.js'
+import {communityCard} from '../markets/share-list.js'
+import {quote as solanaPool} from './community-watch.js'
 import {sameAddress} from '../markets/pools.js'
 import {tokenID,shortAddress,site,gateway} from '../markets/share-id.js'
 
@@ -12,10 +13,18 @@ const clean=value=>Array.from(String(value||'').normalize('NFC')
  .replace(/[\p{C}\s]+/gu,' ').trim()).slice(0,60).join('')
 const invalid=status=>new Response(null,{status,headers:{'Cache-Control':'no-store'}})
 async function dexListing(target){
- return publicSnapshot('token-card:1:'+target.key,3600000,async()=>{
-  const {assets}=await searchDexAssets(target.id)
+ return publicSnapshot('token-card:2:'+target.key,3600000,async()=>{
+  // Search can miss a contract even when the corresponding pool is live.
+  // Resolve Solana directly by mint first, with the same checks as Community
+  // Watch. Limit each provider call so previews finish within crawler budgets.
+  if(target.network==='solana'){
+   const pool=await solanaPool(target.id,Date.now(),1100).catch(()=>null)
+   if(pool)return {symbol:pool.symbol,name:pool.name}
+  }
+  const {assets}=await searchDexAssets(target.id,false,1300)
   const match=assets.find(a=>a.chainId===target.network&&sameAddress(a.tokenAddress,target.id))
-  if(!match)return {unlisted:true}
+  // Keep an exact, previously cached name during a transient lookup failure.
+  if(!match)throw Error('Market listing unavailable')
   return {symbol:match.symbol,name:match.name}
  })
 }
@@ -24,7 +33,7 @@ export async function tokenPreview(request,url,{staticPage=false}={}){
  const m=/^\/token\/([^/]+)\/([^/]+)(?:\/(card\.png))?\/?$/.exec(url.pathname)
  const target=m&&tokenID(m[1],m[2])
  if(!target)return invalid(404)
- const fixed=target.network==='spot'?target:target.key===stuck.assetKey?stuck:null
+ const fixed=target.network==='spot'?target:communityCard(target)
  if(staticPage&&!fixed)return invalid(404)
  const head=request.method==='HEAD'
  const page=(staticPage?site:gateway)+target.path+(staticPage?'/':'')
@@ -47,7 +56,8 @@ export async function tokenPreview(request,url,{staticPage=false}={}){
  if(m[3]){
   const headers={'Content-Type':'image/png','X-Content-Type-Options':'nosniff',
    'Cache-Control':found?'public, max-age=1800':'no-store','Referrer-Policy':'no-referrer'}
-  return new Response(head?null:await renderToken({ticker,name,chain,identity}),{headers})
+  return new Response(head?null:await renderToken(found?{ticker,name,chain,identity}:
+   {ticker:chain==='SOLANA'?'Solana':chain,name:'View token chart',chain:'CONTRACT',identity}),{headers})
  }
  return landing({label:'MARKETS',title,description},page,target.market,image,'image/png',head,'market')
 }

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import worker from '../backend/worker.js'
 import {tokenID,spotAssets,site,gateway} from '../markets/share-id.js'
 import {stuck} from '../markets/stuck.js'
+import {communityCards,communityCard} from '../markets/share-list.js'
 import {shareButton} from '../markets/share-token.js'
 
 const page=(path,method='GET')=>worker.fetch(new Request(gateway+path,{method}),{}, {})
@@ -11,7 +12,7 @@ const file=path=>readFileSync(new URL('..'+path,import.meta.url))
 const mint='So11111111111111111111111111111111111111112'
 const route='/token/solana/'+mint
 const pair=(address,symbol,name,chainId='solana')=>({
- chainId,baseToken:{address,symbol,name},liquidity:{usd:100000},priceUsd:1,pairAddress:'test-pair'
+ chainId,baseToken:{address,symbol,name},liquidity:{usd:100000},priceUsd:1,pairAddress:stuck.pairAddress
 })
 function png(buf){
  assert.equal(buf.toString('hex',0,8),'89504e470d0a1a0a')
@@ -28,14 +29,14 @@ function card(html,url,market){
  assert.ok(html.includes('location.replace("'+market+'")'))
  assert.ok(html.includes('href="'+market+'"'))
 }
-test('first-party card pages cover the curated spot list and the pinned community mint',()=>{
+test('first-party card pages cover the curated spot list and pinned community mints',()=>{
  const curated=file('/backend/market-data.js').toString().split('const CURATED_ASSETS = [')[1].split('\n]')[0]
  assert.deepEqual([...curated.matchAll(/\['([^']+)', '[^']+', '([^']+)', '([^']+)'\]/g)].map(x=>x.slice(1)),spotAssets)
- const all=spotAssets.map(([id])=>tokenID('spot',id)).concat(tokenID('solana',stuck.tokenAddress))
+ const all=spotAssets.map(([id])=>tokenID('spot',id)).concat(communityCards.map(a=>tokenID(a.chainId,a.tokenAddress)))
  for(const item of all){
   const html=file(item.path+'/index.html').toString()
   card(html,site+item.path+'/',item.market)
-  assert.ok(html.includes('$'+(item.symbol||stuck.symbol)))
+  assert.ok(html.includes('$'+(item.symbol||communityCard(item).symbol)))
   png(file(item.path+'/card.png'))
  }
  png(file('/assets/maxi-markets-v1.png'))
@@ -67,7 +68,7 @@ test('public endpoints ignore private query strings and spoofed identity, preser
  assert.match(html,/\$WSOL/)
  assert.doesNotMatch(html,/secret|swap=1|BAD|example.org|<script>attack/)
  assert.equal(calls.length,1)
- assert.ok(calls[0].endsWith('?q='+mint))
+ assert.ok(calls[0].endsWith('/tokens/'+mint))
  const image=await page(route+'/card.png')
  assert.equal(image.headers.get('content-type'),'image/png')
  png(Buffer.from(await image.arrayBuffer()))
@@ -89,4 +90,29 @@ test('missing, case-mismatched and unavailable listings preserve the link withou
   assert.doesNotMatch(html,/BAD|AquaVaults/)
   assert.match(html,/Token · SOLANA/)
  }
+})
+
+test('contract lookup falls back to a matching pool when the primary provider misses',async t=>{
+ const calls=[]
+ t.mock.method(globalThis,'fetch',async url=>{
+  calls.push(url)
+  if(!url.includes('search?q='))return new Response(null,{status:503})
+  return Response.json({pairs:[pair(mint,'wSOL','Wrapped Solana')]})
+ })
+ const html=await (await page(route)).text()
+ assert.ok(calls.some(url=>url.endsWith('search?q='+mint)))
+ assert.match(html,/\$WSOL/)
+ card(html,gateway+route,site+'/markets/?dex=solana%3A'+mint)
+})
+test('community link identity is pinned by full contract even with an unavailable directory',async t=>{
+ const fetch=t.mock.method(globalThis,'fetch',async()=>{throw Error('Unexpected request')})
+ for(const asset of communityCards){
+  const target=tokenID(asset.chainId,asset.tokenAddress)
+  const html=await (await page(target.path+'?symbol=BAD')).text()
+  assert.ok(html.includes('$'+asset.symbol))
+  assert.ok(html.includes(asset.name))
+  assert.doesNotMatch(html,/BAD/)
+  assert.equal(communityCard({...target,key:'ethereum:'+target.id}),undefined)
+ }
+ assert.equal(fetch.mock.callCount(),0)
 })

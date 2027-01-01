@@ -1,5 +1,5 @@
-import {shareButton} from './share-token.js?v=card1'
-import {priceView} from './price-view.js?v=token1'
+import {shareButton} from './share-token.js?v=card2'
+import {priceView} from './price-view.js?v=token2'
 import {compareGroups} from './positioning.js?v=sol1'
 import {stuck} from './stuck.js?v=3'
 
