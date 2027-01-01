@@ -650,7 +650,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     }
     return scripts.get(src)
   }
-  // The SDK owns amounts, quote, wallet connection, confirmation and signing.
+  // The SDK owns quotes, confirmation and submission. Each instance gets a fresh trading adapter.
   // One instance follows the chart from a wide layout into a phone dialog.
   const wide=matchMedia('(min-width:1151px)')
   let currentSwap
@@ -719,7 +719,8 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       <button class="av-exit" type="button" aria-label="Close swap"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
     </div>
     <div class="av-pending" role="status"><div class="av-skeleton" aria-hidden="true"></div>Loading ${title}…</div>
-    <p class="av-quote-note" id="av-quote-note">Estimates require a connected wallet.</p>
+    <div class="av-wallets" hidden></div>
+    <p class="av-quote-note" role="status" id="av-quote-note">Estimates require a connected wallet.</p>
     <div id="swap-widget" aria-describedby="av-quote-note" inert hidden></div>
     <div class="av-failure" hidden>
       <strong>${title}</strong><p role="status"></p>
@@ -731,7 +732,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       <div><p>Check the receive token, fees and slippage against your quote before signing.</p><code>${escapeHtml(mint)}</code><button type="button">Copy mint</button>
       <button type="button">Copy chart link</button><output aria-live="polite"></output></div></details></div>`
     host.append(panel)
-    const root=panel.querySelector('#swap-widget'),status=panel.querySelector('.av-pending')
+    const status=panel.querySelector('.av-pending')
     const failbox=panel.querySelector('.av-failure'),risk=panel.querySelector('.av-risk')
     const link=new URL('/markets/',location.origin)
     if(mint===solMint)link.searchParams.set('asset','solana')
@@ -744,7 +745,9 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         catch{result.textContent=value}
       }
     })
+    const lifetime=new AbortController()
     const view=currentSwap={mint,panel,dock:host.matches('aside')?host:null,dispose(){
+      lifetime.abort()
       release()
       panel.remove()
       if(currentSwap===view)currentSwap=null
@@ -753,9 +756,24 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     let release=()=>{}
     const retry=panel.querySelector('.av-retry')
     retry.onclick=()=>load()
-    async function load(){
+    window.addEventListener('pagehide',event=>{
       release()
-      let sdk,timer,probe,done=false,checked=false
+      if(event.persisted)window.addEventListener('pageshow',()=>load(),{once:true,signal:lifetime.signal})
+    },{signal:lifetime.signal})
+    async function load(notice=''){
+      const restoreFocus=!!notice && panel.contains(document.activeElement)
+      release()
+      // A late SDK response must only be able to update a detached node.
+      const old=panel.querySelector('#swap-widget')
+      const root=document.createElement('div')
+      root.id='swap-widget'
+      root.setAttribute('aria-describedby','av-quote-note')
+      root.hidden=root.inert=true
+      old.replaceWith(root)
+      risk.dataset.checkToken=mint
+      risk.removeAttribute('aria-label')
+      panel.readReceive=null
+      let sdk,trading,timer,probe,done=false,checked=false
       const verification=failbox.querySelector('.av-verification')
       verification.hidden=true
       let report=''
@@ -768,7 +786,9 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       }
       const stop=()=>{clearTimeout(timer);clearInterval(probe);restoreURL()}
       release=()=>{
+        if(done)return
         done=true
+        trading?.dispose()
         stop()
         controller.abort()
         root.hidden=true
@@ -792,6 +812,8 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         if(done||!sdk||!checked||!root.hidden||!panel.isConnected)return
         let config
         try{config=sdk.getConfig()}catch{return fail('AquaVaults could not verify the community.')}
+        if(config?.wallet?.adapter!==trading.adapter||config.wallet.headless!==true||config.wallet.autoConnect!==false)
+          return fail('The trading wallet controls could not be verified.')
         // Custom mint selectors settle asynchronously. A default or reversed
         // pair must never become visible while the intended token is loading.
         const from=field('fromSelect'),to=field('toSelect')
@@ -819,6 +841,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         status.hidden=true
         root.hidden=false
         root.inert=false
+        trading.ready(restoreFocus)
         panel.readReceive=()=>!root.hidden&&!root.inert&&field('toSelect')?.value
         risk.textContent='Rug check'
         risk.dataset.checkToken=''
@@ -833,7 +856,17 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       try{
         await library('https://cdn.jsdelivr.net/npm/@solana/web3.js@1.95.8/lib/index.iife.min.js','ujeTtvHxhu2g5lnu14Roii2ajvVKJ74KQ6eo6GGfAi0IrKZ1YkF8N68Iw5VmIJO0')
         if(done)return
-        await library(communityScript,communityHash)
+        const [,walletUI]=await Promise.all([
+          library(communityScript,communityHash), marketModule('trading-wallet.js?v=wallet1')
+        ])
+        if(done)return
+        const session=token()
+        trading=walletUI.mountTradingWallet(panel,{
+          isCurrent:()=>!done && currentSwap===view && root.isConnected && !root.hidden && !root.inert &&
+            token()===session && window.MFAccount?.current?.()!==false,
+          signedIn:()=>!!token(),notice,
+          reset:message=>{if(!done && currentSwap===view)load(message)}
+        })
       }catch{return fail('The verified swap widget could not load.')}
       if(done)return
       try{
@@ -843,7 +876,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         history.replaceState(history.state,'',selectedURL)
         sdk=window.AquaVaultsSDK.mount('#swap-widget',{
           apiBase:'https://aquavaults.com/',community:avCommunity,lockCommunity:true,
-          defaultFrom:pair.input,defaultTo:mint,wallet:{autoConnect:false},
+          defaultFrom:pair.input,defaultTo:mint,wallet:{autoConnect:false,headless:true,adapter:trading.adapter},
           settings:{fee:{default:1.0,locked:false},slippage:{default:1.0}},
           onReady:()=>queueMicrotask(ready)
         })

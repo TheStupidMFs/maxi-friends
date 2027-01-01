@@ -22,7 +22,7 @@ function simulate() {
   runInNewContext(readFileSync('account-guard.js','utf8'),context)
   return {account:window.MFAccount,storage,redirects,listeners,key}
 }
-test('wallet change during verification cancels selection and clears pending private actions',async()=>{
+test('wallet change cancels verification only, explicit sign-out clears pending private actions',async()=>{
   const {account,storage,redirects,listeners,key}=simulate()
   account.connect('A-address')
   storage.set('mf.pendingWatch','SOL')
@@ -33,6 +33,11 @@ test('wallet change during verification cancels selection and clears pending pri
     return {verified:true,qualifyingNfts:[{mint:'test'}]}
   }),/Wallet changed/)
   assert.equal(calls,1)
+  assert.equal(storage.get('mf.pendingWatch'),'SOL')
+  assert.equal(storage.get(key),'A')
+  assert.equal(account.current(),true)
+  assert.deepEqual(redirects,[])
+  account.leave()
   assert.equal(storage.has('mf.pendingWatch'),false)
   assert.equal(storage.has(key),false)
   assert.deepEqual(redirects,['/'])
@@ -51,6 +56,7 @@ test('a late auth error cannot log out the other account and expiry prompts only
 })
 test('empty wallet does not issue upgrade requests',async()=>{
   const {account}=simulate()
+  account.connect('A-address')
   const calls=[]
   await assert.rejects(account.verify('A-address',{},async path=>{
     calls.push(path)

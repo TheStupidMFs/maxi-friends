@@ -112,3 +112,22 @@ body:has(dialog.av-modal[open]){overflow:hidden}
   margin:0;padding:8px 12px 0;color:var(--swap-muted);font-size:13px;line-height:1.45;
 }
 .av-sheet .av-quote-note:has(+ #swap-widget[hidden]) {display:none}
+
+/* Keep sign-in and trading visibly separate, even when both use Phantom. */
+.av-sheet .av-wallets[hidden],.av-wallets [hidden],#swap-widget [data-av-id="walletBar"]{display:none!important}
+.av-sheet .av-wallets{padding:10px 12px 0;font:600 13px/1.4 Inter,system-ui,sans-serif;color:var(--swap-ink)}
+.av-wallets :is(.av-identity,.av-trade){display:flex;align-items:center;justify-content:space-between;gap:8px}
+.av-wallets .av-identity{color:var(--swap-muted);padding:0 1px 8px;font-size:12px}
+.av-wallets .av-account{font-weight:600;letter-spacing:.01em}
+.av-wallets .av-trade{padding:10px 11px;background:#152d43;border:1px solid #325063;border-radius:14px}
+.av-wallets .av-address{display:block;font-size:12px;color:#95e9ce;margin-top:2px;overflow-wrap:anywhere}
+.av-wallets .av-trade:has(.av-unlink[hidden]) .av-address{color:var(--swap-muted);font-weight:500}
+.av-wallets button{border:1px solid #536e8a;border-radius:10px;min-height:44px;padding:7px 11px;font:700 13px/1.25 Inter,system-ui,sans-serif;cursor:pointer;color:var(--swap-ink);background:var(--swap-fill)}
+.av-wallets button:hover{background:#294667}
+.av-wallets button.av-toggle{background:#ffdf5b;border-color:transparent;color:#10213a}
+.av-wallets button.av-toggle:hover{background:#ffe997}
+.av-wallets button:disabled{opacity:.8;cursor:progress}
+.av-wallets button:focus-visible{outline:3px solid var(--swap-link);outline-offset:2px}
+.av-sheet .av-wallets p{color:var(--swap-ink);font-weight:500;font-size:13px;line-height:1.5;margin:10px 0}
+.av-wallets .av-providers{display:flex;gap:6px;flex-wrap:wrap}
+.av-wallets .av-providers button{flex:1;padding-inline:6px}
