@@ -1,5 +1,5 @@
 // Keep one timestamp per account. Never store post bodies, follow lists or plan details.
-import {returnPicks, isPublicPost} from './return-picks.js?v=1'
+import {returnPicks, isPublicPost} from './return-picks.js?v=pulse1'
 import {upcomingEvent} from './return-event.js?v=1'
 import {modal} from './dialog.js'
 import {stamp} from './living.js'
@@ -22,7 +22,7 @@ const compact=(s,n)=>{
   return chars.length>n?chars.slice(0,n-1).join('')+'…':text
 }
 
-function postLink({post,reason},host,valid){
+export function postLink({post,reason},host,valid){
   const link=node('a','return-post')
   link.href='/?post='+post.id+'&thread=1'
   // Keep the recap and any unsent draft in place when a conversation is

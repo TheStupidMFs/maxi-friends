@@ -3,7 +3,7 @@ import {clock as floorClock} from './moments/living.js'
 import {mission} from './moments/discovery.js'
 import {offerShift, markClockedIn} from './opening-shift.js?v=clock1'
 import {shiftReceipt,announceShift,streakMilestone} from './shift/receipt.js?v=1'
-import {mountPulse} from './moments/floor.js?v=watch1'
+import {mountPulse} from './moments/floor.js?v=pulse1'
 import {calendar} from './seasons/rules.js'
 const launchKey='maxi.hide.founding-class'
 let dismissed=false
@@ -194,12 +194,14 @@ function render(el){
  ${active?'<button type="button" data-bell="close" aria-controls="daily-panel" aria-expanded="false">Shift notes</button>':'<a href="/shift/#bank">My timecard</a>'}</div></div>
  <div class="bell-panel" id="daily-panel" hidden></div></section>`:''
  el.innerHTML=rooftopWelcome+tools+`
- <details class="floor-extras"><summary>Explore the Floor <span>Ideas &amp; activity</span></summary>
+ <div class="floor-tools">
+ <details class="floor-extras"><summary><b>Explore<span> the Floor</span></b><span class="floor-hint">Ideas &amp; activity</span></summary>
  ${launch()}
  <div class="bell-line"><a class="boiler-link" href="/boiler/${topic}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ec3826" d="M10 1c1 7-7 8-7 15a9 9 0 0 0 18 0c0-5-3-8-4-9 0 2-1 3-2 4 0-4-1-8-5-10Z"/><path fill="#ffda32" d="M12 11c0 3-4 4-4 8a4 4 0 0 0 8 0c0-3-2-5-4-8Z"/></svg>Boiler Room</a>
  <div class="bell-trail"><a href="/boiler/">Pitch an idea</a></div>
  ${role?'<a class="bell-short" href="'+role[1]+'">'+role[0]+'</a>':''}
- ${identity?'<button title="Personalize the Floor" aria-label="Personalize the Floor" data-bell="prefs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>':''}</div></details>`
+ ${identity?'<button title="Personalize the Floor" aria-label="Personalize the Floor" data-bell="prefs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>':''}</div></details>
+ <div class="floor-quick"></div></div>`
  const extras=el.querySelector('.floor-extras')
  const toggle=el.querySelector('.roof-expand')
  if(toggle)toggle.onclick=()=>{
@@ -208,8 +210,8 @@ function render(el){
   toggle.setAttribute('aria-expanded',String(!panel.hidden))
  }
  const roof=setupRooftop(el,identity,state?.person?.id)
- let disposeDay,disposeLiving
- closeRooftop=()=>{disposeDay?.();disposeLiving?.();roof.dispose()}
+ let disposeDay,disposeLiving,disposePulse
+ closeRooftop=()=>{disposeDay?.();disposeLiving?.();disposePulse?.();roof.dispose()}
  if(compact){
   const panel=el.querySelector('#roof-shift-panel'),today=loadedDay
   const valid=()=>panel?.isConnected&&el.isConnected&&location.pathname==='/'&&identity===token()&&day()===today
@@ -222,8 +224,8 @@ function render(el){
  if(!identity&&about&&location.pathname==='/')extras.append(about)
  try{extras.open=sessionStorage.getItem('mf.floor.extras')==='open'}catch{}
  extras.ontoggle=()=>{try{sessionStorage.setItem('mf.floor.extras',extras.open?'open':'closed')}catch{}}
- mountPulse(extras)
- import('./moments/living-floor.js?v=return1').then(m=>{
+ disposePulse=mountPulse(extras)
+ import('./moments/living-floor.js?v=pulse1').then(m=>{
   if(el.isConnected&&extras.isConnected&&token()===identity)disposeLiving=m.living(el,state,creators,{focus,watched})
  }).catch(()=>{})
  trail(el)

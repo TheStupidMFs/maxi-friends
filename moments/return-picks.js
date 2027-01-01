@@ -13,8 +13,12 @@ const positive = n => Number.isSafeInteger(n) && n > 0
 const yes = value => value === true || value === 1
 
 export function isPublicPost(post, owner, now = Date.now()) {
-  if (!positive(owner) || !positive(post?.id) || !positive(post.employeeId) ||
-      post.employeeId === owner || post.mine || post.private || post.isPrivate ||
+  return positive(owner) && isVisiblePublicPost(post, now) && post.employeeId !== owner
+}
+
+export function isVisiblePublicPost(post, now = Date.now()) {
+  if (!positive(post?.id) || !positive(post.employeeId) ||
+      post.mine || post.private || post.isPrivate ||
       (post.isPublic != null && !yes(post.isPublic)) || post.team || post.teamId || post.teamName ||
       post.hidden || post.isHidden || post.blocked || post.isBlocked ||
       post.restricted || post.isRestricted || post.deleted || post.isDeleted || post.deletedAt ||
