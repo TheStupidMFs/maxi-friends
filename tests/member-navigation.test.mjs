@@ -10,7 +10,7 @@ for (const area of ['desk', 'membership']) {
   test(area+' renders the same shortcuts as the mobile menu before scripts load', () => {
     const html = read(area+'/index.html')
     const [head, body] = html.split('</head>')
-    assert.match(head, /<link rel="stylesheet" href="\/design\/member-shell\.css[?"]/)
+    assert.match(head, /<link rel="stylesheet" href="\/member-shell\.css[?"]/)
     const rails = [...body.matchAll(/<nav class="mt-rail"[^>]*>([\s\S]*?)<\/nav>/g)]
     assert.equal(rails.length, 1)
     assert.equal((rails[0][1].match(/<svg width="19" height="19"/g)||[]).length, destinations.length)
