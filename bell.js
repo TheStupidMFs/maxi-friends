@@ -1,4 +1,4 @@
-import {guestWelcome as rooftopWelcome,setupRooftop} from './guest-floor.js?v=crew1'
+import {guestWelcome as rooftopWelcome,setupRooftop} from './guest-floor.js?v=return1'
 import {clock as floorClock} from './moments/living.js'
 import {mission} from './moments/discovery.js'
 import {offerShift, markClockedIn} from './opening-shift.js?v=clock1'
@@ -208,8 +208,8 @@ function render(el){
   toggle.setAttribute('aria-expanded',String(!panel.hidden))
  }
  const roof=setupRooftop(el,identity,state?.person?.id)
- let disposeDay
- closeRooftop=()=>{disposeDay?.();roof.dispose()}
+ let disposeDay,disposeLiving
+ closeRooftop=()=>{disposeDay?.();disposeLiving?.();roof.dispose()}
  if(compact){
   const panel=el.querySelector('#roof-shift-panel'),today=loadedDay
   const valid=()=>panel?.isConnected&&el.isConnected&&location.pathname==='/'&&identity===token()&&day()===today
@@ -223,7 +223,9 @@ function render(el){
  try{extras.open=sessionStorage.getItem('mf.floor.extras')==='open'}catch{}
  extras.ontoggle=()=>{try{sessionStorage.setItem('mf.floor.extras',extras.open?'open':'closed')}catch{}}
  mountPulse(extras)
- import('./moments/living-floor.js?v=crew1').then(m=>{if(el.isConnected&&extras.isConnected&&token()===identity)m.living(el,state,creators)}).catch(()=>{})
+ import('./moments/living-floor.js?v=return1').then(m=>{
+  if(el.isConnected&&extras.isConnected&&token()===identity)disposeLiving=m.living(el,state,creators,{focus,watched})
+ }).catch(()=>{})
  trail(el)
 }
 function trail(el){

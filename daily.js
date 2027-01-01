@@ -28,7 +28,7 @@ export function start(){
  }
  function draw(){
   if(!current()||!data||!owner)return
-  const next=plans(owner).find(p=>p.at>Date.now())
+  const next=plans(owner).find(p=>!p.done&&p.at>Date.now())
   const balance=$('.bell[data-member-key^="'+owner+'/"] .roof-bucks b')
   if(balance){
    const from=balance.dataset.previous

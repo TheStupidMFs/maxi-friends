@@ -236,17 +236,98 @@ html[data-maxi-area] body .bell .roof-member .dy-row button{font-size:.8rem;padd
  .bell .roof-home .roof-hello h1 {font-size:clamp(1.875rem,9.4cqw,2.6rem)}
  .bell .roof-home .roof-feature {min-height:44px}
 }
+/* Returning members keep the same footprint as the activity picker. */
 .bell .roof-home .roof-recap {
- display:flex;align-items:center;gap:6px;margin:0 3.7cqw 5px;border-radius:16px;
- background:linear-gradient(107deg,#baf5df,#dfecff);color:#121e38;padding:7px 6px 7px 14px;
+ display:flex;align-items:center;gap:4px;margin:0 3.7cqw 5px;border-radius:16px;
+ background:radial-gradient(#0b75671a 1px,transparent 1.3px) left/7px 7px,
+  linear-gradient(109deg,#abf3dc,#d0f5f2 58%,#c4e5ff);color:#121e38;
+ padding:7px 4px 7px clamp(9px,3cqw,20px);box-shadow:0 2px #101d3829
 }
-.bell .roof-home .roof-recap a {flex:1;text-align:left;gap:12px;justify-content:space-between;min-height:46px}
-.bell .roof-home .roof-recap span {min-width:0}
-.bell .roof-home .roof-recap small {font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;color:#155744}
-.bell .roof-home .roof-recap strong {display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;font-size:1rem;line-height:1.25}
-.bell .roof-home .roof-recap b {padding:8px 12px;border-radius:11px;background:#141b38;color:white;font-size:.9rem}
-.bell .roof-home .roof-recap button {width:44px;min-height:44px;border-radius:12px}
-.bell .roof-home .roof-recap button:hover {background:#fff8}
+.bell .roof-home .roof-recap .return-open {
+ flex:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(7px,2.5cqw,16px);
+ font:inherit;text-align:left;min-height:46px;border-radius:10px
+}
+.roof-recap .return-open i,.return-dialog > header:before{
+ content:'';width:clamp(38px,11cqw,50px);height:42px;display:block;
+ background:url('./dispatch.svg') center/contain no-repeat
+}
+.roof-recap .return-open small{display:block;color:#0c534a;font:700 .75rem/1.3 RoofGrotesk,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.roof-recap .return-open strong{display:flex;font-weight:800;line-height:1.35;font-size:clamp(1rem,4.3cqw,1.2rem);letter-spacing:-.04em}
+.roof-recap .return-open strong span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roof-recap .return-open strong b{white-space:pre;font-weight:700}
+.roof-recap .return-open em{font:750 .9rem/1.3 Inter,system-ui,sans-serif;color:#fff;background:#141b38;border-radius:11px;padding:9px 13px}
+.roof-recap .return-open:hover em {background:#2446b2}
+.bell .roof-home .roof-recap .return-dismiss {flex:none;width:44px;min-height:44px;border-radius:12px;color:#153354}
+.bell .roof-home .roof-recap .return-dismiss:hover {background:#ffffff85}
+.bell .roof-home .roof-crew[hidden]+.roof-recap {margin-top:12px}
+@container (max-width:365px) {
+ .roof-recap .return-open small{letter-spacing:0;font-size:.7rem}
+ .roof-recap .return-open em{font-size:.82rem;padding-inline:9px}
+ .roof-recap .return-open strong{font-size:.92rem}
+ .roof-recap .return-open i{width:30px}
+}
+@container (max-width:305px) {
+ .bell .roof-home .roof-recap .return-open {grid-template-columns:minmax(0,1fr) auto}
+ .roof-recap .return-open i{display:none}
+}
+@container (min-width:610px) {
+ .bell .roof-home .roof-recap{padding-block:10px;padding-right:10px;gap:9px}
+}
+dialog.mx-dialog.return-dialog{
+ width:min(95vw,460px);padding:0;border:1px solid var(--mf-stroke);
+ background:var(--mf-surface);color:var(--mf-title);border-radius:22px;
+ font:var(--mf-label);box-shadow:0 22px 76px #02071366;overflow:auto
+}
+.mx-dialog.return-dialog > header{
+ display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--mf-stroke);
+ padding:13px 16px;position:sticky;top:0;z-index:1;background:var(--mf-surface)
+}
+.mx-dialog.return-dialog > header:before{width:38px}
+.mx-dialog.return-dialog > header b {flex:1;font:800 clamp(1.18rem,5vw,1.45rem)/1.18 Inter,system-ui,sans-serif;letter-spacing:-.045em}
+.mx-dialog.return-dialog > header button{background:var(--mf-raised);color:var(--mf-title);border-radius:50%;height:44px;border:none}
+.mx-dialog.return-dialog > section {padding:8px 12px 14px;gap:0}
+.mx-dialog.return-dialog a {
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;
+ padding:14px 10px;color:var(--mf-title);text-decoration:none;min-height:56px;scroll-margin-top:85px
+}
+.mx-dialog.return-dialog a:focus-visible,.mx-dialog.return-dialog button:focus-visible{
+ outline:3px solid var(--mf-focus);outline-offset:1px;border-radius:12px
+}
+.mx-dialog.return-dialog .return-post+.return-post{border-top:1px solid var(--mf-stroke)}
+.return-dialog .return-face {
+ display:grid;place-items:center;align-self:start;width:40px;height:40px;overflow:hidden;border-radius:50%;
+ font-size:1.1rem;font-weight:800;background:#ffde59;color:#141b38
+}
+.return-dialog .return-face img {display:block;width:100%;height:100%;object-fit:cover}
+.return-dialog .return-byline{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
+.return-dialog .return-byline strong {word-break:break-word;font-size:.98rem;letter-spacing:-.025em}
+.mx-dialog.return-dialog .return-byline small{background:#e4edff;color:#19439f;border-radius:6px;padding:3px 7px;font:700 .75rem/1.25 Inter,system-ui,sans-serif}
+html[data-maxi-theme=dark] .mx-dialog.return-dialog .return-byline small {background:#233c64;color:#bddaff}
+.return-dialog .return-post p{font:480 .92rem/1.4 Inter,system-ui,sans-serif;margin:4px 0;color:var(--mf-title);overflow-wrap:anywhere;
+ display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.return-dialog time{color:var(--mf-caption);font-size:.76rem;font-weight:550}
+.mx-dialog.return-dialog .return-event {border-radius:13px;background:#d5f7eb;color:#10372e;margin-block:5px;padding-block:10px}
+.mx-dialog.return-dialog .return-event[hidden]{display:none}
+.return-dialog .return-event span{display:grid;place-items:center;width:40px}
+.mx-dialog.return-dialog .return-event small{font:650 .78rem/1.4 Inter,system-ui,sans-serif;display:block;color:#1a5144}
+.mx-dialog.return-dialog .return-event strong{font:800 .98rem/1.45 Inter,system-ui,sans-serif;letter-spacing:-.015em}
+html[data-maxi-theme=dark] .mx-dialog.return-dialog .return-event {background:#123f3c;color:#e0fff4}
+html[data-maxi-theme=dark] .mx-dialog.return-dialog .return-event small{color:#96f0d4}
+.mx-dialog.return-dialog .return-done {min-height:46px;background:#ffde59;color:#141b38;border:1px solid #141b38;box-shadow:0 2px #141b38;font:750 .96rem/1.3 Inter,system-ui,sans-serif;margin:5px 0 3px;border-radius:12px}
+.mx-dialog.return-dialog .return-done:hover{background:#ffeb8d}
+.mx-dialog.return-dialog .return-post:hover{background:var(--mf-raised);border-radius:12px}
+.mx-dialog.return-dialog .return-event:hover strong{text-decoration:underline}
+@media (max-width:365px){
+ .mx-dialog.return-dialog a{padding-inline:5px;gap:8px}
+ .return-dialog .return-face,.return-dialog .return-event span{width:32px;height:32px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .return-dialog[open] .return-post {animation:mf-day-in .18s ease-out backwards}
+ .return-dialog[open] .return-post:nth-of-type(3){animation-delay:50ms}
+ .return-dialog[open] .return-post:nth-of-type(4){animation-delay:100ms}
+ .return-open i{transition:transform .2s ease}
+ .return-open:hover i{transform:translateY(-2px) rotate(-6deg)}
+}
 @media(prefers-reduced-motion:no-preference){
  .bell .roof-home .roof-recap,.bell .roof-member:not([hidden]){animation:mf-day-in 180ms ease-out}
  .bell .roof-home .roof-faces b{transition:transform 150ms}
@@ -254,8 +335,6 @@ html[data-maxi-area] body .bell .roof-member .dy-row button{font-size:.8rem;padd
  @keyframes mf-day-in {from{opacity:.5;transform:translateY(3px)}}
 }
 .bell .roof-home .roof-pick[hidden]{display:none}
-.bell .roof-home .roof-recap a {display:flex;align-items:center;min-width:0;color:inherit;text-decoration:none}
-.bell .roof-home .roof-recap button {flex:0 0 44px;display:grid;place-items:center;color:inherit}
 .bell .roof-home .roof-scene .roof-motion {
  position:absolute;top:5px;right:5px;z-index:1;min-width:44px;min-height:44px;color:white;
 }

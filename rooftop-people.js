@@ -202,9 +202,9 @@ export function setupPeople(host,identity,memberId){
   // Only preview posts that are present on the selected tab. Honor both
   // topic filters and the account's public feed, even during a refresh.
   const ids=new Set(shown.map(p=>p.id))
-  const recap=host.querySelector('.roof-recap a')?.getAttribute('href')
+  const recap=new Set(host.querySelector('.roof-recap')?.dataset.postIds?.split(',').map(Number))
   choices=spotlightPosts(posts.filter(p=>ids.has(p?.employeeId)&&visible.get(p.id)===p.employeeId&&
-   (!pattern||pattern.test(p.body))&&recap!=='/?post='+p.id+'&thread=1'),memberId)
+   (!pattern||pattern.test(p.body))&&!recap.has(p.id)),memberId)
   const selected=choices.find(p=>p.id===featured)
   const pick=selected||choices.find(p=>p.id!==visible.keys().next().value)||choices[0]
   const signature=JSON.stringify([pick?.id,pick?.body,shown.map(p=>[p.id,p.name,avatars.get(p.id)||p.avatar])])
@@ -248,6 +248,7 @@ export function setupPeople(host,identity,memberId){
   observer.disconnect()
   cancelAnimationFrame(frame)
   floor.removeEventListener('change',schedule)
+  floor.removeEventListener('maxi:recap-change',schedule)
   for(const card of floor.querySelectorAll('[data-roof-skip]'))card.removeAttribute('data-roof-skip')
   faces.removeEventListener('focusout',schedule)
   next.remove()
@@ -260,6 +261,7 @@ export function setupPeople(host,identity,memberId){
  match.onclick=choose
  all.onclick=()=>topic?filter(''):roster()
  floor.addEventListener('change',schedule)
+ floor.addEventListener('maxi:recap-change',schedule)
  observer.observe(floor,{subtree:true,childList:true})
  render()
  const update=data=>{posts=Array.isArray(data)?data:[];render()}

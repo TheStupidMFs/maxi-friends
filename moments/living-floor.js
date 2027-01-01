@@ -1,5 +1,5 @@
 import {clock,picks,quiet,categories,socialCounts} from './living.js'
-import {showRecap} from './catch-up.js?v=visibility1'
+import {showRecap} from './catch-up.js?v=return1'
 import {presence} from './floor.js?v=living1'
 import {modal} from './dialog.js'
 const {api,token,login,esc:e}=window.MF
@@ -19,7 +19,7 @@ function write(text,dialog){
  field.focus();field.scrollIntoView({block:'center'})
 }
 let cleanup
-export function living(el,state,showCreators){
+export function living(el,state,showCreators,prefs){
  cleanup?.()
  let disposed=false
  const id=Number(state?.person?.id),identity=token(),valid=()=>!disposed&&el.isConnected&&identity===token()&&location.pathname==='/'
@@ -105,7 +105,7 @@ export function living(el,state,showCreators){
    posts=data.items.filter(p=>Number.isSafeInteger(p.id)&&p.id>0)
    verifyRecap?.(posts)
    if(!loaded){
-    if(identity)verifyRecap=showRecap(el,posts,id)
+    if(identity)verifyRecap=showRecap(el,posts,id,prefs,valid)
     const showing=Array.from(document.querySelectorAll('.floor-main .feed .floor-post[data-post]'),p=>Number(p.dataset.post))
     first=Math.max(0,...posts.map(p=>p.id),...showing);loaded=true
    }
@@ -155,4 +155,5 @@ export function living(el,state,showCreators){
  document.addEventListener('visibilitychange',refresh)
  window.addEventListener('storage',clear)
  refresh()
+ return dispose
 }
