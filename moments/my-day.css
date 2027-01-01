@@ -1,0 +1,53 @@
+/* Keep today's next action inside the existing clock, without pushing down the feed. */
+.floor-main .bell .roof-expand:has(.md-track) {gap:2px;padding-block:5px}
+.floor-main .bell .roof-expand .md-track {display:flex;width:min(100%,115px);gap:4px;margin-top:2px}
+.floor-main .bell .roof-expand .md-track i {flex:1;height:4px;margin:0;border-radius:4px;background:var(--mf-stroke)}
+.floor-main .bell .roof-expand .md-track .done {background:var(--mf-rise)}
+.floor-main .bell .roof-daily .roof-expand[aria-expanded=true] {border-color:var(--mf-action);box-shadow:inset 0 0 0 1px var(--mf-action)}
+.floor-main .bell .roof-daily .roof-calendar:has(.md-time) {
+ display:grid;grid-template-columns:auto auto;grid-template-rows:1fr 1fr;place-content:center;gap:1px 7px
+}
+.floor-main .bell .roof-calendar:has(.md-time) svg {grid-row:1/-1}
+.floor-main .bell .roof-calendar .md-time {color:var(--mf-action);font-size:.75rem;font-weight:700}
+.floor-main .bell .roof-member .md-focus {
+ --md-bg:#e6f8f5;--md-edge:#87cfc1;--md-tag:#095f52;
+ grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,26%);
+ align-items:center;gap:14px;padding:clamp(14px,2.7cqw,22px);
+ border:1px solid var(--md-edge);border-radius:16px;color:var(--mf-title);
+ background:radial-gradient(ellipse at top right,#77e1bd36,transparent 65%),var(--md-bg)
+}
+html[data-maxi-theme=dark] .floor-main .bell .roof-member .md-focus {--md-bg:#102832;--md-edge:#2c625d;--md-tag:#7be9c8}
+.floor-main .bell .md-line {display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.floor-main .bell .md-line b {font:750 .75rem/1.35 Inter,system-ui,sans-serif;color:var(--md-tag);letter-spacing:.045em;text-transform:uppercase}
+.floor-main .bell .md-line span:not(:empty) {border-radius:6px;padding:2px 7px;background:#123a39;color:#83ffca;font:750 .75rem/1.4 Inter,system-ui,sans-serif}
+.floor-main .bell .md-focus h3 {font:800 clamp(1.05rem,3.35cqw,1.32rem)/1.22 Inter,system-ui,sans-serif;letter-spacing:-.03em;color:var(--mf-title);margin:6px 0 4px}
+.floor-main .bell .md-focus p,.floor-main .bell .md-focus output:not(:empty) {font:500 .875rem/1.45 Inter,system-ui,sans-serif;color:var(--mf-title);margin:0}
+.floor-main .bell .md-focus output:not(:empty) {display:block;color:var(--md-tag);margin-top:5px;font-weight:700}
+.floor-main .bell .md-options {display:grid;gap:4px}
+.floor-main .bell .md-options :is(button,a) {
+ display:flex;align-items:center;justify-content:center;gap:4px;text-align:center;
+ font:var(--mf-label);font-weight:750;padding:8px;min-height:44px;min-width:0;cursor:pointer;
+ border:0;border-radius:12px;overflow-wrap:anywhere;text-decoration:none
+}
+.floor-main .bell .md-options .md-action {background:var(--mf-yellow);border:1.5px solid #151e37;color:#151e37;box-shadow:0 2px #151e37}
+.floor-main .bell .md-options .md-action:active {box-shadow:none;transform:translateY(2px)}
+.floor-main .bell .md-options .md-cycle {color:var(--mf-title);background:transparent}
+.floor-main .bell .md-cycle svg {flex:none}
+.floor-main .bell .md-options .md-cycle:hover {text-decoration:underline;text-underline-offset:4px}
+.floor-main .bell .md-options [hidden],.floor-main .bell .roof-expand .md-track[hidden] {display:none!important}
+@container timecard (max-width:540px){
+ .floor-main .bell .roof-member .md-focus {grid-template-columns:1fr;gap:12px}
+ .floor-main .bell .md-options {grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:5px}
+ .floor-main .bell .md-options :is(button,a) {padding-inline:4px;font-size:.835rem}
+ .floor-main .bell .roof-daily .roof-calendar:has(.md-time) {display:flex;gap:1px}
+ .floor-main .bell .roof-calendar:has(.md-time) svg {display:none}
+}
+@container timecard (max-width:370px){
+ .floor-main .bell .roof-daily .roof-expand:has(.md-track) {padding-inline:6px 17px;font-size:.78rem}
+ .floor-main .bell .roof-expand:has(.md-track):after {right:7px;width:6px;height:6px}
+}
+@media (prefers-reduced-motion:no-preference) {
+ .floor-main .bell .roof-expand .md-track i {transition:background-color .3s}
+ .floor-main .bell .md-cycle svg,.floor-main .bell .roof-expand:after {transition:transform .16s ease-out}
+ .floor-main .bell .md-cycle:hover svg {transform:translateX(3px)}
+}

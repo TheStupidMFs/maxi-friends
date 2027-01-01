@@ -1,3 +1,4 @@
+import {stamp} from './moments/living.js'
 import {modal} from './moments/dialog.js'
 
 const topics=[
@@ -56,10 +57,44 @@ function creatorLink(person,src,compact){
  return a
 }
 
+// Both the crew and its featured posts must respect the viewer's feed.
+function publicAuthor(p,owner){
+ return !!p&&validId(p.employeeId)&&p.employeeId!==Number(owner)&&!p.mine&&!p.team&&!p.teamId&&
+  !p.private&&!p.isPrivate&&(p.isPublic==null||p.isPublic===true||p.isPublic===1)&&
+  !p.blocked&&!p.hidden&&!p.deleted&&!p.deletedAt&&!p.moderationRemoved&&
+  (!p.visibility||p.visibility==='public')&&(!p.audience||p.audience==='public')
+}
+
+// One recent post per creator. Prefer an unanswered question so there is
+// a natural way into a conversation. No popularity or paid placement.
+export function spotlightPosts(posts,owner,now=Date.now()){
+ const recent=posts.filter(p=>publicAuthor(p,owner)&&validId(p.id)&&
+  typeof p.author==='string'&&p.author.trim()&&typeof p.body==='string'&&p.body.trim()&&
+  stamp(p.createdAt)<=now&&stamp(p.createdAt)>now-48*3600000)
+ const question=p=>Number(p.commentCount===0&&p.body.includes('?'))
+ recent.sort((a,b)=>question(b)-question(a)||stamp(b.createdAt)-stamp(a.createdAt))
+ const authors=new Map()
+ for(const p of recent)if(!authors.has(p.employeeId))authors.set(p.employeeId,p)
+ return [...authors.values()]
+}
+
+function feature(post,person,avatar){
+ const box=node('div','roof-spot')
+ const read=node('a','roof-read')
+ const excerpt=post.body.trim().replace(/\s+/g,' ').slice(0,140)
+ read.href='/?post='+post.id+'&thread=1'
+ read.setAttribute('aria-label','Read '+person.name+'’s post · '+excerpt)
+ const caption=node('small')
+ caption.innerHTML='Read post<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></svg>'
+ read.append(caption,node('span','',excerpt))
+ box.append(creatorLink(person,avatar,true),read)
+ return box
+}
+
 // A signed-in feed can include the viewer's own posts and team-only posts.
 // Enrich only authors the current account can see in the public portion of its feed.
 export function visibleCrew(posts,people,memberId){
- const eligible=posts.filter(p=>!p.mine&&p.employeeId!==memberId&&!p.teamId&&!p.team&&!p.private&&(!p.visibility||p.visibility==='public'))
+ const eligible=posts.filter(p=>publicAuthor(p,memberId))
  const authors=new Set(eligible.map(p=>p.employeeId))
  return collectCrew(eligible,people.filter(p=>authors.has(p.id)))
 }
@@ -74,6 +109,25 @@ export function setupPeople(host,identity,memberId){
  let posts=[],people=[],crew=[],topic='',directory,active,search,frame=0,disposed=false
  const live=()=>!disposed&&section.isConnected&&location.pathname==='/'&&window.MF.token()===identity
  const avatars=new Map()
+ const next=node('button','roof-spot-next','Next')
+ next.type='button'
+ next.setAttribute('aria-label','Next featured creator')
+ next.hidden=true
+ const announcement=node('span','roof-spot-status')
+ announcement.setAttribute('role','status')
+ all.before(announcement,next)
+ let featured,choices=[]
+ next.onclick=()=>{
+  if(!live())return dispose()
+  if(choices.length<2)return
+  next.focus({preventScroll:true})
+  const index=choices.findIndex(p=>p.id===featured)
+  featured=choices[(index+1)%choices.length]?.id
+  faces.scrollLeft=0
+  render()
+  announcement.textContent=faces.querySelector('.roof-read')?.getAttribute('aria-label')||''
+ }
+ faces.addEventListener('focusout',schedule)
  function roster(){
   if(!live())return dispose()
   const d=popup('Meet the crew')
@@ -121,7 +175,6 @@ export function setupPeople(host,identity,memberId){
  }
  function filter(value){
   topic=value
-  label.textContent=value?value+' crew':'Meet the crew'
   all.textContent=value?'Clear filter':'See all'
   faces.scrollLeft=0
   render()
@@ -131,24 +184,44 @@ export function setupPeople(host,identity,memberId){
   if(!live())return dispose()
   const cards=[...floor.querySelectorAll('.feed .floor-post[data-post]')]
   const pattern=topics.find(t=>t[0]===topic)?.[1]
-  const matches=new Set()
+  const matches=new Set(),visible=new Map()
   avatars.clear()
   for(const card of cards){
    const link=card.querySelector('a.post-avatar'),img=link?.querySelector('img')
    const id=Number(link?.pathname.match(/^\/people\/(\d+)\/?$/)?.[1])
    if(validId(id)&&img?.getAttribute('src'))avatars.set(id,img.src)
-   if(pattern&&!card.classList.contains('off-floor')&&pattern.test(card.querySelector('p')?.textContent||''))matches.add(card)
+   if(card.hidden||card.classList.contains('off-floor'))continue
+   if(pattern&&pattern.test(card.querySelector('p')?.textContent||''))matches.add(card)
+   if(validId(id)&&(!pattern||matches.has(card)))visible.set(Number(card.dataset.post),id)
   }
   // Only narrow the loaded feed if the selection has results. Leave the app's
   // own tab selection, sorting, post visibility and event handlers intact.
   for(const card of cards)card.toggleAttribute('data-roof-skip',!!matches.size&&!matches.has(card))
-  crew=identity?visibleCrew(posts,people,memberId):collectCrew(posts,people)
+  crew=identity?visibleCrew(posts,people,memberId):collectCrew(posts.filter(p=>publicAuthor(p)),people)
   const shown=crew.filter(p=>!topic||p.topics.has(topic)).slice(0,12)
-  const stamp=JSON.stringify(shown.map(p=>[p.id,p.name,avatars.get(p.id)||p.avatar]))
-  if(stamp!==last&&!faces.matches(':focus-within')){
-   last=stamp
-   faces.replaceChildren(...shown.map(p=>creatorLink(p,avatars.get(p.id)||p.avatar,true)))
+  // Only preview posts that are present on the selected tab. Honor both
+  // topic filters and the account's public feed, even during a refresh.
+  const ids=new Set(shown.map(p=>p.id))
+  const recap=host.querySelector('.roof-recap a')?.getAttribute('href')
+  choices=spotlightPosts(posts.filter(p=>ids.has(p?.employeeId)&&visible.get(p.id)===p.employeeId&&
+   (!pattern||pattern.test(p.body))&&recap!=='/?post='+p.id+'&thread=1'),memberId)
+  const selected=choices.find(p=>p.id===featured)
+  const pick=selected||choices.find(p=>p.id!==visible.keys().next().value)||choices[0]
+  const signature=JSON.stringify([pick?.id,pick?.body,shown.map(p=>[p.id,p.name,avatars.get(p.id)||p.avatar])])
+  if(signature!==last&&(!faces.matches(':focus-within')||(!selected&&featured))){
+   last=signature
+   announcement.textContent=''
+   featured=pick?.id
+   const lineup=shown.filter(p=>p.id!==pick?.employeeId).map(p=>creatorLink(p,avatars.get(p.id)||p.avatar,true))
+   if(pick){
+    const person=shown.find(p=>p.id===pick.employeeId)
+    lineup.unshift(feature(pick,person,avatars.get(person.id)||person.avatar))
+   }
+   faces.replaceChildren(...lineup)
   }
+  next.hidden=choices.length<2
+  const title=topic?topic+' crew':pick?'Creator spotlight':'Meet the crew'
+  if(label.textContent!==title)label.textContent=title
   section.hidden=!topic&&!shown.length
   const notice=[]
   if(topic&&!shown.length)notice.push('No matching creators yet.')
@@ -176,6 +249,9 @@ export function setupPeople(host,identity,memberId){
   cancelAnimationFrame(frame)
   floor.removeEventListener('change',schedule)
   for(const card of floor.querySelectorAll('[data-roof-skip]'))card.removeAttribute('data-roof-skip')
+  faces.removeEventListener('focusout',schedule)
+  next.remove()
+  announcement.remove()
   match.onclick=all.onclick=null
   faces.replaceChildren()
   section.hidden=true

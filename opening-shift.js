@@ -156,9 +156,18 @@ export function offerShift({el, shift, today, date, recorder, punch, brief, vali
     get('#op-title').textContent = active ? 'Clocked\nin!' : name && name.length <= 9 ? 'Ready,\n'+name+'?' : 'Ready to\nclock in?'
     const copy = get('#op-copy')
     if (active) {
-      const bucks = document.createElement('strong')
-      bucks.textContent = data.award?'+'+data.award+' MAXI Bucks':'Upgrade to start earning MAXI Bucks.'
-      copy.replaceChildren(data.streak+'-day streak', bucks)
+      const receipt = data.receipt
+      if (receipt) {
+        if (receipt.title !== 'Clocked in') get('.op-tag').textContent = receipt.title
+        if (receipt.type === 'saved') get('#op-title').textContent = 'Welcome\nback!'
+        dialog.dataset.receipt = receipt.type
+      }
+      copy.textContent = receipt?.run || 'Shift recorded'
+      if (receipt?.extra) {
+        const bonus = document.createElement('strong')
+        bonus.textContent = receipt.extra
+        copy.append(bonus)
+      }
     } else copy.textContent = data.streak ? 'Keep your '+data.streak+'-day streak going.' : 'Clock in to start your streak.'
   }
   paint(shift)
@@ -180,7 +189,7 @@ export function offerShift({el, shift, today, date, recorder, punch, brief, vali
       const claim = await punch()
       if (!dialog.open || !valid()) return close()
       paint(claim)
-      dialog.classList.add('bell-rung')
+      if (claim.receipt && claim.receipt.type !== 'saved') dialog.classList.add('bell-rung')
       action.innerHTML = 'Daily brief <span aria-hidden="true"><i class="mi mi-next" aria-hidden="true"></i></span>'
       action.onclick = () => { close(); brief() }
       try {

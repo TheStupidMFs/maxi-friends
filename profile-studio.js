@@ -1,8 +1,15 @@
 import {presets,sections,accents,layout,safeLink} from './profile-layout.js?v=living1'
-import {addIntroductions} from './profile-intro.js?v=ux2'
+import {addIntroductions} from './profile-intro.js?v=proof1'
 const {api,esc:e,token}=window.MF
 const btn=(key,label,attrs='')=>`<button type="button" data-ps="${key}" ${attrs}>${label}</button>`
 const link=(href,label)=>`<a href="${e(href)}">${e(label)}</a>`
+const cup=`<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" shape-rendering="crispEdges">
+ <path fill="#182644" d="M4 1h14v2h4v7h-2v2h-4v1h-2v3h3v2h1v3H4v-3h1v-2h3v-3H6v-1H2v-2H0V3h4Z"/>
+ <path fill="#ffb422" d="M5 2h12v7h-1v2h-2v1h-2v5h4v2H6v-2h4v-5H8v-1H6V9H5ZM1 4h3v1H2v4h2v1H2V9H1ZM18 4h3v5h-1v1h-2V9h2V5h-2Z"/>
+ <path fill="#ffe052" d="M5 2h11v5h-1v2h-2v2H7V9H5Z"/><path fill="#fffcc0" d="M6 3h8v1H8v4H6ZM6 17h6v1H6Z"/>
+</svg>`
+const projectsLabel=n=>n+' confirmed project'+(n===1?'':'s')
+const creditsLabel=n=>n+' credit'+(n===1?'':'s')
 const icons={
  mic:'M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8',
  briefcase:'M3 7h18v13H3ZM9 7V4h6v3M3 11l9 3 9-3M12 13v3',
@@ -194,7 +201,22 @@ function createProfile(page,identity,data,own){
  const joined=/^\d{4}-(0[1-9]|1[012])$/.test(data.joined)?new Date(data.joined+'-01T12:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric'}):''
  const streak=data.streak>0&&(own||style.showStreak)?'<span class="ps-streak">'+icon('star')+Number(data.streak)+'-day streak'+(own&&!style.showStreak?' · only you':'')+'</span>':''
  const details=sub.querySelector('.ps-details')
- details.innerHTML=(joined?'<span>Joined '+joined+'</span>':'')+streak
+ details.innerHTML=(joined?'<span class="ps-joined">Joined '+joined+'</span>':'')+streak
+ const joinedLabel=details.querySelector('.ps-joined')
+ // Only promote public work the creator chose to feature. The public
+ // portfolio is paginated, so these counts describe what is on display.
+ const featureWork=!own&&data.visible&&style.order.includes('credits')
+ let highlight
+ function showWork(label){
+  if(!featureWork)return
+  if(joinedLabel)joinedLabel.hidden=!!label
+  if(!label){highlight?.remove();highlight=null;return}
+  if(!highlight){
+   details.insertAdjacentHTML('afterbegin',btn('proof',cup+'<span></span>'+icon('arrow'),'class="ps-proof"'))
+   highlight=details.querySelector('.ps-proof span')
+  }
+  if(highlight.textContent!==label)highlight.textContent=label
+ }
  if(own)details.append(Object.assign(document.createElement('a'),{href:'/work?tab=offers&create=1',textContent:'Share an offer',className:'ps-offer'}))
  else if(!preview&&data.visible){
   const services=Number($('.follow-counts span:last-child b')?.textContent)>0&&!!byName('services')
@@ -216,13 +238,16 @@ function createProfile(page,identity,data,own){
  }).catch(()=>{})
  let tab='Overview',category='All'
  function content(){
-  const cv=$('.shift-cv')?.showcase||{},p=cv.profile||{},f=style.feature
+  const zone=$('.shift-cv')
+  const cv=(zone?.dataset.key===(own?'self':String(owner))&&zone.showcase)||{},p=cv.profile||{},f=style.feature
   const need=$('.looking-for span,.public-looking')?.textContent.replace(/looking for/i,'').trim()||p.open
   const work=[...(cv.jobs||[]),...(cv.history||[])]
   const ideas=cv.ideas||[],credits=cv.credits||[],business=cv.businesses||[]
   const assets=[...page.querySelectorAll('.profile-watch-grid a b')].map(b=>b.textContent)
-  const proof=work.map(x=>card('credits',x.kind||'Completed on MAXI Work',x.title,'Confirmed with '+x.name,'/people/'+x.peer))
-  const endorsements=credits.map(x=>card('credits',x.skill+' · '+x.name,x.project,x.body,'/people/'+x.author))
+  const proof=work.map(x=>card('credits',x.kind||'Completed on MAXI Work',x.title,'Confirmed with '+x.name,'/people/'+x.peer)).filter(Boolean)
+  const endorsements=credits.map(x=>card('credits',x.skill+' · '+x.name,x.project,x.body,'/people/'+x.author)).filter(Boolean)
+  const badges=[proof.length&&projectsLabel(proof.length),endorsements.length&&creditsLabel(endorsements.length)].filter(Boolean)
+  showWork(badges[0])
   const entries={
    feature:f&&safeLink(f.href)?card('feature',f.kind,f.title,new URL(f.href).hostname,f.href):'',
    project:card('project','Selected work',p.project|| (p.url?'Portfolio':''),p.specialty,p.url),
@@ -242,7 +267,7 @@ function createProfile(page,identity,data,own){
     (style.guestbook?link('/?post='+style.guestbook,own?'Open guestbook':'Sign the guestbook'):'')+'</div>':'')+
    (list.length?'<div class="ps-deck">'+list.join('')+'</div>':own?'<div class="ps-deck">'+card('star','Start here','Feature your work','Add a video, link or pinned post.','','custom')+'</div>':
      card('post','On the Floor','See posts','','','Posts'))+
-   (proof.length||endorsements.length?`<div class="ps-heading"><h2>Reputation</h2>${btn('Projects','See all')}</div><div class="ps-stats"><b>${proof.length}</b> Confirmed projects <b>${endorsements.length}</b> Credits</div>`:'')
+   (badges.length&&(own||featureWork)?btn('proof',cup+'<span><strong>Collaborations</strong>'+badges.join(' · ')+'</span>'+icon('arrow'),'class="ps-proof ps-proof-summary"'):'')
   if(tab==='Projects'){
    const groups=[
     ['Selected work',[entries.feature,entries.project,...business.map(x=>card('business',x.category,x.name,x.description,x.url))].filter(Boolean)],
@@ -256,6 +281,7 @@ function createProfile(page,identity,data,own){
       (own?btn('custom','Feature your first project'):'<p>No public projects yet.</p>'))+(own?link('/boiler/?mine=1','My pitches'):'')
   }
   if(tab==='Work')return '<div class="ps-heading"><h2>Experience</h2>'+(own?link('/studio/','My Brand')+link('/shift/#resume','Edit résumé'):'')+'</div>'+
+   (joined&&joinedLabel.hidden?'<p>Joined '+joined+'</p>':'')+
    [p.specialty,p.experience,p.goal,p.open].map((v,i)=>v?'<p><b>'+['MAXI of','Experience','Next goal','Open to'][i]+'</b> · '+e(v)+'</p>':'').join('')+
    entries.project+(!own&&!byName('work')?'<h3>Services</h3>':'')
   if(tab==='Markets')return '<div class="ps-heading"><h2>Markets</h2>'+(own?link('/markets/?watchlist=1','Edit watchlist'):'')+'</div>'+
@@ -295,6 +321,14 @@ function createProfile(page,identity,data,own){
  function click(ev){
   const action=ev.target.closest('button[data-ps]')?.dataset.ps
   if(!action||!valid())return
+  if(action==='proof'){
+   category='Collaborations'
+   select('Projects')
+   const target=panel.querySelector('.v-filter [aria-pressed="true"]')||sub.querySelector('[data-ps="Projects"]')
+   target.focus({preventScroll:true})
+   target.scrollIntoView({block:'center'})
+   return
+  }
   if(action.startsWith('filter:')){
    category=action.slice(7);refresh()
    Array.from(panel.querySelectorAll('.v-filter button')).find(b=>b.dataset.ps===action)?.focus({preventScroll:true})

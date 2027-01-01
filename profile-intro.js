@@ -9,15 +9,21 @@ export function starters({name,headline,style={},match={},open=false,services=fa
  const hi=who?'Hey '+who+'! ':'Hey! '
  const list=[]
  const add=(key,title,question)=>list.push({key,title,description:hi+question})
- const skill=short(match.shared?.[0])
+ const keyword=values=>Array.isArray(values)?values.map(value=>typeof value==='string'?short(value):'').find(Boolean):''
+ const skill=keyword(match?.shared)
+ const need=keyword(match?.needs)
+ const offer=keyword(match?.offers)
  const project=short(style.working)
  const topic=short(style.feature?.title)
  const role=short(headline)
- if(skill)add('common','Comparing notes',`We both listed “${skill}”. What’s one thing you’ve learned lately that surprised you?`)
+ if(need)add('need','An idea for your project',`You mentioned “${need}”. What part of the project could you use a hand with?`)
+ if(offer&&offer!==need)add('offer','Trading tips',`I’m curious about “${offer}”. What’s one thing you wish you’d known when you started?`)
+ if(skill&&skill!==need&&skill!==offer)add('common','Comparing notes',`We both listed “${skill}”. What’s one thing you’ve learned lately that surprised you?`)
  if(project)add('now','Your latest project',`I saw “${project}” on your profile. What part are you most excited about?`)
  if(topic&&topic!==project)add('feature','Behind the scenes',`What sparked the idea for “${topic}”?`)
  if(/\b(founder|co-founder)\b/i.test(role))add('founder','How you got started','What was the moment you knew you wanted to start your own thing?')
  else if(/\b(streamer|gamer|gaming)\b/i.test(role))add('stream','Your next stream','What’s been the most fun to play with your community lately?')
+ else if(/\b(podcast|podcaster|host)\b/i.test(role))add('show','Your show','Which conversation on your show changed your mind about something?')
  else if(/\b(artist|director|designer|photographer|editor)\b/i.test(role))add('process','Your creative process','Which piece of your work has the best story behind it?')
  if(open&&services)add('work','Working together','What kind of project would you love to take on next?')
  add('first','A quick hello','If I’m new to your work, what should I check out first?')

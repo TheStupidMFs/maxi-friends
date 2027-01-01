@@ -307,9 +307,9 @@
     ? 'We couldn’t load this section. Check your connection and try again.' : err.message
   window.MF={viewError,coinImage,api,esc,login,coin,linkCoins,news,alerts,major,token}
   const motion=document.createElement('link')
-  motion.rel='stylesheet';motion.href='/moments/moments.css?v=clear1'
+  motion.rel='stylesheet';motion.href='/moments/moments.css?v=clock1'
   document.head.append(motion)
-  import('/moments/events.js').catch(()=>{})
+  import('/moments/events.js?v=clock1').catch(()=>{})
   const communityStyle=document.createElement('link')
   communityStyle.rel='stylesheet'
   communityStyle.href='/community/connect.css'
@@ -469,7 +469,7 @@
     if($('.floor-main')&&!$('link[href^="/floor.css"]')){
       const css=document.createElement('link')
       css.rel='stylesheet';css.href='/floor.css?v=f1';document.head.append(css)
-      if(!$('link[href^="/bell.css"]')){const theme=document.createElement('link');theme.rel='stylesheet';theme.href='/bell.css?v=opening1';document.head.append(theme);import('/bell.js?v=opening1')}
+      if(!$('link[href^="/bell.css"]')){const theme=document.createElement('link');theme.rel='stylesheet';theme.href='/bell.css?v=opening1';document.head.append(theme);import('/bell.js?v=day1')}
       import('/floor.js?v=bell10').catch(()=>css.remove())
     }
     const feed=$('.feed')

@@ -309,3 +309,30 @@ body .ps-ready.own-profile .profile-identity{padding-top:64px}
   body .ps-ready.own-profile .profile-identity .profile-actions{position:static;justify-content:flex-start;margin:0 0 10px}
   body .ps-ready.own-profile .profile-actions .ps-tools{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between}
 }
+
+/* A compact, keyboard-reachable route to the actual public work. */
+body .ps-ready .ps-hub .ps-proof{
+ display:flex;align-items:center;gap:6px;max-width:100%;min-height:44px;padding:2px 5px;
+ text-align:left;overflow-wrap:anywhere;color:var(--mf-action,#163eb1);border-radius:12px;
+ font:750 13px/1.35 Inter,system-ui,sans-serif
+}
+body .ps-ready .ps-hub .ps-proof svg{flex:none}
+body .ps-ready .ps-hub .ps-proof svg:last-child{width:15px;height:15px}
+body .ps-ready .ps-hub .ps-proof-summary{
+ width:100%;padding:12px 16px;gap:12px;margin-top:15px;
+ background:linear-gradient(112deg,#ffe27833,transparent),var(--mf-raised,#fff);
+ border:1px solid var(--mf-stroke,#cdcbbf);color:var(--mf-title,#132341);font-weight:550
+}
+body .ps-ready .ps-hub .ps-proof-summary strong{display:block;font-size:16px}
+body .ps-ready .ps-hub .ps-proof-summary span{flex:1;min-width:0}
+body .ps-ready .ps-hub .ps-proof-summary svg:first-child{width:34px;height:34px}
+body .ps-ready .ps-hub .ps-proof:hover span{text-decoration:underline;text-underline-offset:3px}
+body .ps-ready .ps-hub .ps-proof:focus-visible{outline:3px solid var(--mf-action,#163eb1);outline-offset:2px}
+@media(max-width:370px){
+ body .ps-ready .ps-hub .ps-details:has(.ps-proof){column-gap:6px}
+ body .ps-ready .ps-hub .ps-details .ps-proof{padding-inline:0;gap:3px;font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ body .ps-ready .ps-hub .ps-proof svg:first-child{transition:transform .18s ease}
+ body .ps-ready .ps-hub .ps-proof:hover svg:first-child{transform:translateY(-2px) rotate(-6deg)}
+}

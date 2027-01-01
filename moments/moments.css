@@ -179,3 +179,49 @@ dialog.mx-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;max-wi
  #cm .mx-story[data-page="3"] strong.mx-phrase{font-size:29px}
  .bell .mx-pulse .mx-faces a:nth-child(n+2){display:none}
 }
+
+/* One receipt per confirmed clock-in. The dialog and the compact notice
+   share a seal, while the clock and focusable controls stay unobscured. */
+.mx-toast[data-receipt] {
+ background:linear-gradient(120deg,#112140 32%,#174290);
+ color:white;border:1px solid #ffffff50;border-radius:19px;
+ box-shadow:0 5px 0 #0a163a,0 12px 32px #03102944;
+ padding:13px 20px;gap:16px;
+}
+.mx-toast[data-receipt] strong {font:800 18px/1.35 system-ui;letter-spacing:-.03em}
+.mx-toast[data-receipt] strong+span {font:600 14px/1.45 system-ui;color:#dceaff}
+.mx-toast[data-receipt] small {font-size:11px;line-height:1.5;letter-spacing:.08em;color:#ffe271}
+.mx-toast[data-receipt=saved] {animation:none}
+.mx-toast[data-receipt=saved] .mx-seal {display:none}
+.opening-shift.bell-rung .op-art::after {content:"";position:absolute;right:19%;top:-9%}
+.opening-shift.bell-rung .op-art::after,
+.mx-toast .mx-seal {
+ --seal:clamp(42px,10cqw,68px);
+ box-sizing:border-box;display:block;flex:none;
+ width:var(--seal);height:var(--seal);border-radius:50%;
+ background:url('/assets/maxi-wordmark.svg') center / 75% auto no-repeat,linear-gradient(136deg,#fff7a3,#ffdf35 60%,#ffb721);
+ border:2px solid #17203d;box-shadow:inset 0 0 0 2px #fff389,inset 0 0 0 4px #eea41f,0 3px #b86512,0 5px #17203d;
+}
+.mx-toast .mx-seal {--seal:48px}
+.opening-shift[data-receipt=streak] .op-art::after,
+.mx-toast[data-receipt=streak] .mx-seal {
+ background:url('/seasons/cup.svg') center / 95% auto no-repeat,#baf5dc;
+ box-shadow:inset 0 0 0 3px #63d8b1,0 3px #149972,0 5px #17203d;
+}
+.opening-shift[data-receipt] .op-content .op-tag {width:max-content;max-width:82cqw}
+.opening-shift[data-receipt] .op-content p strong {white-space:normal}
+@media(prefers-reduced-motion:no-preference){
+ .opening-shift.bell-rung .op-art::after,
+ .mx-toast[data-receipt]:not([data-receipt=saved]) .mx-seal {
+  animation:mx-stamp-seal .55s .24s cubic-bezier(.25,.82,.32,1) backwards
+ }
+ @keyframes mx-stamp-seal {
+  0% {opacity:0;transform:translateY(9px) rotate(-18deg) scale(.65)}
+  60% {opacity:1;transform:translateY(-4px) rotate(6deg) scale(1.1)}
+  100% {transform:none}
+ }
+}
+
+/* The HQ receipt uses a dark green panel in both themes. Keep the balance
+   on the same foreground as its streak, including the small unit label. */
+html[data-maxi-area="shift"] #hq .hero aside > b {color:inherit}

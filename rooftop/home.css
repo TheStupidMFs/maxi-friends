@@ -298,3 +298,36 @@ body.maxi-guest .floor-page .floor-main {--roof-tools:0px}
 .parity-shell:has(.floor-page) .discovery-rail .market-state:not(.market-state--error) {min-height:214px}
 .parity-shell:has(.floor-page) .discovery-rail .mf-news:not(:empty) {min-height:95px}
 .parity-shell:has(.floor-page) .discovery-rail .maxi-market-rail {order:-1}
+
+/* A featured creator shares the avatar strip, leaving the feed in place. */
+.bell .roof-home .roof-spot-status {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.bell .roof-home .roof-row .roof-spot-next {margin-left:auto;padding:0 9px;min-width:44px}
+.bell .roof-home .roof-spot-next:not([hidden]) + .roof-all {position:relative}
+.bell .roof-home .roof-spot-next:not([hidden]) + .roof-all::before {
+ content:"";position:absolute;left:0;height:15px;border-left:1px solid var(--mf-stroke);
+}
+.bell .roof-home .roof-faces:has(.roof-spot){align-items:center}
+.bell .roof-home .roof-spot {
+ display:flex;align-items:center;gap:8px;flex:0 0 clamp(220px,68cqw,318px);padding:3px 12px 3px 4px;
+ background:radial-gradient(circle at 0 15%,#ffdb3e33,transparent 42%),var(--mf-raised);
+ border:1px solid var(--mf-stroke);border-radius:18px;scroll-snap-align:start;
+}
+.bell .roof-home .roof-spot a:first-child {flex-basis:60px;gap:2px;font-size:.8125rem}
+.bell .roof-home .roof-spot a:first-child b {width:44px;border-color:#e8af1e}
+.bell .roof-home .roof-spot .roof-read {
+ flex:1 1 0;min-width:0;align-items:flex-start;gap:3px;max-width:none;text-align:left;
+ min-height:60px;font-size:.875rem;letter-spacing:-.01em;font-weight:550;
+}
+.bell .roof-home .roof-read small {display:flex;align-items:center;gap:5px;font-size:.8125rem;font-weight:780;color:var(--mf-action)}
+.bell .roof-home .roof-read span {
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;line-height:1.27
+}
+.bell .roof-home .roof-spot a:focus-visible {outline-offset:0!important;border-radius:9px}
+@container (max-width:365px){
+ .bell .roof-home .roof-row h2 {font-size:1rem}
+ .bell .roof-home .roof-row .roof-spot-next,.bell .roof-home .roof-row .roof-all{font-size:.8125rem}
+}
+@media(prefers-reduced-motion:no-preference){
+ .bell .roof-home .roof-read svg{transition:transform 150ms}
+ .bell .roof-home .roof-read:hover svg{transform:translateX(3px)}
+}

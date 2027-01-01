@@ -21,7 +21,8 @@ function write(text,dialog){
 let cleanup
 export function living(el,state,showCreators){
  cleanup?.()
- const id=Number(state?.person?.id),identity=token(),valid=()=>el.isConnected&&identity===token()&&location.pathname==='/'
+ let disposed=false
+ const id=Number(state?.person?.id),identity=token(),valid=()=>!disposed&&el.isConnected&&identity===token()&&location.pathname==='/'
  const extras=el.querySelector('.floor-extras')
  const panel=document.createElement('div')
  panel.className='lf-now'
@@ -84,6 +85,14 @@ export function living(el,state,showCreators){
    alert.textContent=Object.keys(counts).length===1?unread+' · '+categories[Object.keys(counts)[0]]:unread+' social alerts'
   }catch{if(request===revision)alert.hidden=true}
  }
+ // Feed previews have no independent permission or cache. Retire them
+ // together on load failure and prevent late responses reviving a disposed view.
+ function clearPosts(){
+  verifyRecap?.()
+  fresh.hidden=true
+  posts=[]
+  showCreators?.(posts)
+ }
  async function refresh(){
   if(!valid()){dispose();return}
   if(document.hidden||busy||Date.now()-last<55000)return
@@ -108,7 +117,7 @@ export function living(el,state,showCreators){
    if(face)face.dataset.yesterday=highlight?.item.id||''
    if(showCreators)showCreators(posts)
    document.dispatchEvent(new Event('maxi:refresh-reactions'))
-  }catch{verifyRecap?.();fresh.hidden=true;posts=[]}
+  }catch{if(!disposed)clearPosts()}
   finally{busy=false}
  }
  function pulse(ev){
@@ -130,7 +139,16 @@ export function living(el,state,showCreators){
  }
  function clear(){if(!valid())dispose()}
  const timer=setInterval(refresh,60000)
- const dispose=()=>{verifyRecap?.();clearInterval(timer);document.removeEventListener('maxi:floor-presence',pulse);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('storage',clear);active?.close();panel.remove()}
+ const dispose=()=>{
+  if(disposed)return
+  disposed=true
+  clearInterval(timer)
+  document.removeEventListener('maxi:floor-presence',pulse)
+  document.removeEventListener('visibilitychange',refresh)
+  window.removeEventListener('storage',clear)
+  active?.close();panel.remove()
+  clearPosts()
+ }
  cleanup=dispose
  document.addEventListener('maxi:floor-presence',pulse)
  pulse({detail:presence()})

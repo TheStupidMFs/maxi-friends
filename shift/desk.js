@@ -1,3 +1,4 @@
+import {shiftReceipt,announceShift} from './receipt.js?v=1'
 import {cosmetics} from '../seasons/rules.js'
 import {idCard,store,dashboard,fill,clearHQ,botPanel,setupBot} from './hq.js?v=bucks1'
 const {token,api,login,esc:e}=window.MF
@@ -57,10 +58,10 @@ async function punch(){
  button.closest('.machine').classList.add('punching')
  if(localStorage.getItem('mf.clockSound')==='yes')sound()
  try{
-  await Promise.all([api('/clock-in',{}),sleep(matchMedia('(prefers-reduced-motion: reduce)').matches?0:1000)])
+  const [recorded]=await Promise.all([api('/clock-in',{}),sleep(matchMedia('(prefers-reduced-motion: reduce)').matches?0:1000)])
   state=await request('claim',{})
   if(!state.active)throw Error('Refresh to check today’s shift.')
-  document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Opening bell',text:state.streak+'-day streak · '+(state.award?'+'+state.award+' MAXI Bucks':'Upgrade to start earning MAXI Bucks'),quiet:true}}))
+  announceShift(shiftReceipt(recorded,state,day()),true)
   if(location.hash&&location.hash!=='#today')location.hash='today'
   else await load(state)
  }catch(err){

@@ -19,8 +19,13 @@ function play(){
   o.start(t);o.stop(t+.47)
  }
 }
-document.addEventListener('maxi:moment',({detail:{kind,text,peer,quiet}})=>{
+document.addEventListener('maxi:moment',({detail:{kind,text,peer,quiet,clock}})=>{
  if(document.hidden||kind==='Breaking'&&document.querySelector('dialog[open]'))return
+ const receipt=kind==='Opening bell'&&clock
+ if(receipt&&document.querySelector('.opening-shift[open]')){
+  if(!quiet)play()
+  return
+ }
  const container=document.querySelector('dialog[open]')||document.body
  document.querySelector('.mx-toast')?.remove()
  const node=document.createElement('div')
@@ -28,7 +33,10 @@ document.addEventListener('maxi:moment',({detail:{kind,text,peer,quiet}})=>{
  node.setAttribute('role','status')
  const icon=peer?`<div class="mx-pair"><b>You</b><b>${e(Array.from(peer)[0])}</b></div>`:
  kind==='Season badge'?'<img src="/seasons/cup.svg" width="98" height="68" alt="">':'<i aria-hidden="true" class="mi mi-saved"></i>'
- node.innerHTML=icon+'<div><small>'+e(kind)+'</small><strong>'+e(text)+'</strong></div>'
+ if(receipt){
+  node.dataset.receipt=receipt.type
+  node.innerHTML='<span class="mx-seal" aria-hidden="true"></span><div><small>'+e(receipt.title)+'</small><strong>'+e(receipt.extra||receipt.run)+'</strong>'+(receipt.extra?'<span>'+e(receipt.run)+'</span>':'')+'</div>'
+ }else node.innerHTML=icon+'<div><small>'+e(kind)+'</small><strong>'+e(text)+'</strong></div>'
  container.append(node)
  clearTimeout(hide);hide=setTimeout(()=>node.remove(),3400)
  if(!quiet&&kind!=='Breaking')play()

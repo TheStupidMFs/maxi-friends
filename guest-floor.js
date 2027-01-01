@@ -128,7 +128,7 @@ export function setupRooftop(host,identity,memberId){
  const fallback=setTimeout(endLoading,3500)
  const find=root.querySelector('.roof-match')
  find.onclick=()=>location.assign('/district/#people')
- import('./rooftop-people.js?v=2').then(({setupPeople})=>{
+ import('./rooftop-people.js?v=crew1').then(({setupPeople})=>{
   if(!active())return
   find.onclick=null
   creators=setupPeople(host,identity,memberId)

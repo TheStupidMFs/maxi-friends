@@ -1,7 +1,8 @@
-import {guestWelcome as rooftopWelcome,setupRooftop} from './guest-floor.js?v=pause1'
+import {guestWelcome as rooftopWelcome,setupRooftop} from './guest-floor.js?v=crew1'
 import {clock as floorClock} from './moments/living.js'
 import {mission} from './moments/discovery.js'
-import {offerShift, markClockedIn} from './opening-shift.js?v=1'
+import {offerShift, markClockedIn} from './opening-shift.js?v=clock1'
+import {shiftReceipt,announceShift,streakMilestone} from './shift/receipt.js?v=1'
 import {mountPulse} from './moments/floor.js?v=watch1'
 import {calendar} from './seasons/rules.js'
 const launchKey='maxi.hide.founding-class'
@@ -170,7 +171,7 @@ function render(el){
  const role=focus?.role==='Builder'?['My pitches','/boiler/?mine=1']:roles[focus?.role]
  const streak=Number(state?.streak||0),total=Number(state?.total||0),award=Number(state?.award||0)
  const date=pt({weekday:'short',month:'short',day:'numeric'})
- const milestone=active&&([3,7,14,30,60,90,180,365].includes(streak)||streak>0&&streak%100===0)
+ const milestone=active&&streakMilestone(streak)
  const title=active?streak+'-day streak':name&&name.length<=12?floorClock().greeting+', '+name:'Start your shift'
  const caption=active?total+(total===1?' shift':' shifts')+(award>0?' · +'+award+' MAXI Bucks today':''):streak?'Clock in to keep your '+streak+'-day streak.':'Clock in for your daily brief.'
  const cta=active?'Daily brief':'Clock in'
@@ -207,13 +208,22 @@ function render(el){
   toggle.setAttribute('aria-expanded',String(!panel.hidden))
  }
  const roof=setupRooftop(el,identity,state?.person?.id)
- closeRooftop=roof.dispose
+ let disposeDay
+ closeRooftop=()=>{disposeDay?.();roof.dispose()}
+ if(compact){
+  const panel=el.querySelector('#roof-shift-panel'),today=loadedDay
+  const valid=()=>panel?.isConnected&&el.isConnected&&location.pathname==='/'&&identity===token()&&day()===today
+  const context={day:today,owner:state.person.id,focus,tracked:watched.length>0,valid}
+  import('./moments/my-day.js?v=day1').then(({mountDay})=>{
+   if(valid())disposeDay=mountDay(el,context)
+  }).catch(()=>{}) // Keep the standard timecard if the enhancement is unavailable.
+ }
  const creators=roof.update
  if(!identity&&about&&location.pathname==='/')extras.append(about)
  try{extras.open=sessionStorage.getItem('mf.floor.extras')==='open'}catch{}
  extras.ontoggle=()=>{try{sessionStorage.setItem('mf.floor.extras',extras.open?'open':'closed')}catch{}}
  mountPulse(extras)
- import('./moments/living-floor.js?v=recap2').then(m=>{if(el.isConnected&&extras.isConnected&&token()===identity)m.living(el,state,creators)}).catch(()=>{})
+ import('./moments/living-floor.js?v=crew1').then(m=>{if(el.isConnected&&extras.isConnected&&token()===identity)m.living(el,state,creators)}).catch(()=>{})
  trail(el)
 }
 function trail(el){
@@ -246,7 +256,7 @@ async function recordPunch(el){
  if(!identity||token()!==identity||!btn)throw Error('Refresh the Floor to check your shift.')
  btn.disabled=true;btn.textContent='Clocking in…'
  try{
-  await api('/clock-in',{})
+  const recorded=await api('/clock-in',{})
   if(token()!==identity)throw Error('Sign in again to check your shift.')
   const claim=await api('/shift/claim',{})
   if(!claim.active||claim.today!==day()||identity!==token())throw Error('Check your shift.')
@@ -254,11 +264,12 @@ async function recordPunch(el){
   state=claim;loadedDay=day()
   if(!el.isConnected)return claim
   render(el)
-  el.classList.add('bell-rung')
-  document.dispatchEvent(new CustomEvent('maxi:moment',{detail:{kind:'Opening bell',text:claim.streak+'-day streak · '+(claim.award?'+'+claim.award+' MAXI Bucks':'Upgrade to start earning MAXI Bucks')}}))
+  const receipt=shiftReceipt(recorded,claim,loadedDay)
+  if(receipt&&receipt.type!=='saved')el.classList.add('bell-rung')
+  announceShift(receipt)
   const chip=$('.sidebar .profile-chip small')
   if(chip)chip.textContent='ON SHIFT'
-  return claim
+  return {...claim,receipt}
  }catch(err){
   btn.textContent='Retry clock-in';btn.disabled=false
   const host=el.querySelector('.bell-panel')
