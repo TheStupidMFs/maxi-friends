@@ -1,16 +1,12 @@
+import {spotAssets as historyAssets,isMint} from './share-id.js?v=card1'
+import {shareButton,installSharing} from './share-token.js?v=card1'
 // Resolve only by exact DEX identity or a curated spot ID, never by ticker.
 const solMint='So11111111111111111111111111111111111111112'
 const usdcMint='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 export function swapTarget(asset){
   const {chainId,tokenAddress:address,id}=asset
   if(chainId){
-    if(chainId==='solana' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address||'')){
-      const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-      let value=0n
-      for(const c of address)value=value*58n+BigInt(alphabet.indexOf(c))
-      const size=address.match(/^1*/)[0].length+Math.ceil((value?value.toString(2).length:0)/8)
-      if(size===32&&value)return {network:'Solana',address}
-    }
+    if(chainId==='solana'&&isMint(address))return {network:'Solana',address}
     return
   }
   if(address)return
@@ -81,6 +77,7 @@ export function boardSearchTerm(value){
 }
 
 export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{poolURL,poolHistory,sameAddress},marketModule){
+  installSharing()
   const API = 'https://maxi-friends-beta.foolyonsol.workers.dev'
   const TOKEN_KEY = 'maxi.employee.session.v1'
   function preferredRange(){
@@ -1044,7 +1041,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
     node.hidden = false
     const posts = community?.posts || []
     const live = community?.live || []
-    node.innerHTML = `<header class="asset-detail-header"><div><a href="/markets/" class="back-markets">Markets</a><div class="asset-title">${logo(asset)}<div><h1>${escapeHtml(asset.name)}</h1><p>$${escapeHtml(asset.symbol)}${finite(asset.rank) ? ` · Rank #${asset.rank}` : ''}</p></div></div></div><div class="asset-price"><b>${money(asset.priceUsd)}</b><span class="${direction(asset.change24h)}">${percent(asset.change24h)} · 24h</span></div></header><div class="asset-detail-grid"><div><section class="asset-panel premium-chart-panel"><div class="chart-heading"><div><h2>Price history</h2></div><div class="chart-ranges" role="group" aria-label="Chart timeframe">${['1d','7d','30d','1y'].map((range) => `<button type="button" data-chart-range="${range}" aria-pressed="${range === state.activeRange}" class="${range === state.activeRange ? 'active' : ''}">${range.toUpperCase()}</button>`).join('')}</div></div><div id="history-chart" class="history-chart" aria-live="polite"><div class="chart-loading">Loading ${state.activeRange.toUpperCase()} market history…</div></div></section><section class="asset-panel conversation"><span class="asset-eyebrow">MARKET CONVERSATION</span><h2>Maxis talking about $${escapeHtml(asset.symbol)}</h2>${posts.length ? posts.map((post) => `<article tabindex="-1" id="talk-${Number(post.id)}">${post.avatarUrl ? `<a href="${post.employeeId ? `/people/${Number(post.employeeId)}` : '/search'}"><img src="${escapeHtml(post.avatarUrl)}" alt="${escapeHtml(post.author)} profile"></a>` : '<span class="asset-mark">MF</span>'}<div><a href="${post.employeeId ? `/people/${Number(post.employeeId)}` : '/search'}"><b>${escapeHtml(post.author)}</b></a><time>${formatDate(post.createdAt)}</time><p>${linkTags(post.body)}</p><a href="/?post=${Number(post.id)}">Open on Floor</a></div></article>`).join('') : `<p class="empty-copy">No Maxis are talking about this asset yet. Start the conversation on the Floor with $${escapeHtml(asset.symbol)}.</p>`}</section></div><aside class="detail-side"><section class="asset-panel"><button type="button" class="watch-large ${state.watchlist.has(assetKey(asset)) ? 'active' : ''}" data-watch-large data-watch="${escapeHtml(assetKey(asset))}">${state.watchlist.has(assetKey(asset)) ? 'WATCHING' : 'ADD TO WATCHLIST'}</button><p class="empty-copy">Private by default. Maxi Friends never publishes your watchlist automatically.</p></section><section class="asset-panel"><span class="asset-eyebrow">MEET THE MAXIS</span><h2>${Number(community?.watchCount || 0)} watching</h2><div class="people-here"></div></section><section class="asset-panel"><span class="asset-eyebrow">LIVE MARKET CREATORS</span><h2>${live.length ? `${live.length} live now` : 'No one is live.'}</h2>${live.length ? live.map((channel) => `<a class="mover-row" href="/live/?channel=${encodeURIComponent(channel.uid)}"><b>${escapeHtml(channel.displayName)}<span> · ${escapeHtml(channel.title || channel.category)}</span></b><strong class="down">LIVE</strong></a>`).join('') : '<p class="empty-copy">No one is live on this market right now.</p>'}</section><section class="asset-panel"><span class="asset-eyebrow">DATA SOURCE</span><p class="empty-copy">${escapeHtml(asset.source || state.assetsSource || 'Market provider')} · ${relative(asset.updatedAt || state.assetsUpdatedAt)}. Values may be delayed.</p></section></aside></div>`
+    node.innerHTML = `<header class="asset-detail-header"><div class="mx-asset-actions"><a href="/markets/" class="back-markets">Markets</a>${shareButton(asset)}</div><div class="asset-title">${logo(asset)}<div><h1>${escapeHtml(asset.name)}</h1><p>$${escapeHtml(asset.symbol)}${finite(asset.rank) ? ` · Rank #${asset.rank}` : ''}</p></div></div><div class="asset-price"><b>${money(asset.priceUsd)}</b><span class="${direction(asset.change24h)}">${percent(asset.change24h)} · 24h</span></div></header><div class="asset-detail-grid"><div><section class="asset-panel premium-chart-panel"><div class="chart-heading"><div><h2>Price history</h2></div><div class="chart-ranges" role="group" aria-label="Chart timeframe">${['1d','7d','30d','1y'].map((range) => `<button type="button" data-chart-range="${range}" aria-pressed="${range === state.activeRange}" class="${range === state.activeRange ? 'active' : ''}">${range.toUpperCase()}</button>`).join('')}</div></div><div id="history-chart" class="history-chart" aria-live="polite"><div class="chart-loading">Loading ${state.activeRange.toUpperCase()} market history…</div></div></section><section class="asset-panel conversation"><span class="asset-eyebrow">MARKET CONVERSATION</span><h2>Maxis talking about $${escapeHtml(asset.symbol)}</h2>${posts.length ? posts.map((post) => `<article tabindex="-1" id="talk-${Number(post.id)}">${post.avatarUrl ? `<a href="${post.employeeId ? `/people/${Number(post.employeeId)}` : '/search'}"><img src="${escapeHtml(post.avatarUrl)}" alt="${escapeHtml(post.author)} profile"></a>` : '<span class="asset-mark">MF</span>'}<div><a href="${post.employeeId ? `/people/${Number(post.employeeId)}` : '/search'}"><b>${escapeHtml(post.author)}</b></a><time>${formatDate(post.createdAt)}</time><p>${linkTags(post.body)}</p><a href="/?post=${Number(post.id)}">Open on Floor</a></div></article>`).join('') : `<p class="empty-copy">No Maxis are talking about this asset yet. Start the conversation on the Floor with $${escapeHtml(asset.symbol)}.</p>`}</section></div><aside class="detail-side"><section class="asset-panel"><button type="button" class="watch-large ${state.watchlist.has(assetKey(asset)) ? 'active' : ''}" data-watch-large data-watch="${escapeHtml(assetKey(asset))}">${state.watchlist.has(assetKey(asset)) ? 'WATCHING' : 'ADD TO WATCHLIST'}</button><p class="empty-copy">Private by default. Maxi Friends never publishes your watchlist automatically.</p></section><section class="asset-panel"><span class="asset-eyebrow">MEET THE MAXIS</span><h2>${Number(community?.watchCount || 0)} watching</h2><div class="people-here"></div></section><section class="asset-panel"><span class="asset-eyebrow">LIVE MARKET CREATORS</span><h2>${live.length ? `${live.length} live now` : 'No one is live.'}</h2>${live.length ? live.map((channel) => `<a class="mover-row" href="/live/?channel=${encodeURIComponent(channel.uid)}"><b>${escapeHtml(channel.displayName)}<span> · ${escapeHtml(channel.title || channel.category)}</span></b><strong class="down">LIVE</strong></a>`).join('') : '<p class="empty-copy">No one is live on this market right now.</p>'}</section><section class="asset-panel"><span class="asset-eyebrow">DATA SOURCE</span><p class="empty-copy">${escapeHtml(asset.source || state.assetsSource || 'Market provider')} · ${relative(asset.updatedAt || state.assetsUpdatedAt)}. Values may be delayed.</p></section></aside></div>`
     if(asset.historyOnly){
       node.querySelector('.asset-price').textContent='Live quote unavailable'
       node.querySelector('.detail-side > section:last-child p').textContent='History is shown separately with its source and timestamp.'
@@ -1287,22 +1284,6 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
   function linkTags(value) { return MF.linkCoins(value) }
   function assetId(symbol) { return state.assets.find((asset) => asset.symbol === String(symbol).toUpperCase())?.id || String(symbol).toLowerCase() }
 
-  // A partial price board is not the supported history list. These IDs match
-  // the curated history route in backend/market-data.js, never a DEX ticker.
-  const historyAssets=[
-    ['bitcoin','BTC','Bitcoin'],
-    ['ethereum','ETH','Ethereum'],
-    ['solana','SOL','Solana'],
-    ['tether','USDT','Tether'],
-    ['usd-coin','USDC','USDC'],
-    ['ripple','XRP','XRP'],
-    ['binancecoin','BNB','BNB'],
-    ['dogecoin','DOGE','Dogecoin'],
-    ['cardano','ADA','Cardano'],
-    ['avalanche-2','AVAX','Avalanche'],
-    ['chainlink','LINK','Chainlink'],
-    ['polkadot','DOT','Polkadot'],
-  ]
   async function openDetail() {
     const wanted = slug()
     const dex=new URLSearchParams(location.search).get('dex')
@@ -1443,7 +1424,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         if(tab){nav.dataset.pending=tab.dataset.tool;$('#level-notice').textContent='Opening market tools…'}
       }
       nav.addEventListener('click',pendingTab)
-      marketModule('terminal.js?v=paths2').then(({terminal})=>{
+      marketModule('terminal.js?v=token1').then(({terminal})=>{
         nav.removeEventListener('click',pendingTab)
         tools=terminal({swapButton,money,percent,escapeHtml,state,assetHref,priceHistory,setFilters,signIn,token})
         if(nav.dataset.pending)nav.querySelector('[data-tool="'+nav.dataset.pending+'"]')?.click()
@@ -1506,7 +1487,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       const node=$('#asset-detail')
       node.hidden=false
       node.textContent='Opening $STUCK…'
-      opening=marketModule('coin.js?v=pair2').then(({mountCoin})=>{
+      opening=marketModule('coin.js?v=token1').then(({mountCoin})=>{
         mountCoin({node,asset:state.activeAsset,state,watches,api,escapeHtml,money,percent,toast,contract,introduce})
         boardLink(node)
         addSwapPanel(node,stuck)

@@ -10,8 +10,24 @@
     <meta name="theme-color" content="#f6f8fb">
     <meta name="description" content="The crypto market, according to the Maxis. Live prices, watchlists, conversations and creators.">
 
+    <!-- Pasted browser URLs retain their original query. Share uses the exact token card. -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="MAXI Friends">
+    <meta property="og:title" content="Markets on MAXI Friends">
+    <meta property="og:description" content="Explore the chart, check the token and see what the community is watching.">
+    <meta property="og:image" content="https://maxifriends.com/assets/maxi-markets-v1.png">
+    <meta property="og:image:width" content="1000">
+    <meta property="og:image:height" content="525">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:alt" content="MAXI Friends Markets with a gold MAXI coin">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@MaxiFriendsCom">
+    <meta name="twitter:title" content="Markets on MAXI Friends">
+    <meta name="twitter:description" content="Explore the chart, check the token and see what the community is watching.">
+    <meta name="twitter:image" content="https://maxifriends.com/assets/maxi-markets-v1.png">
+    <meta name="twitter:image:alt" content="MAXI Friends Markets with a gold MAXI coin">
     <link rel="preconnect" href="https://maxi-friends-beta.foolyonsol.workers.dev">
-    <link rel="modulepreload" href="/markets/markets.js?v=paths2">
+    <link rel="modulepreload" href="/markets/markets.js?v=token1">
     <link rel="stylesheet" href="/markets/community-watch.css?v=watch1">
     <link rel="modulepreload" href="/markets/stuck.js?v=3">
     <link rel="modulepreload" href="/markets/overview.js?v=1">
@@ -47,6 +63,8 @@ body button.av-open:hover{background:#102f91;color:white}
 <link rel="stylesheet" href="/markets/market-rows.css?v=search2">
 <link rel="stylesheet" href="/markets/swap-panel.css?v=wallet1">
 <link rel="stylesheet" href="/markets/workbench.css?v=paths2">
+<link rel="stylesheet" href="/markets/share-token.css?v=card1">
+<link rel="stylesheet" href="/markets/share-button.css?v=card1">
 </head>
   <body>
     <header class="market-topbar">
@@ -178,7 +196,7 @@ body button.av-open:hover{background:#102f91;color:white}
         finally{clearTimeout(timer)}
       }
     }
-    Promise.all(['markets.js?v=paths2','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
+    Promise.all(['markets.js?v=token1','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
       .then(([app,coin,layout,pools])=>app.launch(coin,layout,pools,marketModule))
       .catch(()=>{
         document.querySelector('#freshness').innerHTML='Markets could not start. <a href="">Try again</a>'

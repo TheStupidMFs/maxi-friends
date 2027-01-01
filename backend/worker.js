@@ -11,6 +11,7 @@ import {manageBlocks,floorSwitch,emailWriter,firstDay,checkLink,blocked,visible,
 import {desk} from './desk.js'
 import {resolveClip,expireClips,listClips as publicClips} from './clip-share.js'
 import {expireMail} from './mail.js'
+import {tokenPreview} from './token-preview.js'
 import {postPreview} from './post-preview.js'
 import {scheduleFloor,publishDue} from './floor-schedule.js'
 import {tokenCommunity,refreshClaimPayments} from './token-community.js'
@@ -170,6 +171,7 @@ async function routeRequest(request, env, cors, ctx) {
     if(url.pathname.startsWith('/world/')||['/district/events','/district/rsvp'].includes(url.pathname))
       return json({success:false,error:'Play is currently unavailable.'},410,cors)
     if(url.pathname.startsWith('/token/stuck/')||url.pathname.startsWith('/token/community/'))return tokenCommunity(request,url,env,cors,{ctx,...communityHooks(),requireManager})
+    if(url.pathname.startsWith('/token/'))return tokenPreview(request,url)
     if(url.pathname.startsWith('/watch/'))return communityWatch(request,url,env,cors,communityHooks())
     if(url.pathname.startsWith('/help/'))return support(request,url,env,cors,{ctx,...communityHooks(),requireManager,sha256,MANAGER_WALLET})
     if(url.pathname.startsWith('/coffee/'))return coffee(request,url,env,cors,{ctx,requireManager,json,readJson,securityRateLimit})

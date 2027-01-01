@@ -1,3 +1,4 @@
+import {shareButton} from './share-token.js?v=card1'
 import {aggregate,postTime} from './chart-tools.js?v=3'
 import {poolURL,poolHistory} from './pools.js?v=r1'
 import {publicData,getQuote,getSwaps,byWallet,tradeSummary,chartOptions,chartLink,ranges,day} from './stuck.js?v=3'
@@ -29,7 +30,7 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
   node.hidden=false
   document.title='$STUCK · Maxi Friends Markets'
   node.innerHTML=`<div class="cp-row cp-back"><a href="/markets/">Markets</a>
-    <button data-share>Copy link</button></div>
+    ${shareButton(asset)}</div>
     <header class="cp-head">
       <img alt="" class="token-cover" referrerpolicy="no-referrer" src="https://cdn.dexscreener.com/cms/images/mrbHw7Rn3Vj6UL2o?width=1500&amp;height=500&amp;quality=95&amp;format=auto">
       <div class="cp-token"><span class="cp-icon">S</span><div><h1>$STUCK</h1><b>Stuck to 5M</b></div></div>
@@ -424,11 +425,6 @@ export function mountCoin({node,asset,state,watches,api,escapeHtml:esc,money,per
     if('copyWallet' in d){
       try{await navigator.clipboard.writeText(wallet);toast('Wallet address copied')}
       catch{window.prompt('Copy wallet address',wallet)}
-    }
-    if('share' in d){
-      const link=node.classList.contains("tk-active")?location.href:location.origin+linkForView()
-      try{await navigator.clipboard.writeText(link);toast('Market link copied')}
-      catch{window.prompt('Copy this market link',link)}
     }
   })
   document.addEventListener('keydown',e=>{

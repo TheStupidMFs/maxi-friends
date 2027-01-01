@@ -1,4 +1,5 @@
-import {priceView} from './price-view.js?v=chart1'
+import {shareButton} from './share-token.js?v=card1'
+import {priceView} from './price-view.js?v=token1'
 import {compareGroups} from './positioning.js?v=sol1'
 import {stuck} from './stuck.js?v=3'
 
@@ -167,7 +168,8 @@ export function solanaDesk({body,state,money,percent,escapeHtml:e,assetHref,pric
     <div>${money(a.liquidityUsd,true)}<small>Liquidity</small></div><div>${money(a.volume24hUsd,true)}<small>24h volume</small></div>
     <div>${sort==='trades'?(a.trades??'—')+'<small>Trades · 24h</small>':(a.buys??'—')+' / '+(a.sells??'—')+'<small>Buys / sells · 24h</small>'}</div>
     <a class="mx-community" href="/c/token/?asset=${encodeURIComponent(key)}">Community</a>
-    <button data-watch="${key}" aria-pressed="${watching}" aria-label="Watch ${e(a.symbol)}"><svg viewBox="0 0 24 24" aria-hidden="true" width="21" height="21" stroke="currentColor" stroke-width="2" fill="${watching?'currentColor':'none'}"><path d="M12 2 15 9 22 10 17 15 18 22 12 18 6 22 7 15 2 10 9 9Z"/></svg></button>
+    <div class="mx-pool-actions">${shareButton(a,true)}
+     <button data-watch="${key}" aria-pressed="${watching}" aria-label="Watch ${e(a.symbol)}"><svg viewBox="0 0 24 24" aria-hidden="true" width="21" height="21" stroke="currentColor" stroke-width="2" fill="${watching?'currentColor':'none'}"><path d="M12 2 15 9 22 10 17 15 18 22 12 18 6 22 7 15 2 10 9 9Z"/></svg></button></div>
     <details data-activity="${m}" ${opened.has(m)?'open':''}><summary>Pool &amp; activity</summary>
      <div><b>Last hour</b> · ${a.buys1h??'—'} buys / ${a.sells1h??'—'} sells</div>
      <div>${a.baseline?'USD liquidity '+percent((a.liquidityUsd/a.baseline.usd-1)*100)+' since '+e(new Date(a.baseline.at).toLocaleString())+' in this pool on this device.':'Check again in a minute for a same-pool liquidity comparison on this device.'}</div>

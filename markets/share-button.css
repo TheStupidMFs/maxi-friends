@@ -1,0 +1,32 @@
+/* Keep the share target tied to the active coin while chart controls move on mobile. */
+#asset-detail .mx-asset-actions {
+ display:flex;align-items:center;justify-content:space-between;gap:12px;grid-column:1/-1
+}
+#asset-detail .asset-detail-header .asset-title {margin-top:0}
+#sol-desk .mx-identity {container:mx-label / inline-size;flex:1 0 auto;min-width:min(100%,250px)}
+@container mx-label (max-width:330px) {
+ #sol-desk .mx-identity>span {display:none}
+}
+#sol-desk .mx-identity .mx-share-token {margin-inline-start:auto}
+#sol-desk .mx-identity .mx-share-token span {color:inherit}
+#sol-desk .sd-list .mx-pool-actions {
+ grid-area:1/-2/2/-1;justify-self:end;display:flex;gap:2px;align-items:center
+}
+@layer marketDesk {
+ #sol-desk .mx-pool-actions button.mx-share-token {
+  width:44px;min-height:44px!important;min-width:44px;padding:5px!important;
+  border:none!important;box-shadow:none!important;background:transparent!important;color:var(--mx-dim)!important
+ }
+ #sol-desk .mx-pool-actions button.mx-share-token:hover {
+  background:var(--mx-wash)!important;color:var(--mx-accent)!important
+ }
+}
+@media (min-width:981px) and (max-width:1290px) {
+ #sol-desk:not(.mx-discovery) .sd-list article {grid-template-columns:1.65fr 1.35fr 1fr 1fr auto}
+}
+/* Stack the actions across the two rows in the narrow desktop preview. */
+@media (min-width:981px) and (max-width:1080px) {
+ #sol-desk:not(.mx-discovery) .sd-list article {grid-template-columns:1.65fr 1.35fr 1fr minmax(74px,1fr) auto}
+ #sol-desk:not(.mx-discovery) .sd-list .mx-pool-actions {flex-direction:column;grid-area:1/5/3/6}
+ #sol-desk:not(.mx-discovery) .sd-list .mx-community {grid-area:2/4/3/5}
+}

@@ -77,7 +77,7 @@ export async function postPreview(request,url,env,cors={}){
   const destination=app+'?post='+id+'&thread=1'
   return landing(card,page,destination,image,mime,head,'post')
 }
-function landing(card,page,destination,image,mime,head,kind){
+export function landing(card,page,destination,image,mime,head,kind){
   const nonce=crypto.randomUUID()
   const headers={...common,'Content-Type':'text/html; charset=utf-8',
     'Content-Security-Policy':`default-src 'none'; base-uri 'none'; frame-ancestors 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src 'self'`}
@@ -89,7 +89,7 @@ function landing(card,page,destination,image,mime,head,kind){
   const tags=(obj,key,ns)=>Object.entries(obj).map(([name,value])=>`<meta ${key}="${ns}:${name}" content="${escape(value)}">`).join('\n')
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>${escape(card.title)} · Maxi Friends</title>
+<title>${escape(card.title)}${kind==='market'?'':' · Maxi Friends'}</title>
 ${tags(og,'property','og')}
 ${tags(twitter,'name','twitter')}
 <meta name="description" content="${escape(card.description)}">

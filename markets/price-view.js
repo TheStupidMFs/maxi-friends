@@ -1,3 +1,4 @@
+import {shareButton} from './share-token.js?v=card1'
 // The directory and the chart are spot data. Never substitute a futures mark
 // when a quote or history series is missing.
 const coins=[
@@ -153,7 +154,7 @@ export function priceView({state,priceHistory,percent,money,swapButton,assetHref
  function select(next){
   active=next
   current=null
-  get('.mx-identity').innerHTML=mark(active)+`<h2>${active.name}</h2><span>${active.symbol} / USD</span>`
+  get('.mx-identity').innerHTML=mark(active)+`<h2>${active.name}</h2><span>${active.symbol} / USD</span>${shareButton(active)}`
   get('.mx-full').href=assetHref(active)
   get('.mx-full').setAttribute('aria-label','Open full '+active.name+' spot chart')
   get('.mx-swap').innerHTML=swapButton(active)

@@ -1,3 +1,4 @@
+import {tokenPalette,tokenLayer} from './token-art.js'
 import {art,compressed} from './card-art.js'
 
 // Small indexed PNGs keep cards compatible with clients that ignore SVG.
@@ -5,8 +6,8 @@ import {art,compressed} from './card-art.js'
 const {w,h,palette,glyphs}=art
 const size=(w+1)*h
 let atlas
-async function loadArt(){
-  const raw=atob(compressed)
+async function loadArt(source=compressed){
+  const raw=atob(source)
   const data=new Uint8Array(raw.length)
   for(let i=0;i<raw.length;i++)data[i]=raw.charCodeAt(i)
   return new Uint8Array(await new Response(new Response(data).body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())
@@ -29,11 +30,11 @@ function chunk(type,bytes){
 const prefix=[
   new Uint8Array([137,80,78,71,13,10,26,10]),
   chunk('IHDR',[0,0,w>>8,w&255,0,0,h>>8,h&255,8,3,0,0,0]),
-  chunk('PLTE',palette)
 ]
-async function png(pixels){
+const posts=chunk('PLTE',palette),tokens=chunk('PLTE',tokenPalette)
+async function png(pixels,colors=posts){
   const stream=new Response(pixels).body.pipeThrough(new CompressionStream('deflate'))
-  return new Blob([...prefix,chunk('IDAT',new Uint8Array(await new Response(stream).arrayBuffer())),chunk('IEND',[])],{type:'image/png'})
+  return new Blob([...prefix,colors,chunk('IDAT',new Uint8Array(await new Response(stream).arrayBuffer())),chunk('IEND',[])],{type:'image/png'})
 }
 const printable=text=>Array.from(text.normalize('NFC'),ch=>glyphs[ch]?ch:' ').join('').replace(/\s+/g,' ').trim()
 const width=(text,px)=>Array.from(text).reduce((n,ch)=>n+glyphs[ch][0]-2,0)*px/96
@@ -57,10 +58,8 @@ function wrap(text,px,limit){
   }
   return lines.slice(0,limit)
 }
-export async function renderCard({label,author,headline,detail,target}){
-  if(!atlas)atlas=await loadArt()
-  const pixels=atlas.slice(0,size)
-  function draw(text,x,y,px,gold=false){
+function canvas(pixels){
+  return function draw(text,x,y,px,gold=false){
     const scale=px/96
     for(const ch of text){
       const [advance,stride,offset]=glyphs[ch]
@@ -80,6 +79,11 @@ export async function renderCard({label,author,headline,detail,target}){
     }
     return x
   }
+}
+export async function renderCard({label,author,headline,detail,target}){
+  if(!atlas)atlas=await loadArt()
+  const pixels=atlas.slice(0,size)
+  const draw=canvas(pixels)
   draw(label,270,84,32,true)
   const by=printable(author)||'MAXI member'
   draw(by,56,479,Math.min(39,580/width(by,1)))
@@ -100,4 +104,24 @@ export async function renderCard({label,author,headline,detail,target}){
     lines.forEach((line,i)=>draw(line,54,262+px*(.33+(i-(lines.length-1)/2)*1.2),px))
   }
   return png(pixels)
+}
+
+// Identifiers only. A cached social image should never look like a current quote.
+let background
+export async function renderToken({ticker,name,chain,identity}){
+  if(!atlas)atlas=await loadArt()
+  if(!background)background=await loadArt(tokenLayer)
+  const pixels=background.slice(),draw=canvas(pixels)
+  const fit=(text,x,y,px,room,gold=false)=>{
+    const clean=printable(text)
+    if(clean)draw(clean,x,y,Math.min(px,room/width(clean,1)),gold)
+  }
+  draw('FRIENDS',217,100,30)
+  const display=printable(name)
+  const title=display.length>25?display.slice(0,24).trimEnd()+'…':display
+  fit(ticker,48,235,119,464,true)
+  fit(title,54,293,43,453)
+  fit(chain+(identity?'   /   '+identity:''),85,343,24,422)
+  draw('maxifriends.com',101,439,32)
+  return png(pixels,tokens)
 }

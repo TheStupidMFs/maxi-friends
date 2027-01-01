@@ -1,5 +1,5 @@
 import {marketMenu,readMarket,marketURL} from './navigation.js?v=paths2'
-import {solanaDesk,pulseHeading} from './solana.js?v=paths2'
+import {solanaDesk,pulseHeading} from './solana.js?v=token1'
 import {positioning} from './positioning.js?v=sol1'
 import {radar} from './radar.js?v=paths2'
 import {markets,returns,checkLevels} from './metrics.js?v=t1'
