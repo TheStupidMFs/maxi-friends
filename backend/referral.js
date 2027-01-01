@@ -1,4 +1,5 @@
 // A referral is an introduction, never a balance in money or a discount.
+const referralBucks=1000
 const installed=new WeakSet()
 export async function referralSchema(db){
  if(installed.has(db))return
@@ -29,9 +30,9 @@ export async function reward(db,member,invoice,eligible){
    AND NOT EXISTS(SELECT 1 FROM mf_member_refs WHERE invoice=?)`
  const ops=[]
  if(credit)ops.push(db.prepare(`INSERT OR IGNORE INTO shift_ledger(owner,entry,amount,day,created)
-   SELECT sponsor,'referral/'||member,50,?,? FROM mf_member_refs WHERE ${pending}
+   SELECT sponsor,'referral/'||member,?,?,? FROM mf_member_refs WHERE ${pending}
    AND EXISTS(SELECT 1 FROM employees WHERE id=sponsor AND status='ACTIVE' AND wallet_address=?)`)
-   .bind(day,now,member,ref.sponsor,invoice,ref.wallet_address))
+   .bind(referralBucks,day,now,member,ref.sponsor,invoice,ref.wallet_address))
  ops.push(db.prepare(`UPDATE mf_member_refs SET invoice=? WHERE ${pending}`)
    .bind(invoice,member,ref.sponsor,invoice))
  await db.batch(ops)

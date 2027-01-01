@@ -273,7 +273,7 @@ test('Checkout requires a current renewal agreement and records the offered term
  assert.equal(receipt.terms_version,'2026-12-18')
 })
 
-test('Only a verified paid member invoice awards a verified holder 50 once for either interval',async t=>{
+test('Only a verified paid member invoice awards a verified holder 1,000 Bucks once for either interval',async t=>{
  const {DB,state,send,hook,helper}=setup(t)
  const {referralSchema}=await import('../backend/referral.js')
  await referralSchema(DB)
@@ -290,7 +290,7 @@ test('Only a verified paid member invoice awards a verified holder 50 once for e
  await hook(event);await hook(event)
  state.history=[plan('month')]
  await hook(event)
- assert.equal(DB.db.prepare('SELECT sum(amount) n FROM shift_ledger WHERE owner=1').get().n,50)
+ assert.equal(DB.db.prepare('SELECT sum(amount) n FROM shift_ledger WHERE owner=1').get().n,1000)
 })
 
 for(const active of [false,true])test('The invoice webhook rechecks a '+(active?'current':'lapsed')+' MAXI+ inviter before awarding Bucks',async t=>{
@@ -310,7 +310,7 @@ for(const active of [false,true])test('The invoice webhook rechecks a '+(active?
  assert.equal(DB.db.prepare('SELECT invoice FROM mf_member_refs WHERE member=2').get().invoice,'in_QA')
  state.sponsor.status='trialing'
  await hook(event)
- assert.equal(DB.db.prepare("SELECT coalesce(sum(amount),0) n FROM shift_ledger WHERE owner=1 AND entry='referral/2'").get().n,active?50:0)
+ assert.equal(DB.db.prepare("SELECT coalesce(sum(amount),0) n FROM shift_ledger WHERE owner=1 AND entry='referral/2'").get().n,active?1000:0)
 })
 
 test('Emergency Floor pause preserves a verified MAXI+ subscription and fails closed on expiration',async t=>{

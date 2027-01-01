@@ -64,8 +64,8 @@ test('New accounts can opt in once, no self, late or duplicate rewards',async()=
  const eligible=(sponsor,wallet)=>sponsor===1 && wallet==='wallet-one'
  await Promise.all([reward(DB,2,'in_1',eligible),reward(DB,2,'in_1',eligible)])
  await reward(DB,2,'in_2',eligible)
- assert.deepEqual({...((await call(1)).refs)},{joined:1,paid:1,bucks:50})
- assert.equal(db.prepare('SELECT sum(amount) n FROM shift_ledger WHERE owner=1').get().n,50)
+ assert.deepEqual({...((await call(1)).refs)},{joined:1,paid:1,bucks:1000})
+ assert.equal(db.prepare('SELECT sum(amount) n FROM shift_ledger WHERE owner=1').get().n,1000)
 })
 test('Desk referral totals count only real credits, including after a sponsor upgrades',async t=>{
  const {call,db,DB}=setup()
@@ -79,7 +79,21 @@ test('Desk referral totals count only real credits, including after a sponsor up
  await reward(DB,3,'in_1',()=>true)
  assert.deepEqual({...((await call(1)).refs)},{joined:2,paid:1,bucks:0})
  await reward(DB,3,'in_3',()=>true)
- assert.deepEqual({...((await call(1)).refs)},{joined:2,paid:2,bucks:50})
+ assert.deepEqual({...((await call(1)).refs)},{joined:2,paid:2,bucks:1000})
+})
+test('An earlier 50 Buck credit stays unchanged alongside a new 1,000 Buck referral',async t=>{
+ const {call,db,DB}=setup()
+ t.after(()=>db.close())
+ const {code}=await call(1)
+ await call(2,'accept',{code})
+ await call(3,'accept',{code})
+ db.exec("UPDATE mf_member_refs SET invoice='in_old' WHERE member=2; INSERT INTO shift_ledger(owner,entry,amount,day,created) VALUES(1,'referral/2',50,'2026-12-31',1)")
+ await reward(DB,2,'in_old',()=>true)
+ await reward(DB,2,'in_renewal',()=>true)
+ await reward(DB,3,'in_new',()=>true)
+ await reward(DB,3,'in_new',()=>true)
+ assert.deepEqual(db.prepare("SELECT amount FROM shift_ledger WHERE owner=1 ORDER BY entry").all().map(row=>row.amount),[50,1000])
+ assert.deepEqual({...((await call(1)).refs)},{joined:2,paid:2,bucks:1050})
 })
 test('An eligibility outage or failed award leaves the referral retryable',async t=>{
  const {call,db,DB}=setup()
@@ -92,7 +106,7 @@ test('An eligibility outage or failed award leaves the referral retryable',async
  assert.equal((await call(1)).refs.paid,0)
  db.exec('DROP TRIGGER fail_credit')
  await reward(DB,2,'in_1',()=>true)
- assert.equal((await call(1)).refs.bucks,50)
+ assert.equal((await call(1)).refs.bucks,1000)
 })
 
 test('Stream forwarding keeps keys at the provider, restricts targets and fails closed',async t=>{
