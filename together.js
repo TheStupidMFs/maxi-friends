@@ -5,7 +5,9 @@ const link=(name,url)=>{const a=make('a',name);a.href=url;return a}
 const btn=(text,fn)=>{const b=make('button',text);b.type='button';b.onclick=fn;return b}
 const route=()=>location.pathname.replace(/\/$/,'')||'/'
 const account=()=>window.MF?.token?.()
+const referrals='/desk/?view=invites'
 const icons={
+ Refer:'M14 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M8 3a4 4 0 1 0 .01 0M19 7v8M15 11h8',
  Arcade:'M7 5h10q3 0 4 5l1 6q0 5-4 2l-3-3H9l-3 3q-4 3-4-2l1-6q1-5 4-5ZM6 10h4M8 8v4m7-1h.2m2-2h.2',
  Maximalist:'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6M12 15v6m-5 0h10',
  Calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',
@@ -25,7 +27,7 @@ const home=['Home','/','The Floor'],markets=['Markets','/markets/'],network=['Ne
 const sidebarGroups=[
  ['Explore',[home,markets,['Live','/live/'],network,['Arcade','/maximalist/']]],
  ['Create',[['Podcast','/studio/record/'],['Brand','/studio/','My Brand']]],
- ['Personal',[['Messages','/inbox'],['Notifications','/alerts'],['Rewards','/bucks/','MAXI Bucks'],mePage,['Calendar','/calendar']]]
+ ['Personal',[['Messages','/inbox'],['Notifications','/alerts'],['Rewards','/bucks/','MAXI Bucks'],['Refer',referrals,'Share & earn'],mePage,['Calendar','/calendar']]]
 ]
 const mobilePages=[home,markets,['Create'],network,mePage]
 function action([key,url,name],small=false){
@@ -35,7 +37,7 @@ function action([key,url,name],small=false){
  const svg=glyph(key)
  if(key==='Create')a.setAttribute('aria-haspopup','dialog')
  a.append(svg,make('span',label));a.className='tf-item tf-'+key
- if(url&&(route()===(a.pathname.replace(/\/$/,'')||'/')||key==='Network'&&/^\/(communities|groups|teams|c)(\/|$)/.test(route())))a.setAttribute('aria-current','page')
+ if(url&&(key==='Refer'?route()==='/desk'&&new URLSearchParams(location.search).get('view')==='invites':route()===(a.pathname.replace(/\/$/,'')||'/')||key==='Network'&&/^\/(communities|groups|teams|c)(\/|$)/.test(route())))a.setAttribute('aria-current','page')
  return a
 }
 function glyph(key){
@@ -104,7 +106,8 @@ function roomLinks(){
    a.prepend(glyph(key))
    row.append(a)
   }
- }else row.append(link('Team chats','/groups/'),link('+ Start a team chat','/groups/?new=1'))
+ }else row.append(link('Team chats','/groups/'),link(path==='/profile'?'+ New chat':'+ Start a team chat','/groups/?new=1'))
+ if(path==='/profile'&&session)row.append(link('Share & earn',referrals))
  if(path==='/teams'||path==='/district')row.append(link('Maximalist · Daily team high scores','/maximalist/#teams'))
  box.append(row,items)
  if(path==='/communities')anchor.prepend(box)
@@ -190,6 +193,14 @@ function accountPanel(){
   ['Account',[['Membership','/membership/'],['Wallet & access','/wallet'],['Help','/support/']]]
  ]
  for(const [title,items] of groups){
+  if(title==='Creator tools'){
+   const invite=link('',referrals)
+   invite.className='tf-refer'
+   const text=make('span','Share & earn')
+   text.append(make('small','When a friend pays for MAXI+'))
+   invite.append(glyph('Refer'),text,make('b','50 MAXI Bucks'))
+   panel.append(invite)
+  }
   const parent=title?make('details'):panel
   if(title){parent.open=title==='Creator tools';parent.append(make('summary',title));panel.append(parent)}
   for(const pair of items){

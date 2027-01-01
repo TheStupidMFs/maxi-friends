@@ -32,11 +32,67 @@ function preview(){
  <section><h2>MAXI+</h2><p>$4.99 monthly or $49.99 yearly. Includes Desk, saved dashboards, creator analytics, member referrals and 50 Bucks per daily clock-in.</p><small>Verified Stupid MF holders get Desk with their existing holder rate. Rewards don’t stack.</small></section>`
  if(d?.unavailable)$('#message').textContent='Membership verification is temporarily unavailable. Please reload.'
 }
+// A referral link is for the recipient. Keep the sender's shortcuts separate
+// so they work even when Refer a friend is hidden in the saved Desk layout.
+const shareView=!ref && new URLSearchParams(location.search).get('view')==='invites'
+function openReferrals(){
+ document.title='Share & earn · MAXI Friends'
+ $('#desk').classList.add('ref-mode')
+ $('#desk .topline').innerHTML='<a class="ref-back" href="/desk/">← MAXI Desk</a>'
+}
+function renderReferrals(){
+ const unavailable=d?.unavailable || (d?.active && (!/^[a-f0-9]{12}$/i.test(d.code||'') || !d.refs))
+ const active=d?.active && !unavailable
+ const head='<div class="ref-banner"><span>Share &amp; earn</span><h1>Refer a friend</h1></div>'
+ const intro='<p class="ref-reward">Earn <strong>50 MAXI Bucks</strong> when your friend makes their first qualifying MAXI+ payment.</p>'
+ let controls=''
+ if(active){
+  controls='<div class="ref-code"><div><small>Your referral code</small><code>'+e(d.code)+'</code></div>'+button('code','Copy code')+'</div>'+
+   '<div class="actions">'+button('copy','Copy invite link','','primary')+
+    (typeof navigator.share==='function'?button('share','Share…'):'')+'</div>'+
+   '<output class="ref-status" role="status"></output>'+
+   '<div class="ref-totals">'+numbers({'Accepted':d.refs.joined,'Paid':d.refs.paid,'Bucks earned':d.refs.bucks})+'</div>'
+ }else if(unavailable){
+  controls='<p role="alert">We couldn’t check your membership.</p><a class="btn" href="/desk/?view=invites">Try again</a>'
+ }else{
+  controls='<div class="actions">'+(session?'<a class="btn primary" href="/membership/#compare-plans">Explore MAXI+</a>':
+   button('login','Sign in to get your link','','primary'))+'</div>'
+ }
+ $('#board').innerHTML='<section id="ref-card">'+head+'<div class="ref-body">'+intro+
+  '<p>You need MAXI+ when they accept and when they pay. A verified Stupid MF NFT includes MAXI+.</p>'+controls+
+  '<div class="ref-terms"><h2>How it works</h2><p>Send your link or code. Your friend must accept within 24 hours of joining, before starting MAXI+.</p>'+
+  '<p>Monthly and annual plans count. Trials and renewals don’t earn Bucks.</p></div></div></section>'
+}
+async function shareReferral(action){
+ if(!d?.active||d.unavailable||!/^[a-f0-9]{12}$/i.test(d.code||''))return
+ const url=location.origin+'/desk/?ref='+d.code
+ const feedback=$('.ref-status')
+ if(feedback)feedback.textContent=''
+ const status=msg=>{
+  if(!same())return
+  if(feedback)feedback.textContent=msg
+  else notice(msg)
+ }
+ if(action==='share'){
+  try{
+   await navigator.share({title:'MAXI Friends',text:'Join me on MAXI Friends. Accept my invite within 24 hours of signing up, before starting MAXI+. I can earn 50 MAXI Bucks if you subscribe.',url})
+  }catch(err){if(err.name!=='AbortError')status('Sharing is unavailable. Use Copy invite link.')}
+  return
+ }
+ const code=action==='code', value=code?d.code:url
+ try{
+  await navigator.clipboard.writeText(value)
+  status(code?'Referral code copied.':'Invite link copied.')
+ }catch{
+  if(same())prompt(code?'Copy your referral code':'Copy your invite link',value)
+ }
+}
+
 function invitation(){
  if(!ref&&!d?.eligible)return
  const valid=/^[a-f0-9]{12}$/i.test(ref)
- $('#invite').innerHTML='<h2>Member invitation</h2><p>Accept within 24 hours of joining. Your inviter sees totals only. They earn 50 MAXI Bucks if their MAXI+ access is active when you make your first qualifying payment.</p>'+
- (!session?button('login','Sign in to review'):d.eligible?form('accept',input('code','Invite code',12),'Accept invitation'):'<small>This account has already accepted an invite or is past the first day.</small>')
+ $('#invite').innerHTML='<h2>Have an invite code?</h2><p>Accept within 24 hours of joining, before starting MAXI+. Your inviter sees totals only. They earn 50 MAXI Bucks if their MAXI+ access is active when you make your first qualifying payment.</p>'+
+ (!session?button('login','Sign in to review'):d.eligible?form('accept',input('code','Invite code',12),'Accept invitation'):'<small>This account has already accepted an invite, started MAXI+ or passed the 24-hour window.</small>')
  if(valid&&$('#invite input'))$('#invite input').value=ref
 }
 const collapsed=new Set(['communities','invites','season'])
@@ -170,7 +226,7 @@ function extras(){
 function render(){
  market();network();studio();walletPanel();extras()
  set('season','<p>'+e(d.season.name)+' · Day '+d.season.day+'</p><h3>'+(d.shifts>=7?'Seven shifts complete':'Clock in on seven days')+'</h3><p>'+d.shifts+' shifts this season</p><progress max="7" value="'+Math.min(d.shifts,7)+'"></progress><p>Seven clock-ins unlock a gold MAXI+ badge for this season.</p><label><input type="checkbox" id="badge" '+(p.badge?'checked':'')+'> Show MAXI+ badge on my profile</label><p>'+link('/seasons/#career','My MAXI ID')+' · '+link('/seasons/#store','Profile cosmetics')+'</p>')
- set('invites',numbers({'Joined':d.refs.joined,'Paid':d.refs.paid,'Bucks':d.refs.bucks})+'<p>Earn 50 MAXI Bucks when a friend makes their first qualifying MAXI+ payment. You need active MAXI+ access at that time, including through a verified Stupid MF. Monthly and annual plans both count.</p><code>'+d.code+'</code><div class="actions">'+button('copy','Copy invite link','','primary')+button('code','Copy code')+'</div><small>New accounts can accept within 24 hours. Trials and renewals don’t earn bonuses.</small>')
+ set('invites',numbers({'Joined':d.refs.joined,'Paid':d.refs.paid,'Bucks':d.refs.bucks})+'<p>Earn 50 MAXI Bucks when a friend makes their first qualifying MAXI+ payment. You need MAXI+ when they accept and when they pay, including through a verified Stupid MF. Monthly and annual plans both count.</p><code>'+d.code+'</code><div class="actions">'+button('copy','Copy invite link','','primary')+button('code','Copy code')+'</div><small>New accounts can accept within 24 hours. Trials and renewals don’t earn bonuses.</small>')
  if($('#d-news'))window.MF.news($('#d-news'))
  if($('#claim'))api('/token/stuck/profile').then(r=>{
   const box=$('#claim')
@@ -190,12 +246,14 @@ async function activity(){
  if(!$('#d-wallets')?.contains(document.activeElement)&&![...document.querySelectorAll('#d-wallets input')].some(x=>x.value))walletPanel()
 }
 async function init(){
+ if(shareView)openReferrals()
  if(session)d=await api('/desk/home')
  if(!same())return location.reload()
  invitation()
+ if(shareView)return renderReferrals()
  if(!d?.active)return preview()
  p=d.prefs;p.order=[...new Set([...p.order,...names])].filter(k=>names.includes(k))
- $('#tools').innerHTML=button('custom','Customize','','primary')
+ $('#tools').insertAdjacentHTML('beforeend',button('custom','Customize','','primary'))
  arrange()
  refresh();activity()
  schedule=await api('/floor/scheduled').catch(()=>null)
@@ -230,10 +288,7 @@ async function action(a,i){
   if(p.contacts.some(x=>x.id===n))return notice('Already saved.')
   await change(x=>x.contacts.push({id:n,note:''}),network);return notice('Contact saved. Open the contact to add a private note.')
  }
- if(a==='copy'||a==='code'){
-  const value=a==='code'?d.code:location.origin+'/desk/?ref='+d.code
-  try{await navigator.clipboard.writeText(value);notice('Copied.')}catch{prompt('Copy this invitation',value)}
- }
+ if(a==='copy'||a==='code'||a==='share')return shareReferral(a)
  if(a==='forget'){await api('/seasons/wallets',{action:'forget',address:wallets.wallets[n].address});lastSignature='';await activity()}
  if(a==='cancel'&&confirm('Cancel this scheduled post?')){
   const item=schedule.items.find(x=>x.id===n)
@@ -242,7 +297,7 @@ async function action(a,i){
  }
 }
 async function submit(k,v,f){
- if(k==='accept'){await api('/desk/accept',{code:v.code});$('#invite').textContent='Invitation accepted.';history.replaceState(null,'','/desk/');return}
+ if(k==='accept'){await api('/desk/accept',{code:v.code});$('#invite').textContent='Invitation accepted.';if(!shareView)history.replaceState(null,'','/desk/');return}
  if(k==='wallet'){await api('/seasons/wallets',{action:'follow',...v});f.reset();await activity();walletPanel();return}
  if(k==='post'){
   f.dataset.key||=crypto.randomUUID()

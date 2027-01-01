@@ -353,3 +353,18 @@ html[data-maxi-theme=dark] #bucks-market #history>p {color:var(--mf-caption)}
  #bucks-market .daily-strip:has(#board:not([hidden])) #daily-drop{padding:6px 8px;font-size:13px}
  #bucks-market #board strong{display:block;font-size:13px;line-height:1.25}
 }
+
+#bucks-market .wallet-copy a.bucks-invite {
+ display:flex;align-items:center;gap:10px;margin-top:18px;width:fit-content;max-width:100%;
+ border-radius:12px;min-height:48px;padding:9px 13px;background:#fffdf4;color:#152039;
+ font-size:15px;line-height:1.35;box-shadow:inset 0 0 0 1px #17244436;
+}
+#bucks-market .wallet-copy a.bucks-invite:hover {text-decoration:none;box-shadow:inset 0 0 0 2px #152039}
+#bucks-market .bucks-invite svg:first-child {width:24px;height:24px;flex:none}
+#bucks-market .bucks-invite span {flex:1}
+#bucks-market .bucks-invite b {color:#11624f;font-weight:850}
+#bucks-market .bucks-invite small {display:block;font-size:13px;font-weight:550;color:#42526c}
+@container (max-width:530px) {
+ #bucks-market .wallet-copy a.bucks-invite {width:100%;gap:8px;padding:9px;font-size:14px}
+ #bucks-market .purse:has(.bucks-invite) .street {top:calc(50% - 57px)}
+}

@@ -357,8 +357,9 @@
    '<h3>Profile &amp; privacy</h3>'+btn('v6edit','Name, username & visibility','soft')+
    link('/profile','Photo, bio & showcase')+link('/wallet','Wallet & sign-in')+
    '<h3>Membership</h3>'+link('/membership/','My membership & billing')+link('/bucks/','MAXI Bucks marketplace')+link('/shift/#bank','MAXI Bucks history')+
+   link('/desk/?view=invites','Share & earn','Refer a friend to MAXI+ for 50 MAXI Bucks')+
    '<h3>Preferences</h3>'+link('/alerts','Notifications')+btn('v6goal','MAXI Coach · My goals & daily brief','soft')+
-   btn('v6copy','Invite friends · '+hub.count+' accepted','soft')+
+   btn('v6copy','Community invite (no Bucks)','soft')+
    (hub.moderator?'<h3>Moderation</h3>'+btn('v6cases','Past reports','soft')+link('/boiler/?reports=1','Boiler Room reports')+link('/manager','Manager panel'):'')+
    '<div class="account-foot">'+link('/support/#safety','Safety & support')+btn('v6out','Sign out','danger')+'</div></div>')
   $('#v6edit').onclick=ev=>action(ev.target,()=>setupProfile())
@@ -393,7 +394,7 @@
  }
  const links=new Map([...nav.querySelectorAll('a')].map(a=>[a.getAttribute('href'),a]))
  const shortcuts=[
-  ['/desk/','Desk','Holdings & alerts','portfolio price assets dashboards creator stats referrals'],
+  ['/desk/','Desk','Holdings & alerts','portfolio price assets dashboards creator stats'],
   ['/studio/record/','MAXI Studio','Record a podcast','podcast guest audio video recording clips drive'],
   ['/seasons/#markets','Analytics','Calls & wallets','convictions sentiment intelligence wallet feed briefing'],
   ['/seasons/#store','Profile store','Badges & styles','customize designs nameplate background prism'],
@@ -418,12 +419,14 @@
  extra('/collection/','The 2,222','/profile')
  extra('/shift/#membership','Brand Slots','/district/')
  extra('/shift/#bank','MAXI Bucks history','/wallet')
+ extra('/desk/?view=invites','Share & earn','/profile')
  const quick=document.createElement('div')
  quick.className='mt-quick'
  nav.prepend(quick)
- for(const path of ['/profile','/inbox','/alerts'])quick.append(links.get(path))
+ for(const path of ['/profile','/inbox','/alerts','/desk/?view=invites'])quick.append(links.get(path))
  const tools=[
   ...shortcuts,
+  ['/desk/?view=invites','Share & earn','Refer a friend to MAXI+','referral referrals code invite friends link rewards 50 MAXI Bucks share and earn'],
   ['/maximalist/','Maximalist','Daily quiz & team high scores','arcade game play trivia leaderboard rankings challenge players teams highscores'],
   ['/studio/','Brand tools','Design a post','creator studio media kit brand graphics create content'],
   ['/creator-studio/','Go live','Set up OBS','creator studio stream key broadcast streaming simulcast'],
@@ -488,7 +491,7 @@
     else if(g.dataset.wasOpen){g.open=g.dataset.wasOpen==='true';delete g.dataset.wasOpen}
    }
   }
-  const settings=account&&term&&term.split(/\s+/).every(word=>'account settings privacy public private visibility change username name edit handle logout log out sign signout preferences invite friends personalize maxi coach goals brief'.split(' ').some(key=>key.startsWith(word)))
+  const settings=account&&term&&term.split(/\s+/).every(word=>'account settings privacy public private visibility change username name edit handle logout log out sign signout preferences personalize maxi coach goals brief'.split(' ').some(key=>key.startsWith(word)))
   accountResult.hidden=!settings
   accountResult.textContent=/out/.test(term)?'Account settings · Sign out':'Account settings'
   result.textContent=found||settings?'':'No matches. Try “podcast”, “live” or “billing”.'
