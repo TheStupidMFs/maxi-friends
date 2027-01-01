@@ -6,7 +6,7 @@
  const seller=Number(new URLSearchParams(location.search).get('seller'))||0
  const buttons=[...document.querySelectorAll('[data-shelf]')]
  const tools=$('shop-tools'),sort=$('sort-items')
- let data,tab='discover',offset=0,seq=0,writing=false
+ let data,tab='discover',offset=0,seq=0,shelfRequest=0,writing=false
  const check=()=>{if(session!==token()){location.reload();throw Error('The account changed.')}} 
  let wallet,revision=0
  addEventListener('mf-wallet-balance',event=>{
@@ -208,9 +208,12 @@
  $('shop-reload').onclick=()=>load('discover',offset,'Listings refreshed.')
  async function load(next='discover',start=0,message=''){
   if(!session&&next!=='discover')return login()
-  const n=++seq,startRevision=revision
+  // Opening a dialog during a slow load must not cancel the shelves.
+  seq++
+  const n=++shelfRequest,startRevision=revision
   if(tab!==next)sort.value='latest'
   tab=next;offset=start;data=null;tools.hidden=true
+  shelves.setAttribute('aria-busy','true')
   const scoped=tab==='discover'&&seller
   buttons.forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.shelf===tab)))
   note.textContent='Opening shop…'
@@ -219,7 +222,7 @@
    check()
    const result=session?await api('/shift/bucks?view=shop&tab='+tab+'&offset='+offset+'&seller='+(scoped||0)):{list:demo}
    check()
-   if(n!==seq)return
+   if(n!==shelfRequest)return
    data=result
    if(revision!==startRevision&&wallet.day===data.day)data.balance=wallet.balance
    const hints={discover:'',requests:'Review and deliver custom work here.',selling:'Sell guides, templates or custom work for MAXI Bucks.',library:'Read or download your purchases.'}
@@ -233,9 +236,11 @@
    if(data.more)pages.append(button('Next',()=>load(tab,offset+12),true))
    if(tab==='requests')pages.append(button('Refresh',()=>load(tab,offset),true))
   }catch(err){
-   if(n!==seq)return
+   if(n!==shelfRequest)return
    note.textContent='Shop unavailable. '+err.message
    pages.append(button('Retry',()=>load(tab,offset)))
+  }finally{
+   if(n===shelfRequest)shelves.setAttribute('aria-busy','false')
   }
  }
  buttons.forEach(b=>b.onclick=()=>load(b.dataset.shelf))

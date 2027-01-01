@@ -38,3 +38,31 @@
 .rack [data-action=buy]:enabled{background:var(--gold);color:#151820}
 @media(max-width:800px){.hero{grid-template-columns:1fr;padding:22px;gap:18px}.hero aside{padding:14px;grid-template-columns:auto 1fr;align-items:center;gap:12px}.hero aside>b{font-size:30px}.hero .badges{grid-column:1/-1;margin:0}.hero .btn{font-size:12px;padding:9px}.hero p{font-size:14px}.shopHead{display:block}.newsline{padding:10px 13px;gap:8px}.jump{gap:3px}.jump button{font-size:12px;padding:3px 1px;min-height:42px}.sections{gap:10px;justify-content:space-between}.sections a{font-size:13px}.rack{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.rack .pane{padding:11px}.rack .btn{padding-inline:6px;font-size:13px}.rack svg{height:100px}}
 @media(max-width:385px){.sections{gap:6px}.sections a,.jump button{font-size:11px}.hero{padding:16px}.hero .inline{gap:5px}.hero .btn{padding:8px 6px}}
+
+/* The account view always occupies the first screen, even while waiting on
+   a slow connection. Keep policy links below the incoming panel. */
+html[data-maxi-area=shift] #desk {min-height:calc(100vh - 56px);min-height:calc(100svh - 56px)}
+#desk #body {display:flow-root}
+#desk #body:not(:empty):not(:has(>*)) {
+ border:1px solid var(--mf-stroke);
+ border-radius:18px;
+ background:var(--mf-surface);
+ padding:20px;
+ color:var(--mf-caption);
+ font:var(--mf-label);
+}
+#desk #body:not(:empty):not(:has(>*))::after {
+ content:"";display:block;height:72px;margin-top:14px;
+ background:linear-gradient(var(--mf-raised),var(--mf-raised)) 0 0/48% 16px,
+   linear-gradient(var(--mf-raised),var(--mf-raised)) 0 36px/89% 11px,
+   linear-gradient(var(--mf-raised),var(--mf-raised)) 0 59px/64% 11px;
+ background-repeat:no-repeat;
+}
+html[data-maxi-theme=dark] #desk .v-hq {background:var(--mf-surface);border-color:var(--mf-stroke);color:var(--mf-title)}
+html[data-maxi-theme=dark] #desk .v-hq .v-link {color:var(--mf-action)}
+html[data-maxi-area=shift] #desk .sections>a {min-height:44px}
+html[data-maxi-area=shift] #desk a.tf-show {
+ margin:10px 0;width:fit-content;display:flex;align-items:center;
+ padding:0 12px;min-height:44px;border-radius:12px;background:var(--mf-raised);
+}
+html[data-maxi-area=shift] #desk a.tf-show:has(+#missions:not([hidden])) {display:none}

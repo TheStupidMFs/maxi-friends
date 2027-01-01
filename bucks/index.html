@@ -1,7 +1,10 @@
 <!doctype html>
 <html lang="en" data-maxi-area="bucks"><head>
 <meta charset="utf-8">
-<script>try{const m=localStorage.getItem('maxi.appearance.v1');document.documentElement.dataset.maxiTheme=(m==='dark'||m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch{}</script>
+<script>
+document.documentElement.classList.add('mx-page-nav')
+try{document.documentElement.classList.toggle('mx-small',localStorage.getItem('maxi.compactNav')==='1')}catch{}
+try{const m=localStorage.getItem('maxi.appearance.v1');document.documentElement.dataset.maxiTheme=(m==='dark'||m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch{}</script>
 <link rel="stylesheet" data-mf-palette href="/appearance.css?v=nav3">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fffaf0"><title>MAXI Bucks Marketplace · MAXI Friends</title>
@@ -16,16 +19,17 @@
 <link rel="stylesheet" href="/experience.css?v=3">
 <link rel="stylesheet" href="/together.css?v=4">
 <link rel="stylesheet" href="/design/core.css?v=press1">
-<link rel="stylesheet" href="./market.css?v=street1">
+<link rel="stylesheet" href="./market.css?v=steady2">
+<link rel="stylesheet" href="/design/member-shell.css?v=1">
 <script src="/account-guard.js?v=6"></script><script defer src="/network.js?v=ux2"></script>
 <script defer src="/gather.js?v=living1"></script>
 <script defer src="/wayfind.js?v=nav3"></script>
-<script defer src="/experience.js?v=nav3"></script>
+<script defer src="/experience.js?v=steady1"></script>
 <script defer src="/together.js?v=nav3"></script>
-<script defer src="./market.js?v=street1"></script><script defer src="./shop.js?v=street1"></script><script defer src="./spotlight.js?v=promo2"></script>
+<script defer src="./market.js?v=street1"></script><script defer src="./shop.js?v=steady2"></script><script defer src="./spotlight.js?v=steady1"></script>
 <script defer src="./street.js?v=street1"></script>
 </head><body>
-<header class="bar"><a href="/" aria-label="MAXI Friends"><img src="/assets/maxi-wordmark.svg" width="102" alt="MAXI"></a>
+<header class="bar social-header"><a href="/" aria-label="MAXI Friends"><img src="/assets/maxi-wordmark.svg" width="102" alt="MAXI"></a>
 <nav aria-label="Main navigation"><a href="/">Home</a><a href="/markets/">Markets</a><a href="/district/">Network</a><button data-more type="button" aria-haspopup="dialog">Menu</button></nav>
 <a href="/membership/" id="identity">Membership</a></header>
 <div class="live-mobile-nav"></div>
@@ -80,8 +84,8 @@
     <button id="shop-reload" aria-label="Refresh listings" title="Refresh listings"><svg viewBox="0 0 24 24" aria-hidden="true" class="market-icon"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg></button>
    </div>
   </div>
-  <p id="shop-note" role="status"></p>
-  <div id="shelves"></div><div id="shop-pages"></div>
+  <p id="shop-note" role="status">Opening shop…</p>
+  <div id="shelves" aria-busy="true"></div><div id="shop-pages"></div>
   <details><summary>How buying and selling works</summary>
    <p>Spend Bucks on original text guides or custom written work. Check the seller, description and price. Completed purchases are final. Find your unlocks in Library.</p>
    <p>MAXI+ members and verified NFT holders can publish up to ten active listings. Creators receive the listed price in Bucks. Both parties need a public username for member sales. Keep private details, links and payment instructions out of submissions.</p>

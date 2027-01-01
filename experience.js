@@ -159,7 +159,7 @@ function init(){
    const sync=()=>checklist.hidden=grid.hidden;new MutationObserver(sync).observe(grid,{attributes:true,attributeFilter:['hidden']});sync()
   }
  }
- if(p==='/desk')links($('.topline'),[['Create a post','/studio/'],['My week','/studio/#week'],['Collaborations','/district/#projects'],['Upcoming events','/calendar']],'Workspace')
+ if(p==='/desk'&&!$('#desk>.v-paths'))links($('.topline'),[['Create a post','/studio/'],['My week','/studio/#week'],['Collaborations','/district/#projects'],['Upcoming events','/calendar']],'Workspace')
  if(p==='/membership'){
   const here=$('#membership .top')
   links(here,[['Account & sign-ins','/wallet'],['Rewards history','/career'],['Billing help','/billing/']],'Membership tools')

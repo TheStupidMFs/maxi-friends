@@ -384,10 +384,13 @@
  const nav=menu.querySelector('nav')
  nav.insertAdjacentHTML('beforebegin','<div class="v6tools"><input type="search" placeholder="Find a page" aria-label="Find a page">'+btn('v6hub',account?'Settings':'Sign in')+'</div><div id="v6short"></div>')
  const search=menu.querySelector('input')
- const sheet=document.createElement('link')
+ const toolsCSS='/member-tools.css?v=member5'
+ const sheet=document.querySelector('link[href="'+toolsCSS+'"]')||document.createElement('link')
  sheet.rel='stylesheet'
- sheet.href='/member-tools.css?v=member5'
- document.head.append(sheet)
+ if(!sheet.isConnected){
+  sheet.href=toolsCSS
+  document.head.append(sheet)
+ }
  const links=new Map([...nav.querySelectorAll('a')].map(a=>[a.getAttribute('href'),a]))
  const shortcuts=[
   ['/desk/','Desk','Holdings & alerts','portfolio price assets dashboards creator stats referrals'],
@@ -502,16 +505,21 @@
  })
  const host=$('main:is(#desk,#membership,#cm)')
  if(host&&/^\/(desk|membership|seasons)\/?$/.test(location.pathname)){
-  const rail=document.createElement('nav')
-  rail.className='mt-rail'
-  rail.setAttribute('aria-label','MAXI+ shortcuts')
-  for(const [path,label] of shortcuts){
-   const a=document.createElement('a')
-   a.href=path
-   a.append(links.get(path).querySelector('svg').cloneNode(true),label)
-   rail.append(a)
+  // Membership and Desk ship working shortcuts in the initial markup.
+  // Reuse the same elements so loading the menu preserves keyboard focus.
+  let rail=host.querySelector(':scope > nav.mt-rail')
+  if(!rail){
+   rail=document.createElement('nav')
+   rail.className='mt-rail'
+   rail.setAttribute('aria-label','MAXI+ shortcuts')
+   for(const [path,label] of shortcuts){
+    const a=document.createElement('a')
+    a.href=path
+    a.append(links.get(path).querySelector('svg').cloneNode(true),label)
+    rail.append(a)
+   }
+   host.prepend(rail)
   }
-  host.prepend(rail)
   function mark(){
    const current=[...rail.children].find(a=>a.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,'')&&(!a.hash||a.hash===location.hash.split('?')[0]))
    rail.hidden=!current

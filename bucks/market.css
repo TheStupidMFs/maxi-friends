@@ -58,7 +58,12 @@ html[data-maxi-area=bucks],html[data-maxi-area=bucks] body{background:#faf8f2;co
 #daily-drop b{font-size:14px;font-weight:800;color:#173bb4;flex:none}
 #daily-drop:hover b{text-decoration:underline}
 #bucks-market #board{flex:1 1 52%;display:flex;align-items:center;gap:8px;background:#fffdf7;border:1px solid #e1ddd1;border-radius:15px;padding:6px 14px 6px 9px}
-.daily-strip:has(#board:not([hidden])) #daily-drop span{display:grid;gap:1px}
+/* Align the daily prompt on the same two lines with or without a bounty. */
+#daily-drop span{display:grid;gap:1px}
+@container (min-width:956px){
+ #daily-drop span{flex:0 1 auto}
+ #bucks-market #daily-drop{justify-content:flex-start}
+}
 #drop{box-sizing:border-box;background:linear-gradient(#fff2b6,#fffefa 56%);color:#141e39;font:16px/1.5 Inter,system-ui,sans-serif;width:min(424px,calc(100% - 28px));text-align:center;padding:23px;border-radius:22px;border:2px solid #141e39;box-shadow:0 5px #141e39;max-height:90dvh}
 #drop::backdrop{background:#121832aa;backdrop-filter:blur(3px)}
 #drop form{position:absolute;top:12px;right:12px}
@@ -239,6 +244,7 @@ html[data-maxi-area=bucks],html[data-maxi-area=bucks] body{background:#faf8f2;co
  #shelves footer button{width:100%;min-height:43px}
 }
 @container (max-width:350px){
+ #bucks-market h1{font-size:clamp(25px,8.6cqw,29px)}
  #balance-label .available{display:none}
  #bucks-market .actions .market-icon,#bucks-market #send:before{display:none}
  #creator-shop nav button{font-size:13px}
@@ -269,4 +275,81 @@ html[data-maxi-area=bucks],html[data-maxi-area=bucks] body{background:#faf8f2;co
 @media(hover:hover){
  #bucks-market button:not(:disabled):hover{filter:brightness(.94)}
  #bucks-market #bounty-link:hover strong{text-decoration:underline}
+}
+
+/* The shop can finish loading after the wallet and daily prompt. Keep the
+   first row in place without showing a made-up price, purchase or balance. */
+#bucks-market .daily-strip {min-height:62px}
+#bucks-market .shop-bar {min-height:53px}
+#creator-shop .sort select {padding-inline:8px;border-radius:10px}
+@container (min-width:700px) or (max-width:595px){
+ #creator-shop .sort select {min-width:9.5rem}
+}
+#shelves[aria-busy=true] {
+ display:block;
+ min-height:clamp(286px,32cqw,345px);
+ border-radius:16px;
+ border:1px solid var(--mf-stroke);
+ background:
+   linear-gradient(var(--mf-raised),var(--mf-raised)) 0 0/100% 34%,
+   linear-gradient(var(--mf-raised),var(--mf-raised)) 18px 48%/44% 16px,
+   linear-gradient(var(--mf-raised),var(--mf-raised)) 18px 62%/70% 10px,
+   linear-gradient(var(--mf-raised),var(--mf-raised)) 18px 71%/52% 10px,
+   var(--mf-surface);
+ background-repeat:no-repeat;
+}
+@container (max-width:595px){
+ #bucks-market .daily-strip {min-height:54px}
+ #bucks-market .shop-bar {min-height:89px;align-content:start}
+ #bucks-market .funds a {min-width:38px}
+}
+@container (max-width:460px){
+ #balance-label .available {display:none}
+}
+html[data-maxi-theme=dark] #bucks-market #history>p {color:var(--mf-caption)}
+
+#bucks-market #shelves .empty-shelf {
+ background:var(--mf-surface);color:var(--mf-title);border-color:var(--mf-stroke);
+ min-height:180px;justify-content:center
+}
+#creator-shop:has(#shelves:empty[aria-busy=false]) #shop-note {
+ padding:16px;border-radius:12px;border:1px solid var(--mf-stroke);
+ color:var(--mf-title);background:var(--mf-surface)
+}
+
+/* Keep daily content beside a live bounty so late arrivals don't push
+   the shop past the fold. The prompt stays available in the dialog. */
+@container (max-width:955px) {
+ #bucks-market .daily-strip{min-height:80px}
+ #bucks-market .daily-strip:has(#board:not([hidden])){
+   grid-template-columns:minmax(110px,1fr) minmax(0,1.7fr)
+ }
+ #bucks-market .daily-strip:has(#board:not([hidden])) #daily-drop{
+   flex-direction:column;justify-content:center;align-items:start;
+   padding:8px 12px;gap:3px;
+ }
+ #bucks-market #daily-drop span{max-width:100%}
+ #bucks-market .daily-strip:has(#board:not([hidden])) #daily-drop svg{display:none}
+ #bucks-market #board .job{min-width:0}
+ #bucks-market #board-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #bucks-market #bounty-link{min-width:0}
+}
+@container (min-width:596px) and (max-width:955px){
+ #bucks-market #daily-drop {justify-content:start}
+ #bucks-market #daily-drop span {flex:none}
+}
+@container (max-width:595px){
+ #bucks-market .daily-strip:has(#board:not([hidden])) #drop-name,
+ #bucks-market #board :is(.prize,a>svg){display:none}
+ #bucks-market #board #bounty-link{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+ #bucks-market #board .job{flex:none}
+ #bucks-market #board #next-bounty{min-width:36px;padding:6px}
+ #bucks-market .daily-strip:has(#board:not([hidden])) #daily-drop span{flex:none}
+}
+@container (max-width:350px){
+ #bucks-market .daily-strip:has(#board:not([hidden])){
+   grid-template-columns:minmax(0,1fr) minmax(0,2fr)
+ }
+ #bucks-market .daily-strip:has(#board:not([hidden])) #daily-drop{padding:6px 8px;font-size:13px}
+ #bucks-market #board strong{display:block;font-size:13px;line-height:1.25}
 }

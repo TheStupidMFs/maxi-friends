@@ -145,7 +145,7 @@ async function start(){
  let person={name:'Maxi Friend',handle:'@maxifriends',number:'DEMO',image:'/assets/maxi-touch.png'}
  if(session){
   const [auth,verified,state]=await Promise.all([api('/auth/me'),api('/shift/member'),api('/shift/state').catch(()=>null)])
-  if(!window.MFAccount.current())return
+  if(!window.MFAccount.current())return endLoading()
   window.MFAccount.connect(auth.walletAddress)
   member=getMembership(verified)
   member.dailyBucks=verified.dailyBucks
@@ -220,9 +220,21 @@ async function start(){
  }
  if(!session)showPlans()
  await prepare(person)
+ endLoading()
  if(window.MFAccount.current()&&token()===session){render(member,balance,award,clockedIn);jumpToPlan()}
 }
+function endLoading(){
+ $('.member-loading')?.remove()
+ $('.plans-loading')?.remove()
+}
 start().catch(()=>{
+ const slot=$('.member-loading')
+ if(slot){
+  slot.className='member-recovery'
+  slot.removeAttribute('aria-hidden')
+  slot.innerHTML='<div><h2>Membership guide</h2><p>You can still compare benefits and daily rewards while your card is unavailable.</p><a href="#compare-plans">Compare plans</a><a href="#holder-options">How NFT access works</a></div>'
+ }
+ endLoading()
  $('#status').innerHTML='Couldn’t load your card. <button>Try again</button>'
  $('#status button').onclick=()=>location.reload()
 })

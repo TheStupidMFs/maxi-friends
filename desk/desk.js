@@ -30,7 +30,7 @@ function preview(){
  <section class="wide v-example"><span class="kicker">Desk preview · Example</span><h2>Plan your day</h2><div class="v-board"><div><b>Market briefing</b><p>Review watchlist moves and price alerts.</p></div><div><b>Creator insights</b><p>Review reach and activity on your profile.</p></div><div><b>Weekly plan</b><p>Turn one of your recent posts into a follow-up.</p></div></div></section>
  <section><h2>Free</h2><p>Explore Markets, build a watchlist, and join live chat. Upgrade to start earning MAXI Bucks.</p>${link('/markets/','Explore markets')}</section>
  <section><h2>MAXI+</h2><p>$4.99 monthly or $49.99 yearly. Includes Desk, saved dashboards, creator analytics, member referrals and 50 Bucks per daily clock-in.</p><small>Verified Stupid MF holders get Desk with their existing holder rate. Rewards don’t stack.</small></section>`
- if(d?.unavailable)notice('Membership verification is temporarily unavailable. Please reload.')
+ if(d?.unavailable)$('#message').textContent='Membership verification is temporarily unavailable. Please reload.'
 }
 function invitation(){
  if(!ref&&!d?.eligible)return
@@ -53,6 +53,7 @@ function setPanel(key,hide){
 function arrange(){
  for(const el of document.querySelectorAll('#d-news'))clearTimeout(el.newsTimer)
  $('#board').innerHTML=p.order.filter(k=>!p.hidden.includes(k)).map(k=>`<section class="${k==='brief'?'wide':''}"><h2>${titles[k]}<button class="desk-fold" type="button" aria-controls="d-${k}"><i aria-hidden="true" class="mi mi-down"></i></button></h2><div id="d-${k}">Loading…</div></section>`).join('')
+ if(!$('#board').childElementCount)$('#board').innerHTML='<section class="desk-empty"><h2>All sections hidden</h2><p>Choose Customize to bring sections back to your Desk.</p></section>'
  for(const b of document.querySelectorAll('#board .desk-fold')){
   const k=b.getAttribute('aria-controls').slice(2)
   b.onclick=()=>setPanel(k,!collapsed.has(k))
@@ -124,10 +125,10 @@ function market(only,submitted){
  const hits=p.alerts.filter(x=>{const a=quote(x.symbol);return !prices?.stale&&a&&(x.side==='above'?a.priceUsd>=x.price:a.priceUsd<=x.price)})
  const total=p.holdings.reduce((sum,x)=>sum+x.amount*(quote(x.symbol)?.priceUsd||0),0)
  const complete=p.holdings.every(x=>quote(x.symbol))
- set('brief',`<p>Welcome, <b>${e(d.name)}</b>. ${mover?e(mover.symbol)+' moved the most among your priced assets over 24h at '+pct(mover.change24h)+'.':'Choose assets in Markets to update your watchlist.'} ${hits.length?'<b>'+hits.length+' price conditions met.</b>':''}</p><div class="actions"><a class="btn primary" href="/markets/?watchlist=1">Open watchlist</a><a class="btn" href="/seasons/#markets">Conviction analytics</a>${button('refresh','Refresh prices')}</div><small>${prices?((prices.stale?'Delayed · ':'')+'Market snapshot · '+new Date(prices.updatedAt).toLocaleString()):'Price data unavailable'} · ${d.holder?'Holder access':'MAXI+'}</small>`)
+ set('brief',`<p>Welcome, <b>${e(d.name)}</b>. ${prices===undefined?'Checking your watchlist and price alerts…':mover?e(mover.symbol)+' moved the most among your priced assets over 24h at '+pct(mover.change24h)+'.':'Choose assets in Markets to update your watchlist.'} ${hits.length?'<b>'+hits.length+' price conditions met.</b>':''}</p><div class="actions"><a class="btn primary" href="/markets/?watchlist=1">Open watchlist</a><a class="btn" href="/seasons/#markets">Conviction analytics</a>${button('refresh','Refresh prices')}</div><small>${prices?((prices.stale?'Delayed · ':'')+'Market snapshot · '+new Date(prices.updatedAt).toLocaleString()):prices===undefined?'Loading prices…':'Price data unavailable'} · ${d.holder?'Holder access':'MAXI+'}</small>`)
  if(only==='brief')return
  if(only!=='alerts')set('markets',`<div class="actions">${button('board','Watching',-1,selected===-1?'primary':'')}${p.boards.map((b,i)=>button('board',b.name,i,selected===i?'primary':'')).join('')}</div>
- ${!tracked.length&&selected<0?'<small>'+(watch?'Starter markets':'Watchlist unavailable · starter markets')+'</small>':''}
+ ${!tracked.length&&selected<0?'<small>'+(watch?'Starter markets':watch===undefined?'Loading watchlist…':'Watchlist unavailable · starter markets')+'</small>':''}
  ${items.map(x=>{const a=!x.chainId&&quote(x.symbol);return row('<a href="'+(x.chainId?'/markets/?dex='+encodeURIComponent(x.assetKey):coin(x.symbol))+'">'+coinImage(x)+e(x.symbol)+'</a>',a?money(a.priceUsd)+' '+pct(a.change24h):'Open chart')}).join('')}
  <p>${link('/markets/?watchlist=1','Edit watchlist')}</p>${selected>=0?button('deleteBoard','Remove dashboard',selected):''}
  ${fold('Save a market dashboard',form('board',input('name','Dashboard name',24)+input('coins','Tickers, e.g. BTC SOL',1500),'Save dashboard')+'<small>Up to eight dashboards of quoted assets.</small>')}
@@ -148,7 +149,7 @@ function walletPanel(){
  lastSignature=latest||lastSignature
  set('wallets','<p>Public Solana addresses only. Activity checks while Desk is visible. Never enter a private key.</p>'+
  (wallets?wallets.wallets.map((w,i)=>row(e(w.label||w.address.slice(0,8))+(w.unavailable?' · Unavailable':''),button('forget','Forget',i))).join('')+
- wallets.events.slice(0,3).map(x=>row(link('https://solscan.io/tx/'+x.signature,(x.failed?'Failed · ':'')+(x.label||x.address.slice(0,8))),x.time?new Date(x.time).toLocaleString():'Recorded')).join(''):'<small>Wallet feed unavailable.</small>')+
+ wallets.events.slice(0,3).map(x=>row(link('https://solscan.io/tx/'+x.signature,(x.failed?'Failed · ':'')+(x.label||x.address.slice(0,8))),x.time?new Date(x.time).toLocaleString():'Recorded')).join(''):wallets===undefined?'<small>Loading wallet activity…</small>':'<small>Wallet feed unavailable.</small>')+
  form('wallet',input('address','Public address',44)+input('label','Private label'),'Track wallet'))
 }
 function network(){
@@ -158,7 +159,7 @@ function network(){
 }
 function studio(){
  set('studio','<p>'+link('/studio/','Design a post')+' · '+link('/studio/record/','Record a podcast')+'</p>'+(d.stats?numbers({Posts:d.stats.posts,Likes:d.stats.likes,Replies:d.stats.replies})+'<small>Engagement on active posts from the past 30 days</small>':'<p>Stats unavailable</p>')+
- (schedule?schedule.items.map(x=>row(e(x.body.slice(0,70)||'Photo')+'<small>'+x.state+' · '+new Date(x.due).toLocaleString()+'</small>',button('cancel','Cancel post',x.id))).join(''):'<small>Queue unavailable</small>')+
+ (schedule?schedule.items.map(x=>row(e(x.body.slice(0,70)||'Photo')+'<small>'+x.state+' · '+new Date(x.due).toLocaleString()+'</small>',button('cancel','Cancel post',x.id))).join(''):schedule===undefined?'<small>Loading scheduled posts…</small>':'<small>Queue unavailable</small>')+
  (d.holder?fold('Schedule a Floor post',form('post',input('body','Write a post',800)+'<input aria-label="Publish in local time" name="due" type="datetime-local" required>','Schedule')):'<p>Schedule text from My week in My Brand after your first 24 hours.</p>')+
  '<p>'+link('/creator-studio/','Go live with OBS')+' · '+link('/live/','Live & clips')+'</p>'+button('monitor','Open chat monitor')+'<small>Approved creators can monitor MAXI and Twitch side by side.</small>')
 }
@@ -290,5 +291,5 @@ $('#layout').onchange=ev=>{
 }
 window.addEventListener('storage',()=>{if(!same())location.reload()})
 window.addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})
-init().catch(err=>{$('#board').innerHTML='<p>'+e(err.message)+' '+button('login','Sign in again')+'</p>'})
+init().catch(err=>{$('#board').innerHTML='<section class="desk-error" role="alert"><h2>Unable to open Desk</h2><p>'+e(err.message)+'</p>'+button('login','Sign in again')+'</section>'})
 

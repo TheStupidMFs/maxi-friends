@@ -1,0 +1,56 @@
+/* Geometry shared by Desk, Membership, Shift and the Marketplace.
+   Use the final sidebar width and header height on the first paint. */
+@media screen {
+  body .bar.social-header > :is(#identity,#account){min-width:5.8em}
+  body > header:not(.bar){min-height:73px}
+  .mx-top .mx-search {overflow:hidden; padding-inline:12px}
+  body .bar.social-header > .mx-top .mx-search input{box-shadow:none; border:0}
+  body > main:not(#bucks-market){min-height:calc(100svh - 73px)}
+  body main:is(#desk,#membership).wrap > nav.mt-rail {
+    display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); width:100%; box-sizing:border-box;
+    border:1px solid var(--mf-stroke); background:var(--mf-surface); padding:4px; gap:4px;
+    border-radius:18px; margin-bottom:16px; box-shadow:none;
+  }
+  body main:is(#desk,#membership).wrap > nav.mt-rail a {
+    display:flex; align-items:center; justify-content:center; min-width:0; padding:8px 0;
+    text-decoration:none; text-align:center; white-space:normal; overflow-wrap:anywhere; box-sizing:border-box;
+    color:var(--mf-caption); border-radius:13px; min-height:46px;
+    font:700 .875rem/1.25 Inter,system-ui,sans-serif; gap:7px;
+  }
+  body main#membership.wrap > nav.mt-rail {margin-top:12px}
+  body main:is(#desk,#membership).wrap > nav.mt-rail svg {width:19px; height:19px; flex:none}
+  body main:is(#desk,#membership).wrap > nav.mt-rail a:hover {background:var(--mf-raised); color:var(--mf-title)}
+  body main:is(#desk,#membership).wrap > nav.mt-rail a[aria-current=page] {background:#1746cb;color:white}
+  html[data-maxi-theme=dark] body main:is(#desk,#membership).wrap > nav.mt-rail a[aria-current=page] {
+    background:var(--mf-yellow);color:var(--mf-on-yellow);
+  }
+  @layer maxiAppearance {
+    /* The legacy mobile header resets this margin before Handshakes loads. */
+    body .bar.social-header:not(:has(.shake-inbox)) > :is(#identity,#account) {
+      margin-inline-start:auto!important;
+    }
+    body main:is(#desk,#membership).wrap > nav.mt-rail a:focus-visible {
+      outline-offset:-4px!important; outline-color:currentColor!important;
+    }
+  }
+}
+@media screen and (min-width:921px) {
+  body > header.bar.social-header {height:62px; min-height:62px}
+}
+@media screen and (max-width:920px) {
+  body > header:not(.bar){min-height:62px}
+  body main:is(#desk,#membership).wrap > nav.mt-rail a {flex-direction:column;font-size:.8125rem;gap:4px;padding:7px 0}
+}
+@media screen and (max-width:800px) {
+  body > header .wrap.bar {flex-wrap:nowrap;gap:6px}
+  body > header .wrap.bar .gift {white-space:nowrap}
+}
+@media screen and (max-width:610px) {
+  body main:is(#desk,#membership).wrap > nav.mt-rail{grid-template-columns:.8fr .88fr 1.1fr .82fr 1.4fr;gap:1px;padding:3px}
+  body main:is(#desk,#membership).wrap > nav.mt-rail a{letter-spacing:-.02em;font-size:clamp(.6875rem,3.15vw,.8rem)}
+  body main:is(#desk,#membership).wrap > nav.mt-rail .mt-prefix {display:none}
+}
+@media screen and (max-width:360px) {
+  .mx-page-nav .mx-top .mx-search:not(:focus-within) input:placeholder-shown {opacity:0}
+  .mx-page-nav .mx-top .mx-search:focus-within {padding-inline:5px}
+}

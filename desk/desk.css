@@ -8,7 +8,7 @@
 #desk h3{font-size:18px;margin:16px 0 8px;letter-spacing:-.03em}
 #desk p,#desk small{color:#505e71;line-height:1.55;font-size:14px;margin:8px 0}
 #desk small{display:block;font-size:13px}
-#desk a{color:#133fc8}
+#desk a:where(:not(.mt-rail a)){color:#133fc8}
 #desk button,#desk a.btn,#desk input,#desk select{min-height:44px;border:1px solid #d9dee7;border-radius:11px;padding:10px 14px;background:#fff;color:#16213b;font-size:14px}
 #desk input,#desk select{font-size:16px;min-width:0;width:100%;flex:1 1 120px}
 #desk input[type=checkbox]{width:20px;min-height:20px;accent-color:#143fce;flex:none}
@@ -53,3 +53,51 @@
 #desk #d-news[hidden]::before{content:"No headlines available right now."}
 
 #desk #monitor [data-act=closeMonitor]{grid-column:1/-1;justify-self:end}
+
+/* Keep the heading and workspace usable while account data arrives. */
+#desk.wrap{min-height:calc(100svh - 56px)}
+#desk.wrap .topline{min-height:44px;margin-block:12px 10px}
+#desk.wrap>.v-paths{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 16px}
+#desk.wrap>.v-paths .v-link{
+ display:flex;align-items:center;justify-content:center;min-height:44px;
+ padding:6px 4px;text-align:center;color:var(--mf-action);background:var(--mf-raised);
+ border-radius:12px;font-size:14px;line-height:1.25
+}
+#desk.wrap>.v-paths .v-link:hover{box-shadow:inset 0 0 0 1px currentColor}
+#desk #board:empty,#desk #board:not(:empty)+.desk-loading{display:none}
+#desk .desk-error,#desk .desk-empty{grid-column:1/-1}
+#desk .desk-loading{
+ padding:20px;min-height:188px;background:var(--mf-surface);border:1px solid var(--mf-stroke);
+ border-radius:18px;font:var(--mf-label);color:var(--mf-caption)
+}
+#desk .desk-loading>div{margin-top:22px;border-radius:8px;height:14px;width:min(90%,38rem);background:var(--mf-raised);box-shadow:0 26px var(--mf-raised)}
+#desk .desk-loading::after{content:"";display:block;width:110px;height:34px;margin-top:52px;border-radius:10px;background:var(--mf-raised)}
+#desk .desk-error p{margin-block:12px}
+#desk #d-brief>p{min-height:3.1em}
+#desk #board .row{gap:8px}
+#desk #board .row>*{min-width:0}
+@media(max-width:680px){
+ #desk.wrap>.v-paths{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #desk #d-brief>p{min-height:4.65em}
+ #desk #d-brief>.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #desk #d-brief>.actions>*{display:grid;place-items:center;text-align:center;padding:8px 4px}
+ #desk #d-brief>.actions button{grid-column:1/-1}
+}
+@media(max-width:350px){
+ #desk #d-brief>small{min-height:3.1em}
+ #desk.wrap>.v-paths .v-link{font-size:13px}
+ #desk.wrap .topline h1{font-size:25px}
+ #desk #d-brief>.actions>*{font-size:13px}
+}
+@media screen{
+ html[data-maxi-theme=dark] #desk.wrap :is(#board>section:not(.wide),#edit,#invite:not(:empty)){
+  color:var(--mf-title);background:var(--mf-surface);border-color:var(--mf-stroke)
+ }
+ html[data-maxi-theme=dark] #desk.wrap #board>section:not(.wide) h2{color:var(--mf-title)}
+ html[data-maxi-theme=dark] #desk :is(#board>section:not(.wide),#invite,#edit) :is(p,small){color:var(--mf-caption)}
+ html[data-maxi-theme=dark] #desk :is(#board>section:not(.wide),#invite,#edit) :is(a:not(.btn),summary,.numbers b){color:var(--mf-action)}
+ html[data-maxi-theme=dark] #desk .row{border-color:var(--mf-stroke)}
+ html[data-maxi-theme=dark] #desk :is(.numbers>div,#message:not(:empty)){color:var(--mf-title);background:var(--mf-raised);border-color:var(--mf-stroke)}
+ html[data-maxi-theme=dark] #desk #board>section:not(.wide) .up{color:var(--mf-rise)}
+ html[data-maxi-theme=dark] #desk #board>section:not(.wide) .down{color:var(--mf-fall)}
+}

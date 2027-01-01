@@ -1,7 +1,10 @@
 <!doctype html>
 <html lang="en" data-maxi-area="shift"><head>
 <meta charset="UTF-8">
-<script>try{const m=localStorage.getItem('maxi.appearance.v1');document.documentElement.dataset.maxiTheme=(m==='dark'||m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch{}</script>
+<script>
+document.documentElement.classList.add('mx-page-nav')
+try{document.documentElement.classList.toggle('mx-small',localStorage.getItem('maxi.compactNav')==='1')}catch{}
+try{const m=localStorage.getItem('maxi.appearance.v1');document.documentElement.dataset.maxiTheme=(m==='dark'||m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch{}</script>
 <link rel="stylesheet" data-mf-palette href="/appearance.css?v=nav3">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MAXI HQ · Maxi Friends</title>
@@ -10,12 +13,13 @@
 <link rel="stylesheet" href="/network.css?v=hello1">
 <link rel="stylesheet" href="/gather.css?v=living1">
 <link rel="stylesheet" href="./desk.css?v=slots1"><link rel="stylesheet" href="./live-hq.css">
-<link rel="stylesheet" href="./hq.css"><link rel="stylesheet" href="/mobile.css?v=coach1"><link rel="stylesheet" href="/social.css?v=2"><link rel="stylesheet" href="/ui.css?v=clarity1">
-<link rel="stylesheet" href="/wayfind.css?v=net1"><link rel="stylesheet" href="/experience.css?v=3"><script defer src="/wayfind.js?v=nav3"></script><script defer src="/experience.js?v=nav3"></script><link rel="stylesheet" href="/together.css?v=4"><script defer src="/together.js?v=nav3"></script>
+<link rel="stylesheet" href="./hq.css?v=steady2"><link rel="stylesheet" href="/mobile.css?v=coach1"><link rel="stylesheet" href="/social.css?v=2"><link rel="stylesheet" href="/ui.css?v=clarity1">
+<link rel="stylesheet" href="/wayfind.css?v=net1"><link rel="stylesheet" href="/experience.css?v=3"><script defer src="/wayfind.js?v=nav3"></script><script defer src="/experience.js?v=steady1"></script><link rel="stylesheet" href="/together.css?v=4"><script defer src="/together.js?v=nav3"></script>
 <link rel="stylesheet" href="/design/core.css?v=press1">
 <link rel="stylesheet" href="/design/desk.css?v=press1">
+<link rel="stylesheet" href="/design/member-shell.css?v=1">
 </head><body>
-<header class="bar"><a href="/" aria-label="Maxi Friends"><img width="108" src="/assets/maxi-wordmark.svg" alt="Maxi Friends"></a>
+<header class="bar social-header"><a href="/" aria-label="Maxi Friends"><img width="108" src="/assets/maxi-wordmark.svg" alt="Maxi Friends"></a>
 <nav aria-label="Main navigation"><a href="/">Floor</a><a href="/markets/">Markets</a><a href="/live/">Live</a><a href="/district/">Network</a><button type="button" data-more aria-haspopup="dialog">Menu</button></nav>
 <a id="identity" href="/profile">My profile</a></header>
 <div class="live-mobile-nav"></div>
@@ -30,5 +34,5 @@
 <div id="error" role="alert" hidden></div>
 </main>
 <script src="/account-guard.js?v=6"></script><script src="/network.js?v=ux2"></script><script src="/gather.js?v=living1"></script>
-<script defer src="/bucks/spotlight.js?v=promo2"></script>
+<script defer src="/bucks/spotlight.js?v=steady1"></script>
 <script type="module" src="./desk.js?v=jobb1"></script></body></html>
