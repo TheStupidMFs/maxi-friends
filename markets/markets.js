@@ -1393,9 +1393,9 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
         if(tab){nav.dataset.pending=tab.dataset.tool;$('#level-notice').textContent='Opening market tools…'}
       }
       nav.addEventListener('click',pendingTab)
-      marketModule('terminal.js?v=pulse1').then(({terminal})=>{
+      marketModule('terminal.js?v=chart1').then(({terminal})=>{
         nav.removeEventListener('click',pendingTab)
-        tools=terminal({swapButton,money,percent,escapeHtml,state,assetHref})
+        tools=terminal({swapButton,money,percent,escapeHtml,state,assetHref,priceHistory})
         if(nav.dataset.pending)nav.querySelector('[data-tool="'+nav.dataset.pending+'"]')?.click()
         tools.filter(!!state.query.trim()||state.watchOnly)
       }).catch(()=>{
@@ -1434,6 +1434,7 @@ export function launch({stuck,isPilot,getQuote},{overview,directorySnapshot},{po
       state.watchOnly=true
       $('#watchlist-filter').setAttribute('aria-pressed','true')
       $('.markets-hero h1').textContent='My watchlist'
+      $('.markets-hero p').hidden=false
       $('.markets-hero p').textContent='Stars save privately. Use the circle next to a star to share that coin on your profile.'
       $('#overview-panel').hidden=true
     }

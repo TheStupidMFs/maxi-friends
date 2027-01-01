@@ -1,4 +1,4 @@
-import {solanaDesk,pulseHeading} from './solana.js?v=pulse1'
+import {solanaDesk,pulseHeading} from './solana.js?v=chart1'
 import {positioning} from './positioning.js?v=sol1'
 import {radar} from './radar.js?v=sol1'
 import {markets,returns,checkLevels} from './metrics.js?v=t1'
@@ -20,11 +20,25 @@ const stamp=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'
 const price=n=>'$'+Number(n.toPrecision(8)).toLocaleString('en-US',{maximumFractionDigits:14})
 const tone=v=>v>0?'gain':v<0?'loss':''
 const funding=v=>(v>0?'+':'')+v.toFixed(5)+'%'
-export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,assetHref}){
+export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,assetHref,priceHistory}){
  const $=s=>document.querySelector(s),root=$('#research'),body=$('#tool-body'),params=new URLSearchParams(location.search)
  let syncRadar
+ // Keep one set of controls and a single keyboard order at each width.
+ const secondary=$('#other-tools'),more=$('#more-tools')
+ const wallet=$('#tool-nav [data-tool=radar]'),saved=$('#saved-coins')
+ const compact=matchMedia('(max-width: 760px)')
+ function arrangeTools(){
+  if(compact.matches)secondary.prepend(wallet,saved)
+  else more.before(wallet,saved)
+  if(secondary.querySelector('[aria-pressed=true]')){
+   secondary.hidden=false
+   more.setAttribute('aria-expanded','true')
+  }
+ }
+ arrangeTools()
+ compact.addEventListener('change',arrangeTools)
  const dashboard=positioning(body)
- const desk=solanaDesk({body,state,money,percent,escapeHtml:e,assetHref})
+ const desk=solanaDesk({body,state,money,percent,escapeHtml:e,assetHref,priceHistory,swapButton})
  const tabs=['solana','overview','tks','pulse','radar','spot','perps','compare','alerts']
  let tab=tabs.includes(params.get('tool'))?params.get('tool'):params.has('search')||params.has('watchlist')?'spot':'solana'
  let stopWatch
@@ -249,10 +263,16 @@ export function terminal({swapButton=()=>"",money,percent,escapeHtml:e,state,ass
   }
   if(b.id==='saved-coins')$('#watchlist-filter').click()
   if(b.id==='discover-pools'){
+   secondary.hidden=true
+   more.setAttribute('aria-expanded','false')
    if(tab!=='solana')switchTo('solana')
    $('#sd-discover').scrollIntoView({block:'start'})
   }
   if(b.dataset.tool){
+   if(!b.closest('#other-tools')){
+    $('#other-tools').hidden=true
+    $('#more-tools').setAttribute('aria-expanded','false')
+   }
    switchTo(b.dataset.tool,b.dataset.coin)
    if(b.dataset.coin)root.scrollIntoView({block:'start'})
   }

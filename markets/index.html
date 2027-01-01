@@ -3,14 +3,15 @@
   <head>
     <meta charset="UTF-8">
 <script>try{const m=localStorage.getItem('maxi.appearance.v1');document.documentElement.dataset.maxiTheme=(m==='dark'||m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch{}</script>
+<style>@layer marketDesk;</style>
 <link rel="stylesheet" data-mf-palette href="/appearance.css?v=nav3">
 
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-    <meta name="theme-color" content="#fffaf1">
+    <meta name="theme-color" content="#f6f8fb">
     <meta name="description" content="The crypto market, according to the Maxis. Live prices, watchlists, conversations and creators.">
 
     <link rel="preconnect" href="https://maxi-friends-beta.foolyonsol.workers.dev">
-    <link rel="modulepreload" href="/markets/markets.js?v=wallet1">
+    <link rel="modulepreload" href="/markets/markets.js?v=chart1">
     <link rel="stylesheet" href="/markets/community-watch.css?v=watch1">
     <link rel="modulepreload" href="/markets/stuck.js?v=3">
     <link rel="modulepreload" href="/markets/overview.js?v=1">
@@ -45,6 +46,7 @@ body button.av-open:hover{background:#102f91;color:white}
 <link rel="stylesheet" href="/markets/token-risk.css?v=1">
 <link rel="stylesheet" href="/markets/market-rows.css?v=search2">
 <link rel="stylesheet" href="/markets/swap-panel.css?v=wallet1">
+<link rel="stylesheet" href="/markets/workbench.css?v=chart1">
 </head>
   <body>
     <header class="market-topbar">
@@ -60,10 +62,10 @@ body button.av-open:hover{background:#102f91;color:white}
     <main class="markets-shell">
       <section id="markets-home">
         <header class="markets-hero">
-          <div><small>MAXI FRIENDS</small><div class="market-title"><h1>Markets</h1>
+          <div class="mx-intro"><div class="market-title"><h1>Markets</h1>
             <button class="rc-open" type="button" data-check-token aria-haspopup="dialog">Rug checker</button>
             <button id="customize" aria-haspopup="dialog" hidden><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6h4m4 0h10M1 14h10m4 0h4"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>Customize</button></div>
-            <p>Follow Solana, compare traders and discover communities.</p><details class="market-more"><summary>Community insights</summary><a class="cm-short" href="/seasons/#markets">Intelligence</a><a class="cm-short" href="/community/#map">Community map</a><a class="cm-short" href="/community/#calls">Convictions</a></details></div>
+            <p hidden></p></div>
           <div class="market-search-wrap">
             <label for="market-search">FIND A COIN</label>
             <div class="market-query">
@@ -80,13 +82,14 @@ body button.av-open:hover{background:#102f91;color:white}
 
         <div id="research">
           <nav aria-label="Market tools" id="tool-nav">
-            <button data-tool="solana" aria-pressed="true">Solana</button>
-            <button data-tool="community-watch" title="Community Watch · Solana whale alerts">Whales</button>
-            <button id="discover-pools">Discover</button>
-            <button data-tool="radar" data-coin="SOL">Wallets</button>
-            <button id="saved-coins">Watchlist</button>
-            <button id="more-tools" aria-expanded="false" aria-controls="other-tools">More ▾</button>
+            <button data-tool="solana" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Dashboard</button>
+            <button data-tool="community-watch" title="Solana whale swaps and pool alerts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>Whales</button>
+            <button id="discover-pools"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 .01 0M16 8l-2.5 5.5L8 16l2.5-5.5z"/></svg>Discover</button>
+            <button data-tool="radar" data-coin="SOL"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v13H5a2 2 0 0 1-2-2V6q0-2 2-2h12v3m3 4h-5v5h5"/></svg>Wallets</button>
+            <button id="saved-coins"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 1-5 5 .9 7-5.9-3.4-6 3.4 1-7-5-5 7-1Z"/></svg>Watchlist</button>
+            <button id="more-tools" aria-expanded="false" aria-controls="other-tools">More <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
             <div id="other-tools" hidden><button data-tool="overview" >Overview</button><button data-tool="spot">Spot</button><button data-tool="tks">TKS</button><button data-tool="pulse">Pulse</button><button data-tool="perps">Perps</button><button data-tool="compare">Compare</button><button data-tool="alerts">Alerts <span id="level-count"></span></button>
+            <a href="/seasons/#markets">Intelligence</a><a href="/community/#map">Community map</a><a href="/community/#calls">Convictions</a><a href="/community/#alerts">Community alerts</a>
           </div></nav>
           <div id="level-notice" role="status"></div>
           <div id="tool-body"></div>
@@ -159,7 +162,7 @@ body button.av-open:hover{background:#102f91;color:white}
         finally{clearTimeout(timer)}
       }
     }
-    Promise.all(['markets.js?v=wallet1','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
+    Promise.all(['markets.js?v=chart1','stuck.js?v=3','overview.js?v=1','pools.js?v=r1'].map(marketModule))
       .then(([app,coin,layout,pools])=>app.launch(coin,layout,pools,marketModule))
       .catch(()=>{
         document.querySelector('#freshness').innerHTML='Markets could not start. <a href="">Try again</a>'
