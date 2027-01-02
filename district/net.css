@@ -1,82 +1,167 @@
-#desk #welcome{display:block;background:linear-gradient(116deg,transparent 70%,#ffffff0a 70% 74%,transparent 74% 76%,#ffffff0d 76% 85%,transparent 85%),linear-gradient(115deg,#0c1f50,#174cd4);padding:clamp(18px,3vw,36px);border-radius:20px;color:white}
-#desk #welcome[hidden]{display:none}
-#desk .net-lead,#desk #net-search,#desk #net-tabs{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#desk #welcome h1{margin:0;font-size:clamp(26px,3vw,42px);line-height:1.04;letter-spacing:-.055em;color:white}
-#desk #welcome h1 span{color:#ffdc38}
-#desk #welcome button{white-space:nowrap;border:1px solid #ffffff70;border-radius:12px;background:#0c2675;color:white;font-weight:700;min-height:42px;padding:0 14px;cursor:pointer}
-#desk #net-search{margin:20px 0 0;padding:5px;background:white;border-radius:16px;max-width:680px;gap:0}
-#desk #net-search input{padding:0 12px;min-width:0;flex:1;background:transparent;font-size:16px;border:none;box-shadow:none;outline:none}
-#desk #net-search:focus-within{box-shadow:0 0 0 3px #79baff}
-#desk #net-search button{background:#ffda37;color:#132343}
-#desk #net-tabs{border-bottom:1px solid #dbe1ed;gap:0;margin:6px 0 22px}
-#desk #net-tabs a{font-weight:750;color:#54617a;font-size:15px;text-align:center;flex:1;padding:17px 0 14px;border-bottom:3px solid transparent;text-decoration:none}
-#desk #net-tabs a:is(:hover,[aria-current]){color:#123dbe;border-color:#214ed6}
-#desk #route>a{display:none}
-#desk #route h1{font-size:clamp(28px,3vw,38px)}
+/* Network shares the app's theme. Keep blue for interaction and green for availability. */
+#desk {
+ --net-ink:var(--mf-title);
+ --net-muted:var(--mf-caption);
+ --net-action:var(--mf-action);
+ --net-fill:#214bce;
+ --net-over:#193aa3;
+ --net-surface:var(--mf-surface);
+ --net-wash:#edf3ff;
+ --net-soft:#f3f5f9;
+ --net-stroke:#dfe4ed;
+ --net-line:1px solid var(--net-stroke);
+ --net-shadow:0 2px 4px #17294c05;
+ --blue:var(--net-action);
+ color:var(--net-ink);
+ container:network / inline-size;
+}
+html[data-maxi-theme=dark] #desk {
+ --net-fill:#305bd5;
+ --net-over:#244ab8;
+ --net-soft:var(--mf-raised);
+ --net-stroke:var(--mf-stroke);
+ --net-wash:#1c3359;
+ --net-shadow:none;
+}
+#desk :is(a,button,summary):focus-visible {outline:3px solid var(--net-action);outline-offset:2px}
+#desk :is(#welcome,.net-name,.net-lead,.net-bar,.net-quick,#net-search,#net-tabs) {
+ display:flex;align-items:center;gap:12px;min-width:0
+}
+#desk #welcome{align-items:stretch;flex-direction:column;gap:20px}
+#desk .net-lead {justify-content:space-between}
+#desk #welcome h1 {font-size:clamp(28px,3vw,36px);line-height:1.13;letter-spacing:-.048em;margin:0}
+#desk #welcome :is(button,a) {
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+ letter-spacing:-.015em;font-size:14px;font-weight:650;line-height:1.28;
+ min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--net-ink);
+ box-shadow:none;text-decoration:none;text-align:center
+}
+#desk #welcome svg{flex:none;pointer-events:none}
+#desk #welcome [data-post] {
+ padding:11px 18px;color:white;background:var(--net-fill);font-weight:700;
+ box-shadow:0 2px 3px #142c670c
+}
+#desk #welcome [data-post]:hover{background:var(--net-over)}
+#desk #welcome [data-gs] {color:var(--net-muted);gap:6px;padding:0 9px;font-size:13px}
+#desk #welcome [data-gs] svg {width:15px;height:15px}
+#desk #welcome [data-gs].has-status{color:var(--mf-rise)}
+#desk .net-bar {gap:20px}
+#desk #net-search {
+ flex:1;gap:0;padding:3px 4px 3px 14px;margin:0;
+ border:1px solid var(--net-stroke);background:var(--net-surface);
+ color:var(--net-muted);border-radius:12px;box-shadow:var(--net-shadow)
+}
+#desk #net-search:focus-within {border-color:var(--net-action);box-shadow:0 0 0 3px var(--net-wash)}
+#desk #net-search input {
+ flex:1;min-width:0;border:0;border-radius:8px;background:transparent;
+ color:var(--net-ink);outline:none;box-shadow:none;padding:0 10px;margin:0;
+ font-size:15px;font-weight:450;min-height:41px
+}
+#desk #net-search input::placeholder {color:var(--net-muted);opacity:1}
+#desk #welcome #net-search button {background:var(--net-soft);color:var(--net-ink);padding:0 15px;min-height:39px;border-radius:8px;font-size:13px}
+#desk #welcome .net-quick {gap:2px;justify-content:space-between}
+#desk #welcome .net-quick a {padding:9px 13px;font-size:14px;white-space:nowrap}
+#desk #welcome .net-quick svg {width:19px;height:19px;color:var(--net-action)}
+#desk #welcome :is(a,[data-gs]):hover,#desk #welcome #net-search button:hover {background:var(--net-wash);color:var(--net-action)}
+body #desk #net-tabs {
+ border-bottom:var(--net-line);gap:clamp(18px,3vw,36px);margin:0 0 18px;justify-content:flex-start
+}
+#desk #welcome:not([hidden])+#net-tabs{margin-top:12px}
+#desk #net-tabs a {
+ position:relative;display:grid;place-items:center;text-align:center;min-height:50px;
+ font-weight:650;font-size:15px;color:var(--net-muted);text-decoration:none;letter-spacing:-.015em
+}
+#desk #net-tabs a:is(:hover,[aria-current]) {color:var(--net-action)}
+#desk #net-tabs a::after {
+ content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:3px;
+ background:currentColor;transform:scaleX(0)
+}
+#desk #net-tabs [aria-current]::after {transform:scaleX(1)}
+#desk #route>a {display:none}
+#desk #route h1 {font-size:clamp(25px,3vw,32px);margin-top:6px;color:var(--net-ink)}
+#desk #route p {color:var(--net-muted);margin:6px 0 0;font-size:15px}
+#desk #radar-tools:not([hidden])~#route {margin-top:20px}
+@container network (max-width:930px) {
+ #desk #welcome .net-bar{flex-direction:column;align-items:stretch;gap:8px}
+ #desk #welcome {gap:14px}
+ #desk #welcome .net-quick a {flex:1;padding-inline:6px}
+ #desk #net-search input{font-size:16px}
+ #desk #welcome:not([hidden])+#net-tabs{margin-top:2px}
+}
+@container network (max-width:600px){
+ #desk .net-lead {flex-wrap:wrap;gap:10px}
+ #desk .net-name {width:100%;justify-content:space-between;gap:4px}
+ #desk #welcome h1 {font-size:clamp(22px,7.5cqw,29px)}
+ #desk #welcome [data-gs]{padding:0 2px;font-size:clamp(12px,3.6cqw,14px)}
+ #desk #welcome [data-post] {width:100%}
+ #desk #welcome .net-quick {display:grid;grid-template-columns:1fr 1.06fr 1.44fr 1.17fr;gap:0}
+ #desk #welcome .net-quick a {flex-direction:column;align-self:stretch;justify-content:flex-start;gap:7px;white-space:normal;text-wrap:balance;padding:9px 2px 3px;font-size:clamp(12px,3.45cqw,14px)}
+ #desk #welcome .net-quick svg{width:21px;height:21px}
+ body #desk #net-tabs {gap:6px;justify-content:space-between;margin-bottom:12px}
+ #desk #net-tabs a {font-size:clamp(11px,3.72cqw,14px);min-height:46px}
+ #desk #net-search {padding-left:10px}
+ #desk #net-search input{padding-inline:8px}
+ #desk #welcome #net-search button{padding:0 10px}
+}
+@container network (max-width:355px) {
+ #desk #welcome .net-quick {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #desk #welcome .net-quick a {flex-direction:row;align-items:center;justify-content:flex-start;padding:6px 8px;font-size:13px}
+ #desk #welcome .net-quick svg{width:18px;height:18px}
+ #desk #net-search>svg {display:none}
+ #desk #net-search{padding-left:2px}
+}
+
 #desk #results .net-list:has(.person),#desk .net-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:14px;background:none;border:none;overflow:visible}
-#desk .net-summary section,#desk :is(#results,#introductions) article.person{display:flex;flex-direction:column;align-items:stretch;gap:10px;background:white;border:1px solid #dde3ed;border-radius:17px;padding:18px;min-width:0;overflow-wrap:anywhere}
+#desk .net-summary section,#desk :is(#results,#introductions) article.person{display:flex;flex-direction:column;align-items:stretch;gap:10px;background:var(--net-surface);border:1px solid var(--net-stroke);border-radius:17px;padding:18px;min-width:0;overflow-wrap:anywhere}
 #desk .person .profile-card{flex:0 0 auto;align-items:center}
 #desk .person .profile-card b{font-size:18px}
 #desk .person .actions{margin:auto 0 0;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start}
 #desk .person .actions .btn{font-size:13px;padding:9px 12px;min-height:38px}
-#desk .person .connect,#desk .net-summary .connect{background:none!important;text-align:left;font-size:13px!important;color:#1d47b4!important;border:none;padding:4px 0!important;min-height:30px}
-#desk .person em,#desk .person .needs{font-size:14px;line-height:1.45;color:#365478}
+#desk .person .connect,#desk .net-summary .connect{background:none!important;text-align:left;font-size:13px!important;color:var(--net-action)!important;border:none;padding:4px 0!important;min-height:30px}
+#desk .person em,#desk .person .needs{font-size:14px;line-height:1.45;color:var(--net-muted)}
 #desk .tags{display:flex;gap:5px;flex-wrap:wrap}
-#desk .tags>*{background:#f0f4fa;color:#364967;padding:5px 9px;border-radius:7px;font-size:12px;font-weight:650}
-#desk .tags strong{color:#03634b;background:#dbf8ec}
+#desk .tags>*{background:var(--net-soft);color:var(--net-muted);padding:5px 9px;border-radius:7px;font-size:12px;font-weight:650}
+#desk .tags strong{color:var(--mf-rise);background:var(--net-soft)}
 #desk .net-summary{margin:15px 0}
 #desk .net-summary h2,#desk .net-summary p{margin:0}
 #desk .net-summary h2{font-size:20px}
 #desk .net-summary :is(a,button){display:block}
 #desk .filters{display:flex;flex-wrap:wrap;gap:6px}
-@media(max-width:700px){
- #desk #net-tabs a{font-size:clamp(11px,3.15vw,14px);letter-spacing:-.04em;flex:auto}
- #desk #welcome button{font-size:12px;padding:0 9px}
- #desk #welcome h1{font-size:24px}
- #desk #net-search input{padding:0 6px}
- #desk #net-search{margin-top:14px}
- #desk #introductions h2{font-size:19px}
-}
 #desk .peer-tools{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px}
 #desk .peer-tools .text-link{font-size:13px}
 #desk .build-paths+.extras{margin:20px 0}
-#desk .net-quick,#desk .board-tags{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
-#desk .net-quick a,#desk .board-tags a{display:inline-flex;align-items:center;justify-content:center;padding:0 14px;min-height:44px;border-radius:12px;font-size:14px;font-weight:750;text-decoration:none;background:#ffffff18;border:1px solid #ffffff70;color:white}
-#desk #welcome .net-quick button{background:#ffdf46;color:#10234d;border:0;font-size:14px}
-#desk #net-search{margin-top:14px}
-#desk .board-tags a{background:white;border:var(--net-line);color:#263453}
-#desk .board-tags a[aria-current],#desk .board-tags a:hover{background:#173fc1;color:white}
-#desk .listing{padding:20px;overflow-wrap:anywhere;background:white}
+
+#desk .board-tags{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+#desk .board-tags a{display:inline-flex;align-items:center;justify-content:center;padding:0 14px;min-height:44px;border-radius:12px;font-size:14px;font-weight:650}
+#desk .board-tags a{background:var(--net-surface);border:var(--net-line);color:var(--net-ink)}
+#desk .board-tags a[aria-current],#desk .board-tags a:hover{background:var(--net-fill);color:white}
+#desk .listing{padding:20px;overflow-wrap:anywhere;background:var(--net-surface)}
 #desk .listing :is(.byline,footer),#op-form header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
 #desk .listing .byline{justify-content:flex-start;font-weight:700;margin:0}
-#desk .listing .byline small{background:#edf3ff;border-radius:7px;padding:6px 9px;letter-spacing:.04em}
-#desk .listing h3 a{color:#11234c;text-decoration:none}
+#desk .listing .byline small{background:var(--net-wash);border-radius:7px;padding:6px 9px;letter-spacing:.04em}
+#desk .listing h3 a{color:var(--net-ink);text-decoration:none}
 #desk .listing h3 a:hover{text-decoration:underline}
-#desk .listing p{font-size:15px;line-height:1.5;color:#3c4860}
+#desk .listing p{font-size:15px;line-height:1.5;color:var(--net-muted)}
 #desk .listing footer{margin-top:15px}
-#desk .listing footer b{color:#09664c;font-size:15px}
+#desk .listing footer b{color:var(--mf-rise);font-size:15px}
 #desk .listing footer div{flex:1 1 170px}
-#desk .listing .btn,#op-form .btn,#desk button[data-post]{font-size:14px;min-height:44px;padding:12px 16px;border-radius:12px;background:#183fbc;color:white;font-weight:750;border:0;cursor:pointer}
-#desk #op-dialog{padding:0;border:0;border-radius:22px;width:min(480px,94vw);max-height:90dvh;margin:auto;color:#132342;background:white}
+#desk .listing .btn,#op-form .btn,#desk button[data-post]{font-size:14px;min-height:44px;padding:12px 16px;border-radius:12px;background:var(--net-fill);color:white;font-weight:750;border:0;cursor:pointer}
+#desk #op-dialog{padding:0;border:0;border-radius:22px;width:min(480px,94vw);max-height:90dvh;margin:auto;color:var(--net-ink);background:var(--net-surface)}
 #op-dialog::backdrop{background:#05163699}
 #op-form{padding:20px;display:grid;gap:12px}
 #op-form header{flex-wrap:nowrap}
 #op-form h2{margin:0;overflow-wrap:anywhere;font-size:22px}
-#op-close{background:#eff3fc;border-radius:50%;width:44px;height:44px;flex:none;border:0;font-size:24px}
+#op-close{background:var(--net-soft);border-radius:50%;width:44px;height:44px;flex:none;border:0;font-size:24px}
 #op-form fieldset{margin:0;padding:0;min-width:0;border:0}
 #op-form label{display:block;font-size:14px;font-weight:700;margin-bottom:10px}
-#op-form :is(input,select,textarea){display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;border:1px solid #ccd4e4;border-radius:10px;background:#fafbfd;color:inherit;font:400 16px system-ui;padding:10px;min-height:44px;margin-top:4px}
-#op-form p{font-size:13px;color:#485977;margin:0}
-#op-error{color:#992a14}
+#op-form :is(input,select,textarea){display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;border:1px solid var(--net-stroke);border-radius:10px;background:var(--net-soft);color:inherit;font:400 16px system-ui;padding:10px;min-height:44px;margin-top:4px}
+#op-form p{font-size:13px;color:var(--net-muted);margin:0}
+#op-error{color:var(--mf-fall)}
 #op-error:empty{display:none}
 @media(min-width:901px){#desk .intro-rail{grid-auto-columns:minmax(245px,calc(50% - 6px))}}
 @media(max-width:620px){
- #desk #welcome .net-lead{flex-wrap:wrap}
- #desk .net-quick{gap:6px;margin-top:12px}
- #desk .net-quick a,#desk #welcome .net-quick button{flex:auto;padding:0 8px;font-size:13px}
  #desk .listing{padding:15px}
  #desk .listing .btn{flex:auto;text-align:center}
- #desk #welcome .net-lead button{background:transparent;border:0;padding:0;text-decoration:underline;min-height:32px}
 }
 #desk #tf-rooms,#desk #tf-rooms .tf-switch,#desk #net-tabs+.v-paths:empty,.net-home #desk #net-tabs+.v-paths{display:none}
 body.net-mine #desk #tf-rooms{display:block}
@@ -88,13 +173,127 @@ body.net-mine #desk #tf-rooms{display:block}
 }
 
 /* Keep member gifts visually separate from the job application flow. */
-#desk a.send-bucks{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff2b1;color:#142644;border:1px solid #efda80;border-radius:12px;padding:0 12px;min-height:42px;font-size:14px;font-weight:750;text-decoration:none}
+#desk a.send-bucks{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--net-soft);color:var(--net-ink);border:1px solid var(--net-stroke);border-radius:12px;padding:0 12px;min-height:42px;font-size:14px;font-weight:750;text-decoration:none}
 #desk a.send-bucks .mi{width:17px;height:17px}
-#desk a.send-bucks:is(:hover,:focus-visible){background:#ffdf46;color:#10234d;text-decoration:underline}
+#desk a.send-bucks:is(:hover,:focus-visible){background:var(--net-wash);color:var(--net-action);text-decoration:underline}
 #op-form [hidden]{display:none!important}
-#op-form :is(#bucks-fields,#apply-reward){background:#fff8d9;color:#182b52;padding:12px;border-radius:12px;margin-bottom:12px;overflow-wrap:anywhere;line-height:1.45}
+#op-form :is(#bucks-fields,#apply-reward){background:var(--net-wash);color:var(--net-ink);padding:12px;border-radius:12px;margin-bottom:12px;overflow-wrap:anywhere;line-height:1.45}
 #op-form #apply-reward{font-weight:650;font-size:14px}
-@media(max-width:470px){
- #desk #welcome .net-quick a.send-bucks{padding:0 8px;font-size:13px}
- #desk #welcome .net-quick a.send-bucks .mi{display:none}
+/* Keep long profiles and carousel tracks inside the left column. */
+#desk .feed .primary>section,#desk .feed>section,#desk .feed aside {min-width:0}
+#desk #results {margin-top:24px}
+#desk #net-search {width:100%;max-width:none}
+#desk #results :is(.group-heading,.side-block) h2 {margin:0;font-size:21px;letter-spacing:-.035em;font-weight:730}
+#desk #results .side-block h2 {font-size:18px}
+#desk .group-heading {margin:0 0 14px;align-items:center;min-height:30px}
+#desk #results .group-heading .text-link,#desk .intro-nav button {font:650 13px/1.3 Inter,system-ui,sans-serif}
+#desk .intro-nav button {background:var(--net-surface);color:var(--net-action);border:var(--net-line);border-radius:9px}
+#desk #results :is(.side-block,.net-summary section,article.person,.blank,.pane,.net-list:not(:has(.person))) {
+ border:var(--net-line);border-radius:14px;box-shadow:var(--net-shadow);
+ background:var(--net-surface);color:var(--net-ink)
+}
+#desk #results :is(.net-summary section,.side-block) {padding:18px}
+#desk #results :is(.net-summary section,.pane,.side-block,.profile-card) h2{color:var(--net-ink)}
+#desk #results .side-block p,#desk #results p,#desk .net-list div>span,#desk .fine-print {color:var(--net-muted)}
+#desk #results h3 {font-size:20px;font-weight:730;letter-spacing:-.035em;line-height:1.22}
+#desk #results .listing .byline {font-size:13px}
+#desk #results .listing .byline small {font:680 12px/1.3 Inter,system-ui,sans-serif;letter-spacing:.015em;text-transform:none}
+#desk .net-list em,#desk .now div>span {color:var(--mf-rise)}
+#desk #results .listing footer span {font-size:13px}
+#desk #results .listing footer b {font-size:15px;font-variant-numeric:tabular-nums}
+#desk #results .listing footer {margin-top:11px}
+#desk #results .side-block .text-link,#desk #results .blank a,#desk .minor-links .connect {color:var(--net-action);font-weight:650}
+#desk .minor-links {border-color:var(--net-stroke);margin-top:14px;padding-top:8px;gap:16px}
+#desk .minor-links .connect{margin:0}
+#desk .net-counts {display:flex;gap:12px;margin:14px 0}
+#desk .net-counts div{display:flex;flex-direction:column-reverse;flex:1;gap:2px}
+#desk .net-counts dt {font-size:13px;color:var(--net-muted)}
+#desk .net-counts dd {margin:0;font-size:23px;letter-spacing:-.035em;font-weight:730;line-height:1.14;font-variant-numeric:tabular-nums}
+#desk .net-counts div+div {padding-left:14px;border-left:var(--net-line)}
+#desk .needs-review .net-counts div:first-child dd {color:var(--net-action)}
+#desk .now div>span:before {background:currentColor}
+#desk #results .now:last-of-type {margin-bottom:8px}
+#desk #results .now .portrait,#desk #results .profile-card .portrait {
+ color:var(--net-action);background:var(--net-wash);box-shadow:none;
+ border:1px solid var(--net-stroke);border-radius:50%
+}
+#desk #results .person .profile-card {padding:0;border:0;background:none;box-shadow:none;border-radius:0;max-width:100%}
+#desk #results .person .profile-card div {min-width:0}
+#desk #results .profile-card span:not(.portrait) {color:var(--net-muted);font-size:14px}
+#desk #results .person .peer-tools {border-color:var(--net-stroke)}
+#desk .person .tags:empty{display:none}
+#desk .person .tags>* {font-weight:560}
+#desk .person .tags strong {color:var(--mf-rise)}
+#desk #results .person .actions {margin-left:0;gap:9px}
+#desk .intro-rail:has(article:only-child) {grid-auto-columns:100%}
+#desk #results .intro-rail {scrollbar-color:var(--net-stroke) transparent}
+#desk #results .intro-rail article.person {margin:0}
+#desk #results .intro-rail article.person:only-child {display:grid;grid-template-columns:1fr;align-items:center}
+#desk #results .person .peer-tools a.send-bucks {
+ min-height:34px;padding:0 3px 0 0;color:var(--net-action);background:none;border:none;font-weight:650;gap:6px
+}
+#desk .person .peer-tools a.send-bucks .mi{width:15px;height:15px}
+#desk #results :is(.btn,.filters button,.board-tags a,.connect:not(.minor-links *, .peer-tools *, .net-summary *),button[data-shake]) {
+ min-height:40px;border:1px solid transparent;border-radius:9px;background:var(--net-fill);color:white;
+ font-size:14px;font-weight:650;line-height:1.25;box-shadow:none
+}
+#desk #results :is(.btn.light,.filters button,.board-tags a,button[data-shake]) {
+ background:var(--net-surface);color:var(--net-ink);border-color:var(--net-stroke)
+}
+#desk #results :is(.filters button.active,.board-tags a[aria-current],button[data-shake][data-intent=hello],.listing .btn,#status-list .connect) {
+ color:var(--net-action);background:var(--net-wash);border-color:transparent
+}
+#desk #results :is(.btn,.filters button,.board-tags a,button[data-shake],#status-list .connect):enabled:hover,
+#desk #results :is(.btn,.board-tags a):hover {background:var(--net-over);color:white}
+#desk #results :is(.intro-nav button,.idea):hover {background:var(--net-wash)}
+#desk #results .board-tags {margin:0 0 20px}
+#desk #results .filters button,#desk #results .board-tags a {padding:8px 13px;font-size:13px}
+#desk #results .btn:not(.light):not(.listing *) {background:var(--net-fill);color:white}
+#desk #results .person .actions :is(.btn,button) {font-size:13px;padding:8px 12px}
+#desk #results .person .actions button svg {width:20px;height:20px}
+#desk #results .blank {color:var(--net-muted);line-height:1.55}
+#desk #results .blank a {margin-left:4px}
+#desk #results #find input {background:var(--net-surface);border:var(--net-line);border-radius:11px;color:var(--net-ink);font-size:16px}
+#desk #results #find button {min-height:46px}
+#desk #results :is(.more,.more a){font-size:14px}
+#desk #results .pane:not(.suite) small,#desk #results .build-paths small{color:var(--net-action)}
+#desk #pitch {color:var(--net-ink);background:var(--net-surface)}
+#desk #pitch p {color:var(--net-muted)}
+#desk :is(#home,#pitch) label {color:var(--net-ink)}
+@container network (min-width:865px) {
+ #desk #results .intro-rail article.person:only-child {grid-template-columns:minmax(0,1fr) auto;gap:12px}
+ #desk #results .intro-rail article.person:only-child .actions {grid-row:1;grid-column:2;margin:0}
+ #desk #results .intro-rail article.person:only-child>:not(.profile-card,.actions){grid-column:1/-1}
+}
+@container network (max-width:822px) {
+ #desk .feed{grid-template-columns:minmax(0,1fr)}
+ #desk .feed aside{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));align-items:start}
+ #desk .feed .more{grid-column:1/-1}
+}
+@container network (max-width:600px) {
+ #desk #results{margin-top:19px}
+ #desk #results .group-heading h2{font-size:19px}
+ #desk .group-heading{margin-bottom:10px;gap:8px;flex-wrap:wrap}
+ #desk .intro-nav{gap:8px}
+ #desk .intro-nav button {padding:0 9px}
+ #desk #results .listing h3 {font-size:19px}
+ #desk .intro-rail{grid-auto-columns:min(90%,340px)}
+ #desk #results .person .actions :is(.btn,button){min-height:44px}
+ #desk #results .side-block{padding:16px}
+}
+@media (prefers-reduced-motion:no-preference) {
+ #desk :is(#welcome a,#welcome button,#net-tabs a,#net-tabs a:after,#radar-tools>a,#radar-tools i,.btn,.board-tags a,.intro-nav button) {
+  transition:background-color .16s,color .16s,border-color .16s,transform .18s
+ }
+ #desk #radar-tools a:hover i {transform:translateX(3px)}
+ #desk #welcome :is(a,button):active {transform:translateY(1px)}
+ #desk #status-list .now div>span:before {animation:net-presence 2.3s ease-out 2}
+ @keyframes net-presence {from{box-shadow:0 0 0 0 currentColor}to{box-shadow:0 0 0 5px transparent}}
+}
+@media(prefers-reduced-motion:reduce) {#desk .build-paths a:hover{transform:none}}
+/* Override the shared dark defaults for tabs and the gaps between cards. */
+@layer maxiAppearance {
+ html[data-maxi-theme=dark] #desk #results :is(.net-summary,.net-list:has(.person)) {background:transparent!important}
+ html[data-maxi-theme=dark] #desk #net-tabs a {color:var(--net-muted)!important}
+ html[data-maxi-theme=dark] #desk #net-tabs a:is(:hover,[aria-current]) {color:var(--net-action)!important}
 }

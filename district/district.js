@@ -70,6 +70,9 @@ function statuses(showAll=false){
  const people=statusList(d?.available,mine?.id)
  const self=d?.available?.find(x=>x.id===mine?.id&&x.until_at>Date.now())
  const current=people.slice(0,showAll?80:4)
+ const statusButton=$('welcome').querySelector('[data-gs="available"]')
+ statusButton.querySelector('span').textContent=self?'Edit status':'Set my status'
+ statusButton.classList.toggle('has-status',!!self)
  return `<section class="side-block">${heading('Available now')}
  ${current.map(p=>`<a class="now" href="/people/${Number(p.id)}">${face(p)}<div><b>${e(p.name)}</b><span>${e(p.mode)}</span></div></a>`).join('')||
  (self?'':'<p>No one has shared a status yet.</p>')}
@@ -80,8 +83,11 @@ function statuses(showAll=false){
 function activityBox(){
  if(!mine)return `<section class="side-block member-box"><h2>Get matched</h2><p>Sign in to see people and jobs that match your skills and goals.</p>${act('login',0,'Sign in')}</section>`
  const {incoming,active,sent}=activity(mine)
- const summary=[incoming.length&&incoming.length+' received',active.length&&active.length+' active',sent.length&&sent.length+' sent'].filter(Boolean).join(' · ')
- return `<section class="side-block member-box ${incoming.length?'needs-review':''}">${heading('Your activity','/profile','My profile')}<p>${e(summary||'New pitches and collaborations will appear here.')}</p>
+ const summary=incoming.length||active.length||sent.length?
+  '<dl class="net-counts">'+[['Received',incoming.length],['Active',active.length],['Sent',sent.length]]
+   .map(([label,total])=>'<div><dt>'+label+'</dt><dd>'+total+'</dd></div>').join('')+'</dl>':
+  '<p>New pitches and collaborations will appear here.</p>'
+ return `<section class="side-block member-box ${incoming.length?'needs-review':''}">${heading('Your activity','/profile','My profile')}${summary}
  ${startLink('#projects',incoming.length?'Review pitches':'My Network')}
  <div class="minor-links">${gather('handshakes','Handshakes')}${startLink('/boardroom/?kind=saved','Shortlist')}</div></section>`
 }
@@ -133,7 +139,11 @@ function home(){
  <details class="side-block more"><summary>More tools</summary>
  ${startLink('/communities/','Find a team')+startLink('#build','Build a project')+startLink('#discover','Full directory')+startLink('/collection/','The 2,222')}${startLink('#space','My listing')}${resume()}${startLink('/calendar','Calendar')}${startLink('/teams','Teams')}${startLink('/quick-find','Quick Find')}
  </details></aside></div>`
- $('home-people').append(rail)
+ const peopleSection=$('home-people')
+ peopleSection.append(rail)
+ peopleSection.hidden=!people.length
+ // Don't lead with an empty jobs board when there are people to meet.
+ if(!d.jobs.length&&people.length)peopleSection.parentElement.prepend(peopleSection)
  fillProjects(revision)
 }
 function build(){
@@ -247,7 +257,7 @@ async function load(){
  $('welcome').hidden=tab!=='home'
  $('radar-tools').hidden=!['home','people','jobs','talent'].includes(tab)
  $('match-label').textContent='My matches'
- $('match-context').textContent='Save a search for your personal digest.'
+ $('match-context').textContent='Save a search to get new matches.'
  $('network-spotlight').hidden=tab!=='home'
  const section=({projects:'projects',space:'projects',build:'projects',jobs:'jobs',matches:'jobs',talent:'people',people:'people',scan:'people'})[tab]||'home'
  for(const a of $('net-tabs').children){
