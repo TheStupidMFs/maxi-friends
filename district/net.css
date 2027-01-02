@@ -1,28 +1,4 @@
-/* Network shares the app's theme. Keep blue for interaction and green for availability. */
-#desk {
- --net-ink:var(--mf-title);
- --net-muted:var(--mf-caption);
- --net-action:var(--mf-action);
- --net-fill:#214bce;
- --net-over:#193aa3;
- --net-surface:var(--mf-surface);
- --net-wash:#edf3ff;
- --net-soft:#f3f5f9;
- --net-stroke:#dfe4ed;
- --net-line:1px solid var(--net-stroke);
- --net-shadow:0 2px 4px #17294c05;
- --blue:var(--net-action);
- color:var(--net-ink);
- container:network / inline-size;
-}
-html[data-maxi-theme=dark] #desk {
- --net-fill:#305bd5;
- --net-over:#244ab8;
- --net-soft:var(--mf-raised);
- --net-stroke:var(--mf-stroke);
- --net-wash:#1c3359;
- --net-shadow:none;
-}
+#desk {color:var(--net-ink);container:network / inline-size}
 #desk :is(a,button,summary):focus-visible {outline:3px solid var(--net-action);outline-offset:2px}
 #desk :is(#welcome,.net-name,.net-lead,.net-bar,.net-quick,#net-search,#net-tabs) {
  display:flex;align-items:center;gap:12px;min-width:0
